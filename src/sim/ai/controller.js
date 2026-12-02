@@ -165,9 +165,8 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   const adults = farm.animals.filter((a) => a.stage === 'adult').length;
   const chicks = farm.animals.filter((a) => a.stage === 'chick').length;
   const target = Math.floor(totalCapacity(farm, data) * p.henTargetShare);
-  const brooding = farm.animals.filter((a) => a.brood).length;
-  const room = totalCapacity(farm, data) - adults;
-  const breederPause = p.breeding && room > 0 && chicks + brooding * 3 >= room;
+  // pisklęta już są liczone w `wanted` – hodowca kupuje tylko brakujące kury
+  const breederPause = false;
   let wanted = target - adults - chicks;
   while (!breederPause && wanted > 0 && free() >= henPrice) {
     const before = farm.animals.length;

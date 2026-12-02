@@ -6,7 +6,7 @@ Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-program
 
 ## Architektura (obowiązkowa)
 
-- `src/sim/` – czysta logika gry (stan, czas, zwierzęta, ekonomia, cele, zapis).
+- `src/sim/` – czysta logika gry (stan, czas/kalendarz, zwierzęta, rynek, zdarzenia, poziomy, boty, cele, zapis).
   - **Nie importuj Three.js ani niczego z DOM** (`document`, `window`, `localStorage`). Musi działać w Node.
   - **Żadnego `Math.random()`** – tylko generator z ziarnem `src/sim/rng.js` (stan w `state.rng`).
   - Stan gry to zwykły obiekt JSON (bez klas/funkcji) → zapis = `JSON.stringify`.
@@ -15,20 +15,35 @@ Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-program
 - `src/ui/` – HUD i okna (HTML/CSS). Akcje gracza wysyła wyłącznie przez `game.dispatch(command)`.
 - `src/main.js` – pętla gry, prędkości czasu, zapis w localStorage, spina sim/view/ui.
 
+### Stan: lista gospodarstw
+`state.farms` – gracz (`ownerType: 'player'`) i boty (`'ai'`, później `'remote'`) mają **identyczną strukturę**:
+gotówka, magazyn, kurniki (`coops`), zwierzęta (`animals`: kury, koguty, pisklęta), stragan, reputacja, PD/poziom/umiejętności, statystyki.
+Działki i miejsca na kurniki: `src/data/map.json`. Rynek: `state.market`, zdarzenia: `state.events`, plotki: `state.gossip`.
+
 ### Polecenia (commands)
-Każda akcja gracza to obiekt, np. `{ type: 'collectEggs', coopId }`, `{ type: 'sell', item: 'egg', qty }`,
-`{ type: 'buy', item: 'feed', qty }`, `{ type: 'buyHen' }`, `{ type: 'fillFeeder', coopId, bags? }`.
+Każda akcja to obiekt **z `farmId`**, np. `{ type: 'collectEggs', farmId, coopId }`, `{ type: 'sell', farmId, place: 'shop', item: 'egg', qty }`,
+`{ type: 'marketList', farmId, qty, price? }`, `{ type: 'buyHen', farmId }`, `{ type: 'learnSkill', farmId, skillId }`.
 Jedyne wejście: `Simulation.dispatch(command)` → `{ ok, events }` albo `{ ok: false, error: 'kod' }`.
-Kody błędów tłumaczy `src/ui/texts.js`. Ta sama ścieżka posłuży botom (etap 2) i sieci (etap 6).
-Nowe polecenie = nowy handler w `src/sim/commands.js` + test.
+Gracz i boty (`src/sim/ai/controller.js`) używają tego samego dispatch i tych samych reguł – boty nie mają skrótów do stanu.
+Kody błędów tłumaczy `src/ui/texts.js`. Nowe polecenie = nowy handler w `src/sim/commands.js` + test.
+
+### Modyfikatory zamiast if-ów
+- Umiejętności (`skills.json`) działają przez `param(data, farm, 'nazwaParametru', bazowa)` w `src/sim/params.js`.
+  Nowa gałąź drzewka = same dane (efekt `{ param, op: 'mul'|'add', value }`), bez `if (hasSkill(...))` w kodzie.
+- Poziom trudności (`difficulty.json`) – tylko przez `difficultyParam(state, 'nazwa')`. Żadnych `if (level === 'hard')`.
+- Odblokowania poziomów (`progression.json → unlocks`) – przez `isUnlocked(data, farm, 'funkcja')`.
 
 ### Zdarzenia
-Symulacja emituje zdarzenia (`eggLaid`, `henAte`, `eggsCollected`, `sold`, `bought`, `henBought`, `feederFilled`,
-`eggsSpoiled`, `henSad`, `dayStarted`, `goalCompleted`). Widok i UI subskrybują je przez `sim.on(type | '*', fn)`.
+Symulacja emituje zdarzenia (m.in. `eggLaid`, `henToNest`, `henNesting`, `henLeftNest`, `henAte`, `eggsCollected`, `sold`,
+`henBought`, `levelUp`, `eventHappened`, `eventForewarned`, `marketOpened`, `gossip`, `dayStarted`, `goalCompleted`) – zwykle z `farmId`.
+Widok i UI subskrybują je przez `sim.on(type | '*', fn)`; UI pokazuje okna tylko dla zdarzeń gracza albo całej wsi.
+Kura znosi jajko tylko w gnieździe: symulacja ustala `animal.activity` (out → toNest → nesting → out), widok to odgrywa.
+Zdarzenia losowe: definicje w `src/data/events.json`, logika w `src/sim/events/index.js`.
 
 ### Czas
 Stały krok symulacji = **1 minuta gry** (`Simulation.step()`), niezależnie od FPS.
 1 dzień gry = 240 s realnie przy ×1 (`balance.json → time`). Widok interpoluje (minuta + ułamek `acc`).
+Kalendarz: rok = 4 pory × 7 dni, dzień 1 = poniedziałek wiosny (`calendarOf()` w `src/sim/time.js`). Targ: środa i sobota 6–13.
 
 ### Dane
 Wszystkie liczby balansu w `src/data/*.json` (`balance`, `items`, `animals`, `buildings`, `villages`). Nie wpisuj liczb gry w kod.
@@ -40,7 +55,8 @@ Na razie proceduralne (low-poly, `flatShading`, paleta `src/view/palette.js`). P
 Statyczne bryły scalaj (`view/merge.js`), dużo powtarzalnych obiektów → `InstancedMesh`.
 
 ### Zapis gry
-`{ version, savedAt, state, ui }`. Zmiana struktury stanu → podbij `SAVE_VERSION` w `src/sim/state.js` i dopisz migrację w `src/sim/save.js`.
+`{ version, savedAt, state, ui }`. Zmiana struktury stanu → podbij `SAVE_VERSION` w `src/sim/state.js` i dopisz migrację w `src/sim/save.js`
+(+ test w `tests/save.test.js`). Obecnie wersja 2; zapis z etapu 1 (wersja 1) jest migrowany do gospodarstwa gracza.
 
 ## Konwencje
 - Moduły ES, 2 spacje, średniki, pojedyncze cudzysłowy.
@@ -51,7 +67,7 @@ Statyczne bryły scalaj (`view/merge.js`), dużo powtarzalnych obiektów → `In
 
 ## Plan etapów
 1. **Podwórko** ✅ – kamera, teren, wieś, kurnik, kury z animacją, dzień/noc, zbiór jajek, karmienie, sklep, zapis.
-2. Targ i konkurencja – dynamiczne ceny, rozbudowa stada, pory roku, zdarzenia losowe, 2 konkurentów AI, poziomy trudności, przyspieszona symulacja do testów balansu.
+2. **Targ i konkurencja** ✅ – targ z żywą ceną, sklep z limitem, pory roku, kogut/wylęg/starzenie, rozbudowa, zdarzenia losowe, Heniek i Grażyna, reputacja, PD i drzewko umiejętności, poziomy trudności, raport balansu (`docs/BALANS.md`).
 3. Obora i pole – krowy, świnie, uprawy, własna pasza; docelowa oprawa graficzna (.glb).
 4. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
 5. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
@@ -61,5 +77,6 @@ Nie implementuj rzeczy z przyszłych etapów „przy okazji” – ale projektuj
 
 ## Komendy
 - `npm run dev` – gra lokalnie, `npm run build` – wersja produkcyjna (`base: /farmertycoon/`).
-- `npm test` – Vitest, `npm run sim [-- --days N --seed S]` – symulacja bez grafiki.
+- `npm test` – Vitest, `npm run sim [-- --days N --seed S --runs 50 --difficulty hard --strategy careful]` – symulacja i raport balansu.
+- W grze: F9 – panel testowy (przeskok czasu, pory roku, wywołanie zdarzeń).
 - Publikacja: push na `main` → `.github/workflows/deploy.yml` → GitHub Pages.

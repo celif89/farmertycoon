@@ -16,8 +16,19 @@ Kury znoszą jajka (nakarmiona kura ~0,8 jajka dziennie) → gracz zbiera jajka 
 → kupuje paszę (karmnik) i nowe kury → więcej jajek. Głodna kura nie znosi, po 3 dniach smutnieje.
 Niezebrane jajka psują się po 2 dniach. Mini-cel: 6 kur.
 
+## Etap 2 – targ i konkurencja (skrót)
+- **Sklep „U Krysi”**: bezpieczny, ale tani skup z dziennym limitem (kto pierwszy, ten lepszy); pasza „na zeszyt”.
+- **Targ** przy kościele (środa i sobota 6–13): żywa cena (podaż, pora roku, święta), własna cena na straganie, wykres 14 dni.
+- **Pory roku** (rok = 4 × 7 dni): wygląd wsi, długość dnia, nieśność, pasza, ceny; Wielkanoc i Święta.
+- **Stado**: kogut (zapłodnienie), owoskop, kwoka i inkubator, pisklęta, starzenie i rosół, rozbudowa kurnika (6/12/24), drugi kurnik.
+- **Sąsiedzi**: Tani Heniek (dużo kur, zbija cenę, zaniedbuje) i pani Grażyna (mniej kur, jakość, drożej) – te same zasady co gracz.
+- **Zdarzenia**: lis, choroba (weterynarz/szczepienie), kura na dachu kościoła, hurtownik, festyn z konkursem, mróz (ocieplenie).
+- **Reputacja 0–100**, **PD i poziomy** z odblokowaniami, **drzewko umiejętności** (Hodowca, Kupiec, Gospodarz).
+- **Poziomy trudności**: Spokojna wieś, Normalny, Twardy gospodarz + własne ustawienia.
+
 ## Czas
 1 dzień gry ≈ 4 minuty przy prędkości ×1; prędkości: pauza, ×1, ×2, ×4. Dzień i noc wpływają na zachowanie kur i mieszkańców.
+Rok gry = 4 pory × 7 dni (28 dni); zimą dzień krótszy, latem dłuższy.
 
 ## Plan etapów
 1. **Podwórko (MVP cz. 1)** – kamera, teren, wieś, kurnik, 2 kury z animacją, dzień/noc, zbiór jajek, karmienie, sklep, zapis gry.

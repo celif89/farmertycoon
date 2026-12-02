@@ -5,8 +5,11 @@ Zaczynasz od dwóch kur i małego kurnika, a docelowo zostaniesz najważniejszym
 
 **Zagraj:** https://celif89.github.io/farmertycoon/ (po włączeniu GitHub Pages – patrz niżej)
 
-Aktualnie gotowy jest **etap 1 – „Podwórko”**: wieś z kościółkiem, sklepem i mieszkańcami, dzień i noc,
-kury (chodzą, dziobią, wieczorem wracają do kurnika), zbiór jajek, karmienie, sprzedaż w sklepie, zakup kur i zapis gry.
+Gotowe są **etap 1 – „Podwórko”** i **etap 2 – „Targ i konkurencja”**:
+wieś z kościółkiem, sklepem „U Krysi”, targiem przy kościele i trzema gospodarstwami (twoim, Taniego Heńka i pani Grażyny),
+pory roku (śnieg zimą, złota jesień), kury z wiekiem, kogut, owoskop, kwoki i pisklęta, inkubator, rozbudowa kurnika i drugi kurnik,
+żywa cena na targu z wykresem, zdarzenia losowe (lis, choroba, kura na dachu kościoła, hurtownik, festyn, mróz), reputacja,
+poziomy gospodarza z drzewkiem umiejętności, trzy poziomy trudności i zapis gry.
 
 ## Jak uruchomić na własnym komputerze
 
@@ -32,11 +35,13 @@ Potem otwórz w przeglądarce adres, który pojawi się w terminalu (zwykle http
 | Pauza / prędkość ×1 ×2 ×4 | Spacja / 1 / 2 / 3 albo przyciski w górnym pasku |
 | Okno kurnika lub sklepu | kliknij budynek |
 | Zaczepienie kury | kliknij kurę 🙂 |
-| Menu (zapis, wczytanie, eksport, import) | przycisk „☰ Menu” albo Esc |
+| Drzewko umiejętności / budowa | K / B (albo przyciski w lewym panelu) |
+| Menu (zapis, wczytanie, eksport, import, trudność) | przycisk „☰ Menu” albo Esc |
+| Panel testowy (przeskok czasu, zdarzenia) | F9 |
 
-Pętla gry: **kury znoszą jajka → zbierasz je z kurnika → sprzedajesz w sklepie „U Krysi” → kupujesz paszę i nowe kury**.
-Głodna kura nie znosi jajek, a po 3 dniach bez paszy wyraźnie smutnieje. Niezebrane jajka psują się po 2 dniach.
-Cel etapu 1: **zbierz 6 kur**.
+Pętla gry: **kury znoszą jajka → zbierasz je → sprzedajesz u Krysi (tanio, z limitem) albo na targu (środa i sobota, żywa cena)
+→ kupujesz paszę, kury, koguta, rozbudowujesz kurnik → wyprzedzasz sąsiadów w rankingu na tablicy ogłoszeń**.
+Cele w HUD po kolei: 6 kur → 50 jajek na targu → pierwsze pisklęta → kurnik poziomu 2 → wyprzedź Heńka.
 
 Gra zapisuje się sama co dzień gry (i przy zamknięciu karty). W menu można też zapisać ręcznie oraz wyeksportować/zaimportować plik zapisu.
 
@@ -52,13 +57,20 @@ Testy jednostkowe (Vitest): ekonomia, kury, jajka, zapis gry, powtarzalność lo
 npm run sim
 ```
 
-Symulacja 30 dni gry **bez grafiki** (w Node) z prostą automatyczną strategią; wypisuje tabelkę dzień po dniu i podsumowanie.
-Opcje: `npm run sim -- --days 60 --seed 7`.
+Symulacja **bez grafiki** (w Node): gracz-bot i oba boty grają 3 lata gry; wypisuje tabelkę tydzień po tygodniu i raport.
+
+```bash
+npm run sim -- --runs 50
+```
+
+Raport balansu z 50 przebiegów dla każdej z 3 strategii gracza (ostrożna, agresywna cenowo, hodowca): mediana i rozrzut gotówki,
+kur, majątku i miejsca w rankingu po 1 i 3 latach, bankructwa, średnie ceny w porach roku, dni awansów oraz **ostrzeżenia balansu**.
+Inne opcje: `--days 28`, `--seed 7`, `--difficulty hard`, `--strategy careful`. Wyniki i uzasadnienie liczb: [docs/BALANS.md](docs/BALANS.md).
 
 ## Publikacja (GitHub Pages)
 
 Workflow `.github/workflows/deploy.yml` po każdym wypchnięciu zmian na gałąź `main` uruchamia testy, buduje grę (`vite build`) i publikuje katalog `dist/`.
-Jednorazowo trzeba włączyć Pages w repozytorium: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+(Pages jest już włączone: Settings → Pages → Source: GitHub Actions.)
 Na pozostałych gałęziach działa workflow `Testy` (testy + symulacja + build, bez publikacji).
 
 ## Struktura projektu
@@ -66,6 +78,7 @@ Na pozostałych gałęziach działa workflow `Testy` (testy + symulacja + build,
 ```
 src/
   sim/    czysta logika gry (bez Three.js i DOM) – działa też w Node
+          ai/ – boty, events/ – zdarzenia losowe, market.js – sklep i targ
   view/   grafika Three.js: teren, budynki, kury, kamera, dzień/noc, efekty
   ui/     interfejs HTML/CSS: górny pasek, okna, samouczek, podpowiedzi
   data/   liczby i ustawienia gry w JSON (ceny, wydajność, czasy...)
@@ -73,6 +86,7 @@ src/
 scripts/simulate.js   symulacja bez grafiki (npm run sim)
 tests/                testy Vitest
 docs/GDD.md           założenia gry i plan etapów
+docs/BALANS.md        wybrane liczby balansu i wyniki symulacji
 CLAUDE.md             zasady projektu dla kolejnych sesji pracy
 ```
 

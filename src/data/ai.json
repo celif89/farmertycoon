@@ -10,7 +10,7 @@
       "color": "#d0574a",
       "plotId": "plot2",
       "startCash": 30,
-      "startHens": 4,
+      "startHens": 3,
       "startFeed": 2
     },
     {
@@ -32,12 +32,12 @@
       "dailyHour": 12,
       "earlyShop": false,
       "feedReserveDays": 1,
-      "skipFeedChance": 0.45,
+      "skipFeedChance": 0.5,
       "henTargetShare": 1.0,
       "cashBuffer": 5,
       "shopShare": 0.4,
       "marketShare": 1.0,
-      "marketPriceFactor": 0.88,
+      "marketPriceFactor": 0.85,
       "followPlayer": true,
       "undercutStep": 0.06,
       "minPriceFactor": 0.5,
@@ -241,13 +241,13 @@
       "contest": true,
       "roofRescueChance": 1.0,
       "upgradePriority": [
-        "candler",
         "coopLevel2",
+        "candler",
         "secondCoop",
+        "coopLevel3",
         "incubator",
         "vaccination",
         "fenceUpgrade",
-        "coopLevel3",
         "insulation"
       ],
       "skillPriority": [

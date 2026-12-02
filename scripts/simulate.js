@@ -126,7 +126,8 @@ for (const strategy of strategies) {
 
   // ---- ostrzeżenia ----
   const lastCp = checkpoints.at(-1);
-  if (lastCp) {
+  // procenty wygranych mają sens dopiero przy kilku przebiegach
+  if (lastCp && rs.length >= 5) {
     for (const id of ['farm2', 'farm3']) {
       const wins = rs.filter((r) => r.snapshots[lastCp]?.[id]?.pos === 1).length / rs.length;
       if (wins > 0.8) warnings.push(`[${strategy}] ${NAMES[id]} wygrywa w ${(wins * 100).toFixed(0)}% przebiegów (>80%) – boty za mocne.`);

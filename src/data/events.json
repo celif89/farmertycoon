@@ -1,0 +1,159 @@
+{
+  "_opis": "Zdarzenia losowe. chance = szansa na dzień (× częstość z poziomu trudności). scope: farm – jedno gospodarstwo, village – cała wieś.",
+  "defs": {
+    "fox": {
+      "title": "Lis w kurniku!",
+      "icon": "🦊",
+      "scope": "farm",
+      "seasons": null,
+      "chance": 0.022,
+      "minDay": 4,
+      "hour": 2,
+      "forewarn": true,
+      "params": {
+        "minKill": 1,
+        "maxKill": 2,
+        "fenceFactor": 0.25
+      },
+      "texts": {
+        "forewarn": "{owner} widział wczoraj lisa, jak węszył koło {farmGen}. Dobry płot by się przydał…",
+        "happened": "W nocy przez dziurę w płocie wślizgnął się lis i porwał: {names}. Zostały tylko piórka i wielki bałagan.",
+        "happenedAi": "Lis odwiedził w nocy {farmAcc} i porwał {count}.",
+        "noVictims": "Lis krążył w nocy koło kurnika, ale mocny płot go zatrzymał. Kury nawet nie zauważyły."
+      }
+    },
+    "disease": {
+      "title": "Choroba w kurniku",
+      "icon": "🤒",
+      "scope": "farm",
+      "seasons": null,
+      "chance": 0.018,
+      "minDay": 6,
+      "hour": 8,
+      "forewarn": false,
+      "params": {
+        "days": 4,
+        "vetDays": 1,
+        "spreadChance": 0.12,
+        "hungryFactor": 2.5
+      },
+      "texts": {
+        "happened": "Kury w kurniku kichają i nastroszyły pióra. Przez kilka dni nie będą się nieść. Wezwać weterynarza?",
+        "happenedAi": "U {farmGen} kury złapały katar.",
+        "vet": "Weterynarz pan Bolesław zbadał kury, dał kropelki i obiecał, że jutro będą jak nowe.",
+        "wait": "Trudno, przeczekamy. Ciepła woda i spokój zrobią swoje."
+      }
+    },
+    "roofHen": {
+      "title": "Kura na dachu kościoła!",
+      "icon": "⛪",
+      "scope": "farm",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "chance": 0.035,
+      "minDay": 3,
+      "hour": 9,
+      "expiresHour": 19,
+      "forewarn": false,
+      "params": {
+        "rep": 5,
+        "xp": 50,
+        "aiRescueHour": 13
+      },
+      "texts": {
+        "happened": "{name} jakimś cudem wleciała na dach kościoła i nie chce zejść! Ksiądz proboszcz rozkłada ręce. Kliknij kurę na dachu, zanim zrobi się ciemno.",
+        "rescued": "Udało się! {name} zjechała po rynnie prosto w twoje ręce. Proboszcz się uśmiechnął, a cała wieś bije brawo.",
+        "expired": "{name} sama zeszła wieczorem z dachu i wróciła do kurnika. Trochę wstyd…",
+        "happenedAi": "Kura {farmGen} siedzi na dachu kościoła!"
+      }
+    },
+    "wholesaler": {
+      "title": "Hurtownik z miasta",
+      "icon": "🚚",
+      "scope": "farm",
+      "seasons": null,
+      "chance": 0.045,
+      "minDay": 5,
+      "hour": 10,
+      "expiresHours": 30,
+      "forewarn": false,
+      "params": {
+        "minQty": 20,
+        "maxQty": 40,
+        "priceFactor": 1.3
+      },
+      "texts": {
+        "happened": "Pod bramą zatrzymał się busik. Pan w kaszkiecie chce kupić {qty} jajek po {price} za sztukę. Oferta ważna do jutra.",
+        "accepted": "Interes ubity! Hurtownik zapakował jajka, zapłacił {total} i odjechał, trąbiąc na pożegnanie.",
+        "rejected": "Hurtownik wzruszył ramionami i pojechał dalej.",
+        "expired": "Hurtownik nie doczekał się i odjechał do innej wsi."
+      }
+    },
+    "festival": {
+      "title": "Festyn we wsi!",
+      "icon": "🎪",
+      "scope": "village",
+      "seasons": [
+        "summer"
+      ],
+      "chance": 0.3,
+      "minDay": 7,
+      "hour": 6,
+      "forewarn": "always",
+      "params": {
+        "demandFactor": 2.5,
+        "prize": 40,
+        "rep": 8,
+        "xp": 80,
+        "openHour": 10,
+        "closeHour": 18,
+        "contestHour": 16
+      },
+      "texts": {
+        "forewarn": "Jutro festyn! Będą stragany, orkiestra strażacka i konkurs na najładniejszą kurę. Na targu będzie tłum kupujących.",
+        "happened": "Festyn trwa! Targ czynny od 10:00 do 18:00, a o 16:00 konkurs na najładniejszą kurę. Zgłaszasz swoją?",
+        "won": "Wygrała {name} z gospodarstwa {farm}! Nagroda: {prize} i wielki bukiet od koła gospodyń.",
+        "lost": "Konkurs wygrała {name} z gospodarstwa {farm}. Twoja kura i tak była piękna!"
+      }
+    },
+    "frost": {
+      "title": "Mroźna noc",
+      "icon": "🥶",
+      "scope": "village",
+      "seasons": [
+        "winter"
+      ],
+      "chance": 0.3,
+      "minDay": 1,
+      "hour": 22,
+      "forewarn": true,
+      "params": {
+        "days": 3,
+        "layFactor": 0.5
+      },
+      "texts": {
+        "forewarn": "Radio zapowiada na jutrzejszą noc siarczysty mróz. Kury w nieocieplonych kurnikach mogą przestać się nieść.",
+        "happened": "Siarczysty mróz! W nieocieplonych kurnikach kury przez kilka dni będą nieść się słabiej.",
+        "insulated": "Siarczysty mróz, ale twoje kury siedzą w ocieplonym kurniku i nic sobie z tego nie robią."
+      }
+    }
+  },
+  "gossip": {
+    "henekHungry": "Heniek znowu nie kupił paszy. W {day} będzie mniej jajek na targu.",
+    "henekSick": "Kury Heńka kichają – na targu będzie mało jajek.",
+    "henekMany": "Heniek ma pełną spiżarnię jajek. Pewnie znowu zbije cenę na targu.",
+    "grazynaMany": "Grażyna szykuje kosz pięknych jajek na {day}.",
+    "grazynaWaiting": "Grażyna mówi, że przy takich cenach nie opłaca się jechać na targ.",
+    "priceLow": "Jajka na targu tanie jak barszcz. Ktoś mocno zbija cenę…",
+    "priceHigh": "Na targu brakuje jajek – płacą za nie jak za złoto!",
+    "holiday": "Za pasem {holiday}! Na targu jajka pójdą jak świeże bułeczki.",
+    "winterComing": "Idzie zima. Kury będą się słabiej niosły i więcej jadły.",
+    "shopFull": "Krysia ma już pełną spiżarnię – jutro rano znowu będzie skupować.",
+    "nothing": "Nic ciekawego się nie dzieje. Ksiądz mówi, że to błogosławieństwo.",
+    "festival": "Jutro festyn! Szykujcie najładniejsze kury.",
+    "forecast": "Na dniach mówią o {event}. Lepiej się przygotować."
+  }
+}

@@ -1,36 +1,265 @@
 {
-  "_opis": "Wszystkie liczby balansu gry. Zmieniaj tutaj, nie w kodzie.",
+  "_opis": "Liczby balansu gry. Zmieniaj tutaj, nie w kodzie. Czas: 1 rok = 4 pory × 7 dni.",
   "time": {
     "minutesPerDay": 1440,
     "realSecondsPerDayAtSpeed1": 240,
-    "speeds": [0, 1, 2, 4],
-    "startHour": 7
+    "speeds": [
+      0,
+      1,
+      2,
+      4
+    ],
+    "debugSpeeds": [
+      16,
+      64
+    ],
+    "startHour": 7,
+    "daysPerSeason": 7,
+    "weekdays": [
+      "Poniedziałek",
+      "Wtorek",
+      "Środa",
+      "Czwartek",
+      "Piątek",
+      "Sobota",
+      "Niedziela"
+    ],
+    "weekdaysShort": [
+      "pon",
+      "wt",
+      "śr",
+      "czw",
+      "pt",
+      "sob",
+      "nd"
+    ],
+    "seasons": [
+      {
+        "id": "spring",
+        "name": "Wiosna",
+        "icon": "🌱",
+        "sunrise": 5.5,
+        "sunset": 20.0,
+        "henWake": 6.0,
+        "henSleep": 19.5,
+        "layFactor": 1.1,
+        "feedFactor": 1.0,
+        "broodyChance": 0.035,
+        "eggPriceFactor": 1.0,
+        "demandFactor": 1.0
+      },
+      {
+        "id": "summer",
+        "name": "Lato",
+        "icon": "☀️",
+        "sunrise": 4.6,
+        "sunset": 21.0,
+        "henWake": 5.5,
+        "henSleep": 20.4,
+        "layFactor": 1.0,
+        "feedFactor": 1.0,
+        "broodyChance": 0.02,
+        "eggPriceFactor": 0.95,
+        "demandFactor": 1.0
+      },
+      {
+        "id": "autumn",
+        "name": "Jesień",
+        "icon": "🍂",
+        "sunrise": 6.5,
+        "sunset": 18.6,
+        "henWake": 7.0,
+        "henSleep": 18.0,
+        "layFactor": 0.8,
+        "feedFactor": 1.1,
+        "broodyChance": 0.01,
+        "eggPriceFactor": 1.05,
+        "demandFactor": 1.0
+      },
+      {
+        "id": "winter",
+        "name": "Zima",
+        "icon": "❄️",
+        "sunrise": 7.5,
+        "sunset": 16.6,
+        "henWake": 8.0,
+        "henSleep": 16.0,
+        "layFactor": 0.55,
+        "feedFactor": 1.3,
+        "broodyChance": 0.0,
+        "eggPriceFactor": 1.2,
+        "demandFactor": 1.0
+      }
+    ],
+    "holidays": [
+      {
+        "id": "easter",
+        "name": "Wielkanoc",
+        "season": 0,
+        "days": [
+          6,
+          7
+        ],
+        "eggPriceFactor": 1.6,
+        "demandFactor": 1.8
+      },
+      {
+        "id": "christmas",
+        "name": "Święta",
+        "season": 3,
+        "days": [
+          6,
+          7
+        ],
+        "eggPriceFactor": 1.5,
+        "demandFactor": 1.6
+      }
+    ]
   },
   "start": {
     "seed": 20240601,
-    "cash": 50,
-    "inventory": { "egg": 0, "feed": 3 },
+    "inventory": {
+      "egg": 0,
+      "feed": 3
+    },
     "hens": 2,
-    "coopType": "coopSmall",
     "eggsInNest": 2,
     "feederPortions": 0,
     "hensAlreadyFed": true,
-    "villageId": "kokoszkowo"
+    "playerColor": "#4f8fc0",
+    "playerName": "Twoje gospodarstwo",
+    "playerPlotId": "plot1"
   },
   "hens": {
-    "wakeHour": 6,
-    "sleepHour": 20,
-    "layWindowStartHour": 8,
-    "layWindowEndHour": 16,
-    "sadAfterHungryDays": 3
+    "eggChancePerDay": 0.8,
+    "feedPortionsPerDay": 1,
+    "chickFeedShare": 0.3,
+    "layWindowStartHour": 7,
+    "layWindowEndHour": 11,
+    "nestWalkMinutes": 45,
+    "nestSitMinutes": 20,
+    "sadAfterHungryDays": 3,
+    "boughtAgeDays": 14,
+    "layDeclineStartDays": 56,
+    "layStopDays": 140,
+    "oldAgeDays": 84,
+    "chickGrowDays": 7,
+    "roosterShare": 0.45,
+    "overcrowdLayFactor": 0.6,
+    "maxBroodEggs": 6,
+    "broodGiveUpDays": 3,
+    "broodyMinNestEggs": 3
   },
   "eggs": {
-    "spoilAfterDays": 2
+    "spoilAfterDays": 2,
+    "fertileChance": 0.7
+  },
+  "hatching": {
+    "days": 3,
+    "broodyRate": 0.8,
+    "incubatorRate": 0.7,
+    "incubatorCapacity": 12,
+    "incubatorPowerPerDay": 1.5
   },
   "feed": {
-    "portionsPerBag": 30
+    "portionsPerBag": 40
+  },
+  "shop": {
+    "openHour": 6,
+    "eggDailyLimit": 20,
+    "farmLimitBase": 6,
+    "farmLimitPerRep": 0.08,
+    "creditLimit": -40,
+    "villagerEggPrice": 1.9,
+    "buys": {
+      "egg": 1.2,
+      "oldHen": 6,
+      "rooster": 9,
+      "chick": 2
+    },
+    "sells": {
+      "feed": 8,
+      "hen": 15,
+      "rooster": 25,
+      "candler": 60,
+      "fenceUpgrade": 80,
+      "vaccination": 30,
+      "incubator": 150,
+      "insulation": 60
+    },
+    "vetPrice": 25
+  },
+  "market": {
+    "openWeekdays": [
+      2,
+      5
+    ],
+    "openHour": 6,
+    "closeHour": 13,
+    "batchMinutes": 30,
+    "historyDays": 14,
+    "items": {
+      "egg": {
+        "basePrice": 1.8,
+        "demand": 60,
+        "dropPerUnit": 0.02,
+        "minFactor": 0.4,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    },
+    "qualityRepWeight": 0.004,
+    "dumpThreshold": 0.8,
+    "fairThreshold": 0.95
+  },
+  "reputation": {
+    "start": 50,
+    "roofRescue": 5,
+    "contestWin": 8,
+    "healthyWeek": 1,
+    "fairSalePerEgg": 0.03,
+    "dumpPerEgg": -0.08,
+    "sickSalePerEgg": -0.1
   },
   "goals": [
-    { "id": "sixHens", "type": "henCount", "target": 6, "title": "Zbierz 6 kur", "message": "Brawo! Masz już 6 kur – kurnik pełen gdakania. Sąsiedzi zaczynają gadać o nowym gospodarzu!" }
+    {
+      "id": "sixHens",
+      "type": "henCount",
+      "target": 6,
+      "title": "Zbierz 6 kur",
+      "message": "Brawo! Masz już 6 kur – kurnik pełen gdakania. Sąsiedzi zaczynają gadać o nowym gospodarzu!"
+    },
+    {
+      "id": "market50",
+      "type": "stat",
+      "stat": "eggsSoldMarket",
+      "target": 50,
+      "title": "Sprzedaj 50 jajek na targu",
+      "message": "Twoje jajka znają już na całym targu. Kupcy pytają, czy będziesz w sobotę!"
+    },
+    {
+      "id": "firstChicks",
+      "type": "stat",
+      "stat": "chicksHatched",
+      "target": 1,
+      "title": "Wychowaj pierwsze pisklęta",
+      "message": "Pip-pip! Żółte kuleczki biegają po wybiegu. Kwoka jest z siebie bardzo dumna."
+    },
+    {
+      "id": "coopLevel2",
+      "type": "coopLevel",
+      "target": 2,
+      "title": "Rozbuduj kurnik do poziomu 2",
+      "message": "Nowy, większy kurnik stoi! Teraz zmieści się tu porządne stado."
+    },
+    {
+      "id": "beatHeniek",
+      "type": "wealthAbove",
+      "farmId": "farm2",
+      "target": 1,
+      "title": "Wyprzedź Heńka w rankingu",
+      "message": "Heniek drapie się po głowie – jesteś przed nim na tablicy ogłoszeń! Cała wieś o tym mówi."
+    }
   ]
 }

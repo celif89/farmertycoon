@@ -1,0 +1,21 @@
+{
+  "_opis": "Poziomy trudności. Symulacja czyta tylko parametry (params), nigdy nazwy poziomu.",
+  "default": "normal",
+  "levels": [
+    { "id": "easy", "rank": 0, "name": "Spokojna wieś", "icon": "🌼", "desc": "Dużo czasu na naukę. Bez bankructwa, łagodne zdarzenia, spokojni sąsiedzi.",
+      "params": { "startCash": 100, "bankruptcyDays": 0, "eventFrequency": 0.5, "eventSeverity": 0.6, "aiAggression": 0.5, "priceVolatility": 0.02, "forewarnChance": 1.0 } },
+    { "id": "normal", "rank": 1, "name": "Normalny", "icon": "🐔", "desc": "Tak, jak to sobie wymyśliliśmy. Bankructwo po 7 dniach na minusie.",
+      "params": { "startCash": 50, "bankruptcyDays": 7, "eventFrequency": 1.0, "eventSeverity": 1.0, "aiAggression": 1.0, "priceVolatility": 0.05, "forewarnChance": 0.75 } },
+    { "id": "hard", "rank": 2, "name": "Twardy gospodarz", "icon": "🪓", "desc": "Mało pieniędzy, częste kłopoty, zawzięci sąsiedzi. Bankructwo po 3 dniach na minusie.",
+      "params": { "startCash": 10, "bankruptcyDays": 3, "eventFrequency": 1.5, "eventSeverity": 1.4, "aiAggression": 1.5, "priceVolatility": 0.09, "forewarnChance": 0.3 } }
+  ],
+  "custom": {
+    "startCash": { "name": "Gotówka startowa (zł)", "min": 0, "max": 200, "step": 10 },
+    "bankruptcyDays": { "name": "Bankructwo po dniach na minusie (0 = wyłączone)", "min": 0, "max": 14, "step": 1 },
+    "eventFrequency": { "name": "Częstość zdarzeń", "min": 0, "max": 2, "step": 0.1 },
+    "eventSeverity": { "name": "Siła zdarzeń", "min": 0.5, "max": 2, "step": 0.1 },
+    "aiAggression": { "name": "Agresja konkurentów", "min": 0.3, "max": 2, "step": 0.1 },
+    "priceVolatility": { "name": "Zmienność cen", "min": 0, "max": 0.15, "step": 0.01 },
+    "forewarnChance": { "name": "Szansa zapowiedzi zdarzeń", "min": 0, "max": 1, "step": 0.05 }
+  }
+}

@@ -1,11 +1,63 @@
 {
-  "coopSmall": {
-    "name": "Mały kurnik",
-    "capacity": 6,
-    "nestCapacity": 24,
-    "feederCapacityPortions": 60
+  "coop": {
+    "name": "Kurnik",
+    "newCoopCost": 150,
+    "newCoopUnlock": "secondCoop",
+    "levels": [
+      {
+        "level": 1,
+        "name": "Mały kurnik",
+        "capacity": 6,
+        "nestCapacity": 24,
+        "feederCapacityPortions": 80,
+        "cost": 0,
+        "value": 60,
+        "unlock": null,
+        "run": [
+          -4.5,
+          2.3,
+          5.5,
+          11.5
+        ]
+      },
+      {
+        "level": 2,
+        "name": "Średni kurnik",
+        "capacity": 12,
+        "nestCapacity": 36,
+        "feederCapacityPortions": 160,
+        "cost": 120,
+        "value": 130,
+        "unlock": "coopLevel2",
+        "run": [
+          -5.5,
+          2.6,
+          6.5,
+          12.8
+        ]
+      },
+      {
+        "level": 3,
+        "name": "Duży kurnik",
+        "capacity": 24,
+        "nestCapacity": 60,
+        "feederCapacityPortions": 320,
+        "cost": 300,
+        "value": 340,
+        "unlock": "coopLevel3",
+        "run": [
+          -6.5,
+          3.0,
+          7.0,
+          14.2
+        ]
+      }
+    ]
   },
   "shop": {
     "name": "Sklep spożywczy „U Krysi”"
+  },
+  "market": {
+    "name": "Targ we wsi"
   }
 }

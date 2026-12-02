@@ -1,5 +1,5 @@
-// Czas gry. Stan trzyma tylko jedną liczbę: state.time.minute –
-// liczbę minut od północy pierwszego dnia. Reszta jest wyliczana.
+// Czas i kalendarz. Stan trzyma tylko state.time.minute – liczbę minut od północy dnia 1.
+// Dzień 1 to poniedziałek, 1. dzień wiosny, rok 1. Rok = 4 pory × 7 dni.
 
 export const MINUTES_PER_HOUR = 60;
 
@@ -18,12 +18,11 @@ export function minuteOfDay(minute, data) {
   return ((minute % m) + m) % m;
 }
 
-/** Godzina jako liczba z ułamkiem, np. 7.5 = 7:30. */
+/** Godzina z ułamkiem, np. 7.5 = 7:30. */
 export function hourOf(minute, data) {
   return minuteOfDay(minute, data) / MINUTES_PER_HOUR;
 }
 
-/** Tekst „07:30”. */
 export function formatClock(minute, data) {
   const mod = Math.floor(minuteOfDay(minute, data));
   const h = Math.floor(mod / 60);
@@ -31,9 +30,48 @@ export function formatClock(minute, data) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-/** Czy kury o tej godzinie są na dworze (a nie śpią w kurniku). */
+/** Pełny kalendarz dla danej minuty gry. */
+export function calendarOf(minute, data) {
+  const t = data.balance.time;
+  const day = dayOf(minute, data);
+  const perSeason = t.daysPerSeason;
+  const perYear = perSeason * t.seasons.length;
+  const dayOfYear = (day - 1) % perYear; // 0..27
+  const seasonIndex = Math.floor(dayOfYear / perSeason);
+  const dayInSeason = (dayOfYear % perSeason) + 1; // 1..7
+  const weekday = (day - 1) % 7; // 0 = poniedziałek
+  const holiday = t.holidays.find((h) => h.season === seasonIndex && h.days.includes(dayInSeason)) ?? null;
+  return {
+    day,
+    year: Math.floor((day - 1) / perYear) + 1,
+    dayOfYear,
+    seasonIndex,
+    season: t.seasons[seasonIndex],
+    dayInSeason,
+    weekday,
+    weekdayName: t.weekdays[weekday],
+    holiday,
+    hour: hourOf(minute, data),
+  };
+}
+
+export function seasonOf(minute, data) {
+  return calendarOf(minute, data).season;
+}
+
+/** Ile dni trwa rok gry. */
+export function daysPerYear(data) {
+  return data.balance.time.daysPerSeason * data.balance.time.seasons.length;
+}
+
+/** Czy kury o tej godzinie są na dworze (a nie śpią w kurniku). Zależy od pory roku. */
 export function isDaytimeForHens(minute, data) {
   const h = hourOf(minute, data);
-  const { wakeHour, sleepHour } = data.balance.hens;
-  return h >= wakeHour && h < sleepHour;
+  const s = seasonOf(minute, data);
+  return h >= s.henWake && h < s.henSleep;
+}
+
+/** Pierwsza minuta danego dnia. */
+export function dayStartMinute(day, data) {
+  return (day - 1) * minutesPerDay(data);
 }

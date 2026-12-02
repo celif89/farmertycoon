@@ -1,15 +1,18 @@
 {
   "hen": {
     "name": "Kura",
-    "price": 20,
-    "eggChancePerDay": 0.8,
-    "feedPortionsPerDay": 1,
     "variants": ["white", "brown", "speckled", "ginger", "black"],
     "names": [
       "Halinka", "Zenobia", "Grażynka", "Jadzia", "Krysia", "Bożenka", "Stefcia", "Gienia",
       "Helenka", "Wiesia", "Basia", "Zosia", "Danusia", "Marysia", "Kazia", "Tereska",
       "Czesia", "Lodzia", "Irenka", "Agatka", "Józefina", "Bronia", "Franka", "Genowefa",
-      "Leokadia", "Walentyna", "Pelagia", "Eugenia", "Rozalia", "Apolonia", "Mirka", "Wandzia"
+      "Leokadia", "Walentyna", "Pelagia", "Eugenia", "Rozalia", "Apolonia", "Mirka", "Wandzia",
+      "Ziutka", "Hela", "Jagoda", "Kunegunda", "Florentyna", "Sabina", "Klotylda", "Teodora"
     ]
+  },
+  "rooster": {
+    "name": "Kogut",
+    "variants": ["red", "white", "black"],
+    "names": ["Kazimierz", "Bolek", "Zbyszek", "Mietek", "Gucio", "Waldek", "Janusz", "Stefan", "Ryszard", "Edek", "Tadzio", "Leon"]
   }
 }

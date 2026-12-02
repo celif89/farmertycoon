@@ -1,30 +1,39 @@
-// Cele (na razie jeden mini-cel: „Zbierz 6 kur”). Opisane w balance.json → goals.
+// Cele gracza w HUD (po kolei): balance.json → goals.
+import { farmWealth } from './ranking.js';
+import { findFarm } from './state.js';
+import { addXp } from './progression.js';
 
 const goalChecks = {
-  henCount: (state, goal) => ({ value: state.hens.length, done: state.hens.length >= goal.target }),
+  henCount: (state, data, farm, goal) => farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length,
+  stat: (state, data, farm, goal) => farm.stats[goal.stat] ?? 0,
+  coopLevel: (state, data, farm) => Math.max(0, ...farm.coops.map((c) => c.level)),
+  wealthAbove: (state, data, farm, goal) => {
+    const other = findFarm(state, goal.farmId);
+    return other && farmWealth(data, farm) > farmWealth(data, other) ? 1 : 0;
+  },
 };
 
-/** Aktualny (pierwszy nieukończony) cel albo null. */
-export function currentGoal(state, data) {
-  return data.balance.goals.find((g) => !state.goals.completed.includes(g.id)) ?? null;
+export function currentGoal(farm, data) {
+  return data.balance.goals.find((g) => !farm.goals.completed.includes(g.id)) ?? null;
 }
 
-/** Postęp celu: { goal, value, target, done }. */
-export function goalProgress(state, data, goal = currentGoal(state, data)) {
+export function goalProgress(state, data, farm, goal = currentGoal(farm, data)) {
   if (!goal) return null;
-  const check = goalChecks[goal.type];
-  const { value, done } = check(state, goal);
-  return { goal, value: Math.min(value, goal.target), target: goal.target, done };
+  const value = goalChecks[goal.type](state, data, farm, goal);
+  return { goal, value: Math.min(value, goal.target), target: goal.target, done: value >= goal.target };
 }
 
-/** Sprawdza cele i oznacza ukończone. Zwraca zdarzenia goalCompleted. */
+/** Sprawdza bieżący cel każdego gospodarstwa gracza (cele są po kolei). */
 export function updateGoals(state, data) {
   const events = [];
-  for (const goal of data.balance.goals) {
-    if (state.goals.completed.includes(goal.id)) continue;
-    if (goalChecks[goal.type](state, goal).done) {
-      state.goals.completed.push(goal.id);
-      events.push({ type: 'goalCompleted', goalId: goal.id, title: goal.title, message: goal.message });
+  for (const farm of state.farms) {
+    if (farm.ownerType !== 'player') continue;
+    let g = currentGoal(farm, data);
+    while (g && goalProgress(state, data, farm, g).done) {
+      farm.goals.completed.push(g.id);
+      events.push({ type: 'goalCompleted', farmId: farm.id, goalId: g.id, title: g.title, message: g.message });
+      addXp(data, farm, 'goalCompleted', 1, events);
+      g = currentGoal(farm, data);
     }
   }
   return events;

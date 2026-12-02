@@ -1,0 +1,32 @@
+{
+  "_opis": "Mapa wsi (metry, środek w 0,0; X: zachód→wschód, Z: północ→południe). rect = [minX, minZ, maxX, maxZ].",
+  "plots": {
+    "plot1": {
+      "rect": [8, 14, 48, 36],
+      "gate": { "x": 13, "z": 14, "width": 3 },
+      "house": { "x": 15, "z": 20, "rot": 3.14159 },
+      "garden": { "x": 15, "z": 27 },
+      "slots": [ { "id": "s1", "x": 26, "z": 19.5 }, { "id": "s2", "x": 40.5, "z": 19.5 } ]
+    },
+    "plot2": {
+      "rect": [-58, -42, -27, -16],
+      "gate": { "x": -45, "z": -16, "width": 3 },
+      "house": { "x": -31.5, "z": -19.5, "rot": 3.14159 },
+      "garden": null,
+      "slots": [ { "id": "s1", "x": -50, "z": -38 }, { "id": "s2", "x": -36, "z": -38 } ]
+    },
+    "plot3": {
+      "rect": [-17, 17, 7, 52],
+      "gate": { "x": 3, "z": 17, "width": 3 },
+      "house": { "x": 2.5, "z": 22, "rot": 3.14159 },
+      "garden": { "x": 2.5, "z": 30 },
+      "slots": [ { "id": "s1", "x": -9, "z": 20 }, { "id": "s2", "x": -9, "z": 36 } ]
+    }
+  },
+  "places": {
+    "shop": { "x": 2, "z": -7.5 },
+    "market": { "x": -7, "z": -11, "rect": [-13, -16, -1, -6] },
+    "noticeBoard": { "x": -2.6, "z": -3.2 },
+    "churchRoof": { "x": -20, "y": 7.6, "z": -14 }
+  }
+}

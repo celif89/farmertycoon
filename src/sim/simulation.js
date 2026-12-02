@@ -1,38 +1,56 @@
-// Główny obiekt symulacji. Czysta logika – bez Three.js i bez DOM,
-// więc działa tak samo w przeglądarce, w testach i w Node (npm run sim).
+// Główny obiekt symulacji. Czysta logika – bez Three.js i bez DOM.
 //
-// Użycie:
-//   const sim = Simulation.newGame();
+//   const sim = Simulation.newGame({ difficulty: 'normal' });
 //   sim.on('eggLaid', (e) => ...);
-//   sim.dispatch({ type: 'collectEggs', coopId: 'coop1' });
+//   sim.dispatch({ type: 'collectEggs', farmId: sim.playerId, coopId: 'coop2' });
 //   sim.advance(60); // 60 minut gry
+//
+// Boty (gospodarstwa 'ai') co minutę sprawdzają, czy to pora ich decyzji, i wysyłają
+// polecenia przez ten sam applyCommand co gracz.
 import { gameData } from './data.js';
-import { createNewGame } from './state.js';
+import { createNewGame, playerFarm, findFarm } from './state.js';
 import { stepMinute } from './rules.js';
 import { applyCommand } from './commands.js';
 import { updateGoals } from './goals.js';
-import { dayOf, hourOf, formatClock } from './time.js';
+import { dayOf, hourOf, formatClock, minuteOfDay, calendarOf } from './time.js';
 import { serializeSave, deserializeSave } from './save.js';
+import { aiPhasesAt, runAiPhase, profileOf, aiEventDecision } from './ai/controller.js';
+import { forceEvent } from './events/index.js';
 
 export class Simulation {
-  constructor(state, data = gameData) {
+  /**
+   * @param options.autopilot { farmId, profile } – sterowanie gospodarstwem gracza przez bota (npm run sim)
+   */
+  constructor(state, data = gameData, { autopilot = null } = {}) {
     this.state = state;
     this.data = data;
-    this.listeners = new Map(); // typ zdarzenia → Set funkcji; '*' = wszystkie
+    this.listeners = new Map();
+    this.autopilot = autopilot;
   }
 
-  static newGame(options = {}, data = gameData) {
-    return new Simulation(createNewGame(data, options), data);
+  static newGame(options = {}, data = gameData, simOptions = {}) {
+    return new Simulation(createNewGame(data, options), data, simOptions);
   }
 
   static fromSave(text, data = gameData) {
-    const save = deserializeSave(text);
-    const sim = new Simulation(save.state, data);
-    return { sim, save };
+    const save = deserializeSave(text, data);
+    return { sim: new Simulation(save.state, data), save };
   }
 
   toSave(extra) {
     return serializeSave(this.state, extra);
+  }
+
+  get playerId() {
+    return playerFarm(this.state).id;
+  }
+
+  get player() {
+    return playerFarm(this.state);
+  }
+
+  farm(id) {
+    return findFarm(this.state, id);
   }
 
   // ---- zdarzenia ----
@@ -50,29 +68,56 @@ export class Simulation {
   }
 
   // ---- polecenia ----
-  /** Jedyne wejście dla akcji gracza (i w przyszłości botów/sieci). */
+  /** Jedyne wejście dla akcji gracza, botów i (w przyszłości) sieci. */
   dispatch(command) {
     const result = applyCommand(this.state, this.data, command);
     if (result.ok) {
-      const events = [...result.events, ...updateGoals(this.state, this.data)];
-      result.events = events;
-      this.emit(events);
+      result.events = [...result.events, ...updateGoals(this.state, this.data)];
+      this.emit(result.events);
     }
     return result;
+  }
+
+  /** Czy gospodarstwem steruje bot (ai albo autopilot gracza). */
+  botProfile(farm) {
+    if (farm.ownerType === 'ai') return profileOf(this.data, farm);
+    if (this.autopilot && this.autopilot.farmId === farm.id) return profileOf(this.data, farm, this.autopilot.profile);
+    return null;
+  }
+
+  runBots() {
+    const mod = minuteOfDay(this.state.time.minute, this.data);
+    for (const farm of this.state.farms) {
+      if (farm.bankrupt) continue;
+      const profile = this.botProfile(farm);
+      if (!profile) continue;
+      for (const phase of aiPhasesAt(this.state, this.data, farm, mod, profile)) {
+        const override = farm.ownerType === 'ai' ? undefined : this.autopilot.profile;
+        runAiPhase(this.state, this.data, farm, phase, (cmd) => this.dispatch(cmd), override);
+      }
+    }
   }
 
   // ---- czas ----
   /** Jeden stały krok = 1 minuta gry. */
   step() {
-    const events = stepMinute(this.state, this.data);
+    const aiDecide = (farm, act) => aiEventDecision(this.state, this.data, farm, act);
+    const events = stepMinute(this.state, this.data, aiDecide);
     events.push(...updateGoals(this.state, this.data));
     this.emit(events);
+    this.runBots();
     return events;
   }
 
-  /** Przesuwa czas o `minutes` kroków. */
   advance(minutes) {
     for (let i = 0; i < minutes; i++) this.step();
+  }
+
+  /** Panel testowy: wywołaj zdarzenie od razu. */
+  forceEvent(defId, farmId) {
+    const events = forceEvent(this.state, this.data, defId, farmId);
+    this.emit(events);
+    return events;
   }
 
   get day() {
@@ -85,5 +130,9 @@ export class Simulation {
 
   get clock() {
     return formatClock(this.state.time.minute, this.data);
+  }
+
+  get calendar() {
+    return calendarOf(this.state.time.minute, this.data);
   }
 }

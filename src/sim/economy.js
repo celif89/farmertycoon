@@ -1,7 +1,8 @@
-// Ekonomia: ceny i operacje na pieniądzach.
+// Ekonomia: ceny i pieniądze.
 // WAŻNE: każda cena w grze przechodzi przez getPrice().
-// W etapie 2 podmienimy wnętrze tej funkcji na dynamiczny rynek (popyt/podaż),
-// a reszta gry nawet tego nie zauważy.
+import { marketPrice } from './market.js';
+import { param } from './params.js';
+import { findFarm } from './state.js';
 
 /** Zaokrąglenie kwot do groszy (unikamy błędów typu 0.1 + 0.2). */
 export function roundMoney(value) {
@@ -9,25 +10,51 @@ export function roundMoney(value) {
 }
 
 /**
- * Cena towaru w danej wsi (w zł za sztukę).
- * Dla towarów, które sklep skupuje (jajka) – tyle sklep płaci graczowi.
- * Dla towarów, które sklep sprzedaje (pasza, kury) – tyle gracz płaci.
- * @param {object} state  stan gry (w etapie 2 rynek będzie trzymał tu swoje dane)
- * @param {object} data   dane gry
- * @param {string} villageId  id wsi, np. 'kokoszkowo'
- * @param {string} item   id towaru, np. 'egg', 'feed', 'hen'
+ * Cena towaru w danym miejscu.
+ * @param placeId 'shop' (sklep „U Krysi”) albo 'market' (targ)
+ * @param item    np. 'egg', 'feed', 'hen', 'rooster', 'oldHen', 'candler'...
+ * @param farmId  gospodarstwo, dla którego liczymy cenę (umiejętności, np. „Targowy spryt”)
+ * @param side    'sell' – gospodarstwo sprzedaje, 'buy' – kupuje. Domyślnie zgadujemy po towarze.
  */
-export function getPrice(state, data, villageId, item) {
-  if (!data.villages[villageId]) throw new Error(`Nieznana wieś: ${villageId}`);
-  if (data.items[item]) return data.items[item].basePrice;
-  if (data.animals[item]) return data.animals[item].price;
-  throw new Error(`Nieznany towar: ${item}`);
+export function getPrice(state, data, placeId, item, farmId = null, side = null) {
+  const farm = farmId ? findFarm(state, farmId) : null;
+  if (placeId === 'shop') {
+    const shop = data.balance.shop;
+    const s = side ?? (item in shop.buys && !(item in shop.sells) ? 'sell' : 'buy');
+    const table = s === 'sell' ? shop.buys : shop.sells;
+    if (!(item in table)) throw new Error(`Sklep nie ${s === 'sell' ? 'skupuje' : 'sprzedaje'}: ${item}`);
+    return table[item];
+  }
+  if (placeId === 'market') {
+    if (!data.balance.market.items[item]) throw new Error(`Na targu nie ma: ${item}`);
+    return roundMoney(param(data, farm, 'marketPrice', marketPrice(state, data, item)));
+  }
+  throw new Error(`Nieznane miejsce: ${placeId}`);
 }
 
-export function canAfford(state, amount) {
-  return state.player.cash + 1e-9 >= amount;
+/** Cena budowy / rozbudowy z uwzględnieniem umiejętności „Złota rączka”. */
+export function buildPrice(data, farm, baseCost) {
+  return roundMoney(param(data, farm, 'buildCost', baseCost));
 }
 
-export function addCash(state, amount) {
-  state.player.cash = roundMoney(state.player.cash + amount);
+export function addCash(farm, amount) {
+  farm.cash = roundMoney(farm.cash + amount);
+}
+
+/** Czy gospodarstwo może wydać kwotę. credit = zakup „na zeszyt” (np. pasza u Krysi). */
+export function canSpend(data, farm, amount, { credit = false } = {}) {
+  const floor = credit ? data.balance.shop.creditLimit : 0;
+  return farm.cash - amount + 1e-9 >= floor;
+}
+
+/** Wydatek z księgowaniem w statystykach. */
+export function spend(farm, amount) {
+  addCash(farm, -amount);
+  farm.stats.moneySpent = roundMoney(farm.stats.moneySpent + amount);
+}
+
+/** Przychód z księgowaniem w statystykach. */
+export function earn(farm, amount) {
+  addCash(farm, amount);
+  farm.stats.moneyEarned = roundMoney(farm.stats.moneyEarned + amount);
 }

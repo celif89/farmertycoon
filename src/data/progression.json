@@ -1,0 +1,74 @@
+{
+  "_opis": "Doświadczenie (PD), poziomy i odblokowania. Próg na kolejny poziom = base × poziom^exponent.",
+  "xpCurve": {
+    "base": 45,
+    "exponent": 1.4
+  },
+  "maxLevel": 12,
+  "xp": {
+    "eggCollected": 4,
+    "eggSoldShop": 3,
+    "eggSoldMarket": 4,
+    "eggSoldWholesale": 1,
+    "chickHatched": 15,
+    "chickGrown": 10,
+    "goalCompleted": 150,
+    "eventResolved": 25,
+    "miniTask": 50,
+    "contestWin": 80,
+    "contestEntry": 15,
+    "henBought": 15,
+    "coopUpgraded": 80,
+    "coopBuilt": 80,
+    "upgradeBought": 30,
+    "firstTime": 60
+  },
+  "firsts": {
+    "collectEggs": "Pierwsze zebrane jajka",
+    "fillFeeder": "Pierwsze karmienie",
+    "sellShop": "Pierwsza sprzedaż u Krysi",
+    "sellMarket": "Pierwsza sprzedaż na targu",
+    "buyHen": "Pierwsza kupiona kura",
+    "buyRooster": "Pierwszy kogut",
+    "candle": "Pierwsze prześwietlanie",
+    "hatch": "Pierwszy wylęg",
+    "upgradeCoop": "Pierwsza rozbudowa",
+    "buildCoop": "Drugi kurnik"
+  },
+  "unlocks": {
+    "2": [
+      "market",
+      "rooster"
+    ],
+    "3": [
+      "candler",
+      "fenceUpgrade"
+    ],
+    "4": [
+      "coopLevel2"
+    ],
+    "5": [
+      "secondCoop",
+      "vaccination"
+    ],
+    "6": [
+      "incubator"
+    ],
+    "7": [
+      "coopLevel3",
+      "insulation"
+    ]
+  },
+  "unlockNames": {
+    "market": "Targ we wsi",
+    "rooster": "Kogut w sklepie",
+    "candler": "Owoskop (prześwietlanie jajek)",
+    "fenceUpgrade": "Mocny płot",
+    "coopLevel2": "Rozbudowa kurnika do poziomu 2",
+    "secondCoop": "Drugi kurnik",
+    "vaccination": "Szczepienia kur",
+    "incubator": "Inkubator",
+    "coopLevel3": "Rozbudowa kurnika do poziomu 3",
+    "insulation": "Ocieplenie kurnika"
+  }
+}

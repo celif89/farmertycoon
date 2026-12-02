@@ -1,0 +1,20 @@
+{
+  "egg": {
+    "name": "Jajko",
+    "namePlural": "Jajka",
+    "unit": "szt.",
+    "icon": "🥚",
+    "basePrice": 1,
+    "shopBuys": true,
+    "shopSells": false
+  },
+  "feed": {
+    "name": "Worek paszy",
+    "namePlural": "Worki paszy",
+    "unit": "worek",
+    "icon": "🌾",
+    "basePrice": 8,
+    "shopBuys": false,
+    "shopSells": true
+  }
+}

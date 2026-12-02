@@ -1,0 +1,24 @@
+{
+  "name": "farmertycoon",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Przeglądarkowa gra o polskiej wsi – od dwóch kur do potęgi gospodarza.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "sim": "node scripts/simulate.js",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

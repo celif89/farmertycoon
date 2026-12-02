@@ -1,0 +1,15 @@
+{
+  "hen": {
+    "name": "Kura",
+    "price": 20,
+    "eggChancePerDay": 0.8,
+    "feedPortionsPerDay": 1,
+    "variants": ["white", "brown", "speckled", "ginger", "black"],
+    "names": [
+      "Halinka", "Zenobia", "Grażynka", "Jadzia", "Krysia", "Bożenka", "Stefcia", "Gienia",
+      "Helenka", "Wiesia", "Basia", "Zosia", "Danusia", "Marysia", "Kazia", "Tereska",
+      "Czesia", "Lodzia", "Irenka", "Agatka", "Józefina", "Bronia", "Franka", "Genowefa",
+      "Leokadia", "Walentyna", "Pelagia", "Eugenia", "Rozalia", "Apolonia", "Mirka", "Wandzia"
+    ]
+  }
+}

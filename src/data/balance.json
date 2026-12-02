@@ -1,0 +1,36 @@
+{
+  "_opis": "Wszystkie liczby balansu gry. Zmieniaj tutaj, nie w kodzie.",
+  "time": {
+    "minutesPerDay": 1440,
+    "realSecondsPerDayAtSpeed1": 240,
+    "speeds": [0, 1, 2, 4],
+    "startHour": 7
+  },
+  "start": {
+    "seed": 20240601,
+    "cash": 50,
+    "inventory": { "egg": 0, "feed": 3 },
+    "hens": 2,
+    "coopType": "coopSmall",
+    "eggsInNest": 2,
+    "feederPortions": 0,
+    "hensAlreadyFed": true,
+    "villageId": "kokoszkowo"
+  },
+  "hens": {
+    "wakeHour": 6,
+    "sleepHour": 20,
+    "layWindowStartHour": 8,
+    "layWindowEndHour": 16,
+    "sadAfterHungryDays": 3
+  },
+  "eggs": {
+    "spoilAfterDays": 2
+  },
+  "feed": {
+    "portionsPerBag": 30
+  },
+  "goals": [
+    { "id": "sixHens", "type": "henCount", "target": 6, "title": "Zbierz 6 kur", "message": "Brawo! Masz już 6 kur – kurnik pełen gdakania. Sąsiedzi zaczynają gadać o nowym gospodarzu!" }
+  ]
+}

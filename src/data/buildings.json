@@ -1,0 +1,11 @@
+{
+  "coopSmall": {
+    "name": "Mały kurnik",
+    "capacity": 6,
+    "nestCapacity": 24,
+    "feederCapacityPortions": 60
+  },
+  "shop": {
+    "name": "Sklep spożywczy „U Krysi”"
+  }
+}

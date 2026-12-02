@@ -34,6 +34,17 @@ function sample(hour) {
   return { a, b, t: s };
 }
 
+/** Godzina rzeczywista → wzorcowa (dzień 5:30–20:30). */
+export function canonicalHour(h, sunrise, sunset) {
+  const S0 = 5.5;
+  const S1 = 20.5;
+  if (h >= sunrise && h <= sunset) return S0 + ((h - sunrise) / (sunset - sunrise)) * (S1 - S0);
+  // noc: od zachodu do wschodu rozciągamy na 20:30–5:30 (przez północ)
+  const nightLen = 24 - (sunset - sunrise);
+  const since = (h - sunset + 24) % 24;
+  return (S1 + (since / nightLen) * (24 - (S1 - S0))) % 24;
+}
+
 export class DayNight {
   constructor(scene, renderer) {
     this.scene = scene;
@@ -80,7 +91,10 @@ export class DayNight {
    * @param focus      punkt, na który patrzy kamera (cienie liczone wokół niego)
    * @param viewSize   promień obszaru z cieniami
    */
-  update(hour, focus, viewSize) {
+  update(realHour, focus, viewSize, season = null) {
+    // Długość dnia zależy od pory roku: przeliczamy godzinę na „godzinę wzorcową”
+    // (wschód 5:30, zachód 20:30), dla której ustawione są kolory nieba.
+    const hour = season ? canonicalHour(realHour, season.sunrise, season.sunset) : realHour;
     const { a, b, t } = sample(hour);
     this.sky.copy(col(a.sky)).lerp(col(b.sky), t);
     this.scene.fog.color.copy(col(a.fog)).lerp(col(b.fog), t);
@@ -129,6 +143,7 @@ export class DayNight {
       m.color.setHex(0x9fc6d8).lerp(col(0x5a6a8a), this.nightFactor * (1 - v));
     });
     for (const lamp of this.lamps) lamp.material.emissiveIntensity = this.nightFactor * 2;
+    this.canonicalHour = hour;
     for (const l of this.lampLights) l.intensity = this.nightFactor * 6;
   }
 }

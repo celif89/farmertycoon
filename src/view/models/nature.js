@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../palette.js';
-import { applyWind } from '../wind.js';
+import { patchMaterial } from '../wind.js';
 import { makeRandom } from '../rand.js';
 import { registerModel } from './registry.js';
 
@@ -84,8 +84,8 @@ function instanced(geo, material, transforms, colors, { castShadow = true, recei
   return mesh;
 }
 
-function windMat(amount, maxH, opts = {}) {
-  return applyWind(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, ...opts }), amount, maxH);
+function windMat(amount, maxH, opts = {}, season = {}) {
+  return patchMaterial(new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, ...opts }), { wind: { amount, maxHeight: maxH }, snow: 0.9, ...season });
 }
 
 /**
@@ -129,16 +129,18 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
   // drzewa owocowe w obejściu gracza i kilka przy domach
   for (const [x, z] of [[-30, 22], [-40, 30], [20, 40], [-10, -22], [30, -25], [-46, 20], [18, 8], [40, 14], [-27, -8], [-2, 14]]) tryTree(x, z);
 
-  const trunkMat = windMat(0.01, 4);
-  const crownMat = windMat(0.035, 5);
+  const trunkMat = windMat(0.01, 4, {}, { snow: 0.3 });
+  const crownMat = windMat(0.035, 5, {}, { foliage: 1 });
+  const pineMat = windMat(0.03, 5, {}, { foliage: 0.2 });
   for (const [type, list] of Object.entries(trees)) {
     if (!list.length) continue;
     const tr = list.map((t) => place(t.x, t.z, t.s));
     const trunkColor = type === 'birch' ? PALETTE.birch : PALETTE.trunk;
     const crownPalette = type === 'pine' ? PALETTE.pine : PALETTE.leaf;
     group.add(instanced(geos[`${type}Trunk`], trunkMat, tr, list.map(() => col(trunkColor))));
-    group.add(instanced(geos[`${type}Crown`], crownMat, tr, list.map(() => col(rnd.pick(crownPalette), 0.08))));
+    group.add(instanced(geos[`${type}Crown`], type === 'pine' ? pineMat : crownMat, tr, list.map(() => col(rnd.pick(crownPalette), 0.08))));
   }
+  group.userData.treePositions = Object.values(trees).flat();
 
   // --- krzaki ---
   const bushes = [];
@@ -147,7 +149,7 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
     const z = (rnd() - 0.5) * 2 * half;
     if (isFree(x, z, 1.2)) bushes.push(place(x, z, 0.7 + rnd() * 0.7, 0.6 + rnd() * 0.6));
   }
-  group.add(instanced(geos.bush, windMat(0.03, 1.2), bushes, bushes.map(() => col(rnd.pick(PALETTE.bush), 0.08))));
+  group.add(instanced(geos.bush, windMat(0.03, 1.2, {}, { foliage: 0.9 }), bushes, bushes.map(() => col(rnd.pick(PALETTE.bush), 0.08))));
 
   // --- kępy trawy ---
   const tufts = [];
@@ -157,7 +159,7 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
     if (isFree(x, z, 0.3, true)) tufts.push(place(x, z, 0.8 + rnd() * 0.9, 0.6 + rnd() * 0.9, undefined, 0.02));
   }
   group.add(
-    instanced(geos.tuft, windMat(0.12, 0.6), tufts, tufts.map(() => col(rnd.pick([0x7db85a, 0x8cc265, 0x6faa52, 0x9ccc6c]), 0.08)), { castShadow: false }),
+    instanced(geos.tuft, windMat(0.12, 0.6, {}, { foliage: 0.8, snow: 1 }), tufts, tufts.map(() => col(rnd.pick([0x7db85a, 0x8cc265, 0x6faa52, 0x9ccc6c]), 0.08)), { castShadow: false }),
   );
 
   // --- kwiatki (w gromadkach) ---
@@ -175,7 +177,9 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
       flowerColors.push(col(color, 0.06));
     }
   }
-  group.add(instanced(geos.flower, windMat(0.15, 0.45), flowers, flowerColors, { castShadow: false }));
+  const flowerMesh = instanced(geos.flower, windMat(0.15, 0.45), flowers, flowerColors, { castShadow: false });
+  flowerMesh.name = 'flowers';
+  group.add(flowerMesh);
 
   // --- kamienie ---
   const rocks = [];
@@ -184,7 +188,7 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
     const z = (rnd() - 0.5) * 2 * half;
     if (isFree(x, z, 1)) rocks.push(place(x, z, 0.4 + rnd() * 0.6, 0.3 + rnd() * 0.3, undefined, 0.1));
   }
-  group.add(instanced(geos.rock, new THREE.MeshLambertMaterial({ flatShading: true }), rocks, rocks.map(() => col(PALETTE.stone, 0.1))));
+  group.add(instanced(geos.rock, patchMaterial(new THREE.MeshLambertMaterial({ flatShading: true }), { snow: 1 }), rocks, rocks.map(() => col(PALETTE.stone, 0.1))));
 
   return group;
 }
@@ -193,7 +197,7 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
 registerModel('tree', ({ type = 'oak', color } = {}) => {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(geos[`${type}Trunk`], new THREE.MeshLambertMaterial({ color: PALETTE.trunk, flatShading: true }));
-  const crown = new THREE.Mesh(geos[`${type}Crown`], windMat(0.035, 5, { color: color ?? PALETTE.leaf[0] }));
+  const crown = new THREE.Mesh(geos[`${type}Crown`], windMat(0.035, 5, { color: color ?? PALETTE.leaf[0] }, { foliage: 1 }));
   trunk.castShadow = crown.castShadow = true;
   g.add(trunk, crown);
   return g;

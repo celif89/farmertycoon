@@ -136,7 +136,7 @@
     "chickFeedShare": 0.3,
     "layWindowStartHour": 7,
     "layWindowEndHour": 11,
-    "nestWalkMinutes": 45,
+    "nestWalkMinutes": 60,
     "nestSitMinutes": 20,
     "sadAfterHungryDays": 3,
     "boughtAgeDays": 14,

@@ -86,6 +86,7 @@ export class CameraController {
     const p = this.groundPoint(e.clientX, e.clientY);
     if (!p) return;
     const delta = this.drag.ground.clone().sub(p);
+    delta.y = 0;
     this.target.add(delta);
     this.clampTarget(this.target);
     this.targetGoal.copy(this.target);
@@ -137,7 +138,7 @@ export class CameraController {
 
   /** Płynny przelot kamery do punktu. */
   flyTo(point, distance) {
-    this.targetGoal.set(point.x, 0, point.z);
+    this.targetGoal.set(point.x, Math.max(0, point.y ?? 0), point.z);
     this.clampTarget(this.targetGoal);
     if (distance) this.distanceGoal = distance;
   }
@@ -158,6 +159,7 @@ export class CameraController {
       // kierunki względem obrotu kamery
       const sin = Math.sin(this.yaw);
       const cos = Math.cos(this.yaw);
+      this.targetGoal.y = 0;
       this.targetGoal.x += (fx * cos + fz * sin) * speed;
       this.targetGoal.z += (-fx * sin + fz * cos) * speed;
       this.clampTarget(this.targetGoal);
@@ -170,6 +172,7 @@ export class CameraController {
     this.yaw = angleDamp(this.yaw, this.yawGoal, 7, dt);
     this.target.x = damp(this.target.x, this.targetGoal.x, 8, dt);
     this.target.z = damp(this.target.z, this.targetGoal.z, 8, dt);
+    this.target.y = damp(this.target.y, this.targetGoal.y, 6, dt);
     this.apply();
   }
 }

@@ -210,43 +210,62 @@ export function makeShop() {
   return g;
 }
 
-/** Kurnik na nóżkach z rampą (wejście w +Z) i skrzynką lęgową z boku (+X). */
-export function makeCoop() {
+/**
+ * Kurnik na nóżkach z rampą (wejście w +Z) i skrzynką lęgową z boku (+X).
+ * Poziom 1 – mały, 2 – średni z okienkiem, 3 – duży z dwoma skrzynkami i wywietrznikiem.
+ */
+export function makeCoop({ level = 1, color = null } = {}) {
   const g = new THREE.Group();
-  const w = 2.6;
-  const d = 2.2;
-  const h = 1.5;
-  const legs = 0.55;
-  for (const [x, z] of [[-1.1, -0.9], [1.1, -0.9], [-1.1, 0.9], [1.1, 0.9]]) box(g, 0.16, legs, 0.16, PALETTE.woodDark, x, legs / 2, z);
+  const dims = [
+    { w: 2.6, d: 2.2, h: 1.5, legs: 0.55, wall: 0xd88a5a, roof: 0xb5543d },
+    { w: 3.6, d: 2.8, h: 1.8, legs: 0.6, wall: 0xd99a62, roof: 0xa8473a },
+    { w: 5.0, d: 3.4, h: 2.1, legs: 0.65, wall: 0xc98a5a, roof: 0x8f5a46 },
+  ][level - 1];
+  const { w, d, h, legs } = dims;
+  const hx = w / 2 - 0.2;
+  const hz = d / 2 - 0.2;
+  for (const [x, z] of [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz], ...(level === 3 ? [[0, -hz], [0, hz]] : [])]) box(g, 0.16, legs, 0.16, PALETTE.woodDark, x, legs / 2, z);
   box(g, w + 0.15, 0.12, d + 0.15, PALETTE.woodDark, 0, legs, 0);
-  box(g, w, h, d, 0xd88a5a, 0, legs + h / 2, 0);
-  // deski (paski)
-  for (let i = 0; i < 4; i++) box(g, w + 0.02, 0.05, d + 0.02, 0xc07648, 0, legs + 0.3 + i * 0.32, 0);
-  // narożniki
-  for (const [x, z] of [[-1.3, -1.1], [1.3, -1.1], [-1.3, 1.1], [1.3, 1.1]]) box(g, 0.14, h, 0.14, PALETTE.white, x, legs + h / 2, z);
-  const rh = 0.9;
-  const gable = new THREE.Mesh(gableGeometry(w, d, rh), mat(0xd88a5a));
+  box(g, w, h, d, dims.wall, 0, legs + h / 2, 0);
+  const boards = Math.round(h / 0.32);
+  for (let i = 0; i < boards; i++) box(g, w + 0.02, 0.05, d + 0.02, 0xc07648, 0, legs + 0.3 + i * 0.32, 0);
+  for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) box(g, 0.14, h, 0.14, PALETTE.white, x, legs + h / 2, z);
+  const rh = d * 0.42;
+  const gable = new THREE.Mesh(gableGeometry(w, d, rh), mat(dims.wall));
   gable.position.y = legs + h;
   g.add(gable);
-  const roof = gableRoof(w, d, rh, 0xb5543d, { overhang: 0.25, thickness: 0.15 });
+  const roof = gableRoof(w, d, rh, dims.roof, { overhang: 0.25, thickness: 0.15 });
   roof.position.y = legs + h;
   g.add(roof);
+  if (level === 3) {
+    // wywietrznik na dachu
+    box(g, 0.6, 0.5, 0.6, PALETTE.white, 0, legs + h + rh + 0.2, 0);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.4, 4), mat(dims.roof));
+    cap.rotation.y = Math.PI / 4;
+    cap.position.y = legs + h + rh + 0.6;
+    g.add(cap);
+  }
   // otwór wejściowy i rampa
-  box(g, 0.55, 0.65, 0.06, 0x4a3426, -0.5, legs + 0.38, d / 2 + 0.01);
-  const rampLen = 1.45;
+  const doorX = -w / 2 + 0.8;
+  box(g, 0.55, 0.65, 0.06, 0x4a3426, doorX, legs + 0.38, d / 2 + 0.01);
+  const rampLen = legs / 0.38;
   const ramp = new THREE.Group();
   box(ramp, 0.5, 0.06, rampLen, PALETTE.plank, 0, 0, 0);
-  for (let i = 0; i < 5; i++) box(ramp, 0.5, 0.05, 0.05, PALETTE.woodDark, 0, 0.05, -rampLen / 2 + 0.15 + i * 0.28);
+  const slats = Math.floor(rampLen / 0.28);
+  for (let i = 0; i < slats; i++) box(ramp, 0.5, 0.05, 0.05, PALETTE.woodDark, 0, 0.05, -rampLen / 2 + 0.15 + i * 0.28);
   const rampAngle = Math.asin((legs + 0.05) / rampLen);
   ramp.rotation.x = rampAngle;
-  ramp.position.set(-0.5, (legs + 0.05) / 2, d / 2 + Math.cos(rampAngle) * rampLen / 2);
+  ramp.position.set(doorX, (legs + 0.05) / 2, d / 2 + (Math.cos(rampAngle) * rampLen) / 2);
   g.add(ramp);
-  // okienko
-  windowPart(g, 0.6, legs + 0.9, d / 2 + 0.02, 0, { w: 0.45, h: 0.4, light: 0 });
-  // skrzynka lęgowa – otwarta od góry, z sianem; tu pojawiają się jajka
+  // okienka
+  windowPart(g, w / 2 - 0.7, legs + h * 0.6, d / 2 + 0.02, 0, { w: 0.45, h: 0.4, light: 0 });
+  if (level >= 2) windowPart(g, 0.2, legs + h * 0.6, d / 2 + 0.02, 0, { w: 0.45, h: 0.4, light: 1 });
+  // tabliczka w kolorze gospodarstwa
+  if (color) box(g, 0.5, 0.3, 0.05, new THREE.Color(color).getHex(), doorX, legs + 0.95, d / 2 + 0.05);
+  // skrzynka lęgowa – otwarta od góry, z sianem; tu pojawiają się jajka i siada kura
   const nest = new THREE.Group();
   const nw = 0.9;
-  const nd = 1.6;
+  const nd = Math.min(d - 0.4, 1.4 + (level - 1) * 0.6);
   box(nest, nw, 0.08, nd, PALETTE.woodDark, 0, 0, 0);
   box(nest, nw, 0.45, 0.08, 0xc07648, 0, 0.22, nd / 2);
   box(nest, nw, 0.45, 0.08, 0xc07648, 0, 0.22, -nd / 2);
@@ -255,25 +274,36 @@ export function makeCoop() {
   straw.position.y = 0.1;
   straw.receiveShadow = true;
   nest.add(straw);
-  // uchylona pokrywa
-  const lid = box(nest, nw + 0.1, 0.07, nd + 0.1, 0xb5543d, 0, 0, 0);
+  const lid = box(nest, nw + 0.1, 0.07, nd + 0.1, dims.roof, 0, 0, 0);
   lid.position.set(-0.15, 0.62, 0);
   lid.rotation.z = 1.0;
   nest.position.set(w / 2 + nw / 2, legs + 0.25, 0);
   g.add(nest);
-  // miejsca na jajka (lokalnie w skrzynce)
+  const rows = Math.max(3, Math.floor((nd - 0.2) / 0.25));
   const eggSlots = [];
-  for (let i = 0; i < 12; i++) {
-    const row = Math.floor(i / 3);
-    const col = i % 3;
-    eggSlots.push(new THREE.Vector3(-0.25 + col * 0.25, 0.25 + (i >= 12 ? 0.08 : 0), -0.6 + row * 0.4 + (col % 2) * 0.06));
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < 3; c++) eggSlots.push(new THREE.Vector3(-0.25 + c * 0.25, 0.25, -nd / 2 + 0.2 + r * 0.25 + (c % 2) * 0.05));
   }
+  // miejsca, w których siadają kury w gnieździe (lokalnie w skrzynce)
+  const seats = [];
+  for (let r = 0; r < Math.max(2, Math.floor(nd / 0.45)); r++) seats.push(new THREE.Vector3(0, 0.18, -nd / 2 + 0.25 + r * 0.45));
   nest.userData.keep = true;
   g.userData.nest = nest;
   g.userData.eggSlots = eggSlots;
-  // punkty dla kur: dół rampy, górny koniec rampy (wejście)
-  g.userData.rampBottom = new THREE.Vector3(-0.5, 0, d / 2 + Math.cos(rampAngle) * rampLen + 0.25);
-  g.userData.rampTop = new THREE.Vector3(-0.5, legs + 0.08, d / 2 + 0.05);
+  g.userData.nestSeats = seats;
+  g.userData.rampBottom = new THREE.Vector3(doorX, 0, d / 2 + Math.cos(rampAngle) * rampLen + 0.25);
+  g.userData.rampTop = new THREE.Vector3(doorX, legs + 0.08, d / 2 + 0.05);
+  g.userData.size = { w, d, h: legs + h + rh };
+  return g;
+}
+
+/** Ocieplenie kurnika: snopki słomy pod ścianami. */
+export function makeInsulation(size) {
+  const g = new THREE.Group();
+  const n = Math.round(size.w / 0.8);
+  for (let i = 0; i < n; i++) {
+    for (const s of [-1, 1]) box(g, 0.7, 0.45, 0.45, PALETTE.straw, -size.w / 2 + 0.4 + i * 0.8, 0.22, s * (size.d / 2 + 0.35));
+  }
   return g;
 }
 
@@ -433,6 +463,65 @@ export function makeLaundry() {
   return g;
 }
 
+/** Stragan na targu: blat, daszek w kolorze gospodarstwa, skrzynki. userData.eggs – grupa jajek. */
+export function makeStall({ color = '#c9573f' } = {}) {
+  const g = new THREE.Group();
+  const c = new THREE.Color(color).getHex();
+  box(g, 2.4, 0.1, 1.1, PALETTE.woodLight, 0, 0.9, 0);
+  box(g, 2.4, 0.85, 0.08, PALETTE.wood, 0, 0.45, 0.5);
+  for (const [x, z] of [[-1.1, -0.5], [1.1, -0.5], [-1.1, 0.5], [1.1, 0.5]]) box(g, 0.1, z < 0 ? 2.2 : 1.8, 0.1, PALETTE.woodDark, x, z < 0 ? 1.1 : 0.9, z);
+  const awning = box(g, 2.7, 0.08, 1.5, c, 0, 2.05, 0.05);
+  awning.rotation.x = 0.25;
+  for (let i = 0; i < 6; i++) {
+    const flap = box(g, 0.42, 0.22, 0.04, i % 2 ? PALETTE.white : c, -1.12 + i * 0.45, 1.78, 0.8);
+    flap.rotation.x = 0.25;
+  }
+  const eggs = new THREE.Group();
+  eggs.position.set(0, 0.95, 0.05);
+  eggs.userData.keep = true;
+  g.add(eggs);
+  const crate = box(g, 0.9, 0.12, 0.6, PALETTE.woodLight, -0.6, 1.0, 0.05);
+  crate.userData.keep = false;
+  g.userData.eggs = eggs;
+  g.userData.color = c;
+  return g;
+}
+
+/** Tablica ogłoszeń przy sklepie (ranking gospodarstw). */
+export function makeNoticeBoard() {
+  const g = new THREE.Group();
+  for (const x of [-0.9, 0.9]) box(g, 0.14, 2.2, 0.14, PALETTE.woodDark, x, 1.1, 0);
+  box(g, 2.1, 1.2, 0.1, PALETTE.wood, 0, 1.5, 0);
+  const notes = [0xfbf3e2, 0xf7d24a, 0x9fd0f0, 0xf2b0c0];
+  notes.forEach((n, i) => {
+    const note = box(g, 0.42, 0.5, 0.03, n, -0.7 + i * 0.47, 1.5 + (i % 2 ? 0.12 : -0.1), 0.07);
+    note.rotation.z = (i - 1.5) * 0.06;
+  });
+  const roof = gableRoof(2.4, 0.6, 0.3, 0xb5543d, { overhang: 0.1, thickness: 0.08 });
+  roof.position.y = 2.2;
+  g.add(roof);
+  return g;
+}
+
+/** Tabliczka z nazwą gospodarstwa przy bramie. */
+export function makeFarmSign({ text = 'Gospodarstwo', color = '#4f8fc0' } = {}) {
+  const g = new THREE.Group();
+  box(g, 0.12, 1.5, 0.12, PALETTE.woodDark, 0, 0.75, 0);
+  const sign = new THREE.Mesh(
+    new THREE.BoxGeometry(1.9, 0.5, 0.08),
+    [mat(PALETTE.woodDark), mat(PALETTE.woodDark), mat(PALETTE.woodDark), mat(PALETTE.woodDark),
+      new THREE.MeshLambertMaterial({ map: textTexture(text, { width: 512, height: 128, bg: '#fbf3e2', fg: color, border: color, font: 'bold 54px Nunito, "Trebuchet MS", sans-serif' }) }),
+      mat(PALETTE.woodDark)],
+  );
+  sign.position.set(0, 1.45, 0.08);
+  sign.castShadow = true;
+  g.add(sign);
+  return g;
+}
+
+registerModel('stall', makeStall);
+registerModel('noticeBoard', makeNoticeBoard);
+registerModel('farmSign', makeFarmSign);
 registerModel('house', makeHouse);
 registerModel('church', makeChurch);
 registerModel('shop', makeShop);

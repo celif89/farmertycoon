@@ -2,12 +2,13 @@
 // polna droga i staw.
 import * as THREE from 'three';
 import { PALETTE } from './palette.js';
-import { MAP, ROAD_MAIN, ROAD_FARM, ROAD_WIDTH, POND } from './layout.js';
+import { MAP, ROAD_MAIN, ROAD_BRANCHES, ROAD_WIDTH, POND } from './layout.js';
+import { patchMaterial } from './wind.js';
 import { makeRandom, smoothstep, lerp } from './rand.js';
 import { mat } from './materials.js';
 import { mergeStatic } from './merge.js';
 
-const roadCurves = [ROAD_MAIN, ROAD_FARM].map(
+const roadCurves = [ROAD_MAIN, ...ROAD_BRANCHES].map(
   (pts) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'),
 );
 const roadSamples = roadCurves.map((c) => c.getSpacedPoints(Math.ceil(c.getLength() / 0.8)));
@@ -78,7 +79,8 @@ function buildGround() {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  const groundMat = patchMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { ground: true, snow: 1 });
+  const mesh = new THREE.Mesh(geo, groundMat);
   mesh.receiveShadow = true;
   mesh.name = 'ground';
   return mesh;
@@ -153,14 +155,14 @@ function ribbon(points, width, y, color, jitter = 0) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
   geo.computeVertexNormals();
-  const m = new THREE.MeshLambertMaterial({
+  const m = patchMaterial(new THREE.MeshLambertMaterial({
     color,
     flatShading: true,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
     side: THREE.DoubleSide,
-  });
+  }), { snow: 0.8 });
   const mesh = new THREE.Mesh(geo, m);
   mesh.receiveShadow = true;
   return mesh;
@@ -197,6 +199,8 @@ function buildPond() {
     geo,
     new THREE.MeshLambertMaterial({ color: PALETTE.water, transparent: true, opacity: 0.86, flatShading: true }),
   );
+  water.userData.summerColor = new THREE.Color(PALETTE.water);
+  water.userData.iceColor = new THREE.Color(0xdcecf4);
   water.position.set(POND.x, WATER_LEVEL, POND.z);
   water.receiveShadow = true;
   water.name = 'water';
@@ -293,18 +297,24 @@ export function createTerrain() {
   return {
     group,
     ground,
-    update(dt) {
-      // delikatne falowanie wody
+    water: pond.water,
+    /** @param ice 0..1 – zamarznięcie stawu zimą */
+    update(dt, ice = 0) {
       t += dt;
-      const pos = pond.water.geometry.attributes.position;
-      const base = pond.water.userData.basePositions;
+      const w = pond.water;
+      w.material.color.copy(w.userData.summerColor).lerp(w.userData.iceColor, ice);
+      w.material.opacity = 0.86 + ice * 0.12;
+      // delikatne falowanie wody (zamarznięta nie faluje)
+      const pos = w.geometry.attributes.position;
+      const base = w.userData.basePositions;
+      const amp = 0.03 * (1 - ice);
       for (let i = 1; i < pos.count; i++) {
         const x = base[i * 3];
         const z = base[i * 3 + 2];
-        pos.setY(i, Math.sin(t * 1.4 + x * 1.3) * 0.03 + Math.cos(t * 1.1 + z * 1.7) * 0.03);
+        pos.setY(i, Math.sin(t * 1.4 + x * 1.3) * amp + Math.cos(t * 1.1 + z * 1.7) * amp);
       }
       pos.needsUpdate = true;
-      pond.water.geometry.computeVertexNormals();
+      w.geometry.computeVertexNormals();
     },
   };
 }

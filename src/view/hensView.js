@@ -1,6 +1,12 @@
-// Kury na ekranie: chodzą po wybiegu, dziobią, trzepoczą skrzydłami, podchodzą do karmnika,
-// wieczorem wracają do kurnika, a rano wychodzą. To tylko „aktorstwo” – o tym, czy kura
-// zjadła i zniosła jajko, decyduje symulacja.
+// Kury, koguty i pisklęta na ekranie – wszystkich gospodarstw.
+// Widok tylko „gra” to, co postanowiła symulacja (animal.activity):
+//   out       – chodzi po wybiegu, dziobie, trzepocze, podchodzi do karmnika
+//   toNest    – idzie do kurnika, wchodzi po rampie
+//   nesting   – siedzi w skrzynce lęgowej (tu pojawia się jajko), potem wraca na wybieg
+//   brooding  – kwoka siedzi w gnieździe na jajkach
+//   sleeping  – noc w kurniku
+//   roof      – kura na dachu kościoła (zdarzenie)
+// Ruch przyspiesza razem z czasem gry (×2, ×4), a w pauzie zwierzęta tylko oddychają i się rozglądają.
 import * as THREE from 'three';
 import { createModel } from './models/registry.js';
 import { heightAt } from './terrain.js';
@@ -9,16 +15,23 @@ import { makeSadSprite } from './sprites.js';
 
 const WALK_SPEED = 0.75;
 
-class HenActor {
-  constructor(hen, coop, scene) {
-    this.id = hen.id;
-    this.coop = coop;
-    this.model = createModel('hen', { variant: hen.variant });
-    this.model.userData.pick = { type: 'hen', id: hen.id };
+function kindOf(animal) {
+  return animal.stage === 'chick' ? 'chick' : animal.sex === 'rooster' ? 'rooster' : 'hen';
+}
+
+class AnimalActor {
+  constructor(animal, farm, coopRef, scene) {
+    this.id = animal.id;
+    this.farmId = farm.id;
+    this.kind = kindOf(animal);
+    this.coopId = animal.coopId;
+    this.coop = coopRef;
+    this.model = createModel(this.kind, { variant: animal.variant, ribbon: farm.ownerType === 'player' ? null : farm.color });
+    this.model.userData.pick = { type: 'hen', id: animal.id, farmId: farm.id };
     this.parts = this.model.userData.parts;
     this.pos = new THREE.Vector3();
     this.heading = fx() * Math.PI * 2;
-    this.state = 'idle';
+    this.mode = 'idle'; // idle | walk | peck | eat | inside | nest | roof
     this.timer = fx.range(0.5, 2);
     this.path = [];
     this.onArrive = null;
@@ -29,9 +42,10 @@ class HenActor {
     this.lookYaw = 0;
     this.lookGoal = 0;
     this.spawnScale = 1;
-    this.personalDelay = fx.range(0, 0.6); // godziny – kury nie chodzą spać wszystkie naraz
+    this.personalDelay = fx.range(0, 0.6);
+    this.speed = WALK_SPEED;
     this.sad = makeSadSprite();
-    this.sad.position.y = 0.85;
+    this.sad.position.y = this.kind === 'chick' ? 0.35 : 0.85;
     this.sad.visible = false;
     this.model.add(this.sad);
     scene.add(this.model);
@@ -41,11 +55,18 @@ class HenActor {
     return this.coop.run;
   }
 
-  randomRunPoint() {
+  randomRunPoint(near = null, radius = 0) {
     const r = this.run;
     const m = 0.5;
-    const x = fx.range(r.minX + m, r.maxX - m);
-    const z = fx.range(r.minZ + m + 0.8, r.maxZ - m);
+    let x;
+    let z;
+    if (near) {
+      x = THREE.MathUtils.clamp(near.x + fx.range(-radius, radius), r.minX + m, r.maxX - m);
+      z = THREE.MathUtils.clamp(near.z + fx.range(-radius, radius), r.minZ + m + 0.8, r.maxZ - m);
+    } else {
+      x = fx.range(r.minX + m, r.maxX - m);
+      z = fx.range(r.minZ + m + 0.8, r.maxZ - m);
+    }
     return new THREE.Vector3(x, heightAt(x, z), z);
   }
 
@@ -56,31 +77,43 @@ class HenActor {
 
   walkTo(points, onArrive, speed = WALK_SPEED) {
     this.path = points.map((p) => p.clone());
+    points.forEach((p, i) => (this.path[i].userData = p.userData));
     this.onArrive = onArrive;
-    this.speed = speed * fx.range(0.85, 1.15);
-    this.state = 'walk';
+    this.speed = speed * fx.range(0.85, 1.15) * (this.kind === 'chick' ? 0.8 : 1);
+    this.mode = 'walk';
   }
 
   hide() {
-    this.state = 'inside';
+    this.mode = 'inside';
     this.model.visible = false;
+    this.path = [];
   }
 
-  goToCoop() {
+  show() {
+    this.model.visible = true;
+  }
+
+  rampPath(up) {
     const { rampBottom, rampTop } = this.coop;
     const top = rampTop.clone();
     top.userData = { ramp: true };
-    this.walkTo([rampBottom, top], () => this.hide(), 0.95);
-  }
-
-  leaveCoop() {
-    const { rampBottom, rampTop } = this.coop;
-    this.model.visible = true;
-    this.placeAt(rampTop);
-    this.heading = 0;
     const bottom = rampBottom.clone();
     bottom.userData = { ramp: true };
-    this.walkTo([bottom, this.randomRunPoint()], () => this.idle());
+    return up ? [rampBottom.clone(), top] : [bottom];
+  }
+
+  goInside(onDone, speed = 0.95) {
+    this.walkTo(this.rampPath(true), () => {
+      this.hide();
+      onDone?.();
+    }, speed);
+  }
+
+  comeOut() {
+    this.show();
+    this.placeAt(this.coop.rampTop);
+    this.heading = 0;
+    this.walkTo([...this.rampPath(false), this.randomRunPoint()], () => this.idle());
   }
 
   goToFeeder() {
@@ -89,84 +122,158 @@ class HenActor {
     const p = new THREE.Vector3(f.x + fx.range(-0.7, 0.7), 0, f.z + side * 0.55);
     p.y = heightAt(p.x, p.z);
     this.walkTo([p], () => {
-      this.state = 'eat';
+      this.mode = 'eat';
       this.timer = fx.range(4, 8);
       this.heading = side > 0 ? Math.PI : 0;
     });
   }
 
   idle() {
-    this.state = 'idle';
+    this.mode = 'idle';
     this.timer = fx.range(0.8, 3.5);
     this.lookGoal = fx.range(-0.8, 0.8);
   }
 
-  startFlap() {
-    this.flap = 0.9;
+  startFlap(t = 0.9) {
+    this.flap = t;
   }
 
-  /** Główna logika zachowania. */
-  think(ctx) {
-    const { daytime, hour, feederHasFeed, sleepHour } = ctx;
-    const bedtime = !daytime || hour >= sleepHour - 0.5 + this.personalDelay * 0.5;
-    if (this.state === 'inside') {
-      if (daytime && !bedtime && hour >= ctx.wakeHour + this.personalDelay * 0.6) this.leaveCoop();
-      return;
+  /** Dopasowanie do tego, co mówi symulacja. */
+  follow(animal, ctx) {
+    const act = animal.activity;
+    const wantNest = !!animal.brood || act === 'nesting';
+    // na dachu kościoła
+    if (act === 'roof') {
+      if (this.mode !== 'roof') {
+        this.mode = 'roof';
+        this.show();
+        this.placeAt(ctx.roofPos);
+        this.path = [];
+        this.model.userData.pick = { type: 'roofHen', id: this.id, farmId: this.farmId };
+      }
+      return true;
     }
-    if (bedtime && this.state !== 'toCoop' && !(this.state === 'walk' && this.goingHome)) {
+    if (this.mode === 'roof') {
+      this.model.userData.pick = { type: 'hen', id: this.id, farmId: this.farmId };
+      this.comeOut();
+      return true;
+    }
+    // w gnieździe (znoszenie albo wysiadywanie)
+    if (wantNest) {
+      if (this.mode === 'nest') return true;
+      const close = this.mode === 'inside' || (this.mode === 'walk' && this.path.length && this.path.at(-1).userData?.ramp && this.pos.distanceTo(this.coop.rampTop) < 0.5);
+      if (close || ctx.hurry || this.mode !== 'walk' || !this.goingNest) {
+        this.enterNest(ctx);
+        return true;
+      }
+      return false;
+    }
+    if (this.mode === 'nest') {
+      // wychodzi z gniazda przez kurnik na wybieg (albo zostaje w środku na noc)
+      this.hide();
+      if (act === 'out') this.comeOut();
+      return true;
+    }
+    if (act === 'toNest') {
+      if (this.mode === 'inside' || this.goingNest) return true;
+      this.goingNest = true;
+      this.show();
+      this.goInside(() => (this.goingNest = false), 1.5);
+      return true;
+    }
+    this.goingNest = false;
+    if (act === 'sleeping') {
+      if (this.mode === 'inside') return true;
+      if (this.goingHome) return false;
+      if (ctx.lateNight) {
+        this.hide();
+        return true;
+      }
       this.goingHome = true;
-      this.goToCoop();
-      return;
+      this.goInside(() => (this.goingHome = false));
+      return true;
     }
-    if (this.state === 'walk') return;
-    if (this.state === 'eat' || this.state === 'peck') {
+    // act === 'out'
+    this.goingHome = false;
+    if (this.mode === 'inside') {
+      if (this.leaveTimer === undefined) this.leaveTimer = this.personalDelay * 6;
+      if (this.leaveTimer <= 0) {
+        this.leaveTimer = undefined;
+        this.comeOut();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  enterNest(ctx) {
+    const seat = ctx.nestSeat();
+    this.mode = 'nest';
+    this.path = [];
+    this.show();
+    if (seat) this.placeAt(seat);
+    this.heading = -Math.PI / 2;
+  }
+
+  /** Zwykłe zachowanie na wybiegu. */
+  think(ctx) {
+    if (this.mode === 'walk' || this.mode === 'inside' || this.mode === 'nest' || this.mode === 'roof') return;
+    if (this.mode === 'eat' || this.mode === 'peck') {
       if (this.timer <= 0) this.idle();
       return;
     }
-    if (this.state === 'idle' && this.timer <= 0) {
-      const r = fx();
-      if (feederHasFeed && r < 0.12) this.goToFeeder();
-      else if (r < 0.55) this.walkTo([this.randomRunPoint()], () => this.idle());
-      else if (r < 0.88) {
-        this.state = 'peck';
-        this.timer = fx.range(1.2, 3);
-      } else if (r < 0.95) {
-        this.startFlap();
-        this.idle();
-      } else {
-        const w = this.coop.waterPos;
-        this.walkTo([new THREE.Vector3(w.x - 0.5, w.y, w.z)], () => {
-          this.state = 'peck';
-          this.timer = 1.5;
-        });
-      }
+    if (this.mode !== 'idle' || this.timer > 0) return;
+    if (this.kind === 'chick' && ctx.mother && ctx.mother.model.visible && ctx.mother.mode !== 'nest' && ctx.mother.mode !== 'inside') {
+      const m = ctx.mother.pos;
+      const a = fx() * Math.PI * 2;
+      const target = new THREE.Vector3(m.x + Math.cos(a) * 0.5, 0, m.z + Math.sin(a) * 0.5);
+      target.x = THREE.MathUtils.clamp(target.x, this.run.minX + 0.4, this.run.maxX - 0.4);
+      target.z = THREE.MathUtils.clamp(target.z, this.run.minZ + 0.6, this.run.maxZ - 0.4);
+      target.y = heightAt(target.x, target.z);
+      if (target.distanceTo(this.pos) > 0.3) this.walkTo([target], () => this.idle(), 1.2);
+      else this.idle();
+      return;
+    }
+    const r = fx();
+    if (ctx.feederHasFeed && r < 0.12) this.goToFeeder();
+    else if (r < 0.55) this.walkTo([this.randomRunPoint(this.kind === 'chick' ? this.coop.rampBottom : null, 2.5)], () => this.idle());
+    else if (r < 0.88) {
+      this.mode = 'peck';
+      this.timer = fx.range(1.2, 3);
+    } else if (r < 0.95) {
+      this.startFlap();
+      this.idle();
+    } else {
+      const w = this.coop.waterPos;
+      this.walkTo([new THREE.Vector3(w.x - 0.5, w.y, w.z)], () => {
+        this.mode = 'peck';
+        this.timer = 1.5;
+      });
     }
   }
 
-  update(dt, ctx, others) {
-    this.timer -= dt;
-    this.think(ctx);
-    if (this.state === 'inside') return;
+  update(dt, moveDt, animal, ctx, others) {
+    this.timer -= moveDt;
+    if (this.leaveTimer !== undefined) this.leaveTimer -= moveDt;
+    this.follow(animal, ctx);
+    if (moveDt > 0) this.think(ctx);
     const p = this.parts;
     let moving = false;
 
-    if (this.state === 'walk' && this.path.length) {
+    if (this.mode === 'walk' && this.path.length && moveDt > 0) {
       const target = this.path[0];
       const dx = target.x - this.pos.x;
       const dz = target.z - this.pos.z;
       const dist = Math.hypot(dx, dz);
-      const step = this.speed * dt;
-      const ramp = target.userData?.ramp || this.path.rampLeg;
+      const step = this.speed * moveDt;
+      const ramp = target.userData?.ramp;
       if (dist <= step || dist < 0.02) {
-        this.pos.x = target.x;
-        this.pos.z = target.z;
-        this.pos.y = target.y;
+        this.pos.copy(target);
         this.path.shift();
         if (!this.path.length) {
-          this.goingHome = false;
           const cb = this.onArrive;
           this.onArrive = null;
-          this.state = 'idle';
+          this.mode = 'idle';
           this.timer = fx.range(0.5, 2);
           cb?.();
         }
@@ -181,15 +288,15 @@ class HenActor {
       }
     }
 
-    // nie wchodzimy sobie na głowy
-    if (this.state !== 'walk' || !this.path[0]?.userData?.ramp) {
+    if ((this.mode === 'idle' || this.mode === 'peck' || this.mode === 'eat' || (this.mode === 'walk' && !this.path[0]?.userData?.ramp)) && moveDt > 0) {
       for (const o of others) {
-        if (o === this || o.state === 'inside') continue;
+        if (o === this || o.mode === 'inside' || o.mode === 'nest' || o.mode === 'roof' || o.coopId !== this.coopId) continue;
         const dx = this.pos.x - o.pos.x;
         const dz = this.pos.z - o.pos.z;
         const d = Math.hypot(dx, dz);
-        if (d > 0.001 && d < 0.38) {
-          const push = (0.38 - d) * 0.5;
+        const min = this.kind === 'chick' || o.kind === 'chick' ? 0.18 : 0.38;
+        if (d > 0.001 && d < min) {
+          const push = (min - d) * 0.5;
           this.pos.x += (dx / d) * push;
           this.pos.z += (dz / d) * push;
         }
@@ -197,126 +304,173 @@ class HenActor {
     }
 
     // animacje
-    this.phase += dt * (moving ? 16 * (this.speed / WALK_SPEED) : 0);
+    const speedRatio = this.speed / WALK_SPEED;
+    this.phase += moveDt * (moving ? (this.kind === 'chick' ? 22 : 16) * speedRatio : 0);
     const swing = moving ? Math.sin(this.phase) * 0.7 : 0;
     p.legL.rotation.x = damp(p.legL.rotation.x, swing, 20, dt);
     p.legR.rotation.x = damp(p.legR.rotation.x, -swing, 20, dt);
-    const bob = moving ? Math.abs(Math.sin(this.phase)) * 0.025 : Math.sin(performance.now() * 0.003 + this.phase) * 0.004;
-
-    const pecking = this.state === 'peck' || this.state === 'eat';
+    const now = performance.now();
+    const sitting = this.mode === 'nest';
+    p.legL.visible = p.legR.visible = !sitting;
+    const bob = moving ? Math.abs(Math.sin(this.phase)) * (this.kind === 'chick' ? 0.02 : 0.025) : Math.sin(now * 0.003 + this.phase) * 0.004;
+    const pecking = this.mode === 'peck' || this.mode === 'eat';
     this.peck = pecking ? this.peck + dt : 0;
     const peckDip = pecking ? Math.max(0, Math.sin(this.peck * 9)) : 0;
     p.body.rotation.x = damp(p.body.rotation.x, pecking ? 0.45 : moving ? 0.08 : 0, 8, dt);
-    p.head.rotation.x = pecking ? peckDip * 1.1 : 0;
-    p.head.position.z = 0.15 + (moving ? Math.sin(this.phase * 2) * 0.03 : 0);
+    p.head.rotation.x = pecking ? peckDip * 1.1 : this.crowT > 0 ? -0.8 : 0;
     if (!moving && !pecking && fx() < dt * 0.5) this.lookGoal = fx.range(-0.9, 0.9);
     this.lookYaw = damp(this.lookYaw, moving || pecking ? 0 : this.lookGoal, 6, dt);
     p.head.rotation.y = this.lookYaw;
-    p.tail.rotation.x = Math.sin(performance.now() * 0.004 + this.phase) * 0.06;
+    if (p.tail) p.tail.rotation.x = Math.sin(now * 0.004 + this.phase) * 0.06;
+    if (this.crowT > 0) this.crowT -= dt;
 
-    // trzepotanie skrzydłami + podskok
+    if (this.mode === 'roof' && fx() < dt * 0.3) this.startFlap(0.6);
     if (this.flap > 0) {
       this.flap -= dt;
       const t = Math.max(0, this.flap);
       const w = Math.abs(Math.sin(t * 35)) * 1.1;
       p.wingL.rotation.z = -w;
       p.wingR.rotation.z = w;
-      this.hop = Math.sin((1 - t / 0.9) * Math.PI) * 0.22;
+      this.hop = sitting ? 0 : Math.sin((1 - t / 0.9) * Math.PI) * 0.22;
     } else {
       p.wingL.rotation.z = damp(p.wingL.rotation.z, 0, 10, dt);
       p.wingR.rotation.z = damp(p.wingR.rotation.z, 0, 10, dt);
       this.hop = 0;
     }
-    p.body.position.y = p.bodyY + bob;
+    // w gnieździe: przysiad i „puszenie się”
+    const sitDrop = sitting ? -p.bodyY + 0.08 : 0;
+    p.body.position.y = p.bodyY + bob + sitDrop;
+    if (sitting) p.body.scale.setScalar(1.05 + Math.sin(now * 0.002 + this.phase) * 0.03);
+    else p.body.scale.setScalar(1);
 
-    // „pop” przy pojawieniu się nowej kury
     if (this.spawnScale < 1) {
       this.spawnT = (this.spawnT ?? 0) + dt;
       const t = Math.min(1, this.spawnT / 0.6);
       this.spawnScale = t >= 1 ? 1 : 1 + Math.sin(t * Math.PI * 2.5) * (1 - t) * 0.5 - (1 - t) * (1 - t) * 0.9;
       this.model.scale.setScalar(Math.max(0.01, this.spawnScale));
     }
-
     this.model.position.set(this.pos.x, this.pos.y + this.hop, this.pos.z);
     this.model.rotation.y = this.heading;
   }
 }
 
 export class HensView {
-  constructor(scene, coopRefs, effects) {
+  constructor(scene, coopsView, effects) {
     this.scene = scene;
-    this.coopRefs = coopRefs;
+    this.coops = coopsView;
     this.effects = effects;
     this.actors = new Map();
     this.pickables = [];
   }
 
-  /** Usuwa wszystkie kury (np. przy wczytaniu gry). */
   clear() {
     for (const a of this.actors.values()) this.scene.remove(a.model);
     this.actors.clear();
     this.pickables = [];
   }
 
-  /** Dopasowuje kury na ekranie do kur w symulacji. */
+  /** Dopasowuje zwierzęta na ekranie do symulacji. popIds – nowe (z efektem „pop”). */
   sync(state, ctx, { popIds = new Set() } = {}) {
-    const ids = new Set(state.hens.map((h) => h.id));
-    for (const [id, a] of this.actors) {
-      if (!ids.has(id)) {
-        this.scene.remove(a.model);
+    const alive = new Map();
+    for (const farm of state.farms) for (const a of farm.animals) alive.set(a.id, { a, farm });
+    for (const [id, actor] of this.actors) {
+      const rec = alive.get(id);
+      const changed = rec && (kindOf(rec.a) !== actor.kind || rec.a.coopId !== actor.coopId || !this.coops.get(actor.coopId) || actor.coop !== this.coops.get(actor.coopId));
+      if (!rec || changed) {
+        this.scene.remove(actor.model);
         this.actors.delete(id);
+        if (!rec && actor.model.visible) this.effects?.feathers(actor.pos.clone().setY(actor.pos.y + 0.3), 10);
+        if (changed) {
+          const fresh = this.create(rec.a, rec.farm, ctx);
+          if (fresh) {
+            fresh.placeAt(actor.pos);
+            fresh.mode = actor.mode === 'walk' ? 'idle' : actor.mode;
+            fresh.model.visible = actor.model.visible;
+            if (kindOf(rec.a) !== actor.kind) {
+              fresh.spawnScale = 0;
+              this.effects?.sparkle(actor.pos.clone().setY(actor.pos.y + 0.3), 10);
+            }
+          }
+        }
       }
     }
-    for (const hen of state.hens) {
-      if (this.actors.has(hen.id)) continue;
-      const coop = this.coopRefs[hen.coopId];
-      if (!coop) continue;
-      const a = new HenActor(hen, coop, this.scene);
-      if (popIds.has(hen.id)) {
-        const p = a.randomRunPoint();
-        a.placeAt(p);
-        a.spawnScale = 0;
-        a.model.scale.setScalar(0.01);
-        a.startFlap();
+    for (const [id, { a, farm }] of alive) {
+      if (this.actors.has(id)) continue;
+      const actor = this.create(a, farm, ctx);
+      if (!actor) continue;
+      if (popIds.has(id)) {
+        const p = actor.randomRunPoint();
+        actor.placeAt(p);
+        actor.spawnScale = 0;
+        actor.model.scale.setScalar(0.01);
+        actor.startFlap();
         this.effects?.feathers(p.clone().setY(p.y + 0.3), 18);
         this.effects?.sparkle(p.clone().setY(p.y + 0.4));
-        if (!ctx.daytime) a.goToCoop();
-      } else if (ctx.daytime) {
-        a.placeAt(a.randomRunPoint());
-      } else {
-        a.hide();
-      }
-      this.actors.set(hen.id, a);
+      } else if (a.activity === 'out') {
+        actor.placeAt(a.motherId ? actor.randomRunPoint(actor.coop.rampBottom, 0.6) : actor.randomRunPoint());
+        if (a.motherId) actor.spawnScale = 0;
+      } else actor.hide();
     }
-    this.pickables = [...this.actors.values()].map((a) => a.model);
+    this.pickables = [...this.actors.values()].map((x) => x.model);
+  }
+
+  create(a, farm, ctx) {
+    const coop = this.coops.get(a.coopId);
+    if (!coop) return null;
+    const actor = new AnimalActor(a, farm, coop, this.scene);
+    this.actors.set(a.id, actor);
+    return actor;
   }
 
   onHenAte(henId) {
     const a = this.actors.get(henId);
-    if (a && a.state !== 'inside' && !a.goingHome) a.goToFeeder();
+    if (a && a.mode !== 'inside' && a.mode !== 'nest' && a.mode !== 'roof' && !a.goingHome && !a.goingNest) a.goToFeeder();
   }
 
-  /** Reakcja na kliknięcie kury: trzepot i „ko-ko”. */
+  /** Kogut pieje: głowa w górę, trzepot. Zwraca aktora (pozycja dla dymka). */
+  crow(farm, coopId) {
+    for (const a of this.actors.values()) {
+      if (a.kind === 'rooster' && a.coopId === coopId && a.model.visible) {
+        a.crowT = 1.2;
+        a.startFlap(1.2);
+        return a;
+      }
+    }
+    return null;
+  }
+
   poke(henId) {
     const a = this.actors.get(henId);
-    if (!a || a.state === 'inside') return null;
+    if (!a || a.mode === 'inside') return null;
     a.startFlap();
     this.effects?.feathers(a.pos.clone().setY(a.pos.y + 0.3), 4);
     return a;
   }
 
-  get(henId) {
-    return this.actors.get(henId);
+  get(id) {
+    return this.actors.get(id);
   }
 
-  update(dt, state, ctx, isSad) {
+  /**
+   * @param speed prędkość gry (0 = pauza): ruch zwierząt jest przez nią mnożony
+   */
+  update(dt, state, data, ctx, isSad) {
+    const moveDt = dt * Math.min(4, ctx.speed);
     const list = [...this.actors.values()];
-    for (const hen of state.hens) {
-      const a = this.actors.get(hen.id);
-      if (!a) continue;
-      a.sad.visible = isSad(hen) && a.state !== 'inside';
-      if (a.sad.visible) a.sad.position.y = 0.85 + Math.sin(performance.now() * 0.004) * 0.05;
-      a.update(dt, { ...ctx, feederHasFeed: ctx.feederOf(hen.coopId) > 0 }, list);
+    for (const farm of state.farms) {
+      for (const animal of farm.animals) {
+        const actor = this.actors.get(animal.id);
+        if (!actor) continue;
+        actor.sad.visible = isSad(animal) && actor.mode !== 'inside';
+        if (actor.sad.visible) actor.sad.position.y = (actor.kind === 'chick' ? 0.35 : 0.85) + Math.sin(performance.now() * 0.004) * 0.05;
+        const coop = farm.coops.find((c) => c.id === animal.coopId);
+        actor.update(dt, moveDt, animal, {
+          ...ctx,
+          feederHasFeed: (coop?.feeder ?? 0) > 0.5,
+          mother: animal.motherId ? this.actors.get(animal.motherId) : null,
+          nestSeat: () => this.coops.nestSeat(animal.coopId, list.filter((x) => x.mode === 'nest' && x.coopId === animal.coopId).length),
+        }, list);
+      }
     }
   }
 }

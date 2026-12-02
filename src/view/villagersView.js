@@ -1,9 +1,58 @@
-// Mieszkańcy wsi spacerujący po drodze. W dzień chodzą, przystają, a wieczorem
-// wracają do domów (znikają w drzwiach) i rano znów wychodzą.
+// Ludzie we wsi: mieszkańcy spacerujący po drodze (w dni targowe – na targ),
+// gospodarze Heniek i Grażyna z koszykami na targ oraz pani Krysia przed sklepem.
 import * as THREE from 'three';
 import { createModel } from './models/registry.js';
 import { getRoadPath, heightAt } from './terrain.js';
 import { fx, damp, angleDamp } from './rand.js';
+import { PLOTS, MARKET, ROAD_BRANCHES } from './layout.js';
+
+function nearestIndex(path, p) {
+  let best = 0;
+  let bd = Infinity;
+  path.forEach((r, i) => {
+    const d = (r.x - p.x) ** 2 + (r.z - p.z) ** 2;
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** Wspólna animacja chodu ludzika. */
+function animateWalker(w, dt, moveDt, moving) {
+  const p = w.parts;
+  w.phase += moveDt * (moving ? 7.5 * w.speed : 0);
+  const s = moving ? Math.sin(w.phase) * 0.5 : 0;
+  p.legL.rotation.x = damp(p.legL.rotation.x, s, 15, dt);
+  p.legR.rotation.x = damp(p.legR.rotation.x, -s, 15, dt);
+  p.armL.rotation.x = damp(p.armL.rotation.x, -s * 0.8, 15, dt);
+  p.armR.rotation.x = damp(p.armR.rotation.x, w.basket ? 0.15 : s * 0.8, 15, dt);
+  p.body.position.y = moving ? Math.abs(Math.cos(w.phase)) * 0.05 : 0;
+  const now = performance.now();
+  p.body.rotation.z = moving ? Math.sin(w.phase) * 0.05 : Math.sin(now * 0.0015 + w.phase) * 0.015;
+  p.head.rotation.y = moving ? 0 : Math.sin(now * 0.0007 + w.phase) * 0.5;
+}
+
+/** Ruch po liście punktów. Zwraca true, gdy się porusza. */
+function stepAlong(w, moveDt, dt) {
+  if (!w.path.length || moveDt <= 0) return false;
+  const t = w.path[0];
+  const dx = t.x - w.pos.x;
+  const dz = t.z - w.pos.z;
+  const d = Math.hypot(dx, dz);
+  const step = w.speed * moveDt;
+  if (d <= step) {
+    w.pos.copy(t);
+    w.path.shift();
+    return w.path.length > 0;
+  }
+  w.pos.x += (dx / d) * step;
+  w.pos.z += (dz / d) * step;
+  w.pos.y = heightAt(w.pos.x, w.pos.z);
+  w.heading = angleDamp(w.heading, Math.atan2(dx, dz), 8, dt);
+  return true;
+}
 
 class Villager {
   constructor(seed, home, road, scene) {
@@ -25,22 +74,8 @@ class Villager {
     scene.add(this.model);
   }
 
-  nearestRoadIndex(p) {
-    let best = 0;
-    let bd = Infinity;
-    this.road.forEach((r, i) => {
-      const d = (r.x - p.x) ** 2 + (r.z - p.z) ** 2;
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    });
-    return best;
-  }
-
-  /** Trasa wzdłuż drogi z punktu `from` do indeksu `toIdx`. Idą prawą/lewą stroną drogi. */
   roadPath(from, toIdx) {
-    const a = this.nearestRoadIndex(from);
+    const a = nearestIndex(this.road, from);
     const pts = [];
     const dir = toIdx > a ? 1 : -1;
     const side = (this.sideOffset ??= fx.range(0.5, 1.1) * (fx() < 0.5 ? -1 : 1));
@@ -60,38 +95,24 @@ class Villager {
     return pts;
   }
 
-  update(dt, hour) {
+  update(dt, moveDt, ctx) {
+    const { hour } = ctx;
     const awake = hour >= this.leaveAt && hour < this.returnAt;
     if (this.state === 'home') {
       if (awake) {
         this.model.visible = true;
         this.pos.copy(this.home);
-        this.wander();
+        this.wander(ctx);
       }
       return;
     }
     if (!awake && this.state !== 'goingHome') {
       this.state = 'goingHome';
-      this.path = [...this.roadPath(this.pos, this.nearestRoadIndex(this.home)), this.home.clone()];
+      this.path = [...this.roadPath(this.pos, nearestIndex(this.road, this.home)), this.home.clone()];
     }
-
     let moving = false;
-    if ((this.state === 'walk' || this.state === 'goingHome') && this.path.length) {
-      const t = this.path[0];
-      const dx = t.x - this.pos.x;
-      const dz = t.z - this.pos.z;
-      const d = Math.hypot(dx, dz);
-      const step = this.speed * dt;
-      if (d <= step) {
-        this.pos.copy(t);
-        this.path.shift();
-      } else {
-        this.pos.x += (dx / d) * step;
-        this.pos.z += (dz / d) * step;
-        this.pos.y = heightAt(this.pos.x, this.pos.z);
-        this.heading = angleDamp(this.heading, Math.atan2(dx, dz), 8, dt);
-        moving = true;
-      }
+    if (this.state === 'walk' || this.state === 'goingHome' || this.state === 'toMarket') {
+      moving = stepAlong(this, moveDt, dt);
       if (!this.path.length) {
         if (this.state === 'goingHome') {
           this.state = 'home';
@@ -99,51 +120,163 @@ class Villager {
           return;
         }
         this.state = 'pause';
-        this.timer = fx.range(1.5, 6);
+        this.timer = this.atMarket ? fx.range(8, 20) : fx.range(1.5, 6);
+        if (this.atMarket) this.heading = Math.PI; // twarzą do straganów
       }
     } else if (this.state === 'pause') {
-      this.timer -= dt;
-      if (this.timer <= 0) this.wander();
+      this.timer -= moveDt;
+      if (this.timer <= 0) this.wander(ctx);
     }
-
-    const p = this.parts;
-    this.phase += dt * (moving ? 7.5 * this.speed : 0);
-    const s = moving ? Math.sin(this.phase) * 0.5 : 0;
-    p.legL.rotation.x = damp(p.legL.rotation.x, s, 15, dt);
-    p.legR.rotation.x = damp(p.legR.rotation.x, -s, 15, dt);
-    p.armL.rotation.x = damp(p.armL.rotation.x, -s * 0.8, 15, dt);
-    p.armR.rotation.x = damp(p.armR.rotation.x, s * 0.8, 15, dt);
-    // kołysanie przy chodzie i „oddech” przy postoju
-    p.body.position.y = moving ? Math.abs(Math.cos(this.phase)) * 0.05 : 0;
-    p.body.rotation.z = moving ? Math.sin(this.phase) * 0.05 : Math.sin(performance.now() * 0.0015 + this.phase) * 0.015;
-    p.head.rotation.y = moving ? 0 : Math.sin(performance.now() * 0.0007 + this.phase) * 0.5;
+    animateWalker(this, dt, moveDt, moving);
     this.model.position.copy(this.pos);
     this.model.rotation.y = this.heading;
   }
 
-  wander() {
+  wander(ctx) {
+    this.atMarket = false;
+    if (ctx.marketOpen && fx() < 0.6) {
+      // dzień targowy: idziemy pooglądać stragany
+      const idx = nearestIndex(this.road, ctx.marketEntry);
+      const spot = ctx.marketTarget();
+      this.path = [...this.roadPath(this.pos, idx), ctx.marketEntry.clone(), spot];
+      this.state = 'toMarket';
+      this.atMarket = true;
+      return;
+    }
     const target = Math.floor(fx.range(4, this.road.length - 4));
     this.path = this.roadPath(this.pos, target);
     this.state = 'walk';
   }
 }
 
+/** Gospodarz komputerowy: w dzień targowy niesie koszyk jajek na swój stragan. */
+class Farmer {
+  constructor(farm, door, route, stallSpot, scene) {
+    this.farmId = farm.id;
+    this.basket = true;
+    this.model = createModel('villager', { seed: farm.plotId === 'plot2' ? 1 : 2, woman: farm.plotId === 'plot3', basket: true, coatColor: farm.color });
+    this.model.userData.pick = { type: 'farmer', farmId: farm.id };
+    this.parts = this.model.userData.parts;
+    this.door = door;
+    this.route = route; // drzwi → ... → plac targowy
+    this.stall = stallSpot;
+    this.pos = door.clone();
+    this.heading = 0;
+    this.path = [];
+    this.state = 'home';
+    this.phase = fx() * 10;
+    this.speed = 1.25;
+    this.model.visible = false;
+    scene.add(this.model);
+  }
+
+  update(dt, moveDt, { marketOpen, stallHasEggs, hour }) {
+    const wantMarket = marketOpen && stallHasEggs(this.farmId);
+    if (this.state === 'home') {
+      if (wantMarket) {
+        this.model.visible = true;
+        this.pos.copy(this.door);
+        this.path = [...this.route.map((p) => p.clone()), this.stall.clone()];
+        this.state = 'toMarket';
+      } else if (hour > 7 && hour < 18 && !this.model.visible && fx() < dt * 0.02) {
+        // krótki spacer po podwórku
+        this.model.visible = true;
+        this.pos.copy(this.door);
+        const a = this.route[1] ?? this.door;
+        this.path = [a.clone().lerp(this.door, 0.5), this.door.clone()];
+        this.state = 'stroll';
+      }
+    }
+    if (this.state === 'atMarket' && !wantMarket) {
+      this.path = [...this.route.map((p) => p.clone())].reverse();
+      this.state = 'goingHome';
+    }
+    const moving = stepAlong(this, moveDt, dt);
+    if (!this.path.length) {
+      if (this.state === 'toMarket') {
+        this.state = 'atMarket';
+        this.heading = 0;
+      } else if (this.state === 'goingHome' || this.state === 'stroll') {
+        this.state = 'home';
+        this.model.visible = false;
+      }
+    }
+    animateWalker(this, dt, moveDt, moving);
+    this.model.position.copy(this.pos);
+    this.model.rotation.y = this.heading;
+  }
+}
+
 export class VillagersView {
-  constructor(scene, houseDoors, count = 7) {
+  constructor(scene, world, farms, count = 7) {
     const road = getRoadPath(0).filter((p) => Math.abs(p.x) < 52);
+    this.road = road;
     this.villagers = [];
     for (let i = 0; i < count; i++) {
-      const home = houseDoors[i % houseDoors.length].clone();
+      const home = world.houseDoors[i % world.houseDoors.length].clone();
       home.y = heightAt(home.x, home.z);
       this.villagers.push(new Villager(i, home, road, scene));
     }
+    const [mx0, mz0, mx1, mz1] = MARKET.rect;
+    this.marketEntry = new THREE.Vector3((mx0 + mx1) / 2, 0, mz1 + 0.5);
+    this.marketEntry.y = heightAt(this.marketEntry.x, this.marketEntry.z);
+    this.marketRect = MARKET.rect;
+    // gospodarze z koszykami (tylko boty – gracz „jest” kamerą)
+    this.farmers = [];
+    farms.forEach((farm) => {
+      if (farm.ownerType !== 'ai') return;
+      const plot = PLOTS[farm.plotId];
+      const door = world.farmDoors[farm.id].clone();
+      const gate = new THREE.Vector3(plot.gate.x, heightAt(plot.gate.x, plot.gate.z), plot.gate.z);
+      const branchIdx = farm.plotId === 'plot2' ? 1 : 2;
+      const branch = [...ROAD_BRANCHES[branchIdx]].reverse().map(([x, z]) => new THREE.Vector3(x, heightAt(x, z), z));
+      const joint = branch.at(-1);
+      const a = nearestIndex(road, joint);
+      const b = nearestIndex(road, this.marketEntry);
+      const along = [];
+      for (let k = a; k !== b; k += a < b ? 1 : -1) if (k % 3 === 0) along.push(road[k].clone());
+      const route = [door, gate, ...branch, ...along, this.marketEntry.clone()];
+      const stall = world.stalls[farm.id].standAt.clone();
+      stall.z -= 0.2;
+      this.farmers.push(new Farmer(farm, door, route, stall, scene));
+    });
+    // pani Krysia przed sklepem
+    this.krysia = createModel('villager', { seed: 4, woman: true, coatColor: '#c9573f' });
+    this.krysia.userData.pick = { type: 'krysia' };
+    const d = world.shopDoor;
+    this.krysia.position.set(d.x + 1.3, heightAt(d.x + 1.3, d.z), d.z + 0.2);
+    scene.add(this.krysia);
+    this.time = 0;
   }
 
   get pickables() {
-    return this.villagers.filter((v) => v.model.visible).map((v) => v.model);
+    return [...this.villagers.filter((v) => v.model.visible).map((v) => v.model), ...this.farmers.filter((f) => f.model.visible).map((f) => f.model), this.krysia];
   }
 
-  update(dt, hour) {
-    for (const v of this.villagers) v.update(dt, hour);
+  krysiaHead() {
+    return this.krysia.position.clone().add(new THREE.Vector3(0, 2.1, 0));
+  }
+
+  marketSpot() {
+    const [mx0, mz0, mx1, mz1] = this.marketRect;
+    const x = fx.range(mx0 + 1, mx1 - 1);
+    const z = fx.range(mz0 + 4.5, mz1 - 1);
+    return new THREE.Vector3(x, heightAt(x, z), z);
+  }
+
+  update(dt, { hour, speed, marketOpen, stallHasEggs }) {
+    this.time += dt;
+    const moveDt = dt * Math.min(4, speed);
+    const ctx = { hour, marketOpen, marketEntry: this.marketEntry, marketTarget: () => this.marketSpot(), stallHasEggs };
+    for (const v of this.villagers) v.update(dt, moveDt, ctx);
+    for (const f of this.farmers) f.update(dt, moveDt, ctx);
+    // Krysia kiwa się i czasem macha
+    const p = this.krysia.userData.parts;
+    p.body.rotation.z = Math.sin(this.time * 1.2) * 0.03;
+    p.head.rotation.y = Math.sin(this.time * 0.6) * 0.5;
+    const wave = Math.max(0, Math.sin(this.time * 0.5)) ** 8;
+    p.armR.rotation.z = -wave * 2.4;
+    p.armR.rotation.x = -wave * 0.3;
+    this.krysia.visible = hour > 5.5 && hour < 21;
   }
 }

@@ -1,7 +1,7 @@
 // Kury i mieszkańcy – modele z ruchomymi częściami (do animacji).
 import * as THREE from 'three';
 import { PALETTE } from '../palette.js';
-import { mat } from '../materials.js';
+import { matPlain as mat } from '../materials.js';
 import { registerModel } from './registry.js';
 import { mergeStatic } from '../merge.js';
 
@@ -23,7 +23,7 @@ function part(geo, color, parent, x = 0, y = 0, z = 0) {
  * Kura (patrzy w +Z). Zwraca grupę z userData.parts: body, head, wingL, wingR, legL, legR, tail.
  * @param variant 'white' | 'brown' | 'speckled' | 'ginger' | 'black'
  */
-export function makeHen({ variant = 'white' } = {}) {
+export function makeHen({ variant = 'white', ribbon = null } = {}) {
   const colors = PALETTE.hen[variant] ?? PALETTE.hen.white;
   const root = new THREE.Group();
   const legH = 0.17;
@@ -69,6 +69,12 @@ export function makeHen({ variant = 'white' } = {}) {
   for (let i = 0; i < 3; i++) part(new THREE.BoxGeometry(0.022, 0.05 + (i === 1 ? 0.02 : 0), 0.04), PALETTE.comb, head, 0, 0.12 + (i === 1 ? 0.01 : 0), -0.02 + i * 0.04);
   part(new THREE.IcosahedronGeometry(0.025, 0), PALETTE.comb, head, 0, -0.03, 0.09).scale.set(0.8, 1.4, 0.8);
   for (const s of [-1, 1]) part(new THREE.IcosahedronGeometry(0.016, 0), PALETTE.eye, head, s * 0.062, 0.06, 0.07).castShadow = false;
+  // wstążka w kolorze gospodarstwa
+  if (ribbon) {
+    const band = part(new THREE.TorusGeometry(0.075, 0.018, 4, 10), new THREE.Color(ribbon).getHex(), body, 0, 0.1, 0.13);
+    band.rotation.x = Math.PI / 2 + 0.5;
+    band.castShadow = false;
+  }
 
   // nóżki (oś obrotu w biodrze)
   const legs = [-1, 1].map((s) => {
@@ -86,13 +92,13 @@ export function makeHen({ variant = 'white' } = {}) {
 }
 
 /** Mieszkaniec wsi (patrzy w +Z). userData.parts: legL, legR, armL, armR, body, head. */
-export function makeVillager({ seed = 0 } = {}) {
+export function makeVillager({ seed = 0, basket = false, woman = null, coatColor = null } = {}) {
   const pickC = (arr, k) => arr[(seed * 7 + k * 13) % arr.length];
   const root = new THREE.Group();
   const skin = pickC(PALETTE.skin, 1);
-  const coat = pickC(PALETTE.clothes, 2);
+  const coat = coatColor ? new THREE.Color(coatColor).getHex() : pickC(PALETTE.clothes, 2);
   const pants = [0x4a5a7a, 0x6a5a4a, 0x5a5a5a][seed % 3];
-  const isWoman = seed % 2 === 0;
+  const isWoman = woman ?? seed % 2 === 0;
 
   const body = new THREE.Group();
   root.add(body);
@@ -142,9 +148,137 @@ export function makeVillager({ seed = 0 } = {}) {
     part(new THREE.CylinderGeometry(0.15, 0.17, 0.14, 8), PALETTE.straw, head, 0, 0.18, 0);
     part(new THREE.CylinderGeometry(0.172, 0.172, 0.04, 8), 0xb5543d, head, 0, 0.14, 0);
   }
+  if (basket) {
+    // wiklinowy koszyk z jajkami w prawej ręce
+    const b = new THREE.Group();
+    part(new THREE.CylinderGeometry(0.17, 0.13, 0.16, 8), 0xc99a5a, b);
+    const handle = part(new THREE.TorusGeometry(0.13, 0.015, 4, 10, Math.PI), 0xa8744c, b, 0, 0.08, 0);
+    handle.rotation.y = Math.PI / 2;
+    for (let i = 0; i < 4; i++) part(new THREE.IcosahedronGeometry(0.045, 0), 0xf5e2c4, b, -0.06 + (i % 2) * 0.1, 0.09, -0.04 + Math.floor(i / 2) * 0.08).scale.y = 1.25;
+    b.position.set(0, -0.72, 0.05);
+    arms[1].add(b);
+  }
   root.userData.parts = { body, head, legL: legs[0], legR: legs[1], armL: arms[0], armR: arms[1] };
   return compact(root);
 }
 
+/** Kogut: większy, wyższy grzebień, długi, kolorowy ogon. */
+export function makeRooster({ variant = 'red', ribbon = null } = {}) {
+  const colors = {
+    red: { body: 0xc4592e, wing: 0x8a3a20, tail: 0x2f4f3a, neck: 0xe0a040 },
+    white: { body: 0xfaf4e8, wing: 0xe8dcc8, tail: 0xd8d0c0, neck: 0xf5ecd8 },
+    black: { body: 0x3d3944, wing: 0x2f2c36, tail: 0x24402f, neck: 0x5a5060 },
+  }[variant] ?? { body: 0xc4592e, wing: 0x8a3a20, tail: 0x2f4f3a, neck: 0xe0a040 };
+  const root = new THREE.Group();
+  const legH = 0.24;
+  const body = new THREE.Group();
+  body.position.y = legH + 0.14;
+  root.add(body);
+  part(new THREE.IcosahedronGeometry(0.18, 1), colors.body, body).scale.set(0.95, 0.9, 1.25);
+  part(new THREE.IcosahedronGeometry(0.12, 0), colors.neck, body, 0, 0.1, 0.13).scale.set(1, 1.3, 0.9);
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.08, -0.17);
+  body.add(tail);
+  [[-0.6, 0.32, 0x24402f], [-0.95, 0.3, colors.tail], [-0.3, 0.28, 0x6a3a6a]].forEach(([rx, len, c], i) => {
+    const f = part(new THREE.ConeGeometry(0.05, len, 4), c, tail, (i - 1) * 0.04, 0.12, -0.05);
+    f.rotation.x = rx;
+  });
+  const wings = [-1, 1].map((s) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(s * 0.15, 0.06, 0);
+    body.add(pivot);
+    part(new THREE.IcosahedronGeometry(0.11, 0), colors.wing, pivot, s * 0.01, -0.05, -0.02).scale.set(0.35, 0.75, 1.3);
+    return pivot;
+  });
+  const head = new THREE.Group();
+  head.position.set(0, 0.2, 0.17);
+  body.add(head);
+  part(new THREE.IcosahedronGeometry(0.085, 1), colors.neck, head, 0, 0.04, 0.02);
+  part(new THREE.ConeGeometry(0.035, 0.09, 4), PALETTE.beak, head, 0, 0.03, 0.13).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 4; i++) part(new THREE.BoxGeometry(0.028, 0.08 + (i % 2) * 0.03, 0.04), PALETTE.comb, head, 0, 0.14, -0.04 + i * 0.04);
+  part(new THREE.IcosahedronGeometry(0.035, 0), PALETTE.comb, head, 0, -0.04, 0.09).scale.set(0.8, 1.6, 0.8);
+  for (const s of [-1, 1]) part(new THREE.IcosahedronGeometry(0.017, 0), PALETTE.eye, head, s * 0.065, 0.06, 0.07).castShadow = false;
+  if (ribbon) {
+    const band = part(new THREE.TorusGeometry(0.085, 0.02, 4, 10), new THREE.Color(ribbon).getHex(), body, 0, 0.14, 0.15);
+    band.rotation.x = Math.PI / 2 + 0.6;
+  }
+  const legs = [-1, 1].map((s) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(s * 0.07, legH + 0.02, 0);
+    root.add(pivot);
+    part(new THREE.CylinderGeometry(0.017, 0.017, legH, 4), PALETTE.legs, pivot, 0, -legH / 2, 0);
+    part(new THREE.BoxGeometry(0.07, 0.015, 0.1), PALETTE.legs, pivot, 0, -legH, 0.02);
+    return pivot;
+  });
+  root.userData.parts = { body, head, tail, wingL: wings[0], wingR: wings[1], legL: legs[0], legR: legs[1], bodyY: body.position.y };
+  return compact(root);
+}
+
+/** Pisklę – żółta kuleczka. */
+export function makeChick() {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  body.position.y = 0.07;
+  root.add(body);
+  part(new THREE.IcosahedronGeometry(0.06, 1), 0xf7d34a, body).scale.set(1, 0.95, 1.1);
+  const head = new THREE.Group();
+  head.position.set(0, 0.06, 0.04);
+  body.add(head);
+  part(new THREE.IcosahedronGeometry(0.04, 1), 0xf9dc5c, head);
+  part(new THREE.ConeGeometry(0.012, 0.03, 4), PALETTE.beak, head, 0, 0, 0.045).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) part(new THREE.IcosahedronGeometry(0.008, 0), PALETTE.eye, head, s * 0.024, 0.012, 0.03);
+  const wings = [-1, 1].map((s) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(s * 0.055, 0.01, 0);
+    body.add(pivot);
+    part(new THREE.IcosahedronGeometry(0.025, 0), 0xf0c840, pivot).scale.set(0.4, 0.8, 1.2);
+    return pivot;
+  });
+  const legs = [-1, 1].map((s) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(s * 0.02, 0.03, 0);
+    root.add(pivot);
+    part(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 3), PALETTE.legs, pivot, 0, -0.015, 0);
+    return pivot;
+  });
+  const tail = new THREE.Group();
+  body.add(tail);
+  root.userData.parts = { body, head, tail, wingL: wings[0], wingR: wings[1], legL: legs[0], legR: legs[1], bodyY: body.position.y };
+  return compact(root);
+}
+
+/** Lis – przemyka nocą (zdarzenie). */
+export function makeFox() {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  body.position.y = 0.28;
+  root.add(body);
+  part(new THREE.IcosahedronGeometry(0.2, 1), 0xd8743a, body).scale.set(0.7, 0.65, 1.5);
+  const head = new THREE.Group();
+  head.position.set(0, 0.1, 0.32);
+  body.add(head);
+  part(new THREE.IcosahedronGeometry(0.11, 1), 0xd8743a, head);
+  part(new THREE.ConeGeometry(0.06, 0.16, 4), 0xf3e3c3, head, 0, -0.02, 0.12).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) part(new THREE.ConeGeometry(0.04, 0.1, 4), 0x9a4a24, head, s * 0.06, 0.11, -0.01);
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.02, -0.3);
+  body.add(tail);
+  const t = part(new THREE.ConeGeometry(0.08, 0.4, 5), 0xd8743a, tail, 0, 0, -0.18);
+  t.rotation.x = -Math.PI / 2 - 0.3;
+  part(new THREE.IcosahedronGeometry(0.05, 0), 0xf7f1e6, tail, 0, -0.1, -0.38);
+  const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sz]) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(sx * 0.07, 0.22, sz * 0.16);
+    root.add(pivot);
+    part(new THREE.BoxGeometry(0.05, 0.22, 0.05), 0x5a3020, pivot, 0, -0.11, 0);
+    return pivot;
+  });
+  root.userData.parts = { body, head, tail, legs };
+  return compact(root);
+}
+
 registerModel('hen', makeHen);
+registerModel('rooster', makeRooster);
+registerModel('chick', makeChick);
+registerModel('fox', makeFox);
 registerModel('villager', makeVillager);

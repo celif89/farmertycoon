@@ -19,25 +19,74 @@ export class Toasts {
   }
 }
 
+/**
+ * Dymek podpowiedzi. Pozycja: co klatkę z ostatniego ruchu myszy (transform: translate),
+ * treść: tylko gdy zmieni się wskazany obiekt. Delikatne pojawianie się i znikanie.
+ */
 export class Tooltip {
   constructor(root) {
     this.root = root;
     this.root.classList.add('tooltip');
+    this.mouse = { x: 0, y: 0 };
+    this.pos = null;
+    this.html = '';
+    this.visible = false;
+    this.hideTimer = null;
+    window.addEventListener('pointermove', (e) => {
+      this.mouse.x = e.clientX;
+      this.mouse.y = e.clientY;
+    }, { passive: true });
+    const loop = () => {
+      this.place();
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
   }
 
-  show(html, x, y) {
-    if (!html) return this.hide();
-    if (this.root.innerHTML !== html) this.root.innerHTML = html;
-    this.root.style.display = 'block';
+  place() {
+    if (!this.visible && !this.root.classList.contains('show')) return;
     const w = this.root.offsetWidth;
     const h = this.root.offsetHeight;
-    const left = Math.min(window.innerWidth - w - 8, x + 16);
-    const top = Math.min(window.innerHeight - h - 8, y + 18);
-    this.root.style.transform = `translate(${left}px, ${top}px)`;
+    let x = this.mouse.x + 18;
+    let y = this.mouse.y + 20;
+    if (x + w > window.innerWidth - 8) x = this.mouse.x - w - 14;
+    if (y + h > window.innerHeight - 8) y = this.mouse.y - h - 14;
+    x = Math.max(8, x);
+    y = Math.max(8, y);
+    this.root.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
   }
 
-  hide() {
-    this.root.style.display = 'none';
+  /** Ustawia treść (null = ukryj). Ta sama treść = nic się nie dzieje (brak migania). */
+  show(html) {
+    if (!html) return this.hide();
+    clearTimeout(this.hideTimer);
+    this.hideTimer = null;
+    if (html !== this.html) {
+      this.root.innerHTML = html;
+      this.html = html;
+    }
+    if (!this.visible) {
+      this.visible = true;
+      this.place();
+      this.root.classList.add('show');
+    }
+  }
+
+  /** Krótkie opóźnienie chowania – przejście między częściami budynku nie miga. */
+  hide(immediate = false) {
+    if (!this.visible) return;
+    if (immediate) {
+      this.visible = false;
+      this.root.classList.remove('show');
+      return;
+    }
+    if (this.hideTimer) return;
+    this.hideTimer = setTimeout(() => {
+      this.visible = false;
+      this.html = '';
+      this.root.classList.remove('show');
+      this.hideTimer = null;
+    }, 90);
   }
 }
 
@@ -102,11 +151,32 @@ export class FlyFx {
   }
 
   /** Dymek z tekstem nad punktem (np. „Ko ko!” nad kurą). */
-  speech(text, at) {
-    const node = el('div', { class: 'speech' }, text);
+  speech(text, at, ms = 1300, cls = '') {
+    const node = el('div', { class: `speech ${cls}` }, text);
     node.style.left = `${at.x}px`;
     node.style.top = `${at.y}px`;
+    node.style.animationDuration = `${ms}ms`;
     this.root.append(node);
-    setTimeout(() => node.remove(), 1300);
+    setTimeout(() => node.remove(), ms);
+    return node;
+  }
+
+  /** Konfetti z piórek (awans). */
+  confetti(count = 60) {
+    const colors = ['#fff8ee', '#f7d24a', '#f28fb0', '#8fc9f5', '#9ccc6c', '#e8574a'];
+    for (let i = 0; i < count; i++) {
+      const node = el('div', { class: 'feather' });
+      node.style.background = colors[i % colors.length];
+      const x = Math.random() * window.innerWidth;
+      const drift = (Math.random() - 0.5) * 200;
+      const dur = 1800 + Math.random() * 1600;
+      const rot = (Math.random() - 0.5) * 720;
+      node.animate([
+        { transform: `translate(${x}px, -30px) rotate(0deg)`, opacity: 1 },
+        { transform: `translate(${x + drift}px, ${window.innerHeight * (0.6 + Math.random() * 0.5)}px) rotate(${rot}deg)`, opacity: 0 },
+      ], { duration: dur, easing: 'cubic-bezier(.3,.6,.6,1)', delay: Math.random() * 400, fill: 'forwards' });
+      this.root.append(node);
+      setTimeout(() => node.remove(), dur + 500);
+    }
   }
 }

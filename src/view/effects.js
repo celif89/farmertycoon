@@ -19,6 +19,8 @@ export class Effects {
     this.chimneys = [];
     this.smokeTimer = 0;
     this.time = 0;
+    this.winter = 0;
+    this.autumn = 0;
     this.initFireflies();
     this.initClouds();
     this.initButterflies();
@@ -70,6 +72,48 @@ export class Effects {
         m.material.opacity = s;
       });
     }
+  }
+
+  /** Lis przemyka nocą od skraju działki do kurnika i ucieka. */
+  foxRun(from, to, createModel) {
+    const fox = createModel('fox');
+    fox.position.copy(from);
+    this.scene.add(fox);
+    const away = from.clone().add(new THREE.Vector3(fx.range(-6, 6), 0, fx.range(4, 8)));
+    const legs = fox.userData.parts.legs;
+    let phase = 0;
+    this.spawn(fox, 6, (p, dt) => {
+      const t = p.age / p.life;
+      const target = t < 0.45 ? to : away;
+      const start = t < 0.45 ? from : to;
+      const k = t < 0.45 ? t / 0.45 : (t - 0.55) / 0.45;
+      if (t >= 0.45 && t < 0.55) {
+        // chwila w kurniku – piórka!
+        if (!p.feathered) {
+          p.feathered = true;
+          this.feathers(to.clone().setY(to.y + 0.5), 20);
+        }
+        return;
+      }
+      fox.position.lerpVectors(start, target, Math.min(1, Math.max(0, k)));
+      fox.position.y = heightAt(fox.position.x, fox.position.z);
+      fox.rotation.y = Math.atan2(target.x - start.x, target.z - start.z);
+      phase += dt * 22;
+      legs.forEach((l, i) => (l.rotation.x = Math.sin(phase + (i % 2 ? Math.PI : 0)) * 0.7));
+    });
+  }
+
+  /** Bąbelki nad chorym kurnikiem / pudełkiem. */
+  bubbles(pos, color = 0x9fdf7a) {
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7 });
+    const m = new THREE.Mesh(this.sparkGeo, mat);
+    m.position.copy(pos).add(new THREE.Vector3(fx.range(-0.8, 0.8), 0, fx.range(-0.6, 0.6)));
+    this.spawn(m, 2, (p, dt) => {
+      m.position.y += dt * 0.6;
+      m.position.x += Math.sin(p.age * 4) * dt * 0.2;
+      m.scale.setScalar(1 + p.age);
+      m.material.opacity = 0.7 * (1 - p.age / p.life);
+    });
   }
 
   setChimneys(list) {
@@ -177,16 +221,16 @@ export class Effects {
       }
       p.update(p, dt);
     }
-    // dym z kominów (gęściej rano i wieczorem)
+    // dym z kominów (gęściej wieczorem i zimą)
     this.smokeTimer -= dt;
     if (this.smokeTimer <= 0 && this.chimneys.length) {
-      this.smokeTimer = 0.35;
+      this.smokeTimer = 0.35 / (1 + this.winter * 1.5);
       const c = this.chimneys[Math.floor(fx() * this.chimneys.length)];
-      if (fx() < 0.4 + night * 0.4) this.puff(c);
+      if (fx() < 0.4 + night * 0.4 + this.winter * 0.3) this.puff(c);
     }
     // świetliki
     const ffMat = this.fireflies.material;
-    ffMat.opacity = night * (0.7 + Math.sin(this.time * 3) * 0.1);
+    ffMat.opacity = night * (1 - this.winter) * (0.7 + Math.sin(this.time * 3) * 0.1);
     this.fireflies.visible = night > 0.02;
     if (this.fireflies.visible) {
       const pos = this.fireflies.geometry.attributes.position;
@@ -201,10 +245,10 @@ export class Effects {
       c.position.x += c.userData.speed * dt * (0.5 + scale * 0.5);
       if (c.position.x > MAP.half + 40) c.position.x = -MAP.half - 40;
     }
-    // motyle (tylko w dzień)
+    // motyle (tylko w dzień, wiosną i latem)
     for (const b of this.butterflies) {
       const u = b.userData;
-      b.visible = night < 0.5;
+      b.visible = night < 0.5 && this.winter < 0.1 && this.autumn < 0.5;
       if (!b.visible) continue;
       const t = this.time * 0.35 + u.phase;
       const x = u.cx + Math.sin(t) * u.r + Math.sin(t * 2.3) * 0.8;

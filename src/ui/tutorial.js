@@ -4,13 +4,13 @@ import { el } from './dom.js';
 
 export const TUTORIAL_STEPS = [
   {
-    anchor: 'coop1',
+    anchor: 'playerCoop',
     title: 'Witaj w Kokoszkowie!',
-    text: 'Masz dwie kury i mały kurnik. Twoje kury zniosły już jajka – kliknij kurnik i zbierz je.',
+    text: 'Masz dwie kury i mały kurnik (z niebieską tabliczką). Kury zniosły już jajka – kliknij kurnik i zbierz je.',
     doneOn: 'eggsCollected',
   },
   {
-    anchor: 'coop1',
+    anchor: 'playerCoop',
     title: 'Nakarm kury',
     text: 'Karmnik jest pusty! Głodne kury nie znoszą jajek. W oknie kurnika wsyp worek paszy do karmnika.',
     doneOn: 'feederFilled',
@@ -24,7 +24,7 @@ export const TUTORIAL_STEPS = [
   {
     anchor: 'shop',
     title: 'Więcej kur = więcej jajek',
-    text: 'Za uzbierane pieniądze kup w sklepie nową kurę. Twój cel: 6 kur w kurniku!',
+    text: 'Za uzbierane pieniądze kup w sklepie nową kurę. Twój cel: 6 kur! Potem odblokujesz targ, koguta i dużo więcej.',
     doneOn: 'henBought',
   },
 ];
@@ -52,8 +52,9 @@ export class Tutorial {
     this.setStep(TUTORIAL_STEPS.length);
   }
 
-  handleEvent(e) {
+  handleEvent(e, playerId) {
     if (!this.active) return;
+    if (e.farmId && e.farmId !== playerId) return; // zdarzenia sąsiadów nie przesuwają samouczka
     if (TUTORIAL_STEPS[this.step].doneOn === e.type) {
       this.step += 1;
       this.render();

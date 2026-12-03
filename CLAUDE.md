@@ -75,6 +75,12 @@ Etap 4: modele w `src/view/models/farm.js` (budynki gospodarskie, krowa, świnia
 (+ test w `tests/save.test.js`). Obecnie wersja 4; migracje 1→2→3→4 (zapis z etapu 2 dostaje działki, wodę/czystość, rasy, zamówienia;
 z etapu 3 – pole, budynki, maszyny, pogodę, miasteczko i listę pomocników; test w `tests/stage4.test.js`).
 
+### Tablet
+Gra działa na tablecie (dotyk): `cameraController.js` – jeden palec przesuwa, dwa palce: szczypanie (zoom), przesuwanie, skręt (obrót);
+`lastPointerType` mówi, czy gracz używa palca. Klasa `body.touch` (większe przyciski, przyciski kamery `.touch-only` w lewym dolnym rogu).
+Budowa na dotyku: podgląd na środku ekranu + przyciski Obróć / Postaw / Anuluj. Menu: jakość grafiki (`setQuality`) i pełny ekran;
+`public/manifest.webmanifest` + ikony – „Dodaj do ekranu początkowego”. Każda funkcja dostępna klawiszem musi mieć też przycisk.
+
 ## Konwencje
 - Moduły ES, 2 spacje, średniki, pojedyncze cudzysłowy.
 - Nazwy w kodzie po angielsku, komentarze i teksty po polsku.

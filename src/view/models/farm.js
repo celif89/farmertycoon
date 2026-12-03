@@ -7,6 +7,7 @@ import { mat, matPlain } from '../materials.js';
 import { box, cyl, gableGeometry, gableRoof, textTexture } from './parts.js';
 import buildingsData from '../../data/buildings.json' with { type: 'json' };
 import { registerModel } from './registry.js';
+import { makeGlbCow } from './glbAnimals.js';
 import { mergeStatic } from '../merge.js';
 import livestockData from '../../data/livestock.json' with { type: 'json' };
 
@@ -429,7 +430,8 @@ registerModel('pigsty', makePigsty);
 registerModel('barn', makeBarn);
 registerModel('granary', makeGranary);
 registerModel('cellar', makeCellar);
-registerModel('cow', makeCow);
+// krowa: z pliku public/models/krowa.glb (ze szkieletem i animacjami), a gdy go brak – z brył
+registerModel('cow', (opts) => makeGlbCow(opts) ?? makeCow(opts));
 registerModel('pig', makePig);
 registerModel('tractor', makeTractor);
 registerModel('milkCans', makeMilkCans);

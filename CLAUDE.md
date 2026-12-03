@@ -77,6 +77,11 @@ Etap 4: modele w `src/view/models/farm.js` (budynki gospodarskie, krowa, świnia
 (zagony dopasowane do terenu, rośliny/trawa/siano jako instancje przebudowywane tylko po zmianie „podpisu”, zwierzęta z daleka bez animacji, pogoda).
 Pojazdy (ciągnik z przyczepą, wóz ze zlewni, busik kolekcjonera i hurtownika) – `src/view/trafficView.js`: prawy pas, ustępowanie, kurz latem, błoto po deszczu.
 Mróz w kurniku = szron i sople na dachu (`userData.frost` w modelu kurnika).
+**Modele z plików .glb** (pierwszy: krowa `public/models/krowa.glb`): wpis w `src/data/models.json` (plik, skala, nazwy klipów, `walkSpeed`),
+loader `src/view/assets/models.js` (wczytuje raz przed startem gry przez `preloadModels`, ścieżka przez `import.meta.env.BASE_URL`,
+klony przez `SkeletonUtils.clone`, materiały → Lambert, cienie), animacje `src/view/assets/animator.js` (`ModelAnimator`: mikser na sztukę,
+`crossFadeTo`, krok chodu = prędkość / `walkSpeed`, czas gry), fabryka `src/view/models/glbAnimals.js` (kolory ras) zarejestrowana w `farm.js`
+jako `registerModel('cow', (o) => makeGlbCow(o) ?? makeCow(o))` – brak pliku = model z brył i ostrzeżenie w konsoli. Test: `tests/models.test.js`.
 
 ### Zapis gry
 `{ version, savedAt, state, ui }`. Zmiana struktury stanu → podbij `SAVE_VERSION` w `src/sim/state.js` i dopisz migrację w `src/sim/save.js`

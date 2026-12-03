@@ -573,7 +573,8 @@ export class FarmView {
           this.scene.remove(cur.model);
           model.visible = cur.model.visible;
         }
-        Object.assign(actor, { key, model, parts: model.userData.parts, species: a.species, farmId: farm.id });
+        // model z pliku .glb ma własne animacje (anim), model z brył – części do ruszania (parts)
+        Object.assign(actor, { key, model, parts: model.userData.parts, anim: model.userData.anim ?? null, species: a.species, farmId: farm.id });
         this.beasts.set(a.id, actor);
       }
     }
@@ -583,6 +584,31 @@ export class FarmView {
         this.beasts.delete(id);
       }
     }
+  }
+
+  /**
+   * Animacja modelu z pliku (krowa): idzie → chód z krokiem dopasowanym do prędkości,
+   * stoi → na zmianę skubie trawę i stoi. moveDt to czas gry (pauza = 0, ×2/×4 szybciej).
+   */
+  animateGlb(actor, moving, moved, moveDt, far) {
+    const anim = actor.anim;
+    if (moving && moveDt > 0) {
+      // prędkość w metrach na sekundę animacji (ten sam zegar, którym liczy mikser)
+      // skok (np. pojawienie się w drzwiach) to nie chód – nie liczymy go do prędkości
+      if (moved < 2) actor.walkSpeed = damp(actor.walkSpeed ?? 0, moved / moveDt, 10, moveDt);
+      anim.set('walk', actor.walkSpeed);
+      actor.mood = null;
+    } else if (moveDt > 0) {
+      actor.moodT = (actor.moodT ?? 0) - moveDt;
+      if (!actor.mood || actor.moodT <= 0) {
+        // krowa częściej skubie trawę niż stoi; świeżo zatrzymana zwykle najpierw stoi chwilę
+        actor.mood = actor.mood === null && fx() < 0.5 ? 'idle' : fx() < 0.65 ? 'eat' : 'idle';
+        actor.moodT = actor.mood === 'eat' ? fx.range(5, 12) : fx.range(3, 7);
+      }
+      anim.set(actor.mood);
+    }
+    // z daleka nie liczymy kości (oszczędność) – poza zostaje z ostatniej klatki
+    if (!far) anim.update(moveDt);
   }
 
   // ---------- ciągniki i bańki ----------
@@ -672,6 +698,8 @@ export class FarmView {
       }
       const farm = rec.farm;
       const trip = a.trip;
+      const prevX = actor.pos.x;
+      const prevZ = actor.pos.z;
       let moving = false;
       let onRoute = false;
       if (trip && nowF >= trip.start) {
@@ -764,10 +792,15 @@ export class FarmView {
       }
       const far = farAway(actor.pos);
       actor.pos.y = heightAt(actor.pos.x, actor.pos.z);
-      actor.lie = damp(actor.lie, !moving && actor.wantLie ? 1 : 0, 3, dt);
+      // model z pliku nie ma animacji leżenia – zamiast kłaść się bokiem, po prostu stoi
+      actor.lie = damp(actor.lie, !moving && actor.wantLie && !actor.anim ? 1 : 0, 3, dt);
       actor.model.position.copy(actor.pos);
       actor.model.position.y -= actor.lie * 0.18;
       actor.model.rotation.set(0, actor.heading, actor.lie * 1.35);
+      if (actor.anim) {
+        this.animateGlb(actor, moving, Math.hypot(actor.pos.x - prevX, actor.pos.z - prevZ), moveDt, far);
+        continue;
+      }
       if (far) continue;
       // animacja: nogi, ogon, głowa (z daleka pomijamy)
       const p = actor.parts;

@@ -5,6 +5,7 @@ import { addXpRaw } from './sim/progression.js';
 import { startBrood } from './sim/animals.js';
 import { createAnimal } from './sim/state.js';
 import { GameView } from './view/gameView.js';
+import { preloadModels } from './view/assets/models.js';
 import { Hud } from './ui/hud.js';
 import { Toasts, Tooltip, FlyFx } from './ui/feedback.js';
 import { WindowManager, messagePanel, confirmPanel, btn } from './ui/windows.js';
@@ -1340,7 +1341,12 @@ class Game {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
+  // modele z plików .glb wczytujemy raz, przed startem gry (brak pliku = model z brył i ostrzeżenie w konsoli)
+  const note = document.querySelector('#loading > div:last-child');
+  await preloadModels((p) => {
+    if (note) note.textContent = `Ładowanie modeli… ${Math.round(p * 100)}%`;
+  });
   try {
     window.game = new Game();
   } catch (err) {

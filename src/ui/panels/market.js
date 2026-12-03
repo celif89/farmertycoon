@@ -3,6 +3,7 @@
 import { el, setText } from '../dom.js';
 import { section, btn, lockNote } from '../windows.js';
 import { zl, nEggs } from '../texts.js';
+import { itemLabel, unitOf, qtyButton } from '../farmText.js';
 import { marketPrice, isMarketOpen, nextMarketDay, forecastPrice, stallAsk, isUnlocked, unlockLevel, calendarOf, param, getPrice } from '../../sim/index.js';
 
 function drawChart(canvas, history, today, forecast) {
@@ -101,6 +102,7 @@ export function marketPanel(game) {
   const listAll = btn('Wystaw wszystkie', () => game.listEggs(game.player.inventory.egg), 'btn-primary');
   const withdraw = btn('Zabierz ze straganu', () => game.dispatch({ type: 'marketWithdraw' }));
   const others = el('ul', { class: 'stalls' });
+  const produce = el('div');
   const priceRow = el('div', { class: 'row price-row' },
     el('label', {}, 'Twoja cena za jajko: '),
     btn('−', () => nudge(-0.05), 'btn-tiny'), priceInput, btn('+', () => nudge(0.05), 'btn-tiny'),
@@ -113,6 +115,7 @@ export function marketPanel(game) {
     section('📈 Cena jajek', el('div', { class: 'row' }, price, trend), canvas, forecastNote),
     section('🧺 Twój stragan', stallInfo, priceRow, el('div', { class: 'row buttons' }, list5, list10, listAll, withdraw),
       el('p', { class: 'note' }, 'Kupujący wybierają tańsze stragany (trochę wolą gospodarzy z dobrą reputacją). Sprzedaż ponad dzisiejszy popyt zbija cenę, a mocne zaniżanie psuje reputację.')),
+    section('🥔 Warzywa i dynie', produce),
     section('👀 Stragany sąsiadów', others),
   );
 
@@ -163,6 +166,19 @@ export function marketPanel(game) {
       withdraw.disabled = farm.stall.egg <= 0;
       priceRow.classList.toggle('disabled', !unlocked);
       if (document.activeElement !== priceInput && farm.stall.price === null) priceInput.value = P.toFixed(2);
+      // warzywa: sprzedaż od ręki po cenie targowej (ponad popyt cena spada)
+      const psig = data.balance.market.produce.map((it) => `${farm.inventory[it]}|${state.market.items[it]?.soldToday}|${marketPrice(state, data, it)}`).join() + open;
+      if (produce.dataset.sig !== psig) {
+        produce.dataset.sig = psig;
+        produce.replaceChildren(...data.balance.market.produce.map((it) => {
+          const m = state.market.items[it];
+          const have = Math.floor(farm.inventory[it] ?? 0);
+          const room = m ? Math.max(0, Math.ceil(m.demandToday - m.soldToday)) : 0;
+          return el('div', { class: 'upgrade-row' },
+            el('div', { class: 'upgrade-text' }, el('b', {}, itemLabel(data, it)), el('div', { class: 'note' }, `${zl(marketPrice(state, data, it))}/${unitOf(it)} · masz ${have} · dziś kupujący wezmą jeszcze ok. ${room}`)),
+            canList ? qtyButton('Sprzedaj', have, (n) => game.dispatch({ type: 'sell', item: it, qty: Math.min(n, have), place: 'market' }), { value: Math.min(have, Math.max(1, room)) }) : el('span', { class: 'note' }, 'targ zamknięty'));
+        }), el('p', { class: 'note' }, 'Najcięższą dynię warto zostawić na dożynki – jest konkurs!'));
+      }
       // sąsiedzi
       const sig2 = state.farms.map((f) => `${f.stall.egg}|${f.stall.price}`).join(',') + P;
       if (others.dataset.sig !== sig2) {

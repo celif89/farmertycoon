@@ -4,39 +4,46 @@
     "sun": {
       "name": "Słonecznie",
       "icon": "☀️",
-      "moisture": -0.1
+      "moisture": -0.1,
+      "desc": "Rośliny rosną, ziemia powoli przesycha."
     },
     "cloudy": {
       "name": "Pochmurno",
       "icon": "⛅",
-      "moisture": -0.04
+      "moisture": -0.04,
+      "desc": "Spokojny dzień – dobry do prac w polu."
     },
     "rain": {
       "name": "Deszcz",
       "icon": "🌧️",
       "moisture": 0.4,
-      "rainy": true
+      "rainy": true,
+      "desc": "Deszcz podlewa zagony, ale chwasty rosną szybciej, a siano w drewnianej stodole może zawilgnąć."
     },
     "storm": {
       "name": "Burza",
       "icon": "⛈️",
       "moisture": 0.5,
-      "rainy": true
+      "rainy": true,
+      "desc": "Burza! Może sypnąć gradem – ubezpieczenie się przyda."
     },
     "drought": {
       "name": "Upał i susza",
       "icon": "🔥",
-      "moisture": -0.22
+      "moisture": -0.22,
+      "desc": "Upał i susza – zagony wysychają, plon spada. Pomoże beczkowóz z wodą."
     },
     "frost": {
       "name": "Przymrozek",
       "icon": "🥶",
-      "moisture": -0.02
+      "moisture": -0.02,
+      "desc": "Przymrozek nad ranem – młode, nieodporne rośliny mogą zmarznąć."
     },
     "snow": {
       "name": "Śnieg",
       "icon": "🌨️",
-      "moisture": 0
+      "moisture": 0,
+      "desc": "Śnieg – w polu nic nie zrobisz."
     }
   },
   "seasons": {

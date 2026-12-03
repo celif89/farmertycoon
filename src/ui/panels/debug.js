@@ -40,6 +40,16 @@ export function debugPanel(game) {
       btn('👑 Wylęg czubatki', () => game.debugRareHatch('crested')),
       btn('🟢 Kura zielononóżka', () => game.debugGiveBreed('greenleg')),
       btn('+1000 PD', () => game.debugXp(1000)))),
+    section('🌾 Pole i obora (etap 4)', el('div', { class: 'row buttons' },
+      btn('🔓 Odblokuj pole i oborę', () => game.debugUnlockFarm()),
+      btn('🚜 Daj ciągnik', () => game.debugGiveTractor()),
+      btn('🌱 Przyspiesz wzrost upraw', () => game.debugGrow(0.35)),
+      btn('🧺 Żniwa teraz', () => game.debugGrow(1)),
+      btn('⛈️ Burza', () => game.debugWeather('storm')),
+      btn('🔥 Susza', () => game.debugWeather('drought')),
+      btn('🌨️ Grad', () => game.debugWeather('hail')),
+      btn('🐮 Krowa rodzi', () => game.debugCowBirth()),
+      btn('🏭 Rozbudowane gospodarstwo', () => { game.windows.close(); game.debugBigFarm(); }))),
     el('p', { class: 'note' }, 'Panel dla testów – nie psuje zapisu, ale gra przestaje być uczciwa 😉'));
   return { kind: 'debug', title: '🧪 Panel testowy (F9)', className: 'debug-window', body };
 }

@@ -1,0 +1,24 @@
+{
+  "_opis": "Modele 3D z plików .glb (public/models). Każdy wpis: plik, skala w grze, nazwy klipów animacji i prędkość chodu z klipu (m/s przy timeScale = 1). Brak pliku = gra używa prostego modelu z brył. Liczby tylko dla widoku – nie wpływają na wynik gry.",
+  "cow": {
+    "file": "models/krowa.glb",
+    "scale": 1.1,
+    "_scale": "COW_SCALE – krowa dorosła; cielę i byk to ułamek tej skali",
+    "calfScale": 0.6,
+    "bullScale": 1.12,
+    "walkSpeed": 0.75,
+    "maxWalkTimeScale": 9,
+    "fade": 0.25,
+    "clips": {
+      "idle": "Krowa_Idle",
+      "walk": "Krowa_Walk",
+      "eat": "Krowa_Eat"
+    },
+    "_materials": "Kolory ras: biel z pliku zastępuje się kolorem ciała rasy (livestock.json → breeds), czerń – kolorem łat albo ciemniejszym kolorem ciała. Holsztynka zostaje w kolorach z pliku.",
+    "materials": {
+      "body": "Krowa_biala",
+      "spots": "Krowa_czarna"
+    },
+    "keepColorsFor": ["holstein"]
+  }
+}

@@ -1,0 +1,296 @@
+{
+  "_opis": "Statystyki gospodarstwa gracza. type: counter (licznik), sum (suma zł), record (rekord z datą). Kategoria pojawia się, gdy któraś z jej wartości reveal > 0.",
+  "categories": [
+    {
+      "id": "general",
+      "name": "Ogólne",
+      "icon": "📒",
+      "reveal": null
+    },
+    {
+      "id": "hens",
+      "name": "Kury",
+      "icon": "🐔",
+      "reveal": null
+    },
+    {
+      "id": "eggs",
+      "name": "Jajka i sprzedaż",
+      "icon": "🥚",
+      "reveal": "eggsLaid"
+    },
+    {
+      "id": "finance",
+      "name": "Finanse",
+      "icon": "💰",
+      "reveal": "moneyEarned"
+    },
+    {
+      "id": "breeding",
+      "name": "Hodowla",
+      "icon": "🐣",
+      "reveal": "hatches"
+    },
+    {
+      "id": "village",
+      "name": "Zamówienia i wieś",
+      "icon": "🏘️",
+      "reveal": "villageActivity"
+    },
+    {
+      "id": "records",
+      "name": "Rekordy",
+      "icon": "🏆",
+      "reveal": "eggsLaid"
+    }
+  ],
+  "stats": [
+    {
+      "id": "eggsLaid",
+      "category": "eggs",
+      "name": "Zniesione jajka",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggsCollected",
+      "category": "eggs",
+      "name": "Zebrane jajka",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggsSpoiled",
+      "category": "eggs",
+      "name": "Zepsute jajka",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggsStolen",
+      "category": "eggs",
+      "name": "Ukradzione przez kota",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "soldShop",
+      "category": "eggs",
+      "name": "Sprzedane u Krysi",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "soldMarket",
+      "category": "eggs",
+      "name": "Sprzedane na targu",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "soldOrders",
+      "category": "eggs",
+      "name": "Sprzedane w zamówieniach",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "soldCollector",
+      "category": "eggs",
+      "name": "Sprzedane kolekcjonerowi i hurtownikowi",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggRevenue",
+      "category": "eggs",
+      "name": "Przychód z jajek",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "moneyEarned",
+      "category": "finance",
+      "name": "Przychody razem",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "moneySpent",
+      "category": "finance",
+      "name": "Wydatki razem",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "hatches",
+      "category": "breeding",
+      "name": "Wylęgi",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "hatchEggs",
+      "category": "breeding",
+      "name": "Jajka do wylęgu",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "chicksHatched",
+      "category": "breeding",
+      "name": "Wyklute pisklęta",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "broodyEggs",
+      "category": "breeding",
+      "name": "Jajka pod kwoką",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "broodyChicks",
+      "category": "breeding",
+      "name": "Pisklęta spod kwoki",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "incubatorEggs",
+      "category": "breeding",
+      "name": "Jajka w inkubatorze",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "incubatorChicks",
+      "category": "breeding",
+      "name": "Pisklęta z inkubatora",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggsCandled",
+      "category": "breeding",
+      "name": "Prześwietlone jajka",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggsFertileFound",
+      "category": "breeding",
+      "name": "Zapłodnione (prześwietlone)",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "rareHatched",
+      "category": "breeding",
+      "name": "Rasowe i rzadkie pisklęta",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "ordersDone",
+      "category": "village",
+      "name": "Zrealizowane zamówienia",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "ordersFailed",
+      "category": "village",
+      "name": "Spóźnione zamówienia",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "contestsWon",
+      "category": "village",
+      "name": "Wygrane konkursy",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "foxes",
+      "category": "village",
+      "name": "Wizyty lisa",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "diseases",
+      "category": "village",
+      "name": "Choroby",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "miniTasks",
+      "category": "village",
+      "name": "Mini-zadania",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "villageActivity",
+      "category": "village",
+      "name": "Sprawy we wsi",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "maxEggsDay",
+      "category": "records",
+      "name": "Najwięcej jajek jednego dnia",
+      "unit": "szt.",
+      "type": "record"
+    },
+    {
+      "id": "biggestMarketDay",
+      "category": "records",
+      "name": "Największa sprzedaż na targu (jeden targ)",
+      "unit": "zł",
+      "type": "record"
+    },
+    {
+      "id": "biggestSale",
+      "category": "records",
+      "name": "Najlepsza pojedyncza transakcja",
+      "unit": "zł",
+      "type": "record"
+    },
+    {
+      "id": "priciestAnimalSold",
+      "category": "records",
+      "name": "Najdroższe sprzedane zwierzę",
+      "unit": "zł",
+      "type": "record"
+    }
+  ],
+  "financeCategories": {
+    "income": {
+      "eggs": "Jajka",
+      "animals": "Zwierzęta",
+      "orders": "Zamówienia",
+      "prizes": "Nagrody",
+      "other": "Inne"
+    },
+    "expense": {
+      "feed": "Pasza",
+      "animals": "Zwierzęta",
+      "build": "Budowa",
+      "upgrades": "Narzędzia i ulepszenia",
+      "vet": "Weterynarz",
+      "helper": "Pomocnik",
+      "land": "Działki",
+      "power": "Prąd",
+      "care": "Słoma i opieka",
+      "other": "Inne"
+    }
+  },
+  "historyDays": 60,
+  "maxDepartedHens": 150
+}

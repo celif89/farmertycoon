@@ -2,17 +2,21 @@
 //
 // state = {
 //   version, seed, rng, time: { minute }, nextId,
-//   settings: { difficulty: { level, rank, params } },
-//   farms: [ farm ],           // gracz + gospodarstwa komputerowe – identyczna struktura
-//   market: { ... },           // sklep i targ (src/sim/market.js)
-//   events: { ... },           // zdarzenia losowe (src/sim/events/)
-//   gossip: { day, lines },    // plotki Krysi
+//   settings: { difficulty },
+//   farms: [ farm ],      // gracz + boty – identyczna struktura
+//   market, events, gossip,
+//   land: { owners, auction },   // działki (src/sim/land.js)
+//   orders: { active, nextId },  // zamówienia mieszkańców (src/sim/orders.js)
+//   playerStats: { ... },        // statystyki gracza (src/sim/stats.js)
 // }
 import { random, pick, seedToUint32, randomInt } from './rng.js';
 import { resolveDifficulty } from './params.js';
 import { createMarketState } from './market.js';
+import { breedDef, recordInBook } from './breeds.js';
+import { createLandState } from './land.js';
+import { createStatsState, registerAnimal, animalGone } from './stats.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export function nextId(state, prefix) {
   const id = `${prefix}${state.nextId}`;
@@ -33,7 +37,6 @@ export function findCoop(farm, coopId) {
   return farm?.coops.find((c) => c.id === coopId) ?? null;
 }
 
-/** Szuka kurnika we wszystkich gospodarstwach. Zwraca { farm, coop }. */
 export function locateCoop(state, coopId) {
   for (const farm of state.farms) {
     const coop = findCoop(farm, coopId);
@@ -59,9 +62,9 @@ export function coopLevelDef(data, coop) {
   return data.buildings.coop.levels[coop.level - 1];
 }
 
-/** Ile miejsc zajmują zwierzęta (pisklęta się nie liczą). */
+/** Miejsca zajmują tylko dorosłe kury – kogut ma własną grzędę, pisklęta śpią pod kwoką. */
 export function coopOccupancy(farm, coopId) {
-  return farm.animals.filter((a) => a.coopId === coopId && a.stage === 'adult').length;
+  return farm.animals.filter((a) => a.coopId === coopId && a.stage === 'adult' && a.sex === 'hen').length;
 }
 
 export function coopHasRoom(farm, coop, data) {
@@ -72,54 +75,80 @@ export function totalCapacity(farm, data) {
   return farm.coops.reduce((s, c) => s + coopLevelDef(data, c).capacity, 0);
 }
 
+export function roostersIn(farm, coopId) {
+  return farm.animals.filter((a) => a.coopId === coopId && a.sex === 'rooster' && a.stage === 'adult');
+}
+
 // ---------- tworzenie ----------
-/** Kura, kogut albo pisklę. Imię i umaszczenie losowane z ziarnem. */
-export function createAnimal(state, data, farm, coopId, { sex = 'hen', stage = 'adult', ageDays = data.balance.hens.boughtAgeDays, motherId = null } = {}) {
+function randomName(state, data, farm, sex) {
   const kind = sex === 'rooster' ? data.animals.rooster : data.animals.hen;
   const used = new Set(farm.animals.map((h) => h.name));
   const free = kind.names.filter((n) => !used.has(n));
-  const name = stage === 'chick' ? 'Pisklę' : free.length > 0 ? pick(state, free) : `${pick(state, kind.names)} ${state.nextId}`;
+  return free.length > 0 ? pick(state, free) : `${pick(state, kind.names)} ${state.nextId}`;
+}
+
+/**
+ * Kura, kogut albo pisklę.
+ * @param origin skąd: 'start' | 'shop' | 'hatch' | 'collector' | 'order'
+ */
+export function createAnimal(state, data, farm, coopId, { sex = 'hen', stage = 'adult', ageDays = data.balance.hens.boughtAgeDays, motherId = null, fatherId = null, breed = null, origin = 'shop' } = {}) {
+  const pool = sex === 'rooster' ? data.animals.rooster.variants : data.animals.hen.variants;
   const animal = {
     id: nextId(state, stage === 'chick' ? 'chick' : sex === 'rooster' ? 'rooster' : 'hen'),
-    name,
+    name: stage === 'chick' ? 'Pisklę' : randomName(state, data, farm, sex),
     coopId,
     sex,
     stage,
     ageDays,
-    variant: pick(state, kind.variants),
+    breed: breed ?? pick(state, pool),
+    homegrown: origin === 'hatch',
+    origin,
     motherId,
+    fatherId,
     fedToday: false,
     hungryDays: 0,
     layAt: null, // minuta doby, o której kura zniesie dziś jajko (null = dziś nie)
     activity: 'out', // out | toNest | nesting | sleeping | brooding | roof
-    brood: null, // { eggs: [bool zapłodnione], since, hatchAt } – kwoka
+    brood: null, // { eggs: [{ fertile, breed, sire }], since, hatchAt } – kwoka
   };
   farm.animals.push(animal);
+  if (stage !== 'chick') recordInBook(state, data, farm, animal.breed);
+  registerAnimal(state, data, farm, animal);
   return animal;
 }
 
-/** Dorosłe pisklę: nadaje płeć i imię. */
+/** Usuwa zwierzę ze stada (sprzedaż, lis, zamówienie...) i porządkuje odwołania. */
+export function removeAnimal(state, data, farm, animal, reason, price = 0) {
+  farm.animals = farm.animals.filter((x) => x !== animal);
+  for (const x of farm.animals) if (x.motherId === animal.id) x.motherId = null;
+  animalGone(state, data, farm, animal, reason, price);
+}
+
+/** Dorosłe pisklę: płeć i imię (rasa jest od wyklucia). */
 export function growUpChick(state, data, farm, chick) {
   const rooster = random(state) < data.balance.hens.roosterShare;
   chick.sex = rooster ? 'rooster' : 'hen';
   chick.stage = 'adult';
-  const kind = rooster ? data.animals.rooster : data.animals.hen;
-  chick.variant = pick(state, kind.variants);
-  const used = new Set(farm.animals.map((h) => h.name));
-  const free = kind.names.filter((n) => !used.has(n));
-  chick.name = free.length > 0 ? pick(state, free) : `${pick(state, kind.names)} ${state.nextId++}`;
-  return chick;
+  chick.name = randomName(state, data, farm, chick.sex);
+  const isNew = recordInBook(state, data, farm, chick.breed);
+  return { chick, isNew };
 }
 
-export function createCoop(state, slotId, level = 1) {
+/** Kurnik stoi na działce w punkcie (x, z) z obrotem rot (0..3 × 90°). */
+export function createCoop(state, plotId, x, z, rot = 0, level = 1) {
   return {
     id: nextId(state, 'coop'),
-    slotId,
+    plotId,
+    x,
+    z,
+    rot,
     level,
-    nest: [], // jajka w gnieździe: { laidAt, fertile, candled }
-    feeder: 0, // porcje paszy w karmniku
+    nest: [], // jajka w gnieździe: { laidAt, fertile, candled, breed, sire }
+    feeder: 0, // porcje paszy
+    water: 1, // poidło 0..1
+    dirt: 0, // brud 0..1
     insulated: false,
-    sickUntil: 0, // minuta gry, do której kury chorują
+    sickUntil: 0,
     frostUntil: 0,
   };
 }
@@ -128,34 +157,26 @@ function emptyStats() {
   return {
     eggsLaid: 0, eggsCollected: 0, eggsSpoiled: 0, eggsSoldShop: 0, eggsSoldMarket: 0, eggsSoldWholesale: 0,
     feedBought: 0, feedUsedPortions: 0, hensBought: 0, hensLost: 0, chicksHatched: 0, animalsSold: 0,
-    moneyEarned: 0, moneySpent: 0, weekMarketSold: 0,
+    moneyEarned: 0, moneySpent: 0, weekMarketSold: 0, ordersDone: 0, ordersFailed: 0, rareHatched: 0, careTasks: 0,
   };
 }
 
 export function createFarm(state, data, { id, name, owner, ownerShort, ownerType, profile = null, color, plotId, cash, feed = 3 }) {
   const farm = {
-    id,
-    name,
-    owner,
-    ownerShort: ownerShort ?? owner,
+    id, name, owner, ownerShort: ownerShort ?? owner,
     ownerType, // 'player' | 'ai' (w etapie 6: 'remote')
-    profile, // strategia bota (ai.json → profiles)
-    color,
-    plotId,
-    cash,
-    inventory: { egg: 0, feed },
+    profile, color, plotId, cash,
+    inventory: { egg: 0, eggPremium: 0, eggGolden: 0, feed },
     coops: [],
     animals: [],
     upgrades: { candler: false, fenceUpgrade: false, incubator: false },
     vaccinatedUntil: 0,
     incubator: { eggs: [], hatchAt: 0 },
-    stall: { egg: 0, price: null }, // stragan na targu: wystawione jajka i cena (null = rynkowa)
+    stall: { egg: 0, price: null },
+    helper: null,
+    book: {}, // Księga kur: breedId → { firstDay, count }
     reputation: data.balance.reputation.start,
-    xp: 0,
-    level: 1,
-    skillPoints: 0,
-    skills: [],
-    firsts: [],
+    xp: 0, level: 1, skillPoints: 0, skills: [], firsts: [],
     goals: { completed: [] },
     negativeDays: 0,
     bankrupt: false,
@@ -165,10 +186,9 @@ export function createFarm(state, data, { id, name, owner, ownerShort, ownerType
   return farm;
 }
 
-/** Ustawia losowe jajko dla kury na dzisiaj (woła to rules.js o północy). */
+/** Ustawia losowe jajko dla kury na dzisiaj (woła to animals.js o północy). */
 export function scheduleLayTime(state, data, hen, season) {
   const b = data.balance.hens;
-  // kura musi zdążyć wstać i dojść do gniazda
   const start = Math.max(b.layWindowStartHour * 60, Math.round(season.henWake * 60) + b.nestWalkMinutes + 10);
   const end = Math.max(start + 60, b.layWindowEndHour * 60);
   hen.layAt = start + Math.floor(random(state) * (end - start));
@@ -190,18 +210,19 @@ export function createNewGame(data, { seed, difficulty = data.difficulty.default
     market: createMarketState(data),
     events: { scheduled: [], active: [], log: [], nextEventId: 1 },
     gossip: { day: 0, lines: [] },
+    land: createLandState(data),
+    orders: { active: [], nextId: 1 },
+    playerStats: createStatsState(),
   };
-
-  // Gospodarstwo gracza
   const player = createFarm(state, data, {
     id: 'farm1', name: b.start.playerName, owner: 'Ty', ownerShort: 'Ty', ownerType: 'player',
     color: b.start.playerColor, plotId: b.start.playerPlotId, cash: diff.params.startCash, feed: b.start.inventory.feed,
   });
+  state.land.owners[player.plotId] = player.id;
   setupStartingCoop(state, data, player, b.start.hens, b.start.eggsInNest);
-
-  // Gospodarstwa komputerowe – te same zasady, ten sam kod
   for (const f of data.ai.farms) {
     const farm = createFarm(state, data, { ...f, ownerType: 'ai', cash: f.startCash, feed: f.startFeed });
+    state.land.owners[farm.plotId] = farm.id;
     setupStartingCoop(state, data, farm, f.startHens, randomInt(state, 0, 2));
     farm.coops[0].feeder = 10;
   }
@@ -209,18 +230,20 @@ export function createNewGame(data, { seed, difficulty = data.difficulty.default
 }
 
 function setupStartingCoop(state, data, farm, hens, eggsInNest) {
-  const plot = data.map.plots[farm.plotId];
-  const coop = createCoop(state, plot.slots[0].id);
+  const slot = data.map.plots[farm.plotId].slots[0];
+  const coop = createCoop(state, farm.plotId, slot.x, slot.z, 0);
   coop.feeder = data.balance.start.feederPortions;
-  for (let i = 0; i < eggsInNest; i++) coop.nest.push({ laidAt: state.time.minute - 60, fertile: false, candled: false });
   farm.coops.push(coop);
   for (let i = 0; i < hens; i++) {
-    const hen = createAnimal(state, data, farm, coop.id, { ageDays: data.balance.hens.boughtAgeDays + randomInt(state, 0, 10) });
+    const hen = createAnimal(state, data, farm, coop.id, { ageDays: data.balance.hens.boughtAgeDays + randomInt(state, 0, 10), origin: 'start' });
     hen.fedToday = data.balance.start.hensAlreadyFed;
-    // pierwszego dnia kura też może znieść jajko (jeśli zdąży dojść do gniazda)
     if (random(state) < data.balance.hens.eggChancePerDay) {
       scheduleLayTime(state, data, hen, data.balance.time.seasons[0]);
       if (hen.layAt - data.balance.hens.nestWalkMinutes <= state.time.minute % data.balance.time.minutesPerDay) hen.layAt = null;
     }
   }
+  const mother = farm.animals.find((a) => a.coopId === coop.id);
+  for (let i = 0; i < eggsInNest; i++) coop.nest.push({ laidAt: state.time.minute - 60, fertile: false, candled: false, breed: mother?.breed ?? 'white', sire: null });
 }
+
+export { breedDef };

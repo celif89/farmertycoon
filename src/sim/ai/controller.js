@@ -1,5 +1,5 @@
 // Mózg gospodarstw komputerowych (i automatycznego gracza w npm run sim).
-// Bot NIE zmienia stanu sam – zwraca listę poleceń, które idą przez ten sam dispatch co gracz.
+// Bot NIE zmienia stanu sam – wysyła polecenia przez ten sam dispatch co gracz (`exec`).
 // Parametry strategii: src/data/ai.json → profiles.
 import { random } from '../rng.js';
 import { getPrice, buildPrice } from '../economy.js';
@@ -7,8 +7,12 @@ import { calendarOf, dayOf } from '../time.js';
 import { isUnlocked, canLearnSkill } from '../progression.js';
 import { marketPrice, nextMarketDay, shopEggRoom, isMarketOpen, stallAsk } from '../market.js';
 import { dailyFeedNeed, feederCapacity, hasRooster, isOld, ageLayFactor } from '../animals.js';
-import { coopHasRoom, totalCapacity, coopLevelDef, coopOccupancy, playerFarm } from '../state.js';
+import { totalCapacity, coopLevelDef, coopOccupancy, playerFarm, roostersIn } from '../state.js';
 import { difficultyParam } from '../params.js';
+import { rarityRank, rarityOf } from '../breeds.js';
+import { canFulfill } from '../orders.js';
+import { findFreeSpot, plotsForSale, plotPrice, auctionMinBid, canPlace } from '../land.js';
+import { helperCandidates, helperWage } from '../helpers.js';
 
 export function profileOf(data, farm, override) {
   return data.ai.profiles[override ?? farm.profile] ?? data.ai.profiles.careful;
@@ -18,13 +22,17 @@ export function profileOf(data, farm, override) {
 export function aiPhasesAt(state, data, farm, mod, profile) {
   const phases = [];
   const session = state.market.session;
+  const today = dayOf(state.time.minute, data);
   if (profile.earlyShop && mod === 6 * 60 + 5) phases.push('earlyShop');
   if (mod === Math.round(profile.dailyHour * 60)) phases.push('daily');
   if (profile.collectTimes >= 2 && mod === 18 * 60) phases.push('evening');
-  if (session.open && session.day === dayOf(state.time.minute, data)) {
+  if (session.open && session.day === today) {
     if (mod === session.openMinute + 2) phases.push('marketOpen');
     if (mod === session.openMinute + 180) phases.push('marketCheck');
   }
+  if (mod === 9 * 60 + 30 && state.events.active.some((a) => a.defId === 'collector')) phases.push('collector');
+  const a = state.land.auction;
+  if (a && mod === Math.round(data.balance.land.auctionHour * 60) - 30 && dayOf(a.endsAt, data) === today) phases.push('auction');
   return phases;
 }
 
@@ -34,17 +42,28 @@ function feedStatus(data, farm, season) {
   return { perDay, portions, days: perDay > 0 ? portions / perDay : 99 };
 }
 
-/** Polecenia bota dla danej fazy. `exec` wykonuje polecenie od razu (kolejne decyzje widzą skutki). */
+/** Jajka zarezerwowane na przyjęte zamówienia. */
+function reserved(state, farm, item = 'egg') {
+  return state.orders.active.filter((o) => o.takenBy === farm.id && o.item === item).reduce((s, o) => s + o.qty, 0);
+}
+
 export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   const p = profileOf(data, farm, profileOverride);
   const A = difficultyParam(state, 'aiAggression');
   const cal = calendarOf(state.time.minute, data);
   const fid = farm.id;
+  const roll = (chance) => random(state) < chance;
 
   const collect = () => {
     for (const c of farm.coops) if (c.nest.length) exec({ type: 'collectEggs', farmId: fid, coopId: c.id });
   };
-  // gdy targ blisko i płaci wyraźnie lepiej niż Krysia – większość jajek czeka na targ
+  const care = () => {
+    for (const c of farm.coops) {
+      if (c.water < 0.5 && roll(p.careChance)) exec({ type: 'refillWater', farmId: fid, coopId: c.id });
+      if (c.dirt > 0.6 && roll(p.careChance)) exec({ type: 'cleanCoop', farmId: fid, coopId: c.id });
+    }
+  };
+  const available = (item = 'egg') => Math.max(0, (farm.inventory[item] ?? 0) - reserved(state, farm, item));
   const shopShareNow = () => {
     if (!isUnlocked(data, farm, 'market')) return 1;
     const md = nextMarketDay(state, data);
@@ -54,7 +73,7 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   };
   const sellToShop = (share) => {
     const room = shopEggRoom(state, data, farm);
-    const qty = Math.min(room, Math.floor(farm.inventory.egg * share));
+    const qty = Math.min(room, Math.floor(available() * share));
     if (qty > 0) exec({ type: 'sell', farmId: fid, place: 'shop', item: 'egg', qty });
   };
 
@@ -65,6 +84,8 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   }
   if (phase === 'evening') {
     collect();
+    care();
+    doOrders(state, data, farm, p, exec, roll);
     return;
   }
   if (phase === 'marketOpen' || phase === 'marketCheck') {
@@ -75,11 +96,10 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
       collect();
       if (depressed) return;
       const f = p.marketPriceFactor < 1 ? 1 - (1 - p.marketPriceFactor) * A : p.marketPriceFactor;
-      const qty = Math.floor(farm.inventory.egg * p.marketShare);
+      const qty = Math.floor(available() * p.marketShare);
       if (qty > 0) exec({ type: 'marketList', farmId: fid, qty, price: Math.max(0.05, Math.round(P * f * 100) / 100) });
       return;
     }
-    // marketCheck: reakcja na gracza
     if (farm.stall.egg <= 0) return;
     if (depressed) {
       exec({ type: 'marketWithdraw', farmId: fid });
@@ -90,42 +110,44 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
     if (p.followPlayer && player.id !== fid && player.stall.egg > 0) {
       const mine = stallAsk(state, data, farm);
       const theirs = stallAsk(state, data, player);
-      if (theirs < mine) {
-        const price = Math.max(P * p.minPriceFactor, theirs - p.undercutStep * P * A);
-        exec({ type: 'marketSetPrice', farmId: fid, price: Math.round(price * 100) / 100 });
-      }
+      if (theirs < mine) exec({ type: 'marketSetPrice', farmId: fid, price: Math.round(Math.max(P * p.minPriceFactor, theirs - p.undercutStep * P * A) * 100) / 100 });
     }
+    return;
+  }
+  if (phase === 'collector') {
+    doCollector(state, data, farm, p, exec);
+    return;
+  }
+  if (phase === 'auction') {
+    doAuction(state, data, farm, p, exec, true);
     return;
   }
 
   // ---------- codzienny obchód ----------
-  // umiejętności
   for (const id of p.skillPriority) {
     if (farm.skillPoints <= 0) break;
     if (canLearnSkill(data, farm, id).ok) exec({ type: 'learnSkill', farmId: fid, skillId: id });
   }
   collect();
+  care();
 
-  // rozmnażanie
+  // hodowla: prześwietlanie i wylęg (z kogutem)
   if (p.breeding) {
     for (const c of farm.coops) {
-      if (!c.nest.length) continue;
-      const fertile = hasRooster(farm, c.id);
-      if (!fertile) continue;
+      if (!c.nest.length || !hasRooster(farm, c.id)) continue;
       if (farm.upgrades.candler) exec({ type: 'candleEggs', farmId: fid, coopId: c.id });
-      const roomLeft = coopLevelDef(data, c).capacity - coopOccupancy(farm, c.id) - farm.animals.filter((a) => a.coopId === c.id && a.stage === 'chick').length;
-      if (roomLeft < 3) continue;
+      const room = coopLevelDef(data, c).capacity - coopOccupancy(farm, c.id) - farm.animals.filter((a) => a.coopId === c.id && a.stage === 'chick').length * 0.5;
+      if (room < 2 && !p.pedigreeFocus) continue;
       if (farm.upgrades.incubator && !farm.incubator.eggs.length) exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'incubator' });
-      else if (!farm.animals.some((a) => a.coopId === c.id && a.brood) && cal.season.id !== 'winter') exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'broody' });
+      else if (farm.animals.filter((a) => a.coopId === c.id && a.brood).length < 1 + (p.pedigreeFocus ? 1 : 0) && cal.season.id !== 'winter') exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'broody' });
     }
-    for (const c of farm.coops) if (c.nest.length) exec({ type: 'collectEggs', farmId: fid, coopId: c.id });
+    collect();
   }
 
   // pasza
   const fs = feedStatus(data, farm, cal.season);
   const perBag = data.balance.feed.portionsPerBag;
-  const skipFeed = random(state) < p.skipFeedChance;
-  if (!skipFeed && fs.days < p.feedReserveDays) {
+  if (!roll(p.skipFeedChance) && fs.days < p.feedReserveDays) {
     const bags = Math.ceil((p.feedReserveDays * fs.perDay - fs.portions) / perBag);
     const price = getPrice(state, data, 'shop', 'feed', fid, 'buy');
     const affordable = Math.floor((farm.cash - data.balance.shop.creditLimit * 0.5) / price);
@@ -134,54 +156,126 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   }
   for (const c of farm.coops) {
     if (farm.inventory.feed <= 0) break;
-    // „mało dba”: dosypuje dopiero, gdy karmnik prawie pusty (kury rano bywają głodne)
     const need = farm.animals.filter((a) => a.coopId === c.id).reduce((s, a) => s + dailyFeedNeed(data, farm, a, cal.season), 0);
     if (p.feedOnlyWhenEmpty && c.feeder >= need) continue;
     if (feederCapacity(data, farm, c) - c.feeder >= perBag) exec({ type: 'fillFeeder', farmId: fid, coopId: c.id, bags: p.feedOnlyWhenEmpty ? 1 : undefined });
   }
 
-  // sprzedaż: sklep zawsze trochę, reszta czeka na targ (jeśli odblokowany i blisko)
+  doOrders(state, data, farm, p, exec, roll);
   sellToShop(shopShareNow());
+  for (const cls of ['eggPremium', 'eggGolden']) {
+    const q = Math.floor(available(cls) * (p.pedigreeFocus ? 0.5 : 1));
+    if (q > 0 && cls === 'eggGolden') exec({ type: 'sell', farmId: fid, place: 'shop', item: cls, qty: q });
+    else if (q > 0) exec({ type: 'sell', farmId: fid, place: 'shop', item: cls, qty: q });
+  }
 
-  // stare kury i zbędne koguty
+  // stare kury, zbędne koguty, nadmiar piskląt
   for (const a of [...farm.animals]) {
-    if (p.sellOld && a.sex === 'hen' && isOld(data, a) && ageLayFactor(data, a) < 0.5 && !a.brood && a.activity !== 'roof') exec({ type: 'sellAnimal', farmId: fid, animalId: a.id });
+    if (p.sellOld && a.sex === 'hen' && isOld(data, a) && ageLayFactor(data, a) < 0.5 && !a.brood && a.activity !== 'roof' && rarityRank(data, a.breed) === 0) exec({ type: 'sellAnimal', farmId: fid, animalId: a.id });
   }
   for (const c of farm.coops) {
-    const roosters = farm.animals.filter((a) => a.coopId === c.id && a.sex === 'rooster' && a.stage === 'adult');
-    const keep = p.rooster ? 1 : 0;
-    for (const r of roosters.slice(keep)) exec({ type: 'sellAnimal', farmId: fid, animalId: r.id });
+    const roosters = roostersIn(farm, c.id).sort((x, y) => rarityRank(data, y.breed) - rarityRank(data, x.breed));
+    const keep = p.rooster || p.breeding ? 1 : 0;
+    for (const r of roosters.slice(keep)) if (!p.pedigreeFocus || rarityRank(data, r.breed) === 0) exec({ type: 'sellAnimal', farmId: fid, animalId: r.id });
   }
 
   // inwestycje
-  const reserve = p.cashBuffer + Math.max(0, p.feedReserveDays * fs.perDay / perBag) * getPrice(state, data, 'shop', 'feed', fid, 'buy');
+  const reserve = p.cashBuffer + Math.max(0, (p.feedReserveDays * fs.perDay) / perBag) * getPrice(state, data, 'shop', 'feed', fid, 'buy');
   const free = () => farm.cash - reserve;
-  if (p.rooster && isUnlocked(data, farm, 'rooster')) {
+  if ((p.rooster || p.breeding) && isUnlocked(data, farm, 'rooster')) {
     for (const c of farm.coops) {
-      if (!hasRooster(farm, c.id) && coopHasRoom(farm, c, data) && free() >= getPrice(state, data, 'shop', 'rooster', fid, 'buy')) exec({ type: 'buyRooster', farmId: fid, coopId: c.id });
+      if (!hasRooster(farm, c.id) && free() >= getPrice(state, data, 'shop', 'rooster', fid, 'buy')) exec({ type: 'buyRooster', farmId: fid, coopId: c.id });
     }
   }
   const henPrice = getPrice(state, data, 'shop', 'hen', fid, 'buy');
-  const adults = farm.animals.filter((a) => a.stage === 'adult').length;
+  const adults = farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length;
   const chicks = farm.animals.filter((a) => a.stage === 'chick').length;
   const target = Math.floor(totalCapacity(farm, data) * p.henTargetShare);
-  // pisklęta już są liczone w `wanted` – hodowca kupuje tylko brakujące kury
-  const breederPause = false;
-  let wanted = target - adults - chicks;
-  while (!breederPause && wanted > 0 && free() >= henPrice) {
+  let wanted = target - adults - Math.round(chicks * (1 - data.balance.hens.roosterShare));
+  let guard = 0;
+  while (wanted > 0 && free() >= henPrice && guard++ < 30) {
     const before = farm.animals.length;
     exec({ type: 'buyHen', farmId: fid });
     if (farm.animals.length === before) break;
     wanted -= 1;
   }
-  // jedna większa inwestycja dziennie, gdy kurniki są (prawie) pełne
-  // „pełne” = bot ma tyle zwierząt, ile chciał przy obecnych kurnikach
-  const full = adults + chicks >= Math.max(1, Math.min(target, totalCapacity(farm, data) * 0.85)) || breederPause;
-  // inwestycje po kolei wg priorytetu: jeśli na pierwszą sensowną brakuje pieniędzy – oszczędzamy
+  // pomocnik
+  if (p.helper && !farm.helper && isUnlocked(data, farm, 'helper') && helperCandidates(state, data).length && free() > 60 && farm.animals.length >= 10) {
+    exec({ type: 'hireHelper', farmId: fid });
+  }
+  if (farm.helper && farm.cash < helperWage(data, farm.helper) * 2 && farm.cash < 0) exec({ type: 'fireHelper', farmId: fid });
+
+  const full = adults >= Math.max(1, Math.min(target, totalCapacity(farm, data) * 0.85));
   for (const item of p.upgradePriority) {
-    const r = tryInvest(state, data, farm, item, free(), exec, full, cal);
+    const r = tryInvest(state, data, farm, item, free(), exec, full, cal, p);
     if (r !== 'skip') break;
   }
+  doAuction(state, data, farm, p, exec, false);
+}
+
+/** Zamówienia: realizuj, co się da; przyjmuj te, które da się zrobić przed terminem. */
+function doOrders(state, data, farm, p, exec, roll) {
+  const fid = farm.id;
+  for (const o of [...state.orders.active]) {
+    if (o.notFor === fid || (o.takenBy && o.takenBy !== fid)) continue;
+    if (canFulfill(data, farm, o)) {
+      // jajka na zamówienie opłacają się, gdy płacą więcej niż Krysia
+      if (o.takenBy === fid || roll(p.orders)) exec({ type: 'fulfillOrder', farmId: fid, orderId: o.id });
+      continue;
+    }
+    if (o.takenBy || o.item !== 'egg' || !roll(p.orders * 0.6)) continue;
+    const daysLeft = (o.deadline - state.time.minute) / data.balance.time.minutesPerDay;
+    const perDay = farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length * 0.6;
+    if (farm.inventory.egg + perDay * daysLeft >= o.qty * 1.3) exec({ type: 'acceptOrder', farmId: fid, orderId: o.id });
+  }
+}
+
+function doCollector(state, data, farm, p, exec) {
+  const act = state.events.active.find((a) => a.defId === 'collector');
+  if (!act) return;
+  const fid = farm.id;
+  const cfg = data.balance.collector;
+  for (const cls of ['eggPremium', 'eggGolden']) {
+    const q = Math.floor((farm.inventory[cls] ?? 0) * (p.pedigreeFocus ? 0.6 : 1));
+    if (q > 0) exec({ type: 'collectorTrade', farmId: fid, eventId: act.id, action: 'sellEggs', item: cls, qty: q });
+  }
+  // sprzedaż nadmiarowych rasowych kogutów; kury rasowe sprzedaje tylko bot nienastawiony na hodowlę
+  for (const a of [...farm.animals]) {
+    if (a.stage !== 'adult' || a.brood || rarityRank(data, a.breed) < 1) continue;
+    const price = cfg.buys[a.sex]?.[rarityOf(data, a.breed)] ?? 0;
+    if (!price) continue;
+    const spareRooster = a.sex === 'rooster' && roostersIn(farm, a.coopId).length > 1;
+    if ((!p.pedigreeFocus && rarityRank(data, a.breed) >= 1) || spareRooster || (p.pedigreeFocus && rarityRank(data, a.breed) >= 3)) {
+      exec({ type: 'collectorTrade', farmId: fid, eventId: act.id, action: 'sellAnimal', animalId: a.id });
+    }
+  }
+  if (!p.collectorBuy) return;
+  for (const o of act.offers) {
+    if (o.sold || farm.cash - o.price < p.cashBuffer + 20) continue;
+    if (o.sex === 'rooster' && farm.animals.some((a) => a.sex === 'rooster' && a.breed === o.breed)) continue;
+    exec({ type: 'collectorTrade', farmId: fid, eventId: act.id, action: 'buy', offerId: o.id });
+  }
+}
+
+/** Działki: gdy na własnych działkach brakuje miejsca, kupujemy albo licytujemy. */
+function doAuction(state, data, farm, p, exec, finalCall) {
+  if (!p.expand || !isUnlocked(data, farm, 'land')) return;
+  const needLand = isUnlocked(data, farm, data.buildings.coop.unlock) && !findFreeSpot(state, data, farm, 1) && farm.coops.every((c) => c.level >= 2);
+  if (!needLand) return;
+  const a = state.land.auction;
+  if (a) {
+    const cap = plotPrice(data, a.plotId) * p.landBidFactor;
+    const min = auctionMinBid(state, data);
+    const mine = a.bids[farm.id] ?? 0;
+    const top = Math.max(0, ...Object.values(a.bids));
+    if (mine < top || mine === 0) {
+      if (min <= cap && farm.cash - min >= p.cashBuffer) exec({ type: 'placeBid', farmId: farm.id, plotId: a.plotId, amount: min + (finalCall ? 5 : 0) });
+    }
+    return;
+  }
+  if (finalCall) return;
+  const cheapest = plotsForSale(state, data).sort((x, y) => plotPrice(data, x) - plotPrice(data, y))[0];
+  if (cheapest && farm.cash - plotPrice(data, cheapest) >= p.cashBuffer + 150) exec({ type: 'buyPlot', farmId: farm.id, plotId: cheapest });
 }
 
 function tryInvest(state, data, farm, item, money, exec, full, cal) {
@@ -189,7 +283,7 @@ function tryInvest(state, data, farm, item, money, exec, full, cal) {
   const levels = data.buildings.coop.levels;
   if (item === 'coopLevel2' || item === 'coopLevel3') {
     const lvl = item === 'coopLevel2' ? 2 : 3;
-    const coop = farm.coops.find((c) => c.level === lvl - 1);
+    const coop = farm.coops.find((c) => c.level === lvl - 1 && canPlace(state, data, farm, { plotId: c.plotId, x: c.x, z: c.z, rot: c.rot, level: lvl, ignoreCoopId: c.id }).ok);
     if (!coop || !isUnlocked(data, farm, levels[lvl - 1].unlock)) return 'skip';
     if (!full) return 'skip';
     if (money < buildPrice(data, farm, levels[lvl - 1].cost)) return 'wait';
@@ -197,12 +291,12 @@ function tryInvest(state, data, farm, item, money, exec, full, cal) {
     return 'done';
   }
   if (item === 'secondCoop') {
-    if (!full || !isUnlocked(data, farm, data.buildings.coop.newCoopUnlock)) return 'skip';
+    if (!full || !isUnlocked(data, farm, data.buildings.coop.unlock)) return 'skip';
     if (farm.coops.some((c) => c.level < 2)) return 'skip';
-    const slot = data.map.plots[farm.plotId].slots.find((s) => !farm.coops.some((c) => c.slotId === s.id));
-    if (!slot) return 'skip';
-    if (money < buildPrice(data, farm, data.buildings.coop.newCoopCost)) return 'wait';
-    exec({ type: 'buildCoop', farmId: fid, slotId: slot.id });
+    const spot = findFreeSpot(state, data, farm, 1);
+    if (!spot) return 'skip';
+    if (money < buildPrice(data, farm, data.buildings.coop.buildCost)) return 'wait';
+    exec({ type: 'buildCoop', farmId: fid, ...spot });
     return 'done';
   }
   const def = data.items[item];
@@ -221,7 +315,6 @@ function tryInvest(state, data, farm, item, money, exec, full, cal) {
   return 'done';
 }
 
-/** Decyzja bota w zdarzeniu (np. weterynarz przy chorobie). */
 export function aiEventDecision(state, data, farm, act) {
   const p = profileOf(data, farm);
   if (act.defId === 'disease') return p.vet && farm.cash > data.balance.shop.vetPrice + p.cashBuffer ? 'vet' : 'wait';

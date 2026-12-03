@@ -33,6 +33,12 @@ export function gossipCandidates(state, data) {
     if (f < 0.85) lines.push(g.grazynaWaiting);
     else if (grazyna.inventory.egg > 12) lines.push(fillText(g.grazynaMany, { day: dayName }));
   }
+  const a = state.land?.auction;
+  if (a) {
+    const endCal = calendarOf(a.endsAt, data);
+    lines.push(fillText(g.auction, { day: endCal.day === cal.day ? 'dziś' : endCal.weekdayName.toLowerCase(), plot: data.map.plots[a.plotId].name }));
+  }
+  if (grazyna && Object.keys(grazyna.book ?? {}).length >= 5) lines.push(fillText(g.grazynaBreeds, { n: Object.keys(grazyna.book).length }));
   const factor = state.market.items.egg.factor;
   if (factor < 0.75) lines.push(g.priceLow);
   else if (factor > 1.08) lines.push(g.priceHigh);

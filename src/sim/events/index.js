@@ -5,11 +5,13 @@
 import { random, randomInt, pick } from '../rng.js';
 import { param, difficultyParam } from '../params.js';
 import { calendarOf, dayOf, dayStartMinute } from '../time.js';
-import { findFarm, playerFarm } from '../state.js';
-import { addXp } from '../progression.js';
+import { findFarm, playerFarm, removeAnimal } from '../state.js';
+import { addXp, addXpRaw } from '../progression.js';
 import { marketPrice } from '../market.js';
 import { spend, earn, canSpend, roundMoney } from '../economy.js';
-import { isCoopSick } from '../animals.js';
+import { isCoopSick, isCoopDirty } from '../animals.js';
+import { breedDef, rarityRank } from '../breeds.js';
+import { recordStat, animalAward } from '../stats.js';
 
 const MPD = (data) => data.balance.time.minutesPerDay;
 
@@ -42,11 +44,15 @@ function farmChance(state, data, def, defId, farm) {
   }
   if (defId === 'disease') {
     c = param(data, farm, 'diseaseChance', c);
-    // zaniedbane (głodne) stado choruje częściej
+    // zaniedbane (głodne) stado i brudny kurnik chorują częściej, rasy odporne – rzadziej
     if (farm.animals.some((a) => a.hungryDays > 0)) c *= data.events.defs.disease.params.hungryFactor;
+    if (farm.coops.some((co) => isCoopDirty(data, co))) c *= data.balance.coopCare.dirtyDiseaseFactor;
+    const adults = farm.animals.filter((a) => a.stage === 'adult');
+    if (adults.length) c /= adults.reduce((sum, a) => sum + breedDef(data, a.breed).health, 0) / adults.length;
     if (farm.vaccinatedUntil > state.time.minute || farm.coops.some((co) => isCoopSick(co, state.time.minute))) c = 0;
   }
   if (defId === 'roofHen' && (alreadyPending(state, 'roofHen') || !farm.animals.some((a) => a.stage === 'adult' && a.sex === 'hen'))) c = 0;
+  if ((defId === 'kidsVisit' || defId === 'doubleYolk') && !farm.animals.some((a) => a.stage === 'adult' && a.sex === 'hen')) c = 0;
   return c;
 }
 
@@ -73,9 +79,11 @@ export function eventsMidnight(state, data, events) {
   state.events.rumors = (state.events.rumors ?? []).filter((r) => r.untilDay >= today);
   if (state.events.festivalDay && state.events.festivalDay < today) state.events.festivalDay = 0;
   for (const [defId, def] of Object.entries(data.events.defs)) {
-    if (def.seasons && !def.seasons.includes(cal.season.id)) continue;
     if (today < (def.minDay ?? 0)) continue;
     const fireDay = def.forewarn ? today + 1 : today;
+    // pora roku liczy się w dniu, w którym zdarzenie NASTĄPI (zapowiedź może być jeszcze w poprzedniej porze)
+    const fireSeason = calendarOf(dayStartMinute(fireDay, data), data).season.id;
+    if (def.seasons && !def.seasons.includes(fireSeason)) continue;
     const fireAt = dayStartMinute(fireDay, data) + Math.round(def.hour * 60);
     if (def.scope === 'village') {
       if (alreadyPending(state, defId)) continue;
@@ -107,7 +115,13 @@ export function eventsMinute(state, data, events, aiDecide) {
   const due = state.events.scheduled.filter((e) => e.fireAt <= now);
   if (due.length) {
     state.events.scheduled = state.events.scheduled.filter((e) => e.fireAt > now);
-    for (const item of due) fire(state, data, item, events, aiDecide);
+    const season = calendarOf(now, data).season.id;
+    for (const item of due) {
+      const def = data.events.defs[item.defId];
+      // zabezpieczenie: nigdy nie odpalamy zdarzenia poza jego porą roku
+      if (def?.seasons && !def.seasons.includes(season)) continue;
+      fire(state, data, item, events, aiDecide);
+    }
   }
   for (const act of [...state.events.active]) {
     if (act.defId === 'festival' && !act.contestDone && now >= act.contestAt) runContest(state, data, act, events);
@@ -155,9 +169,10 @@ function fire(state, data, item, events, aiDecide) {
         const v = candidates.splice(Math.floor(random(state) * candidates.length), 1)[0];
         victims.push(v);
       }
-      farm.animals = farm.animals.filter((a) => !victims.includes(a));
-      for (const a of farm.animals) if (victims.some((v) => v.id === a.motherId)) a.motherId = null;
+      for (const v of victims) removeAnimal(state, data, farm, v, 'fox');
       farm.stats.hensLost += victims.length;
+      recordStat(state, data, farm, 'foxes');
+      recordStat(state, data, farm, 'villageActivity');
       const names = victims.map((v) => v.name).join(' i ');
       const text = victims.length === 0 ? def.texts.noVictims : farm.ownerType === 'player' ? fillText(def.texts.happened, { names }) : fillText(def.texts.happenedAi, { farmAcc: farm.name.replace('Gospodarstwo', 'gospodarstwo'), count: victims.length === 1 ? '1 kurę' : `${victims.length} kury` });
       events.push(emitHappened(state, data, item, farm, text, { victims: victims.map((v) => v.id), coopId: victims[0]?.coopId ?? farm.coops[0]?.id }));
@@ -168,6 +183,8 @@ function fire(state, data, item, events, aiDecide) {
       if (!coops.length) return;
       const coop = coops[Math.floor(random(state) * coops.length)];
       coop.sickUntil = now + Math.round(def.params.days * sev * MPD(data));
+      recordStat(state, data, farm, 'diseases');
+      recordStat(state, data, farm, 'villageActivity');
       const text = farm.ownerType === 'player' ? def.texts.happened : fillText(def.texts.happenedAi, { farmGen: farmGen(farm) });
       const act = { id: item.id, defId: 'disease', farmId: farm.id, coopId: coop.id, expiresAt: coop.sickUntil, choices: ['vet', 'wait'] };
       state.events.active.push(act);
@@ -221,6 +238,51 @@ function fire(state, data, item, events, aiDecide) {
       }
       break;
     }
+    case 'collector': {
+      const dayStart = dayStartMinute(dayOf(now, data), data);
+      const cfg = data.balance.collector;
+      const pool = cfg.sells.filter((o) => o.chance === undefined || random(state) < o.chance);
+      const offers = [];
+      for (let i = 0; i < cfg.offersPerVisit && pool.length; i++) {
+        const o = pool.splice(Math.floor(random(state) * pool.length), 1)[0];
+        offers.push({ id: `of${i}`, breed: o.breed, sex: o.sex, price: o.price, sold: false });
+      }
+      const act = { id: item.id, defId: 'collector', farmId: null, offers, expiresAt: dayStart + cfg.closeHour * 60, choices: [] };
+      state.events.active.push(act);
+      events.push(emitHappened(state, data, item, null, def.texts.happened, { offers }));
+      break;
+    }
+    case 'catThief': {
+      const coop = farm.coops.find((c) => c.nest.length > 0);
+      if (!coop) return;
+      const n = Math.min(coop.nest.length, randomInt(state, def.params.min, def.params.max));
+      coop.nest.splice(0, n);
+      recordStat(state, data, farm, 'eggsStolen', n);
+      events.push(emitHappened(state, data, item, farm, fillText(def.texts.happened, { count: n === 1 ? '1 jajko' : `${n} jajka` }), { minor: true, coopId: coop.id }));
+      break;
+    }
+    case 'kidsVisit': {
+      const hen = pick(state, farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen'));
+      farm.reputation = Math.min(100, farm.reputation + def.params.rep);
+      addXpRaw(data, farm, def.params.xp, 'kidsVisit', events);
+      recordStat(state, data, farm, 'villageActivity');
+      events.push(emitHappened(state, data, item, farm, fillText(def.texts.happened, { name: hen?.name ?? 'Kura' }), { minor: true }));
+      break;
+    }
+    case 'doubleYolk': {
+      const hen = pick(state, farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen'));
+      const coop = farm.coops.find((c) => c.id === hen?.coopId);
+      if (!hen || !coop) return;
+      coop.nest.push({ laidAt: now, fertile: false, candled: false, breed: hen.breed, sire: null, motherId: hen.id, fatherId: null });
+      addXpRaw(data, farm, def.params.xp, 'doubleYolk', events);
+      events.push(emitHappened(state, data, item, farm, fillText(def.texts.happened, { name: hen.name }), { minor: true, coopId: coop.id }));
+      break;
+    }
+    case 'fairAnnounce': {
+      state.market.fair = { day: dayOf(now, data) + def.params.inDays, factor: def.params.demandFactor };
+      events.push(emitHappened(state, data, item, null, def.texts.happened, { minor: true }));
+      break;
+    }
     default:
   }
 }
@@ -234,13 +296,19 @@ function runContest(state, data, act, events) {
     const hens = f?.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen') ?? [];
     if (!hens.length) continue;
     const healthy = f.coops.every((c) => !isCoopSick(c, state.time.minute)) ? 10 : 0;
-    const score = f.reputation + Math.min(30, hens.length * 1.5) + healthy + random(state) * 35;
+    // na konkurs idzie najpiękniejsza kura gospodarstwa (rzadkie rasy mają przewagę)
+    const hen = [...hens].sort((x, y) => (breedDef(data, y.breed).contestBonus ?? rarityRank(data, y.breed) * 8) - (breedDef(data, x.breed).contestBonus ?? rarityRank(data, x.breed) * 8))[0];
+    const beauty = breedDef(data, hen.breed).contestBonus ?? rarityRank(data, hen.breed) * 8;
+    const score = f.reputation + Math.min(30, hens.length * 1.5) + healthy + beauty + random(state) * 35;
     addXp(data, f, 'contestEntry', 1, events);
-    if (!best || score > best.score) best = { f, score, hen: hens[Math.floor(random(state) * hens.length)] };
+    if (!best || score > best.score) best = { f, score, hen };
   }
   if (!best) return;
-  earn(best.f, def.params.prize);
+  earn(best.f, def.params.prize, 'prizes');
   best.f.reputation = Math.min(100, best.f.reputation + def.params.rep);
+  recordStat(state, data, best.f, 'contestsWon');
+  recordStat(state, data, best.f, 'villageActivity');
+  animalAward(state, data, best.f, best.hen.id, 'Najpiękniejsza kura festynu 🏆');
   addXp(data, best.f, 'contestWin', 1, events);
   const vars = { name: best.hen.name, farm: best.f.ownerType === 'player' ? 'twojego' : best.f.name.replace('Gospodarstwo ', ''), prize: `${def.params.prize} zł` };
   const player = playerFarm(state);
@@ -283,7 +351,7 @@ export function resolveEvent(state, data, farm, eventId, choice, events) {
       if (choice === 'vet') {
         const price = data.balance.shop.vetPrice;
         if (!canSpend(data, farm, price)) return { ok: false, error: 'notEnoughCash' };
-        spend(farm, price);
+        spend(farm, price, 'vet');
         const coop = farm.coops.find((c) => c.id === act.coopId);
         if (coop) coop.sickUntil = Math.min(coop.sickUntil, state.time.minute + Math.round(def.params.vetDays * MPD(data)));
         text = def.texts.vet;
@@ -297,6 +365,8 @@ export function resolveEvent(state, data, farm, eventId, choice, events) {
       if (hen) hen.activity = 'out';
       farm.reputation = Math.min(100, farm.reputation + def.params.rep);
       addXp(data, farm, 'miniTask', 1, events);
+      recordStat(state, data, farm, 'miniTasks');
+      recordStat(state, data, farm, 'villageActivity');
       text = fillText(def.texts.rescued, { name: hen?.name ?? 'Kura' });
       removeActive(state, act);
       break;
@@ -306,8 +376,10 @@ export function resolveEvent(state, data, farm, eventId, choice, events) {
         if (farm.inventory.egg < act.qty) return { ok: false, error: 'notEnoughItems' };
         const total = roundMoney(act.qty * act.price);
         farm.inventory.egg -= act.qty;
-        earn(farm, total);
+        earn(farm, total, 'eggs');
         farm.stats.eggsSoldWholesale += act.qty;
+        recordStat(state, data, farm, 'soldCollector', act.qty);
+        recordStat(state, data, farm, 'eggRevenue', total);
         addXp(data, farm, 'eggSoldWholesale', act.qty, events);
         addXp(data, farm, 'eventResolved', 1, events);
         text = fillText(def.texts.accepted, { total: `${total.toFixed(2).replace('.', ',')} zł` });

@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { isHenSad, ageLayFactor, hasRooster } from '../src/sim/index.js';
 import { hatchEggs } from '../src/sim/animals.js';
 import { createAnimal } from '../src/sim/state.js';
-import { newSim, player, advanceTo, gameData, DAY, P } from './helpers.js';
+import { newSim, player, advanceTo, gameData, DAY, P, keepTidy } from './helpers.js';
 
 const coopOf = (sim) => player(sim).coops[0];
 
 describe('znoszenie jajek', () => {
   it('kura idzie do gniazda, znosi jajko i wraca – jajko pojawia się dopiero wtedy', () => {
-    const sim = newSim();
+    const sim = newSim({ data: (d) => d.balance.time.seasons.forEach((s) => (s.broodyChance = 0)) });
     const farm = player(sim);
     coopOf(sim).feeder = 100;
     coopOf(sim).nest = [];
@@ -42,6 +42,7 @@ describe('znoszenie jajek', () => {
     const sim = newSim({ seed: 42, data: (d) => d.balance.time.seasons.forEach((s) => (s.broodyChance = 0)) });
     const farm = player(sim);
     farm.cash = 1000;
+    keepTidy(sim);
     for (let i = 0; i < 4; i++) sim.dispatch({ type: 'buyHen', farmId: P });
     coopOf(sim).feeder = 1e6;
     advanceTo(sim, 0);
@@ -219,8 +220,9 @@ describe('rozbudowa', () => {
     const farm = player(sim);
     farm.cash = 2000;
     farm.level = 5;
-    expect(sim.dispatch({ type: 'buildCoop', farmId: P, slotId: 's1' }).error).toBe('slotTaken');
-    expect(sim.dispatch({ type: 'buildCoop', farmId: P, slotId: 's2' }).ok).toBe(true);
+    expect(sim.dispatch({ type: 'buildCoop', farmId: P, plotId: 'plot1', x: 27, z: 20 }).error).toBe('noSpace');
+    expect(sim.dispatch({ type: 'buildCoop', farmId: P, plotId: 'p_e1', x: 80, z: -20 }).error).toBe('notYourPlot');
+    expect(sim.dispatch({ type: 'buildCoop', farmId: P, plotId: 'plot1', x: 40.5, z: 19.5 }).ok).toBe(true);
     expect(farm.coops.length).toBe(2);
   });
 

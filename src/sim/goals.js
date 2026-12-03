@@ -9,8 +9,9 @@ const goalChecks = {
   coopLevel: (state, data, farm) => Math.max(0, ...farm.coops.map((c) => c.level)),
   wealthAbove: (state, data, farm, goal) => {
     const other = findFarm(state, goal.farmId);
-    return other && farmWealth(data, farm) > farmWealth(data, other) ? 1 : 0;
+    return other && farmWealth(data, farm, state) > farmWealth(data, other, state) ? 1 : 0;
   },
+  bookRarity: (state, data, farm, goal) => Object.keys(farm.book ?? {}).filter((b) => data.breeds.breeds[b]?.rarity === goal.rarity || (data.breeds.rarities.find((r) => r.id === data.breeds.breeds[b]?.rarity)?.rank ?? 0) >= (data.breeds.rarities.find((r) => r.id === goal.rarity)?.rank ?? 9)).length,
 };
 
 export function currentGoal(farm, data) {

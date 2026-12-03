@@ -21,7 +21,13 @@
     "coopUpgraded": 80,
     "coopBuilt": 80,
     "upgradeBought": 30,
-    "firstTime": 60
+    "firstTime": 60,
+    "orderDone": 40,
+    "careTask": 2,
+    "rareHatched": 60,
+    "legendaryHatched": 300,
+    "collectorTrade": 20,
+    "plotBought": 60
   },
   "firsts": {
     "collectEggs": "Pierwsze zebrane jajka",
@@ -33,7 +39,12 @@
     "candle": "Pierwsze prześwietlanie",
     "hatch": "Pierwszy wylęg",
     "upgradeCoop": "Pierwsza rozbudowa",
-    "buildCoop": "Drugi kurnik"
+    "buildCoop": "Drugi kurnik",
+    "order": "Pierwsze zamówienie",
+    "pedigree": "Pierwsza kura rasowa",
+    "plot": "Pierwsza kupiona działka",
+    "helper": "Pierwszy pomocnik",
+    "clean": "Pierwsze sprzątanie kurnika"
   },
   "unlocks": {
     "2": [
@@ -45,14 +56,16 @@
       "fenceUpgrade"
     ],
     "4": [
-      "coopLevel2"
+      "coopLevel2",
+      "land"
     ],
     "5": [
       "secondCoop",
       "vaccination"
     ],
     "6": [
-      "incubator"
+      "incubator",
+      "helper"
     ],
     "7": [
       "coopLevel3",
@@ -69,6 +82,8 @@
     "vaccination": "Szczepienia kur",
     "incubator": "Inkubator",
     "coopLevel3": "Rozbudowa kurnika do poziomu 3",
-    "insulation": "Ocieplenie kurnika"
+    "insulation": "Ocieplenie kurnika",
+    "land": "Kupowanie działek i licytacje",
+    "helper": "Pomocnik ze wsi"
   }
 }

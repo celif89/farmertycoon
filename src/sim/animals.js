@@ -1,9 +1,11 @@
-// Kury, koguty i pisklęta: jedzenie, znoszenie jajek (z wizytą w gnieździe), wysiadywanie,
-// wylęg, dorastanie i starzenie. Wszystko co minutę gry albo o północy.
-import { random, randomInt } from './rng.js';
+// Kury, koguty i pisklęta: jedzenie, woda, czystość, znoszenie jajek (z wizytą w gnieździe),
+// wysiadywanie, wylęg z dziedziczeniem rasy, dorastanie i starzenie.
+import { random } from './rng.js';
 import { param } from './params.js';
-import { findCoop, coopLevelDef, createAnimal, growUpChick, scheduleLayTime, coopOccupancy } from './state.js';
+import { findCoop, coopLevelDef, createAnimal, growUpChick, scheduleLayTime, coopOccupancy, roostersIn } from './state.js';
 import { addXp, markFirst } from './progression.js';
+import { breedDef, inheritBreed, rarityRank, rarityOf } from './breeds.js';
+import { recordStat, animalLaidEgg, animalOffspring, updateAnimalCard } from './stats.js';
 
 const MPD = (data) => data.balance.time.minutesPerDay;
 
@@ -16,22 +18,22 @@ export function isCoopSick(coop, minute) {
 }
 
 export function hasRooster(farm, coopId) {
-  return farm.animals.some((a) => a.coopId === coopId && a.sex === 'rooster' && a.stage === 'adult');
+  return roostersIn(farm, coopId).length > 0;
 }
 
-/** Ile porcji paszy zjada zwierzę dziennie (pora roku, pisklę, umiejętność „Oszczędny”). */
+/** Ile porcji paszy zjada zwierzę dziennie (pora roku, rasa, pisklę, własny chów, umiejętność „Oszczędny”). */
 export function dailyFeedNeed(data, farm, animal, season) {
   const b = data.balance.hens;
-  const base = b.feedPortionsPerDay * season.feedFactor * (animal.stage === 'chick' ? b.chickFeedShare : 1);
+  let base = b.feedPortionsPerDay * season.feedFactor * breedDef(data, animal.breed).feed;
+  if (animal.stage === 'chick') base *= b.chickFeedShare;
+  else if (animal.homegrown) base *= b.homegrownFeedFactor;
   return Math.round(param(data, farm, 'feedUse', base) * 100) / 100;
 }
 
-/** Pojemność karmnika (umiejętność „Duży karmnik”). */
 export function feederCapacity(data, farm, coop) {
   return Math.round(param(data, farm, 'feederCapacity', coopLevelDef(data, coop).feederCapacityPortions));
 }
 
-/** Spadek nieśności z wiekiem: 1 do ok. 2 lat, potem stopniowo do 0. */
 export function ageLayFactor(data, animal) {
   const b = data.balance.hens;
   if (animal.ageDays <= b.layDeclineStartDays) return 1;
@@ -43,15 +45,25 @@ export function isOld(data, animal) {
   return animal.stage === 'adult' && animal.ageDays >= data.balance.hens.oldAgeDays;
 }
 
-/** Szansa na jajko danego dnia dla kury (wszystkie mnożniki w jednym miejscu). */
+export function isCoopDirty(data, coop) {
+  return coop.dirt >= data.balance.coopCare.dirtyThreshold;
+}
+
+export function isCoopClean(data, coop) {
+  return coop.dirt < data.balance.coopCare.cleanThreshold;
+}
+
+/** Szansa na jajko danego dnia (wszystkie mnożniki w jednym miejscu). */
 export function layChance(state, data, farm, hen, season) {
   const coop = findCoop(farm, hen.coopId);
   if (!coop) return 0;
-  const lvl = coopLevelDef(data, coop);
-  let chance = data.balance.hens.eggChancePerDay * season.layFactor * ageLayFactor(data, hen);
+  const care = data.balance.coopCare;
+  let chance = data.balance.hens.eggChancePerDay * season.layFactor * ageLayFactor(data, hen) * breedDef(data, hen.breed).layRate;
   chance = param(data, farm, 'layRate', chance);
   if (coop.frostUntil > state.time.minute) chance *= data.events.defs.frost.params.layFactor;
-  if (coopOccupancy(farm, coop.id) > lvl.capacity) chance *= data.balance.hens.overcrowdLayFactor;
+  if (coopOccupancy(farm, coop.id) > coopLevelDef(data, coop).capacity) chance *= data.balance.hens.overcrowdLayFactor;
+  if (coop.water <= 0) chance *= care.noWaterLayFactor;
+  if (isCoopClean(data, coop)) chance *= care.cleanLayBonus;
   return Math.min(1, chance);
 }
 
@@ -62,18 +74,12 @@ export function farmMinute(state, data, farm, ctx, events) {
   for (const a of farm.animals) {
     const coop = findCoop(farm, a.coopId);
     if (!coop || a.activity === 'roof') continue;
-
-    // pora snu / pobudki
     if (!a.brood) {
       if (!daytime && a.activity !== 'sleeping' && a.activity !== 'nesting') {
         a.activity = 'sleeping';
         a.layAt = null;
-      } else if (daytime && a.activity === 'sleeping') {
-        a.activity = 'out';
-      }
+      } else if (daytime && a.activity === 'sleeping') a.activity = 'out';
     }
-
-    // jedzenie: raz dziennie, w dzień (kwoka też je)
     if ((daytime || a.brood) && !a.fedToday) {
       const need = dailyFeedNeed(data, farm, a, season);
       if (coop.feeder + 1e-9 >= need) {
@@ -84,8 +90,6 @@ export function farmMinute(state, data, farm, ctx, events) {
         events.push({ type: 'henAte', farmId: farm.id, henId: a.id, coopId: coop.id });
       }
     }
-
-    // znoszenie: kura idzie do kurnika, siada w gnieździe, znosi jajko, wraca
     if (a.layAt !== null && a.sex === 'hen' && a.stage === 'adult' && !a.brood) {
       const goAt = a.layAt - b.nestWalkMinutes;
       const sitAt = a.layAt - Math.round(b.nestSitMinutes / 2);
@@ -111,27 +115,35 @@ export function farmMinute(state, data, farm, ctx, events) {
       delete a.leaveAt;
       events.push({ type: 'henLeftNest', farmId: farm.id, henId: a.id, coopId: coop.id });
     }
-
-    // wylęg pod kwoką
     if (a.brood?.hatchAt && minute >= a.brood.hatchAt) {
-      const born = hatchEggs(state, data, farm, a.brood.eggs, data.balance.hatching.broodyRate, coop.id, a.id, events);
+      const born = hatchEggs(state, data, farm, a.brood.eggs, data.balance.hatching.broodyRate, coop.id, a.id, events, 'broody');
       events.push({ type: 'broodHatched', farmId: farm.id, henId: a.id, coopId: coop.id, chicks: born.length, eggs: a.brood.eggs.length });
       a.brood = null;
       a.activity = daytime ? 'out' : 'sleeping';
     }
   }
 
-  // inkubator
   const inc = farm.incubator;
   if (inc.eggs.length && inc.hatchAt && minute >= inc.hatchAt) {
     const coop = farm.coops.reduce((best, c) => (coopOccupancy(farm, c.id) < coopOccupancy(farm, best.id) ? c : best), farm.coops[0]);
-    const born = hatchEggs(state, data, farm, inc.eggs, data.balance.hatching.incubatorRate, coop.id, null, events);
+    const born = hatchEggs(state, data, farm, inc.eggs, data.balance.hatching.incubatorRate, coop.id, null, events, 'incubator');
     events.push({ type: 'incubatorHatched', farmId: farm.id, chicks: born.length, eggs: inc.eggs.length, coopId: coop.id });
     inc.eggs = [];
     inc.hatchAt = 0;
   }
 
-  // psucie się niezebranych jajek
+  // co godzinę: woda się kończy, kurnik się brudzi
+  if (mod % 60 === 0) {
+    const care = data.balance.coopCare;
+    for (const coop of farm.coops) {
+      const fill = Math.min(1.5, coopOccupancy(farm, coop.id) / coopLevelDef(data, coop).capacity);
+      const before = coop.water;
+      coop.water = Math.max(0, coop.water - (care.waterUseBase + care.waterUsePerFullCoop * fill) / 24);
+      coop.dirt = Math.min(1, coop.dirt + (care.dirtBase + care.dirtPerFullCoop * fill) / 24);
+      if (before > 0 && coop.water <= 0) events.push({ type: 'waterEmpty', farmId: farm.id, coopId: coop.id });
+    }
+  }
+
   const spoilAfter = data.balance.eggs.spoilAfterDays * MPD(data);
   for (const coop of farm.coops) {
     if (!coop.nest.length) continue;
@@ -140,6 +152,7 @@ export function farmMinute(state, data, farm, ctx, events) {
     const spoiled = before - coop.nest.length;
     if (spoiled > 0) {
       farm.stats.eggsSpoiled += spoiled;
+      recordStat(state, data, farm, 'eggsSpoiled', spoiled);
       events.push({ type: 'eggsSpoiled', farmId: farm.id, coopId: coop.id, count: spoiled, reason: 'old' });
     }
   }
@@ -152,38 +165,68 @@ function layEgg(state, data, farm, coop, hen, events) {
     events.push({ type: 'eggsSpoiled', farmId: farm.id, coopId: coop.id, count: 1, reason: 'nestFull' });
     return;
   }
-  const fertile = hasRooster(farm, coop.id) && random(state) < data.balance.eggs.fertileChance;
-  coop.nest.push({ laidAt: state.time.minute, fertile, candled: false });
+  const roosters = roostersIn(farm, coop.id);
+  const father = roosters.length ? roosters[Math.floor(random(state) * roosters.length)] : null;
+  const fertile = !!father && random(state) < data.balance.eggs.fertileChance;
+  coop.nest.push({ laidAt: state.time.minute, fertile, candled: false, breed: hen.breed, sire: fertile ? father.breed : null, motherId: hen.id, fatherId: fertile ? father.id : null });
   farm.stats.eggsLaid += 1;
-  events.push({ type: 'eggLaid', farmId: farm.id, henId: hen.id, coopId: coop.id });
+  recordStat(state, data, farm, 'eggsLaid');
+  animalLaidEgg(state, data, farm, hen);
+  events.push({ type: 'eggLaid', farmId: farm.id, henId: hen.id, coopId: coop.id, breed: hen.breed });
 }
 
-/** Wykluwa pisklęta z listy jajek ({ fertile }). Zwraca listę piskląt. */
-export function hatchEggs(state, data, farm, eggs, baseRate, coopId, motherId, events) {
+/** Wykluwa pisklęta. eggs: [{ fertile, breed, sire, motherId, fatherId }]. */
+export function hatchEggs(state, data, farm, eggs, baseRate, coopId, followMotherId, events, source = 'broody') {
   const rate = Math.min(1, param(data, farm, 'hatchRate', baseRate));
   const born = [];
   for (const egg of eggs) {
-    if (egg.fertile && random(state) < rate) {
-      born.push(createAnimal(state, data, farm, coopId, { stage: 'chick', ageDays: 0, motherId }));
+    if (!egg.fertile || random(state) >= rate) continue;
+    const { breed, upgraded } = inheritBreed(state, data, farm, egg.breed ?? 'white', egg.sire ?? null);
+    const chick = createAnimal(state, data, farm, coopId, { stage: 'chick', ageDays: 0, motherId: followMotherId, breed, origin: 'hatch' });
+    const card = state.playerStats?.hens[chick.id];
+    if (card) {
+      card.motherId = egg.motherId ?? null;
+      card.fatherId = egg.fatherId ?? null;
+    }
+    if (egg.motherId) animalOffspring(state, farm, egg.motherId);
+    if (egg.fatherId) animalOffspring(state, farm, egg.fatherId);
+    born.push(chick);
+    const rank = rarityRank(data, breed);
+    if (rank >= 1) {
+      farm.stats.rareHatched += 1;
+      recordStat(state, data, farm, 'rareHatched');
+      addXp(data, farm, rank >= 3 ? 'legendaryHatched' : 'rareHatched', 1, events);
+      events.push({ type: 'rareHatched', farmId: farm.id, chickId: chick.id, breed, rarity: rarityOf(data, breed), upgraded, coopId });
     }
   }
+  recordStat(state, data, farm, 'hatches');
+  recordStat(state, data, farm, 'hatchEggs', eggs.length);
+  recordStat(state, data, farm, source === 'incubator' ? 'incubatorEggs' : 'broodyEggs', eggs.length);
   if (born.length) {
     farm.stats.chicksHatched += born.length;
+    recordStat(state, data, farm, 'chicksHatched', born.length);
+    recordStat(state, data, farm, source === 'incubator' ? 'incubatorChicks' : 'broodyChicks', born.length);
     addXp(data, farm, 'chickHatched', born.length, events);
     markFirst(data, farm, 'hatch', events);
   }
   return born;
 }
 
-/** Kwoka bierze jajka z gniazda (najpierw prześwietlone zapłodnione, potem dowolne). */
+/** Jajka do wylęgu z gniazda (najpierw prześwietlone zapłodnione, potem dowolne). */
 export function takeEggsForBrooding(coop, max, { onlyFertileIfCandled = true } = {}) {
   const candled = coop.nest.filter((e) => e.candled);
   let pool;
   if (onlyFertileIfCandled && candled.length) pool = coop.nest.filter((e) => e.candled && e.fertile);
   else pool = coop.nest.filter((e) => !(e.candled && !e.fertile));
+  // najpierw jajka najrzadszych ras
+  pool = [...pool].sort((x, y) => (y.sire ? 1 : 0) - (x.sire ? 1 : 0));
   const taken = pool.slice(0, max);
   coop.nest = coop.nest.filter((e) => !taken.includes(e));
-  return taken.map((e) => ({ fertile: e.fertile }));
+  return taken.map((e) => ({ fertile: e.fertile, breed: e.breed, sire: e.sire, motherId: e.motherId ?? null, fatherId: e.fatherId ?? null }));
+}
+
+export function maxBroodEggs(data, farm) {
+  return Math.round(param(data, farm, 'broodEggs', data.balance.hens.maxBroodEggs));
 }
 
 export function startBrood(state, data, hen, eggs) {
@@ -210,22 +253,20 @@ export function farmMidnight(state, data, farm, ctx, events) {
     }
     a.fedToday = false;
     if (a.stage === 'chick' && a.ageDays >= param(data, farm, 'chickGrowDays', b.chickGrowDays)) {
-      growUpChick(state, data, farm, a);
+      const { isNew } = growUpChick(state, data, farm, a);
       a.motherId = null;
+      updateAnimalCard(state, farm, a);
       addXp(data, farm, 'chickGrown', 1, events);
-      events.push({ type: 'chickGrown', farmId: farm.id, animalId: a.id, sex: a.sex, name: a.name });
+      events.push({ type: 'chickGrown', farmId: farm.id, animalId: a.id, sex: a.sex, name: a.name, breed: a.breed, newInBook: isNew });
     }
-    // kwoka bez jajek po kilku dniach się poddaje
     if (a.brood && !a.brood.eggs.length && minute >= a.brood.giveUpAt) {
       a.brood = null;
       a.activity = 'sleeping';
     }
     if (a.stage === 'adult' && a.sex === 'hen' && !a.brood && a.activity !== 'roof') {
-      // czy kura zostaje kwoką?
       const nestCoop = findCoop(farm, a.coopId);
       if (season.broodyChance > 0 && nestCoop.nest.length >= b.broodyMinNestEggs && random(state) < season.broodyChance) {
-        const coop = nestCoop;
-        const eggs = takeEggsForBrooding(coop, b.maxBroodEggs, { onlyFertileIfCandled: false });
+        const eggs = takeEggsForBrooding(nestCoop, maxBroodEggs(data, farm), { onlyFertileIfCandled: false });
         startBrood(state, data, a, eggs);
         events.push({ type: 'henBroody', farmId: farm.id, henId: a.id, eggs: eggs.length });
         continue;
@@ -234,15 +275,14 @@ export function farmMidnight(state, data, farm, ctx, events) {
       else a.layAt = null;
     } else a.layAt = null;
   }
-  // prąd do inkubatora
+  // czysty kurnik = trochę reputacji
+  const care = data.balance.coopCare;
+  if (farm.coops.length && farm.coops.every((c) => isCoopClean(data, c))) farm.reputation = Math.min(100, farm.reputation + care.cleanRepPerDay);
   if (farm.incubator.eggs.length) {
     const cost = data.balance.hatching.incubatorPowerPerDay;
     farm.cash = Math.round((farm.cash - cost) * 100) / 100;
     farm.stats.moneySpent = Math.round((farm.stats.moneySpent + cost) * 100) / 100;
+    farm.stats.expense = farm.stats.expense ?? {};
+    farm.stats.expense.power = Math.round(((farm.stats.expense.power ?? 0) + cost) * 100) / 100;
   }
-}
-
-/** Losowa liczba z przedziału – pomocnik dla zdarzeń. */
-export function randomBetween(state, a, b) {
-  return randomInt(state, a, b);
 }

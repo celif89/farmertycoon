@@ -7,14 +7,15 @@
       0,
       1,
       2,
-      4
+      4,
+      8
     ],
     "debugSpeeds": [
       16,
       64
     ],
     "startHour": 7,
-    "daysPerSeason": 7,
+    "daysPerSeason": 10,
     "weekdays": [
       "Poniedziałek",
       "Wtorek",
@@ -97,8 +98,8 @@
         "name": "Wielkanoc",
         "season": 0,
         "days": [
-          6,
-          7
+          9,
+          10
         ],
         "eggPriceFactor": 1.6,
         "demandFactor": 1.8
@@ -108,13 +109,14 @@
         "name": "Święta",
         "season": 3,
         "days": [
-          6,
-          7
+          9,
+          10
         ],
         "eggPriceFactor": 1.5,
         "demandFactor": 1.6
       }
-    ]
+    ],
+    "_opis": "Rok = 4 pory × daysPerSeason dni."
   },
   "start": {
     "seed": 20240601,
@@ -133,22 +135,24 @@
   "hens": {
     "eggChancePerDay": 0.8,
     "feedPortionsPerDay": 1,
-    "chickFeedShare": 0.3,
+    "chickFeedShare": 0.25,
     "layWindowStartHour": 7,
     "layWindowEndHour": 11,
     "nestWalkMinutes": 60,
     "nestSitMinutes": 20,
     "sadAfterHungryDays": 3,
-    "boughtAgeDays": 14,
-    "layDeclineStartDays": 56,
-    "layStopDays": 140,
-    "oldAgeDays": 84,
+    "boughtAgeDays": 20,
+    "layDeclineStartDays": 80,
+    "layStopDays": 200,
+    "oldAgeDays": 120,
     "chickGrowDays": 7,
     "roosterShare": 0.45,
     "overcrowdLayFactor": 0.6,
     "maxBroodEggs": 6,
     "broodGiveUpDays": 3,
-    "broodyMinNestEggs": 3
+    "broodyMinNestEggs": 3,
+    "homegrownFeedFactor": 0.85,
+    "maxRoostersPerCoop": 2
   },
   "eggs": {
     "spoilAfterDays": 2,
@@ -174,20 +178,23 @@
     "buys": {
       "egg": 1.2,
       "oldHen": 6,
-      "rooster": 9,
-      "chick": 2
+      "rooster": 18,
+      "chick": 7,
+      "eggPremium": 2.4,
+      "eggGolden": 30
     },
     "sells": {
       "feed": 8,
       "hen": 15,
-      "rooster": 25,
+      "rooster": 35,
       "candler": 60,
       "fenceUpgrade": 80,
       "vaccination": 30,
       "incubator": 150,
       "insulation": 60
     },
-    "vetPrice": 25
+    "vetPrice": 25,
+    "premiumEggDailyLimit": 8
   },
   "market": {
     "openWeekdays": [
@@ -201,7 +208,7 @@
     "items": {
       "egg": {
         "basePrice": 1.8,
-        "demand": 60,
+        "demand": 70,
         "dropPerUnit": 0.02,
         "minFactor": 0.4,
         "recoveryPerDay": 0.15,
@@ -220,7 +227,8 @@
     "healthyWeek": 1,
     "fairSalePerEgg": 0.03,
     "dumpPerEgg": -0.08,
-    "sickSalePerEgg": -0.1
+    "sickSalePerEgg": -0.1,
+    "orderDone": 1
   },
   "goals": [
     {
@@ -239,12 +247,28 @@
       "message": "Twoje jajka znają już na całym targu. Kupcy pytają, czy będziesz w sobotę!"
     },
     {
+      "id": "orders5",
+      "type": "stat",
+      "stat": "ordersDone",
+      "target": 5,
+      "title": "Zrealizuj 5 zamówień od sąsiadów",
+      "message": "Wieś wie, że na tobie można polegać. Zamówień będzie coraz więcej!"
+    },
+    {
       "id": "firstChicks",
       "type": "stat",
       "stat": "chicksHatched",
       "target": 1,
       "title": "Wychowaj pierwsze pisklęta",
       "message": "Pip-pip! Żółte kuleczki biegają po wybiegu. Kwoka jest z siebie bardzo dumna."
+    },
+    {
+      "id": "firstPedigree",
+      "type": "bookRarity",
+      "target": 1,
+      "rarity": "pedigree",
+      "title": "Wyhoduj albo kup rasową kurę",
+      "message": "Pierwsza rasowa kura w gospodarstwie! Zajrzyj do Księgi kur – to dopiero początek kolekcji."
     },
     {
       "id": "coopLevel2",
@@ -261,5 +285,139 @@
       "title": "Wyprzedź Heńka w rankingu",
       "message": "Heniek drapie się po głowie – jesteś przed nim na tablicy ogłoszeń! Cała wieś o tym mówi."
     }
-  ]
+  ],
+  "coopCare": {
+    "_opis": "Woda i czystość kurnika. water/dirt to 0..1. Zużycie na dzień = base + perFullCoop × zajętość.",
+    "waterUseBase": 0.1,
+    "waterUsePerFullCoop": 0.6,
+    "noWaterLayFactor": 0.5,
+    "dirtBase": 0.12,
+    "dirtPerFullCoop": 0.38,
+    "dirtyThreshold": 0.7,
+    "cleanThreshold": 0.3,
+    "dirtyDiseaseFactor": 2.2,
+    "cleanLayBonus": 1.06,
+    "cleanRepPerDay": 0.05,
+    "cleanStrawCost": 1
+  },
+  "helper": {
+    "_opis": "Pomocnik ze wsi. Zadania to lista – w etapie 4 dojdą inne zwierzęta.",
+    "names": [
+      "Staszek",
+      "Jurek",
+      "Zośka",
+      "Bartek",
+      "Kasia",
+      "Antek"
+    ],
+    "wageBase": 5,
+    "wagePerSkill": 5,
+    "startSkill": 0.3,
+    "skillPerDay": 0.02,
+    "rounds": [
+      8,
+      13,
+      18
+    ],
+    "absentBase": 0.12,
+    "festivalAbsent": 0.5,
+    "taskSkipBase": 0.25,
+    "tasks": [
+      {
+        "id": "collectEggs",
+        "name": "Zbieranie jajek"
+      },
+      {
+        "id": "feed",
+        "name": "Karmienie (dosypuje paszę)"
+      },
+      {
+        "id": "buyFeed",
+        "name": "Dokupuje paszę u Krysi"
+      },
+      {
+        "id": "water",
+        "name": "Pojenie"
+      },
+      {
+        "id": "clean",
+        "name": "Sprzątanie kurnika"
+      }
+    ]
+  },
+  "land": {
+    "_opis": "Działki na sprzedaż: cena = powierzchnia × pricePerM2 × mnożnik terenu × (przy drodze ? roadsideFactor : 1).",
+    "pricePerM2": 0.22,
+    "roadsideFactor": 1.4,
+    "terrainFactor": {
+      "łąka": 1.0,
+      "nieużytek": 0.7,
+      "skraj lasu": 0.85
+    },
+    "grid": 1,
+    "auctionEveryDays": [
+      12,
+      18
+    ],
+    "auctionNoticeDays": 3,
+    "auctionHour": 12,
+    "auctionMinFactor": 0.6
+  },
+  "collector": {
+    "buys": {
+      "hen": {
+        "common": 0,
+        "pedigree": 45,
+        "rare": 140,
+        "legendary": 900
+      },
+      "rooster": {
+        "common": 0,
+        "pedigree": 55,
+        "rare": 160,
+        "legendary": 1000
+      },
+      "eggPremium": 3.5,
+      "eggGolden": 45
+    },
+    "sells": [
+      {
+        "breed": "greenleg",
+        "sex": "rooster",
+        "price": 95
+      },
+      {
+        "breed": "yellowleg",
+        "sex": "rooster",
+        "price": 90
+      },
+      {
+        "breed": "greenleg",
+        "sex": "hen",
+        "price": 70
+      },
+      {
+        "breed": "yellowleg",
+        "sex": "hen",
+        "price": 65
+      },
+      {
+        "breed": "crested",
+        "sex": "hen",
+        "price": 240,
+        "chance": 0.25
+      }
+    ],
+    "offersPerVisit": 2,
+    "openHour": 8,
+    "closeHour": 18
+  },
+  "orders": {
+    "targetActive": 4,
+    "maxTakenPerFarm": 2,
+    "urgentHours": 30,
+    "urgentBonus": 1.3,
+    "failRep": -2,
+    "generateHour": 7
+  }
 }

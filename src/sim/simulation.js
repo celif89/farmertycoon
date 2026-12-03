@@ -16,6 +16,7 @@ import { dayOf, hourOf, formatClock, minuteOfDay, calendarOf } from './time.js';
 import { serializeSave, deserializeSave } from './save.js';
 import { aiPhasesAt, runAiPhase, profileOf, aiEventDecision } from './ai/controller.js';
 import { forceEvent } from './events/index.js';
+import { helperRound } from './helpers.js';
 
 export class Simulation {
   /**
@@ -98,6 +99,16 @@ export class Simulation {
     }
   }
 
+  /** Pomocnicy ze wsi robią obchód o ustalonych godzinach – przez zwykły dispatch. */
+  runHelpers() {
+    const mod = minuteOfDay(this.state.time.minute, this.data);
+    if (!this.data.balance.helper.rounds.some((h) => Math.round(h * 60) === mod)) return;
+    for (const farm of this.state.farms) {
+      if (farm.bankrupt || !farm.helper) continue;
+      for (const cmd of helperRound(this.state, this.data, farm)) this.dispatch(cmd);
+    }
+  }
+
   // ---- czas ----
   /** Jeden stały krok = 1 minuta gry. */
   step() {
@@ -105,6 +116,7 @@ export class Simulation {
     const events = stepMinute(this.state, this.data, aiDecide);
     events.push(...updateGoals(this.state, this.data));
     this.emit(events);
+    this.runHelpers();
     this.runBots();
     return events;
   }

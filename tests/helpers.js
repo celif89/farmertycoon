@@ -13,6 +13,16 @@ export function newSim({ seed = 1, events = false, difficulty = 'normal', data: 
   return sim;
 }
 
+/** Utrzymuje kurniki w porządku (woda i czystość), żeby nie zaburzały testów nieśności. */
+export function keepTidy(sim) {
+  sim.on('dayStarted', () => {
+    for (const f of sim.state.farms) for (const c of f.coops) {
+      c.water = 1;
+      c.dirt = 0;
+    }
+  });
+}
+
 export function player(sim) {
   return sim.farm(P);
 }

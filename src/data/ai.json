@@ -71,7 +71,15 @@
         "fastGrowth"
       ],
       "feedOnlyWhenEmpty": true,
-      "shopShareBeforeMarket": 0.2
+      "shopShareBeforeMarket": 0.2,
+      "careChance": 0.55,
+      "helper": true,
+      "orders": 0.4,
+      "landBidFactor": 1.15,
+      "expand": true,
+      "collectorBuy": false,
+      "pedigreeFocus": false,
+      "skipsPerDay": 0
     },
     "grazyna": {
       "label": "Pani Grażyna – mniej kur, dobrze karmione, sprzedaje drożej",
@@ -121,7 +129,15 @@
         "foxProof"
       ],
       "feedOnlyWhenEmpty": false,
-      "shopShareBeforeMarket": 0.6
+      "shopShareBeforeMarket": 0.6,
+      "careChance": 1.0,
+      "helper": true,
+      "orders": 0.8,
+      "landBidFactor": 0.9,
+      "expand": true,
+      "collectorBuy": true,
+      "pedigreeFocus": true,
+      "skipsPerDay": 0
     },
     "careful": {
       "label": "Gracz-bot ostrożny – sprzedaje po cenie rynkowej, trzyma zapas gotówki",
@@ -169,7 +185,15 @@
         "fastGrowth"
       ],
       "feedOnlyWhenEmpty": false,
-      "shopShareBeforeMarket": 0.25
+      "shopShareBeforeMarket": 0.25,
+      "careChance": 1.0,
+      "helper": true,
+      "orders": 0.6,
+      "landBidFactor": 0.9,
+      "expand": true,
+      "collectorBuy": false,
+      "pedigreeFocus": false,
+      "skipsPerDay": 0
     },
     "aggressive": {
       "label": "Gracz-bot agresywny cenowo – zbija cenę, żeby sprzedać wszystko",
@@ -215,7 +239,15 @@
         "fastGrowth"
       ],
       "feedOnlyWhenEmpty": false,
-      "shopShareBeforeMarket": 0.2
+      "shopShareBeforeMarket": 0.2,
+      "careChance": 1.0,
+      "helper": true,
+      "orders": 0.4,
+      "landBidFactor": 1.1,
+      "expand": true,
+      "collectorBuy": false,
+      "pedigreeFocus": false,
+      "skipsPerDay": 0
     },
     "breeder": {
       "label": "Gracz-bot hodowca – kogut, owoskop, wylęg zamiast kupowania kur",
@@ -265,7 +297,71 @@
         "marketReading"
       ],
       "feedOnlyWhenEmpty": false,
-      "shopShareBeforeMarket": 0.25
+      "shopShareBeforeMarket": 0.25,
+      "careChance": 1.0,
+      "helper": true,
+      "orders": 0.5,
+      "landBidFactor": 0.9,
+      "expand": true,
+      "collectorBuy": true,
+      "pedigreeFocus": true,
+      "skipsPerDay": 0
+    },
+    "orders": {
+      "label": "Gracz-bot „zamówieniowiec” – trzyma jajka na zamówienia mieszkańców",
+      "dailyHour": 9,
+      "earlyShop": true,
+      "feedReserveDays": 4,
+      "skipFeedChance": 0.0,
+      "henTargetShare": 1.0,
+      "cashBuffer": 15,
+      "shopShare": 1.0,
+      "marketShare": 0.6,
+      "marketPriceFactor": 1.0,
+      "followPlayer": false,
+      "undercutStep": 0.0,
+      "minPriceFactor": 0.8,
+      "avoidDumpFactor": 0.0,
+      "collectTimes": 2,
+      "vet": true,
+      "vaccinate": true,
+      "breeding": false,
+      "rooster": false,
+      "sellOld": true,
+      "contest": true,
+      "roofRescueChance": 1.0,
+      "upgradePriority": [
+        "coopLevel2",
+        "fenceUpgrade",
+        "secondCoop",
+        "vaccination",
+        "coopLevel3",
+        "insulation"
+      ],
+      "skillPriority": [
+        "goodLayers",
+        "krysiaFriend",
+        "marketWit",
+        "thrifty",
+        "handyman",
+        "healthyHens",
+        "bigFeeder",
+        "gossipEar",
+        "foxProof",
+        "hatchHand",
+        "marketReading",
+        "fastGrowth"
+      ],
+      "feedOnlyWhenEmpty": false,
+      "shopShareBeforeMarket": 0.15,
+      "careChance": 1.0,
+      "helper": true,
+      "orders": 1.0,
+      "landBidFactor": 0.9,
+      "expand": true,
+      "collectorBuy": false,
+      "pedigreeFocus": false,
+      "skipsPerDay": 0
     }
   }
 }

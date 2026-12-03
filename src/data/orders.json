@@ -1,0 +1,253 @@
+{
+  "_opis": "Szablony zamówień od mieszkańców. item: egg | eggPremium | eggGolden | chick | rooster | hen | oldHen. price – za sztukę (null = mnożnik ceny rynkowej priceFactor).",
+  "templates": [
+    {
+      "id": "cake",
+      "client": "Pani Zosia",
+      "icon": "🎂",
+      "text": "potrzebuje {qty} jajek – robi sernik na urodziny wnuczki.",
+      "item": "egg",
+      "qty": [
+        8,
+        16
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "priceFactor": 1.45,
+      "xp": 35,
+      "rep": 1,
+      "weight": 4
+    },
+    {
+      "id": "bakery",
+      "client": "Piekarnia „Pod Kłosem”",
+      "icon": "🥖",
+      "text": "zamawia {qty} jajek do drożdżówek.",
+      "item": "egg",
+      "qty": [
+        15,
+        25
+      ],
+      "days": [
+        3,
+        5
+      ],
+      "priceFactor": 1.3,
+      "xp": 40,
+      "rep": 1,
+      "weight": 3
+    },
+    {
+      "id": "easter",
+      "client": "Ksiądz proboszcz",
+      "icon": "⛪",
+      "text": "prosi o {qty} jajek do święconki dla dzieci.",
+      "item": "egg",
+      "qty": [
+        20,
+        30
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.2,
+      "xp": 50,
+      "rep": 5,
+      "weight": 6,
+      "seasons": [
+        "spring"
+      ],
+      "beforeHoliday": "easter"
+    },
+    {
+      "id": "wigilia",
+      "client": "Koło Gospodyń",
+      "icon": "🎄",
+      "text": "szykuje Wigilię dla całej wsi – potrzebuje {qty} jajek.",
+      "item": "egg",
+      "qty": [
+        20,
+        30
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.25,
+      "xp": 50,
+      "rep": 4,
+      "weight": 6,
+      "seasons": [
+        "winter"
+      ],
+      "beforeHoliday": "christmas"
+    },
+    {
+      "id": "rooster",
+      "client": "Sąsiad Mietek",
+      "icon": "🐓",
+      "text": "szuka koguta – jego zginął w zeszłym tygodniu.",
+      "item": "rooster",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        3,
+        5
+      ],
+      "price": 28,
+      "xp": 30,
+      "rep": 2,
+      "weight": 2
+    },
+    {
+      "id": "chicks",
+      "client": "Pani Grażyna",
+      "icon": "🐥",
+      "text": "chce kupić {qty} piskląt do swojego stada.",
+      "item": "chick",
+      "qty": [
+        3,
+        5
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 11,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "notFor": "farm3"
+    },
+    {
+      "id": "chicksHeniek",
+      "client": "Tani Heniek",
+      "icon": "🐥",
+      "text": "kupi {qty} piskląt, „byle tanio”.",
+      "item": "chick",
+      "qty": [
+        4,
+        6
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 9,
+      "xp": 25,
+      "rep": 0,
+      "weight": 1,
+      "notFor": "farm2"
+    },
+    {
+      "id": "soup",
+      "client": "Babcia Jadzia",
+      "icon": "🍲",
+      "text": "potrzebuje kury na niedzielny rosół.",
+      "item": "oldHen",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "price": 14,
+      "xp": 20,
+      "rep": 1,
+      "weight": 2
+    },
+    {
+      "id": "restaurant",
+      "client": "Restauracja „Pod Lipami”",
+      "icon": "🍳",
+      "text": "chce {qty} jajek od kur rasowych do swojego menu.",
+      "item": "eggPremium",
+      "qty": [
+        6,
+        12
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 3.4,
+      "xp": 45,
+      "rep": 2,
+      "weight": 2,
+      "minDay": 8
+    },
+    {
+      "id": "collectorGreen",
+      "client": "Kolekcjoner z miasta",
+      "icon": "🎩",
+      "text": "szuka zielononóżki kuropatwianej – płaci jak za zboże!",
+      "item": "hen",
+      "breed": "greenleg",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        5,
+        8
+      ],
+      "price": 80,
+      "xp": 60,
+      "rep": 2,
+      "weight": 1,
+      "minDay": 12
+    },
+    {
+      "id": "collectorYellow",
+      "client": "Kolekcjoner z miasta",
+      "icon": "🎩",
+      "text": "kupi kogucika żółtonóżki do swojej woliery.",
+      "item": "rooster",
+      "breed": "yellowleg",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        5,
+        8
+      ],
+      "price": 85,
+      "xp": 60,
+      "rep": 2,
+      "weight": 1,
+      "minDay": 12
+    },
+    {
+      "id": "teacher",
+      "client": "Pani nauczycielka",
+      "icon": "🍎",
+      "text": "prosi o {qty} jajek na szkolny piknik.",
+      "item": "egg",
+      "qty": [
+        10,
+        14
+      ],
+      "days": [
+        1,
+        2
+      ],
+      "priceFactor": 1.6,
+      "xp": 35,
+      "rep": 2,
+      "weight": 2,
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ]
+    }
+  ]
+}

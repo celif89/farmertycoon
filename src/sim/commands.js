@@ -1,18 +1,26 @@
 // Polecenia. Każda akcja to obiekt z `type` i `farmId`, np.
 //   { type: 'sell', farmId: 'farm1', place: 'shop', item: 'egg', qty: 10 }
-// Gracz i boty używają DOKŁADNIE tych samych poleceń i reguł.
+// Gracz, boty i pomocnik używają DOKŁADNIE tych samych poleceń i reguł.
 // Handler zwraca { ok: true, events } albo { ok: false, error: 'kod' } (tłumaczenia: src/ui/texts.js).
 import { getPrice, canSpend, spend, earn, roundMoney, buildPrice } from './economy.js';
-import { findFarm, findCoop, findAnimal, coopHasRoom, coopLevelDef, createAnimal, createCoop } from './state.js';
+import {
+  findFarm, findCoop, findAnimal, coopHasRoom, createAnimal, createCoop, removeAnimal, roostersIn,
+} from './state.js';
 import { addXp, markFirst, isUnlocked, canLearnSkill, skillNode } from './progression.js';
 import { shopEggRoom, recordShopEggs, isMarketOpen, marketPrice } from './market.js';
-import { feederCapacity, hasRooster, isCoopSick, takeEggsForBrooding, startBrood, isOld } from './animals.js';
+import { feederCapacity, isCoopSick, takeEggsForBrooding, startBrood, isOld, maxBroodEggs } from './animals.js';
 import { resolveEvent } from './events/index.js';
-import { resolveDifficulty } from './params.js';
+import { resolveDifficulty, param } from './params.js';
+import { eggClassOf, rarityOf, rarityRank } from './breeds.js';
+import { recordStat, recordBest } from './stats.js';
+import { canPlace, plotPrice, plotOwner, auctionMinBid, plotDef } from './land.js';
+import { canFulfill, animalsForOrder } from './orders.js';
+import { helperCandidates, createHelper } from './helpers.js';
 
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
 const MPD = (data) => data.balance.time.minutesPerDay;
+const EGG_ITEMS = ['egg', 'eggPremium', 'eggGolden'];
 
 function anySick(farm, minute) {
   return farm.coops.some((c) => isCoopSick(c, minute));
@@ -23,16 +31,31 @@ function coopFor(farm, data, coopId) {
   return farm.coops.find((c) => coopHasRoom(farm, c, data)) ?? null;
 }
 
+/** Zwierzę opuszcza gospodarstwo za pieniądze (sklep, kolekcjoner, zamówienie). */
+function sellAway(state, data, farm, a, total, reason, category = 'animals') {
+  removeAnimal(state, data, farm, a, reason, total);
+  earn(farm, total, category);
+  farm.stats.animalsSold += 1;
+  recordBest(state, data, farm, 'priciestAnimalSold', total, a.name);
+  recordBest(state, data, farm, 'biggestSale', total, a.name);
+}
+
 export const commandHandlers = {
   collectEggs(state, data, farm, { coopId }) {
     const coop = findCoop(farm, coopId);
     if (!coop) return fail('unknownCoop');
     const count = coop.nest.length;
     if (count === 0) return fail('nestEmpty');
+    const byClass = {};
+    for (const e of coop.nest) {
+      const cls = eggClassOf(data, e.breed ?? 'white');
+      byClass[cls] = (byClass[cls] ?? 0) + 1;
+      farm.inventory[cls] = (farm.inventory[cls] ?? 0) + 1;
+    }
     coop.nest = [];
-    farm.inventory.egg += count;
     farm.stats.eggsCollected += count;
-    const events = [{ type: 'eggsCollected', farmId: farm.id, coopId, count }];
+    recordStat(state, data, farm, 'eggsCollected', count);
+    const events = [{ type: 'eggsCollected', farmId: farm.id, coopId, count, byClass }];
     addXp(data, farm, 'eggCollected', count, events);
     markFirst(data, farm, 'collectEggs', events);
     return { ok: true, events };
@@ -54,19 +77,59 @@ export const commandHandlers = {
     return { ok: true, events };
   },
 
-  /** Sprzedaż jajek w sklepie (stała cena, dzienny limit). Targ – marketList. */
+  /** Napełnienie poidła (woda ze studni – za darmo). */
+  refillWater(state, data, farm, { coopId }) {
+    const coop = findCoop(farm, coopId);
+    if (!coop) return fail('unknownCoop');
+    if (coop.water >= 0.95) return fail('waterFull');
+    coop.water = 1;
+    farm.stats.careTasks += 1;
+    const events = [{ type: 'waterRefilled', farmId: farm.id, coopId }];
+    addXp(data, farm, 'careTask', 1, events);
+    return { ok: true, events };
+  },
+
+  /** Sprzątanie kurnika: świeża słoma (drobny koszt). */
+  cleanCoop(state, data, farm, { coopId }) {
+    const coop = findCoop(farm, coopId);
+    if (!coop) return fail('unknownCoop');
+    if (coop.dirt < 0.15) return fail('alreadyClean');
+    const cost = data.balance.coopCare.cleanStrawCost;
+    if (!canSpend(data, farm, cost, { credit: true })) return fail('notEnoughCash');
+    spend(farm, cost, 'care');
+    coop.dirt = 0;
+    farm.stats.careTasks += 1;
+    const events = [{ type: 'coopCleaned', farmId: farm.id, coopId }];
+    addXp(data, farm, 'careTask', 1, events);
+    markFirst(data, farm, 'clean', events);
+    return { ok: true, events };
+  },
+
+  /** Sprzedaż jajek w sklepie (zwykłe – z limitem, rasowe – osobny limit, złote – bez limitu). */
   sell(state, data, farm, { place = 'shop', item, qty }) {
-    if (place !== 'shop' || item !== 'egg') return fail('cannotSell');
+    if (place !== 'shop' || !EGG_ITEMS.includes(item)) return fail('cannotSell');
     if (!isPositiveInt(qty)) return fail('badQty');
-    if (farm.inventory.egg < qty) return fail('notEnoughItems');
-    const room = shopEggRoom(state, data, farm);
-    if (room <= 0) return fail('shopLimit');
-    const n = Math.min(qty, room);
-    const total = roundMoney(getPrice(state, data, 'shop', 'egg', farm.id, 'sell') * n);
-    farm.inventory.egg -= n;
-    earn(farm, total);
-    recordShopEggs(state, farm, n);
+    if ((farm.inventory[item] ?? 0) < qty) return fail('notEnoughItems');
+    let n = qty;
+    if (item === 'egg') {
+      const room = shopEggRoom(state, data, farm);
+      if (room <= 0) return fail('shopLimit');
+      n = Math.min(qty, room);
+      recordShopEggs(state, farm, n);
+    } else if (item === 'eggPremium') {
+      const sold = state.market.shop.premiumByFarm?.[farm.id] ?? 0;
+      const room = data.balance.shop.premiumEggDailyLimit - sold;
+      if (room <= 0) return fail('shopLimit');
+      n = Math.min(qty, room);
+      state.market.shop.premiumByFarm = { ...(state.market.shop.premiumByFarm ?? {}), [farm.id]: sold + n };
+    }
+    const total = roundMoney(getPrice(state, data, 'shop', item, farm.id, 'sell') * n);
+    farm.inventory[item] -= n;
+    earn(farm, total, 'eggs');
     farm.stats.eggsSoldShop += n;
+    recordStat(state, data, farm, 'soldShop', n);
+    recordStat(state, data, farm, 'eggRevenue', total);
+    recordBest(state, data, farm, 'biggestSale', total, 'jajka u Krysi');
     if (anySick(farm, state.time.minute)) farm.reputation = Math.max(0, farm.reputation + data.balance.reputation.sickSalePerEgg * n);
     const events = [{ type: 'sold', farmId: farm.id, place: 'shop', item, qty: n, total, limited: n < qty }];
     addXp(data, farm, 'eggSoldShop', n, events);
@@ -79,7 +142,7 @@ export const commandHandlers = {
     if (!isPositiveInt(qty)) return fail('badQty');
     const total = roundMoney(getPrice(state, data, 'shop', item, farm.id, 'buy') * qty);
     if (!canSpend(data, farm, total, { credit: true })) return fail('notEnoughCash', { needed: total });
-    spend(farm, total);
+    spend(farm, total, 'feed');
     farm.inventory.feed += qty;
     farm.stats.feedBought += qty;
     return { ok: true, events: [{ type: 'bought', farmId: farm.id, item, qty, total, credit: farm.cash < 0 }] };
@@ -91,42 +154,53 @@ export const commandHandlers = {
     if (!coopHasRoom(farm, coop, data)) return fail('coopFull');
     const price = getPrice(state, data, 'shop', 'hen', farm.id, 'buy');
     if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
-    spend(farm, price);
+    spend(farm, price, 'animals');
     farm.stats.hensBought += 1;
-    const hen = createAnimal(state, data, farm, coop.id);
+    const hen = createAnimal(state, data, farm, coop.id, { origin: 'shop' });
     const events = [{ type: 'henBought', farmId: farm.id, henId: hen.id, coopId: coop.id, price }];
     addXp(data, farm, 'henBought', 1, events);
     markFirst(data, farm, 'buyHen', events);
     return { ok: true, events };
   },
 
+  /** Kogut: nie zajmuje miejsca (własna grzęda), maks. 2 na kurnik. */
   buyRooster(state, data, farm, { coopId } = {}) {
     if (!isUnlocked(data, farm, 'rooster')) return fail('locked');
-    const coop = coopId ? findCoop(farm, coopId) : farm.coops.find((c) => !hasRooster(farm, c.id) && coopHasRoom(farm, c, data));
+    const max = data.balance.hens.maxRoostersPerCoop;
+    const coop = coopId ? findCoop(farm, coopId) : farm.coops.find((c) => roostersIn(farm, c.id).length === 0) ?? farm.coops.find((c) => roostersIn(farm, c.id).length < max);
     if (!coop) return fail(coopId ? 'unknownCoop' : 'roosterExists');
-    if (hasRooster(farm, coop.id)) return fail('roosterExists');
-    if (!coopHasRoom(farm, coop, data)) return fail('coopFull');
+    if (roostersIn(farm, coop.id).length >= max) return fail('roosterExists');
     const price = getPrice(state, data, 'shop', 'rooster', farm.id, 'buy');
     if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
-    spend(farm, price);
-    const r = createAnimal(state, data, farm, coop.id, { sex: 'rooster' });
+    spend(farm, price, 'animals');
+    const r = createAnimal(state, data, farm, coop.id, { sex: 'rooster', origin: 'shop' });
     const events = [{ type: 'henBought', farmId: farm.id, henId: r.id, coopId: coop.id, price, rooster: true }];
     markFirst(data, farm, 'buyRooster', events);
     return { ok: true, events };
   },
 
-  /** Sprzedaż zwierzęcia w sklepie (stara kura „na rosół”, zbędny kogut, pisklę). */
+  /** Sprzedaż zwierzęcia w sklepie (stara kura na rosół, kogut, pisklę). */
   sellAnimal(state, data, farm, { animalId }) {
     const a = findAnimal(farm, animalId);
     if (!a) return fail('unknownAnimal');
     if (a.activity === 'roof' || a.brood) return fail('animalBusy');
     const item = a.stage === 'chick' ? 'chick' : a.sex === 'rooster' ? 'rooster' : 'oldHen';
     const total = getPrice(state, data, 'shop', item, farm.id, 'sell');
-    farm.animals = farm.animals.filter((x) => x !== a);
-    for (const x of farm.animals) if (x.motherId === a.id) x.motherId = null;
-    earn(farm, total);
-    farm.stats.animalsSold += 1;
+    sellAway(state, data, farm, a, total, 'sold');
     return { ok: true, events: [{ type: 'animalSold', farmId: farm.id, animalId: a.id, name: a.name, item, total, old: isOld(data, a) }] };
+  },
+
+  /** Przeniesienie zwierzęcia do innego kurnika. */
+  moveAnimal(state, data, farm, { animalId, coopId }) {
+    const a = findAnimal(farm, animalId);
+    const coop = findCoop(farm, coopId);
+    if (!a || !coop) return fail(!a ? 'unknownAnimal' : 'unknownCoop');
+    if (a.brood || a.activity === 'roof') return fail('animalBusy');
+    if (a.sex === 'hen' && a.stage === 'adult' && !coopHasRoom(farm, coop, data)) return fail('coopFull');
+    if (a.sex === 'rooster' && roostersIn(farm, coop.id).length >= data.balance.hens.maxRoostersPerCoop) return fail('roosterExists');
+    a.coopId = coop.id;
+    a.motherId = null;
+    return { ok: true, events: [{ type: 'animalMoved', farmId: farm.id, animalId, coopId }] };
   },
 
   buyUpgrade(state, data, farm, { item, coopId }) {
@@ -139,11 +213,11 @@ export const commandHandlers = {
     if (def.kind === 'coopUpgrade') {
       coop = findCoop(farm, coopId);
       if (!coop) return fail('unknownCoop');
-      if (coop[item === 'insulation' ? 'insulated' : item]) return fail('alreadyOwned');
+      if (coop.insulated) return fail('alreadyOwned');
     }
     if (def.kind === 'timed' && farm.vaccinatedUntil > state.time.minute + MPD(data)) return fail('alreadyOwned');
     if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
-    spend(farm, price);
+    spend(farm, price, 'upgrades');
     if (def.kind === 'farmUpgrade') farm.upgrades[item] = true;
     if (def.kind === 'coopUpgrade') coop.insulated = true;
     if (item === 'vaccination') {
@@ -155,20 +229,22 @@ export const commandHandlers = {
     return { ok: true, events };
   },
 
-  /** Prześwietlanie jajek owoskopem – pokazuje, które są zapłodnione. */
   candleEggs(state, data, farm, { coopId }) {
     if (!farm.upgrades.candler) return fail('noCandler');
     const coop = findCoop(farm, coopId);
     if (!coop) return fail('unknownCoop');
     if (!coop.nest.length) return fail('nestEmpty');
     for (const e of coop.nest) e.candled = true;
-    const fertile = coop.nest.filter((e) => e.fertile).length;
-    const events = [{ type: 'eggsCandled', farmId: farm.id, coopId, total: coop.nest.length, fertile }];
+    const fertile = coop.nest.filter((e) => e.fertile);
+    recordStat(state, data, farm, 'eggsCandled', coop.nest.length);
+    recordStat(state, data, farm, 'eggsFertileFound', fertile.length);
+    // „Oko hodowcy”: ile zapłodnionych jajek ma rasowych rodziców
+    const pedigree = param(data, farm, 'candleBreedInfo', 0) >= 1 ? fertile.filter((e) => rarityRank(data, e.breed) >= 1 || rarityRank(data, e.sire ?? 'white') >= 1).length : null;
+    const events = [{ type: 'eggsCandled', farmId: farm.id, coopId, total: coop.nest.length, fertile: fertile.length, pedigree }];
     markFirst(data, farm, 'candle', events);
     return { ok: true, events };
   },
 
-  /** Odłożenie jajek do wylęgu: pod kwokę albo do inkubatora. */
   setForHatching(state, data, farm, { coopId, target, henId }) {
     const coop = findCoop(farm, coopId);
     if (!coop) return fail('unknownCoop');
@@ -192,7 +268,7 @@ export const commandHandlers = {
           farm.animals.find((a) => a.coopId === coopId && a.stage === 'adult' && a.sex === 'hen' && !a.brood && a.activity !== 'roof');
       if (!hen || hen.sex !== 'hen' || hen.stage !== 'adult') return fail('noBroodyHen');
       if (hen.brood?.eggs.length) return fail('henBusy');
-      const eggs = takeEggsForBrooding(coop, data.balance.hens.maxBroodEggs);
+      const eggs = takeEggsForBrooding(coop, maxBroodEggs(data, farm));
       if (!eggs.length) return fail('noFertileEggs');
       startBrood(state, data, hen, eggs);
       return { ok: true, events: [{ type: 'eggsToHatch', farmId: farm.id, coopId, target, henId: hen.id, count: eggs.length }] };
@@ -206,9 +282,11 @@ export const commandHandlers = {
     const next = data.buildings.coop.levels[coop.level];
     if (!next) return fail('maxLevel');
     if (!isUnlocked(data, farm, next.unlock)) return fail('locked');
+    const place = canPlace(state, data, farm, { plotId: coop.plotId, x: coop.x, z: coop.z, rot: coop.rot, level: coop.level + 1, ignoreCoopId: coop.id });
+    if (!place.ok) return fail(place.reason === 'notYourPlot' ? 'notYourPlot' : 'noSpace');
     const price = buildPrice(data, farm, next.cost);
     if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
-    spend(farm, price);
+    spend(farm, price, 'build');
     coop.level += 1;
     const events = [{ type: 'coopUpgraded', farmId: farm.id, coopId, level: coop.level, price }];
     addXp(data, farm, 'coopUpgraded', 1, events);
@@ -216,25 +294,157 @@ export const commandHandlers = {
     return { ok: true, events };
   },
 
-  buildCoop(state, data, farm, { slotId }) {
+  /** Nowy kurnik na siatce: działka, środek (x, z), obrót rot (0–3). */
+  buildCoop(state, data, farm, { plotId, x, z, rot = 0 }) {
     const b = data.buildings.coop;
-    if (!isUnlocked(data, farm, b.newCoopUnlock)) return fail('locked');
-    const plot = data.map.plots[farm.plotId];
-    const slot = plot.slots.find((s) => s.id === slotId);
-    if (!slot) return fail('badSlot');
-    if (farm.coops.some((c) => c.slotId === slotId)) return fail('slotTaken');
-    const price = buildPrice(data, farm, b.newCoopCost);
+    if (!isUnlocked(data, farm, b.unlock)) return fail('locked');
+    const grid = data.balance.land.grid;
+    const sx = Math.round(x / grid) * grid;
+    const sz = Math.round(z / grid) * grid;
+    const place = canPlace(state, data, farm, { plotId, x: sx, z: sz, rot, level: 1 });
+    if (!place.ok) return fail(place.reason);
+    const price = buildPrice(data, farm, b.buildCost);
     if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
-    spend(farm, price);
-    const coop = createCoop(state, slotId);
+    spend(farm, price, 'build');
+    const coop = createCoop(state, plotId, sx, sz, ((rot % 4) + 4) % 4);
     farm.coops.push(coop);
-    const events = [{ type: 'coopBuilt', farmId: farm.id, coopId: coop.id, slotId, price }];
+    const events = [{ type: 'coopBuilt', farmId: farm.id, coopId: coop.id, plotId, price }];
     addXp(data, farm, 'coopBuilt', 1, events);
     markFirst(data, farm, 'buildCoop', events);
     return { ok: true, events };
   },
 
-  /** Wystawienie jajek na straganie (tylko gdy targ czynny). price: null = cena rynkowa. */
+  /** Zakup wolnej działki po cenie z cennika (gdy nie jest na licytacji). */
+  buyPlot(state, data, farm, { plotId }) {
+    if (!isUnlocked(data, farm, 'land')) return fail('locked');
+    const plot = plotDef(data, plotId);
+    if (!plot || plot.home) return fail('badSlot');
+    if (plotOwner(state, plotId)) return fail('plotTaken');
+    if (state.land.auction?.plotId === plotId) return fail('plotInAuction');
+    const price = plotPrice(data, plotId);
+    if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
+    spend(farm, price, 'land');
+    state.land.owners[plotId] = farm.id;
+    const events = [{ type: 'plotBought', farmId: farm.id, plotId, price, name: plot.name }];
+    addXp(data, farm, 'plotBought', 1, events);
+    markFirst(data, farm, 'plot', events);
+    return { ok: true, events };
+  },
+
+  /** Oferta na licytacji działki (jawna, rosnąca). */
+  placeBid(state, data, farm, { plotId, amount }) {
+    if (!isUnlocked(data, farm, 'land')) return fail('locked');
+    const a = state.land.auction;
+    if (!a || a.plotId !== plotId) return fail('noAuction');
+    if (!(amount >= auctionMinBid(state, data))) return fail('bidTooLow', { needed: auctionMinBid(state, data) });
+    if (farm.cash < amount) return fail('notEnoughCash', { needed: amount });
+    a.bids[farm.id] = Math.round(amount);
+    return { ok: true, events: [{ type: 'bidPlaced', farmId: farm.id, plotId, amount: a.bids[farm.id] }] };
+  },
+
+  hireHelper(state, data, farm, { name } = {}) {
+    if (!isUnlocked(data, farm, 'helper')) return fail('locked');
+    if (farm.helper) return fail('alreadyOwned');
+    const free = helperCandidates(state, data);
+    const chosen = name && free.includes(name) ? name : free[0];
+    if (!chosen) return fail('noHelpers');
+    farm.helper = createHelper(state, data, chosen);
+    const events = [{ type: 'helperHired', farmId: farm.id, name: chosen }];
+    markFirst(data, farm, 'helper', events);
+    return { ok: true, events };
+  },
+
+  fireHelper(state, data, farm) {
+    if (!farm.helper) return fail('noHelper');
+    const name = farm.helper.name;
+    farm.helper = null;
+    return { ok: true, events: [{ type: 'helperFired', farmId: farm.id, name }] };
+  },
+
+  setHelperTasks(state, data, farm, { tasks }) {
+    if (!farm.helper) return fail('noHelper');
+    for (const t of data.balance.helper.tasks) if (typeof tasks?.[t.id] === 'boolean') farm.helper.tasks[t.id] = tasks[t.id];
+    return { ok: true, events: [{ type: 'helperTasks', farmId: farm.id }] };
+  },
+
+  acceptOrder(state, data, farm, { orderId }) {
+    const o = state.orders.active.find((x) => x.id === orderId);
+    if (!o) return fail('unknownOrder');
+    if (o.notFor === farm.id) return fail('orderNotForYou');
+    if (o.takenBy) return fail('orderTaken');
+    if (state.orders.active.filter((x) => x.takenBy === farm.id).length >= data.balance.orders.maxTakenPerFarm) return fail('tooManyOrders');
+    o.takenBy = farm.id;
+    return { ok: true, events: [{ type: 'orderAccepted', farmId: farm.id, orderId, client: o.client }] };
+  },
+
+  /** Realizacja zamówienia: oddajemy jajka/zwierzęta, dostajemy zapłatę, PD i reputację. */
+  fulfillOrder(state, data, farm, { orderId }) {
+    const o = state.orders.active.find((x) => x.id === orderId);
+    if (!o) return fail('unknownOrder');
+    if (o.notFor === farm.id) return fail('orderNotForYou');
+    if (o.takenBy && o.takenBy !== farm.id) return fail('orderTaken');
+    if (!canFulfill(data, farm, o)) return fail('notEnoughItems');
+    if (EGG_ITEMS.includes(o.item)) {
+      farm.inventory[o.item] -= o.qty;
+      recordStat(state, data, farm, 'soldOrders', o.qty);
+      recordStat(state, data, farm, 'eggRevenue', o.total);
+      earn(farm, o.total, 'orders');
+    } else {
+      const list = animalsForOrder(data, farm, o).slice(0, o.qty);
+      for (const a of list) sellAway(state, data, farm, a, o.unitPrice, 'order', 'orders');
+    }
+    state.orders.active = state.orders.active.filter((x) => x !== o);
+    farm.reputation = Math.min(100, farm.reputation + o.rep + data.balance.reputation.orderDone);
+    farm.stats.ordersDone += 1;
+    recordStat(state, data, farm, 'ordersDone');
+    recordStat(state, data, farm, 'villageActivity');
+    recordBest(state, data, farm, 'biggestSale', o.total, o.client);
+    const events = [{ type: 'orderDone', farmId: farm.id, orderId, client: o.client, total: o.total, item: o.item, qty: o.qty }];
+    addXp(data, farm, 'orderDone', 1, events);
+    markFirst(data, farm, 'order', events);
+    return { ok: true, events };
+  },
+
+  /** Handel z kolekcjonerem (tylko w dniu jego wizyty). */
+  collectorTrade(state, data, farm, { eventId, action, offerId, animalId, item, qty, coopId }) {
+    const act = state.events.active.find((a) => a.id === eventId && a.defId === 'collector');
+    if (!act) return fail('noCollector');
+    const cfg = data.balance.collector;
+    const events = [];
+    if (action === 'buy') {
+      const offer = act.offers.find((o) => o.id === offerId && !o.sold);
+      if (!offer) return fail('offerGone');
+      const coop = offer.sex === 'hen' ? coopFor(farm, data, coopId) : coopId ? findCoop(farm, coopId) : farm.coops.find((c) => roostersIn(farm, c.id).length < data.balance.hens.maxRoostersPerCoop);
+      if (!coop) return fail(offer.sex === 'hen' ? 'coopFull' : 'roosterExists');
+      if (!canSpend(data, farm, offer.price)) return fail('notEnoughCash', { needed: offer.price });
+      spend(farm, offer.price, 'animals');
+      offer.sold = true;
+      const a = createAnimal(state, data, farm, coop.id, { sex: offer.sex, breed: offer.breed, origin: 'collector' });
+      events.push({ type: 'collectorBought', farmId: farm.id, animalId: a.id, breed: a.breed, price: offer.price, coopId: coop.id });
+    } else if (action === 'sellAnimal') {
+      const a = findAnimal(farm, animalId);
+      if (!a || a.stage !== 'adult') return fail('unknownAnimal');
+      if (a.brood || a.activity === 'roof') return fail('animalBusy');
+      const price = cfg.buys[a.sex]?.[rarityOf(data, a.breed)] ?? 0;
+      if (!price) return fail('collectorNotInterested');
+      sellAway(state, data, farm, a, price, 'collector');
+      events.push({ type: 'collectorSold', farmId: farm.id, name: a.name, breed: a.breed, total: price });
+    } else if (action === 'sellEggs') {
+      const price = cfg.buys[item];
+      if (!price || !isPositiveInt(qty)) return fail('badQty');
+      if ((farm.inventory[item] ?? 0) < qty) return fail('notEnoughItems');
+      const total = roundMoney(price * qty);
+      farm.inventory[item] -= qty;
+      earn(farm, total, 'eggs');
+      recordStat(state, data, farm, 'soldCollector', qty);
+      recordStat(state, data, farm, 'eggRevenue', total);
+      recordBest(state, data, farm, 'biggestSale', total, 'jajka dla kolekcjonera');
+      events.push({ type: 'sold', farmId: farm.id, place: 'collector', item, qty, total });
+    } else return fail('badCommand');
+    addXp(data, farm, 'collectorTrade', 1, events);
+    return { ok: true, events };
+  },
+
   marketList(state, data, farm, { qty, price = undefined }) {
     if (!isUnlocked(data, farm, 'market')) return fail('locked');
     if (!isMarketOpen(state)) return fail('marketClosed');
@@ -279,7 +489,6 @@ export const commandHandlers = {
     return r.ok ? { ok: true, events } : r;
   },
 
-  /** Zmiana poziomu trudności w trakcie gry – tylko na łatwiejszy. */
   setDifficulty(state, data, farm, { level }) {
     if (farm.ownerType !== 'player') return fail('notAllowed');
     const next = resolveDifficulty(data, level);
@@ -301,16 +510,13 @@ function setStallPrice(state, data, farm, price) {
   }
   if (typeof price !== 'number' || !(price > 0) || price > 20) return fail('badPrice');
   farm.stall.price = roundMoney(price);
-  // mocne zaniżanie ceny psuje reputację
   const P = marketPrice(state, data, 'egg');
   if (farm.stall.price < P * data.balance.market.dumpThreshold) farm.reputation = Math.max(0, farm.reputation - 1);
   return { ok: true };
 }
 
-// polecenia, które nie wymagają działającego gospodarstwa (np. zmiana trudności po bankructwie)
 const ALLOWED_WHEN_BANKRUPT = new Set(['setDifficulty']);
 
-/** Wykonuje polecenie na stanie. Nie rzuca wyjątków dla błędów gracza. */
 export function applyCommand(state, data, command) {
   if (!command || typeof command.type !== 'string') return fail('badCommand');
   const handler = commandHandlers[command.type];
@@ -318,5 +524,8 @@ export function applyCommand(state, data, command) {
   const farm = findFarm(state, command.farmId);
   if (!farm) return fail('unknownFarm');
   if (farm.bankrupt && !ALLOWED_WHEN_BANKRUPT.has(command.type)) return fail('bankrupt');
-  return handler(state, data, farm, command);
+  const result = handler(state, data, farm, command);
+  if (result.ok && command.byHelper) for (const e of result.events) e.byHelper = true;
+  return result;
 }
+

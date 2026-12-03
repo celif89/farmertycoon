@@ -136,11 +136,14 @@ export function marketClock(state, data, events, hooks = {}) {
     for (const [id, m] of Object.entries(state.market.items)) {
       const def = data.balance.market.items[id];
       const festival = hours.festival ? data.events.defs.festival.params.demandFactor : 1;
-      m.demandToday = def.demand * seasonalDemandFactor(data, state.time.minute) * festival;
+      // pierwszy targ po jarmarku w sąsiedniej wsi – kupcy z daleka
+      const fair = state.market.fair && day >= state.market.fair.day ? state.market.fair.factor : 1;
+      m.demandToday = def.demand * seasonalDemandFactor(data, state.time.minute) * festival * fair;
       m.demandAcc = 0;
       m.soldToday = 0;
       m.revenueToday = 0;
     }
+    if (state.market.fair && day >= state.market.fair.day) state.market.fair = null;
     events.push({ type: 'marketOpened', day, festival: hours.festival });
   } else if (session.open && mod === session.closeMinute) {
     closeMarket(state, data, events, hooks);

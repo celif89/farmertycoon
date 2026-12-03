@@ -1,5 +1,5 @@
 // Czas i kalendarz. Stan trzyma tylko state.time.minute – liczbę minut od północy dnia 1.
-// Dzień 1 to poniedziałek, 1. dzień wiosny, rok 1. Rok = 4 pory × 7 dni.
+// Dzień 1 to poniedziałek, 1. dzień wiosny, rok 1. Rok = 4 pory × daysPerSeason dni (balance.json).
 
 export const MINUTES_PER_HOUR = 60;
 
@@ -36,9 +36,9 @@ export function calendarOf(minute, data) {
   const day = dayOf(minute, data);
   const perSeason = t.daysPerSeason;
   const perYear = perSeason * t.seasons.length;
-  const dayOfYear = (day - 1) % perYear; // 0..27
+  const dayOfYear = (day - 1) % perYear;
   const seasonIndex = Math.floor(dayOfYear / perSeason);
-  const dayInSeason = (dayOfYear % perSeason) + 1; // 1..7
+  const dayInSeason = (dayOfYear % perSeason) + 1;
   const weekday = (day - 1) % 7; // 0 = poniedziałek
   const holiday = t.holidays.find((h) => h.season === seasonIndex && h.days.includes(dayInSeason)) ?? null;
   return {

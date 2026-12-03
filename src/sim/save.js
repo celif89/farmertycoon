@@ -2,6 +2,8 @@
 // Każda zmiana struktury stanu = nowa wersja + migracja poniżej.
 import { SAVE_VERSION, createNewGame } from './state.js';
 import { addXpRaw } from './progression.js';
+import { createLandState } from './land.js';
+import { createStatsState, registerAnimal } from './stats.js';
 
 export function serializeSave(state, extra = {}) {
   return JSON.stringify({ version: SAVE_VERSION, savedAt: new Date().toISOString(), state, ...extra });
@@ -22,6 +24,7 @@ export function deserializeSave(text, data) {
   if (typeof save.version !== 'number') throw new Error('Zapis nie ma numeru wersji.');
   if (save.version > SAVE_VERSION) throw new Error('Zapis pochodzi z nowszej wersji gry.');
   if (save.version === 1) save = migrateV1toV2(save, data);
+  if (save.version === 2) save = migrateV2toV3(save, data);
   const s = save.state;
   if (!Array.isArray(s.farms) || !s.time || !s.market) throw new Error('Zapis jest niekompletny.');
   return save;
@@ -66,9 +69,64 @@ export function migrateV1toV2(save, data) {
     eggsSoldShop: st.eggsSold ?? 0, feedBought: st.feedBought ?? 0, hensBought: st.hensBought ?? 0,
     moneyEarned: st.moneyEarned ?? 0, moneySpent: st.moneySpent ?? 0,
   });
+  // statystyki i Księga kur zbudują się od nowa w migracji do wersji 3
+  delete s.playerStats;
+  farm.book = {};
   // cele z etapu 1 (6 kur) przechodzą dalej
   farm.goals.completed = [...(old.goals?.completed ?? [])];
   // trochę PD za dotychczasową pracę, żeby weteran nie zaczynał od zera
   addXpRaw(data, farm, Math.min(150, (st.eggsCollected ?? 0) * data.progression.xp.eggCollected), 'migration');
   return { ...save, version: 2, state: s, migratedFrom: 1 };
+}
+
+const VARIANT_TO_BREED = { white: 'white', brown: 'brown', speckled: 'speckled', ginger: 'brown', black: 'black', red: 'brown' };
+
+/**
+ * Etap 2 → etap 3: kurniki dostają pozycję na siatce, wodę i czystość; kury – rasę;
+ * dochodzą działki, zamówienia, Księga kur i statystyki gracza.
+ */
+export function migrateV2toV3(save, data) {
+  const s = save.state;
+  s.version = 3;
+  s.land = s.land ?? createLandState();
+  s.orders = s.orders ?? { active: [], nextId: 1 };
+  const fresh = !s.playerStats;
+  s.playerStats = s.playerStats ?? createStatsState();
+  for (const farm of s.farms) {
+    s.land.owners[farm.plotId] = farm.id;
+    farm.inventory = { egg: 0, eggPremium: 0, eggGolden: 0, feed: 0, ...farm.inventory };
+    farm.helper = farm.helper ?? null;
+    farm.book = farm.book ?? {};
+    for (const k of ['ordersDone', 'ordersFailed', 'rareHatched', 'careTasks']) farm.stats[k] = farm.stats[k] ?? 0;
+    const plot = data.map.plots[farm.plotId];
+    for (const c of farm.coops) {
+      if (c.x === undefined) {
+        const slot = plot.slots.find((sl) => sl.id === c.slotId) ?? plot.slots[0];
+        Object.assign(c, { plotId: farm.plotId, x: slot.x, z: slot.z, rot: 0 });
+      }
+      delete c.slotId;
+      c.water = c.water ?? 1;
+      c.dirt = c.dirt ?? 0;
+    }
+    for (const a of farm.animals) {
+      if (!a.breed) a.breed = VARIANT_TO_BREED[a.variant] ?? 'white';
+      delete a.variant;
+      a.origin = a.origin ?? 'start';
+      a.homegrown = a.homegrown ?? false;
+      a.fatherId = a.fatherId ?? null;
+      if (a.stage === 'adult') {
+        const day = Math.floor(s.time.minute / data.balance.time.minutesPerDay) + 1;
+        farm.book[a.breed] = farm.book[a.breed] ?? { firstDay: day, count: 0 };
+        farm.book[a.breed].count += 1;
+      }
+      if (a.brood) a.brood.eggs = a.brood.eggs.map((e) => ({ breed: a.breed, sire: e.fertile ? 'brown' : null, motherId: null, fatherId: null, ...e }));
+    }
+    for (const c of farm.coops) {
+      const mother = farm.animals.find((a) => a.coopId === c.id && a.sex === 'hen');
+      c.nest = c.nest.map((e) => ({ breed: mother?.breed ?? 'white', sire: e.fertile ? 'brown' : null, motherId: null, fatherId: null, ...e }));
+    }
+    farm.incubator.eggs = farm.incubator.eggs.map((e) => ({ breed: 'white', sire: e.fertile ? 'brown' : null, ...e }));
+    if (farm.ownerType === 'player' && fresh) for (const a of farm.animals) registerAnimal(s, data, farm, a);
+  }
+  return { ...save, version: 3, state: s, migratedFrom: save.migratedFrom ?? 2 };
 }

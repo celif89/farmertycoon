@@ -11,8 +11,11 @@ import skills from '../data/skills.json' with { type: 'json' };
 import difficulty from '../data/difficulty.json' with { type: 'json' };
 import events from '../data/events.json' with { type: 'json' };
 import ai from '../data/ai.json' with { type: 'json' };
+import breeds from '../data/breeds.json' with { type: 'json' };
+import orders from '../data/orders.json' with { type: 'json' };
+import stats from '../data/stats.json' with { type: 'json' };
 
-export const gameData = Object.freeze({ balance, items, animals, buildings, villages, map, progression, skills, difficulty, events, ai });
+export const gameData = Object.freeze({ balance, items, animals, buildings, villages, map, progression, skills, difficulty, events, ai, breeds, orders, stats });
 
 /** Głęboka kopia danych – przydatne w testach, gdy chcemy coś podmienić. */
 export function cloneData(data = gameData) {

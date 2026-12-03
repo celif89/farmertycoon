@@ -1,24 +1,290 @@
 {
   "_opis": "Drzewko umiejętności. Efekt = modyfikator parametru symulacji (mul – mnożnik, add – dodatek). Nowe gałęzie dodaje się samymi danymi.",
   "branches": [
-    { "id": "breeder", "name": "Hodowca", "icon": "🐣", "color": "#6aa84e" },
-    { "id": "merchant", "name": "Kupiec", "icon": "💰", "color": "#d9a441" },
-    { "id": "farmer", "name": "Gospodarz", "icon": "🔨", "color": "#b5683a" }
+    {
+      "id": "breeder",
+      "name": "Hodowca",
+      "icon": "🐣",
+      "color": "#6aa84e"
+    },
+    {
+      "id": "merchant",
+      "name": "Kupiec",
+      "icon": "💰",
+      "color": "#d9a441"
+    },
+    {
+      "id": "farmer",
+      "name": "Gospodarz",
+      "icon": "🔨",
+      "color": "#b5683a"
+    }
   ],
   "nodes": [
-    { "id": "goodLayers", "branch": "breeder", "name": "Dobra nioska", "desc": "Kury niosą się o 10% częściej.", "cost": 1, "requires": [], "row": 0, "col": 1, "effects": [{ "param": "layRate", "op": "mul", "value": 1.1 }] },
-    { "id": "healthyHens", "branch": "breeder", "name": "Zdrowe kury", "desc": "Choroby w kurniku zdarzają się o 40% rzadziej.", "cost": 1, "requires": ["goodLayers"], "row": 1, "col": 0, "effects": [{ "param": "diseaseChance", "op": "mul", "value": 0.6 }] },
-    { "id": "hatchHand", "branch": "breeder", "name": "Ręka do piskląt", "desc": "Wykluwa się o 10% więcej piskląt.", "cost": 1, "requires": ["goodLayers"], "row": 1, "col": 2, "effects": [{ "param": "hatchRate", "op": "mul", "value": 1.1 }] },
-    { "id": "fastGrowth", "branch": "breeder", "name": "Szybkie dorastanie", "desc": "Pisklęta dorastają o 30% szybciej.", "cost": 1, "requires": ["hatchHand"], "row": 2, "col": 2, "effects": [{ "param": "chickGrowDays", "op": "mul", "value": 0.7 }] },
-
-    { "id": "krysiaFriend", "branch": "merchant", "name": "Znajomość z Krysią", "desc": "Krysia skupuje od ciebie 5 jajek dziennie więcej.", "cost": 1, "requires": [], "row": 0, "col": 1, "effects": [{ "param": "shopLimit", "op": "add", "value": 5 }] },
-    { "id": "marketWit", "branch": "merchant", "name": "Targowy spryt", "desc": "Kupujący na targu płacą ci 5% więcej.", "cost": 1, "requires": ["krysiaFriend"], "row": 1, "col": 0, "effects": [{ "param": "marketPrice", "op": "mul", "value": 1.05 }] },
-    { "id": "gossipEar", "branch": "merchant", "name": "Ucho do plotek", "desc": "Krysia zdradza ci dodatkową plotkę dziennie.", "cost": 1, "requires": ["krysiaFriend"], "row": 1, "col": 2, "effects": [{ "param": "gossipCount", "op": "add", "value": 1 }] },
-    { "id": "marketReading", "branch": "merchant", "name": "Czytanie rynku", "desc": "Wykres ceny pokazuje prognozę na następny targ.", "cost": 1, "requires": ["marketWit"], "row": 2, "col": 0, "effects": [{ "param": "marketForecast", "op": "add", "value": 1 }] },
-
-    { "id": "handyman", "branch": "farmer", "name": "Złota rączka", "desc": "Budowa i rozbudowa tańsza o 15%.", "cost": 1, "requires": [], "row": 0, "col": 1, "effects": [{ "param": "buildCost", "op": "mul", "value": 0.85 }] },
-    { "id": "bigFeeder", "branch": "farmer", "name": "Duży karmnik", "desc": "Karmniki mieszczą o 50% więcej paszy.", "cost": 1, "requires": ["handyman"], "row": 1, "col": 0, "effects": [{ "param": "feederCapacity", "op": "mul", "value": 1.5 }] },
-    { "id": "thrifty", "branch": "farmer", "name": "Oszczędny", "desc": "Kury zużywają 15% mniej paszy.", "cost": 1, "requires": ["handyman"], "row": 1, "col": 2, "effects": [{ "param": "feedUse", "op": "mul", "value": 0.85 }] },
-    { "id": "foxProof", "branch": "farmer", "name": "Lisia zmora", "desc": "Lis zagląda do ciebie o połowę rzadziej.", "cost": 1, "requires": ["bigFeeder"], "row": 2, "col": 0, "effects": [{ "param": "foxChance", "op": "mul", "value": 0.5 }] }
+    {
+      "id": "goodLayers",
+      "branch": "breeder",
+      "name": "Dobra nioska",
+      "desc": "Kury niosą się o 10% częściej.",
+      "cost": 1,
+      "requires": [],
+      "row": 0,
+      "col": 1,
+      "effects": [
+        {
+          "param": "layRate",
+          "op": "mul",
+          "value": 1.1
+        }
+      ]
+    },
+    {
+      "id": "healthyHens",
+      "branch": "breeder",
+      "name": "Zdrowe kury",
+      "desc": "Choroby w kurniku zdarzają się o 40% rzadziej.",
+      "cost": 1,
+      "requires": [
+        "goodLayers"
+      ],
+      "row": 1,
+      "col": 0,
+      "effects": [
+        {
+          "param": "diseaseChance",
+          "op": "mul",
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "id": "hatchHand",
+      "branch": "breeder",
+      "name": "Ręka do piskląt",
+      "desc": "Wykluwa się o 10% więcej piskląt.",
+      "cost": 1,
+      "requires": [
+        "goodLayers"
+      ],
+      "row": 1,
+      "col": 2,
+      "effects": [
+        {
+          "param": "hatchRate",
+          "op": "mul",
+          "value": 1.1
+        }
+      ]
+    },
+    {
+      "id": "fastGrowth",
+      "branch": "breeder",
+      "name": "Szybkie dorastanie",
+      "desc": "Pisklęta dorastają o 30% szybciej.",
+      "cost": 1,
+      "requires": [
+        "hatchHand"
+      ],
+      "row": 2,
+      "col": 2,
+      "effects": [
+        {
+          "param": "chickGrowDays",
+          "op": "mul",
+          "value": 0.7
+        }
+      ]
+    },
+    {
+      "id": "krysiaFriend",
+      "branch": "merchant",
+      "name": "Znajomość z Krysią",
+      "desc": "Krysia skupuje od ciebie 5 jajek dziennie więcej.",
+      "cost": 1,
+      "requires": [],
+      "row": 0,
+      "col": 1,
+      "effects": [
+        {
+          "param": "shopLimit",
+          "op": "add",
+          "value": 5
+        }
+      ]
+    },
+    {
+      "id": "marketWit",
+      "branch": "merchant",
+      "name": "Targowy spryt",
+      "desc": "Kupujący na targu płacą ci 5% więcej.",
+      "cost": 1,
+      "requires": [
+        "krysiaFriend"
+      ],
+      "row": 1,
+      "col": 0,
+      "effects": [
+        {
+          "param": "marketPrice",
+          "op": "mul",
+          "value": 1.05
+        }
+      ]
+    },
+    {
+      "id": "gossipEar",
+      "branch": "merchant",
+      "name": "Ucho do plotek",
+      "desc": "Krysia zdradza ci dodatkową plotkę dziennie.",
+      "cost": 1,
+      "requires": [
+        "krysiaFriend"
+      ],
+      "row": 1,
+      "col": 2,
+      "effects": [
+        {
+          "param": "gossipCount",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "marketReading",
+      "branch": "merchant",
+      "name": "Czytanie rynku",
+      "desc": "Wykres ceny pokazuje prognozę na następny targ.",
+      "cost": 1,
+      "requires": [
+        "marketWit"
+      ],
+      "row": 2,
+      "col": 0,
+      "effects": [
+        {
+          "param": "marketForecast",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "handyman",
+      "branch": "farmer",
+      "name": "Złota rączka",
+      "desc": "Budowa i rozbudowa tańsza o 15%.",
+      "cost": 1,
+      "requires": [],
+      "row": 0,
+      "col": 1,
+      "effects": [
+        {
+          "param": "buildCost",
+          "op": "mul",
+          "value": 0.85
+        }
+      ]
+    },
+    {
+      "id": "bigFeeder",
+      "branch": "farmer",
+      "name": "Duży karmnik",
+      "desc": "Karmniki mieszczą o 50% więcej paszy.",
+      "cost": 1,
+      "requires": [
+        "handyman"
+      ],
+      "row": 1,
+      "col": 0,
+      "effects": [
+        {
+          "param": "feederCapacity",
+          "op": "mul",
+          "value": 1.5
+        }
+      ]
+    },
+    {
+      "id": "thrifty",
+      "branch": "farmer",
+      "name": "Oszczędny",
+      "desc": "Kury zużywają 15% mniej paszy.",
+      "cost": 1,
+      "requires": [
+        "handyman"
+      ],
+      "row": 1,
+      "col": 2,
+      "effects": [
+        {
+          "param": "feedUse",
+          "op": "mul",
+          "value": 0.85
+        }
+      ]
+    },
+    {
+      "id": "foxProof",
+      "branch": "farmer",
+      "name": "Lisia zmora",
+      "desc": "Lis zagląda do ciebie o połowę rzadziej.",
+      "cost": 1,
+      "requires": [
+        "bigFeeder"
+      ],
+      "row": 2,
+      "col": 0,
+      "effects": [
+        {
+          "param": "foxChance",
+          "op": "mul",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "breederEye",
+      "branch": "breeder",
+      "name": "Oko hodowcy",
+      "desc": "Owoskop pokazuje też szansę na rasowe potomstwo, a kwoki wysiadują o 1 jajko więcej.",
+      "cost": 1,
+      "requires": [
+        "healthyHens"
+      ],
+      "row": 2,
+      "col": 0,
+      "effects": [
+        {
+          "param": "candleBreedInfo",
+          "op": "add",
+          "value": 1
+        },
+        {
+          "param": "broodEggs",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "goodBlood",
+      "branch": "breeder",
+      "name": "Dobra krew",
+      "desc": "Pisklęta o 60% częściej mają wyższą rzadkość niż rodzice.",
+      "cost": 1,
+      "requires": [
+        "fastGrowth"
+      ],
+      "row": 3,
+      "col": 2,
+      "effects": [
+        {
+          "param": "rareChance",
+          "op": "mul",
+          "value": 1.6
+        }
+      ]
+    }
   ]
 }

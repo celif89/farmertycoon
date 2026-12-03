@@ -47,14 +47,27 @@ export function canSpend(data, farm, amount, { credit = false } = {}) {
   return farm.cash - amount + 1e-9 >= floor;
 }
 
-/** Wydatek z księgowaniem w statystykach. */
-export function spend(farm, amount) {
-  addCash(farm, -amount);
-  farm.stats.moneySpent = roundMoney(farm.stats.moneySpent + amount);
+function book(farm, kind, category, amount) {
+  const t = (farm.stats[kind] ??= {});
+  t[category] = roundMoney((t[category] ?? 0) + amount);
 }
 
-/** Przychód z księgowaniem w statystykach. */
-export function earn(farm, amount) {
+/**
+ * Wydatek z księgowaniem w statystykach.
+ * @param category feed | animals | build | upgrades | vet | helper | land | power | care | other (stats.json)
+ */
+export function spend(farm, amount, category = 'other') {
+  addCash(farm, -amount);
+  farm.stats.moneySpent = roundMoney(farm.stats.moneySpent + amount);
+  book(farm, 'expense', category, amount);
+}
+
+/**
+ * Przychód z księgowaniem w statystykach.
+ * @param category eggs | animals | orders | prizes | other
+ */
+export function earn(farm, amount, category = 'other') {
   addCash(farm, amount);
   farm.stats.moneyEarned = roundMoney(farm.stats.moneyEarned + amount);
+  book(farm, 'income', category, amount);
 }

@@ -1,8 +1,6 @@
 {
   "coop": {
     "name": "Kurnik",
-    "newCoopCost": 150,
-    "newCoopUnlock": "secondCoop",
     "levels": [
       {
         "level": 1,
@@ -16,6 +14,12 @@
         "run": [
           -4.5,
           2.3,
+          5.5,
+          11.5
+        ],
+        "footprint": [
+          -4.5,
+          -1.6,
           5.5,
           11.5
         ]
@@ -34,6 +38,12 @@
           2.6,
           6.5,
           12.8
+        ],
+        "footprint": [
+          -5.5,
+          -1.9,
+          6.5,
+          12.8
         ]
       },
       {
@@ -50,9 +60,18 @@
           3.0,
           7.0,
           14.2
+        ],
+        "footprint": [
+          -6.5,
+          -2.2,
+          7.0,
+          14.2
         ]
       }
-    ]
+    ],
+    "_opis": "footprint = prostokąt zajmowany przez kurnik z wybiegiem względem środka kurnika (przed obrotem), w metrach.",
+    "unlock": "secondCoop",
+    "buildCost": 150
   },
   "shop": {
     "name": "Sklep spożywczy „U Krysi”"

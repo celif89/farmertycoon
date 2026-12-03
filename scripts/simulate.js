@@ -17,7 +17,7 @@ const runs = Number(arg('runs', 1));
 const seed0 = arg('seed', undefined);
 const difficulty = arg('difficulty', 'normal');
 const strategyArg = arg('strategy', runs > 1 ? 'all' : 'careful');
-const strategies = strategyArg === 'all' ? ['careful', 'aggressive', 'breeder'] : [strategyArg];
+const strategies = strategyArg === 'all' ? ['careful', 'aggressive', 'breeder', 'orders'] : [strategyArg];
 const MPD = data.balance.time.minutesPerDay;
 const checkpoints = [YEAR, YEAR * 3].filter((d) => d <= days);
 
@@ -25,7 +25,27 @@ const NAMES = { farm1: 'Gracz', farm2: 'Heniek', farm3: 'Grażyna' };
 
 function runOnce(seed, strategy, verbose) {
   const sim = Simulation.newGame({ seed, difficulty }, data, { autopilot: { farmId: 'farm1', profile: strategy } });
-  const out = { seed, strategy, snapshots: {}, levelDays: {}, bankrupt: {}, sessions: 0, sessionsAtMin: 0, seasonPrices: {}, hens24Day: null, goals: [] };
+  const out = { seed, strategy, snapshots: {}, levelDays: {}, bankrupt: {}, sessions: 0, sessionsAtMin: 0, seasonPrices: {}, hens24Day: null, goals: [], actionsY1: 0, ordersDone: 0, ordersSeen: 0, rare: 0, firstPedigree: null, firstGolden: null };
+  // licznik „sensownych decyzji” gracza-bota: udane polecenia (bez pomocnika)
+  const origDispatch = sim.dispatch.bind(sim);
+  sim.dispatch = (cmd) => {
+    const r = origDispatch(cmd);
+    if (r.ok && cmd.farmId === 'farm1' && !cmd.byHelper && sim.day <= YEAR) out.actionsY1 += 1;
+    return r;
+  };
+  sim.on('orderNew', () => (out.ordersSeen += 1));
+  sim.on('orderDone', (e) => e.farmId === 'farm1' && (out.ordersDone += 1));
+  const noteBreed = (farmId, breed) => {
+    if (farmId !== 'farm1') return;
+    const rank = data.breeds.rarities.find((r) => r.id === data.breeds.breeds[breed].rarity).rank;
+    if (rank >= 1) {
+      out.rare += 1;
+      out.firstPedigree ??= sim.day;
+    }
+    if (rank >= 3) out.firstGolden ??= sim.day;
+  };
+  sim.on('rareHatched', (e) => noteBreed(e.farmId, e.breed));
+  sim.on('collectorBought', (e) => noteBreed(e.farmId, e.breed));
   const minF = data.balance.market.items.egg.minFactor;
   let sessionMin = 1;
   sim.on('levelUp', (e) => {
@@ -120,6 +140,13 @@ for (const strategy of strategies) {
   const sessions = rs.reduce((s, r) => s + r.sessions, 0);
   const atMin = rs.reduce((s, r) => s + r.sessionsAtMin, 0);
   console.log(`  Targi z ceną na minimum: ${f0((100 * atMin) / Math.max(1, sessions))}%`);
+  const apd = rs.map((r) => r.actionsY1 / Math.min(YEAR, days));
+  console.log(`  Akcje gracza-bota na dzień (1. rok): mediana ${f2(median(apd))} (10–90%: ${f2(pct(apd, 0.1))}–${f2(pct(apd, 0.9))})`);
+  const od = rs.reduce((s, r) => s + r.ordersDone, 0);
+  const os = rs.reduce((s, r) => s + r.ordersSeen, 0);
+  console.log(`  Zamówienia zrealizowane przez gracza: ${f0((100 * od) / Math.max(1, os))}% wszystkich zamówień we wsi`);
+  const rarePerYear = rs.map((r) => r.rare / (days / YEAR));
+  console.log(`  Rasowe/rzadkie kury gracza na rok: ${f2(median(rarePerYear))}; pierwsza rasowa: dzień ${f0(median(rs.map((r) => r.firstPedigree).filter((x) => x !== null)))} (${rs.filter((r) => r.firstPedigree !== null).length}/${rs.length}), Złotopióra: ${rs.filter((r) => r.firstGolden !== null).length}/${rs.length} przebiegów, mediana dnia ${f0(median(rs.map((r) => r.firstGolden).filter((x) => x !== null)))}`);
   const g = {};
   for (const r of rs) for (const x of r.goals) { const [id, d] = x.split('@'); (g[id] ??= []).push(Number(d)); }
   console.log(`  Cele gracza (mediana dnia): ${Object.entries(g).map(([id, ds]) => `${id}: ${f0(median(ds))} (${ds.length}/${rs.length})`).join(', ')}`);
@@ -138,14 +165,19 @@ for (const strategy of strategies) {
   if (sessions && atMin / sessions > 0.5) warnings.push(`[${strategy}] cena spada do minimum w ${(100 * atMin / sessions).toFixed(0)}% targów (częściej niż co drugi).`);
   const fast24 = rs.filter((r) => r.hens24Day !== null && r.hens24Day < YEAR).length / rs.length;
   if (fast24 > 0.5) warnings.push(`[${strategy}] gracz ma 24 kury przed końcem 1. roku w ${(fast24 * 100).toFixed(0)}% przebiegów (za łatwo).`);
+  if (median(apd) < 3) warnings.push(`[${strategy}] tylko ${f2(median(apd))} akcji gracza-bota dziennie w 1. roku (za nudno, cel ≥ 3).`);
+  if (strategy === 'breeder' && lastCp && rs.length >= 5) {
+    const w = rs.filter((r) => r.snapshots[lastCp]?.farm1?.pos === 1).length / rs.length;
+    if (w < 0.3 || w > 0.7) warnings.push(`[breeder] hodowca wygrywa w ${(w * 100).toFixed(0)}% przebiegów (cel 30–70%).`);
+  }
   if (bk.farm1 / rs.length > 0.2) warnings.push(`[${strategy}] gracz bankrutuje w ${(100 * bk.farm1 / rs.length).toFixed(0)}% przebiegów.`);
   if ((bk.farm2 + bk.farm3) / (2 * rs.length) > 0.3) warnings.push(`[${strategy}] boty bankrutują zbyt często (${bk.farm2 + bk.farm3} razy).`);
   const l2 = median(lv[2] ?? []);
   const l5 = median(lv[5] ?? []);
   const l7 = median(lv[7] ?? []);
   if (!(l2 <= 2)) warnings.push(`[${strategy}] poziom 2 dopiero w dniu ${f0(l2)} (cel: 1–2).`);
-  if (!(l5 >= 4 && l5 <= 11)) warnings.push(`[${strategy}] poziom 5 w dniu ${f0(l5)} (cel: ok. 7).`);
-  if (!(l7 >= 20 && l7 <= 36)) warnings.push(`[${strategy}] poziom 7 w dniu ${f0(l7)} (cel: ok. 28).`);
+  if (!(l5 >= 4 && l5 <= YEAR / 4 + 4)) warnings.push(`[${strategy}] poziom 5 w dniu ${f0(l5)} (cel: ok. końca 1. pory roku, dzień ${YEAR / 4}).`);
+  if (!(l7 >= YEAR * 0.6 && l7 <= YEAR * 1.3)) warnings.push(`[${strategy}] poziom 7 w dniu ${f0(l7)} (cel: ok. końca 1. roku, dzień ${YEAR}).`);
   console.log('');
 }
 

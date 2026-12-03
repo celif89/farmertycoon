@@ -139,6 +139,99 @@
         "happened": "Siarczysty mróz! W nieocieplonych kurnikach kury przez kilka dni będą nieść się słabiej.",
         "insulated": "Siarczysty mróz, ale twoje kury siedzą w ocieplonym kurniku i nic sobie z tego nie robią."
       }
+    },
+    "collector": {
+      "title": "Kolekcjoner z miasta",
+      "icon": "🎩",
+      "scope": "village",
+      "seasons": null,
+      "chance": 0.11,
+      "minDay": 6,
+      "hour": 8,
+      "forewarn": "always",
+      "params": {},
+      "texts": {
+        "forewarn": "Jutro przyjeżdża kolekcjoner z miasta! Kupuje rasowe kury i rasowe jajka, czasem sprzedaje rzadkie ptaki.",
+        "happened": "Przed sklepem stanął busik kolekcjonera z miasta. Do 18:00 kupuje rasowe i rzadkie kury oraz jajka, a ma też coś na sprzedaż."
+      }
+    },
+    "catThief": {
+      "title": "Kot sąsiada",
+      "icon": "🐈",
+      "scope": "farm",
+      "minor": true,
+      "seasons": null,
+      "chance": 0.05,
+      "minDay": 3,
+      "hour": 10,
+      "forewarn": false,
+      "params": {
+        "min": 1,
+        "max": 3
+      },
+      "texts": {
+        "happened": "Rudy kot sąsiada zakradł się do gniazda i porwał {count}! Trzeba częściej zbierać jajka."
+      }
+    },
+    "kidsVisit": {
+      "title": "Dzieci w odwiedzinach",
+      "icon": "🧒",
+      "scope": "farm",
+      "minor": true,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "chance": 0.06,
+      "minDay": 2,
+      "hour": 15,
+      "forewarn": false,
+      "params": {
+        "rep": 2,
+        "xp": 10
+      },
+      "texts": {
+        "happened": "Dzieci z sąsiedztwa przyszły pogłaskać kury. {name} była zachwycona! (+reputacja)"
+      }
+    },
+    "doubleYolk": {
+      "title": "Podwójne jajko!",
+      "icon": "🥚",
+      "scope": "farm",
+      "minor": true,
+      "seasons": null,
+      "chance": 0.06,
+      "minDay": 2,
+      "hour": 11,
+      "forewarn": false,
+      "params": {
+        "xp": 10
+      },
+      "texts": {
+        "happened": "{name} zniosła olbrzymie podwójne jajko! W gnieździe jest jedno jajko więcej."
+      }
+    },
+    "fairAnnounce": {
+      "title": "Jarmark w Wólce",
+      "icon": "🎠",
+      "scope": "village",
+      "minor": true,
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "chance": 0.06,
+      "minDay": 5,
+      "hour": 9,
+      "forewarn": false,
+      "params": {
+        "inDays": 7,
+        "demandFactor": 1.5
+      },
+      "texts": {
+        "happened": "Sołtys ogłasza: za tydzień jarmark w sąsiedniej Wólce! Na najbliższym targu po jarmarku przyjadą kupcy z daleka – popyt na jajka będzie większy."
+      }
     }
   },
   "gossip": {
@@ -154,6 +247,9 @@
     "shopFull": "Krysia ma już pełną spiżarnię – jutro rano znowu będzie skupować.",
     "nothing": "Nic ciekawego się nie dzieje. Ksiądz mówi, że to błogosławieństwo.",
     "festival": "Jutro festyn! Szykujcie najładniejsze kury.",
-    "forecast": "Na dniach mówią o {event}. Lepiej się przygotować."
+    "forecast": "Na dniach mówią o {event}. Lepiej się przygotować.",
+    "collector": "Jutro przyjeżdża kolekcjoner z miasta – szykujcie rasowe kury!",
+    "auction": "Sołtys mówi, że {day} będzie licytacja działki „{plot}”.",
+    "grazynaBreeds": "Grażyna chwali się, że ma już {n} ras w swojej Księdze kur."
   }
 }

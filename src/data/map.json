@@ -1,32 +1,345 @@
 {
-  "_opis": "Mapa wsi (metry, środek w 0,0; X: zachód→wschód, Z: północ→południe). rect = [minX, minZ, maxX, maxZ].",
+  "_opis": "Mapa (metry, środek 0,0; X: zachód→wschód, Z: północ→południe). rect = [minX, minZ, maxX, maxZ]. Wieś w środku, wokół pierścień działek na sprzedaż.",
   "plots": {
     "plot1": {
-      "rect": [8, 14, 48, 36],
-      "gate": { "x": 13, "z": 14, "width": 3 },
-      "house": { "x": 15, "z": 20, "rot": 3.14159 },
-      "garden": { "x": 15, "z": 27 },
-      "slots": [ { "id": "s1", "x": 26, "z": 19.5 }, { "id": "s2", "x": 40.5, "z": 19.5 } ]
+      "rect": [
+        8,
+        14,
+        48,
+        36
+      ],
+      "gate": {
+        "x": 13,
+        "z": 14,
+        "width": 3
+      },
+      "house": {
+        "x": 15,
+        "z": 20,
+        "rot": 3.14159
+      },
+      "garden": {
+        "x": 15,
+        "z": 27
+      },
+      "slots": [
+        {
+          "id": "s1",
+          "x": 26,
+          "z": 19.5
+        },
+        {
+          "id": "s2",
+          "x": 40.5,
+          "z": 19.5
+        }
+      ],
+      "name": "Twoja działka",
+      "reserved": [
+        [
+          11,
+          16,
+          19,
+          24
+        ],
+        [
+          11,
+          25,
+          19,
+          33
+        ]
+      ],
+      "home": true,
+      "terrain": "łąka"
     },
     "plot2": {
-      "rect": [-58, -42, -27, -16],
-      "gate": { "x": -45, "z": -16, "width": 3 },
-      "house": { "x": -31.5, "z": -19.5, "rot": 3.14159 },
+      "rect": [
+        -58,
+        -42,
+        -27,
+        -16
+      ],
+      "gate": {
+        "x": -45,
+        "z": -16,
+        "width": 3
+      },
+      "house": {
+        "x": -31.5,
+        "z": -19.5,
+        "rot": 3.14159
+      },
       "garden": null,
-      "slots": [ { "id": "s1", "x": -50, "z": -38 }, { "id": "s2", "x": -36, "z": -38 } ]
+      "slots": [
+        {
+          "id": "s1",
+          "x": -50,
+          "z": -38
+        },
+        {
+          "id": "s2",
+          "x": -36,
+          "z": -38
+        }
+      ],
+      "name": "Działka Heńka",
+      "reserved": [
+        [
+          -35,
+          -22.5,
+          -28,
+          -16
+        ]
+      ],
+      "home": true,
+      "terrain": "łąka"
     },
     "plot3": {
-      "rect": [-17, 17, 7, 52],
-      "gate": { "x": 3, "z": 17, "width": 3 },
-      "house": { "x": 2.5, "z": 22, "rot": 3.14159 },
-      "garden": { "x": 2.5, "z": 30 },
-      "slots": [ { "id": "s1", "x": -9, "z": 20 }, { "id": "s2", "x": -9, "z": 36 } ]
+      "rect": [
+        -17,
+        17,
+        7,
+        52
+      ],
+      "gate": {
+        "x": 3,
+        "z": 17,
+        "width": 3
+      },
+      "house": {
+        "x": 2.5,
+        "z": 22,
+        "rot": 3.14159
+      },
+      "garden": {
+        "x": 2.5,
+        "z": 30
+      },
+      "slots": [
+        {
+          "id": "s1",
+          "x": -9,
+          "z": 20
+        },
+        {
+          "id": "s2",
+          "x": -9,
+          "z": 36
+        }
+      ],
+      "name": "Działka Grażyny",
+      "reserved": [
+        [
+          -1,
+          18,
+          7,
+          25
+        ],
+        [
+          -1,
+          28,
+          7,
+          35
+        ]
+      ],
+      "home": true,
+      "terrain": "łąka"
+    },
+    "p_w1": {
+      "name": "Łąka pod Zachodnim Gajem",
+      "rect": [
+        -96,
+        15,
+        -68,
+        40
+      ],
+      "terrain": "łąka",
+      "roadside": true,
+      "gate": {
+        "x": -82,
+        "z": 15,
+        "width": 3
+      },
+      "reserved": []
+    },
+    "p_w2": {
+      "name": "Skraj lasu Zachodniego",
+      "rect": [
+        -96,
+        -40,
+        -68,
+        -8
+      ],
+      "terrain": "skraj lasu",
+      "roadside": false,
+      "gate": {
+        "x": -82,
+        "z": -8,
+        "width": 3
+      },
+      "reserved": []
+    },
+    "p_n1": {
+      "name": "Łąka za kościołem",
+      "rect": [
+        -22,
+        -80,
+        8,
+        -52
+      ],
+      "terrain": "łąka",
+      "roadside": false,
+      "gate": {
+        "x": -7,
+        "z": -52,
+        "width": 3
+      },
+      "reserved": []
+    },
+    "p_n2": {
+      "name": "Nieużytki na Górce",
+      "rect": [
+        18,
+        -78,
+        50,
+        -50
+      ],
+      "terrain": "nieużytek",
+      "roadside": false,
+      "gate": {
+        "x": 34,
+        "z": -50,
+        "width": 3
+      },
+      "reserved": []
+    },
+    "p_ne": {
+      "name": "Polana przy Borze",
+      "rect": [
+        62,
+        -82,
+        94,
+        -52
+      ],
+      "terrain": "skraj lasu",
+      "roadside": false,
+      "gate": {
+        "x": 78,
+        "z": -52,
+        "width": 3
+      },
+      "reserved": []
+    },
+    "p_e1": {
+      "name": "Łąka przy drodze na Wólkę",
+      "rect": [
+        64,
+        -30,
+        94,
+        -8
+      ],
+      "terrain": "łąka",
+      "roadside": true,
+      "gate": {
+        "x": 79,
+        "z": -8,
+        "width": 3
+      },
+      "reserved": []
+    },
+    "p_e2": {
+      "name": "Pastwisko Wschodnie",
+      "rect": [
+        60,
+        12,
+        92,
+        40
+      ],
+      "terrain": "łąka",
+      "roadside": false,
+      "gate": {
+        "x": 76,
+        "z": 12,
+        "width": 3
+      },
+      "reserved": []
+    },
+    "p_s1": {
+      "name": "Łąka nad strumykiem",
+      "rect": [
+        14,
+        48,
+        46,
+        80
+      ],
+      "terrain": "łąka",
+      "roadside": false,
+      "gate": {
+        "x": 30,
+        "z": 48,
+        "width": 3
+      },
+      "reserved": []
+    },
+    "p_s2": {
+      "name": "Nieużytki za stawem",
+      "rect": [
+        -48,
+        50,
+        -18,
+        80
+      ],
+      "terrain": "nieużytek",
+      "roadside": false,
+      "gate": {
+        "x": -33,
+        "z": 50,
+        "width": 3
+      },
+      "reserved": []
+    },
+    "p_se": {
+      "name": "Polana Południowa",
+      "rect": [
+        60,
+        56,
+        92,
+        88
+      ],
+      "terrain": "skraj lasu",
+      "roadside": false,
+      "gate": {
+        "x": 76,
+        "z": 56,
+        "width": 3
+      },
+      "reserved": []
     }
   },
   "places": {
-    "shop": { "x": 2, "z": -7.5 },
-    "market": { "x": -7, "z": -11, "rect": [-13, -16, -1, -6] },
-    "noticeBoard": { "x": -2.6, "z": -3.2 },
-    "churchRoof": { "x": -20, "y": 7.6, "z": -14 }
-  }
+    "shop": {
+      "x": 2,
+      "z": -7.5
+    },
+    "market": {
+      "x": -7,
+      "z": -11,
+      "rect": [
+        -13,
+        -16,
+        -1,
+        -6
+      ]
+    },
+    "noticeBoard": {
+      "x": -2.6,
+      "z": -3.2
+    },
+    "churchRoof": {
+      "x": -20,
+      "y": 7.6,
+      "z": -14
+    }
+  },
+  "size": 200
 }

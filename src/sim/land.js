@@ -1,0 +1,145 @@
+// Działki: własność, ceny, zakup, licytacje u sołtysa i stawianie budynków na siatce.
+// Budynek = definicja w buildings.json z prostokątem zajmowanego terenu (footprint)
+// względem środka budynku; obrót co 90°. W etapie 4 dojdą obora i pola – ta sama logika.
+import { random, randomInt, pick } from './rng.js';
+import { dayOf, dayStartMinute } from './time.js';
+
+export function createLandState() {
+  return { owners: {}, auction: null, nextAuctionDay: 0 };
+}
+
+export function plotDef(data, plotId) {
+  return data.map.plots[plotId] ?? null;
+}
+
+export function plotArea(data, plotId) {
+  const [x0, z0, x1, z1] = plotDef(data, plotId).rect;
+  return (x1 - x0) * (z1 - z0);
+}
+
+/** Cena działki: powierzchnia × stawka × teren × (przy drodze). */
+export function plotPrice(data, plotId) {
+  const p = plotDef(data, plotId);
+  const l = data.balance.land;
+  const v = plotArea(data, plotId) * l.pricePerM2 * (l.terrainFactor[p.terrain] ?? 1) * (p.roadside ? l.roadsideFactor : 1);
+  return Math.round(v / 5) * 5;
+}
+
+export function plotOwner(state, plotId) {
+  return state.land.owners[plotId] ?? null;
+}
+
+export function farmPlots(state, farm) {
+  return Object.entries(state.land.owners).filter(([, f]) => f === farm.id).map(([p]) => p);
+}
+
+export function plotsForSale(state, data) {
+  return Object.keys(data.map.plots).filter((id) => !plotOwner(state, id) && !data.map.plots[id].home);
+}
+
+// ---------- geometria ----------
+/** Obrót punktu (dx, dz) o rot × 90° – tak samo jak obrót modelu w widoku (rotation.y). */
+export function rotatePoint(dx, dz, rot) {
+  switch (((rot % 4) + 4) % 4) {
+    case 1: return [dz, -dx];
+    case 2: return [-dx, -dz];
+    case 3: return [-dz, dx];
+    default: return [dx, dz];
+  }
+}
+
+/** Prostokąt lokalny [x0, z0, x1, z1] → świat po obrocie i przesunięciu. */
+export function rotateRect(rect, x, z, rot) {
+  const pts = [[rect[0], rect[1]], [rect[2], rect[1]], [rect[0], rect[3]], [rect[2], rect[3]]].map(([a, b]) => rotatePoint(a, b, rot));
+  const xs = pts.map((p) => p[0] + x);
+  const zs = pts.map((p) => p[1] + z);
+  return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+}
+
+export function coopFootprint(data, level, x, z, rot) {
+  return rotateRect(data.buildings.coop.levels[level - 1].footprint, x, z, rot);
+}
+
+const overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
+/**
+ * Czy można postawić (albo rozbudować) kurnik w danym miejscu.
+ * Zwraca { ok, reason, rect }.
+ */
+export function canPlace(state, data, farm, { plotId, x, z, rot = 0, level = 1, ignoreCoopId = null }) {
+  const plot = plotDef(data, plotId);
+  if (!plot) return { ok: false, reason: 'badSlot' };
+  if (plotOwner(state, plotId) !== farm.id) return { ok: false, reason: 'notYourPlot' };
+  if (![x, z, rot].every(Number.isFinite)) return { ok: false, reason: 'badSlot' };
+  const rect = coopFootprint(data, level, x, z, rot);
+  const [px0, pz0, px1, pz1] = plot.rect;
+  const m = 0.5;
+  if (rect[0] < px0 + m || rect[1] < pz0 + m || rect[2] > px1 - m || rect[3] > pz1 - m) return { ok: false, reason: 'outsidePlot', rect };
+  for (const r of plot.reserved ?? []) if (overlap(rect, r)) return { ok: false, reason: 'noSpace', rect };
+  for (const f of state.farms) {
+    for (const c of f.coops) {
+      if (c.id === ignoreCoopId || c.plotId !== plotId) continue;
+      if (overlap(rect, coopFootprint(data, c.level, c.x, c.z, c.rot))) return { ok: false, reason: 'noSpace', rect };
+    }
+  }
+  return { ok: true, rect };
+}
+
+/** Pierwsze wolne miejsce na kurnik na działkach gospodarstwa (dla botów). Pętle mają twardy limit. */
+export function findFreeSpot(state, data, farm, level = 1) {
+  const step = 2;
+  let guard = 0;
+  for (const plotId of farmPlots(state, farm)) {
+    const [x0, z0, x1, z1] = plotDef(data, plotId).rect;
+    for (let z = z0 + 3; z < z1 - 3; z += step) {
+      for (let x = x0 + 5; x < x1 - 5; x += step) {
+        if (++guard > 5000) return null;
+        for (const rot of [0, 2]) {
+          if (canPlace(state, data, farm, { plotId, x, z, rot, level }).ok) return { plotId, x, z, rot };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+// ---------- licytacje ----------
+export function auctionMinBid(state, data) {
+  const a = state.land.auction;
+  if (!a) return 0;
+  const top = Math.max(0, ...Object.values(a.bids));
+  return Math.max(Math.round(plotPrice(data, a.plotId) * data.balance.land.auctionMinFactor), top + 5);
+}
+
+/** O północy: czasem sołtys ogłasza licytację wolnej działki. */
+export function landMidnight(state, data, events) {
+  const L = data.balance.land;
+  const today = dayOf(state.time.minute, data);
+  if (!state.land.nextAuctionDay) state.land.nextAuctionDay = today + randomInt(state, ...L.auctionEveryDays);
+  if (state.land.auction || today < state.land.nextAuctionDay) return;
+  const free = plotsForSale(state, data);
+  state.land.nextAuctionDay = today + randomInt(state, ...L.auctionEveryDays);
+  if (!free.length) return;
+  const plotId = pick(state, free);
+  const endsAt = dayStartMinute(today + L.auctionNoticeDays, data) + L.auctionHour * 60;
+  state.land.auction = { plotId, endsAt, bids: {}, announcedDay: today };
+  events.push({ type: 'auctionAnnounced', plotId, endsAt, endsDay: today + L.auctionNoticeDays, name: plotDef(data, plotId).name, price: plotPrice(data, plotId) });
+}
+
+/** Co minutę: koniec licytacji. pay(farm, amount) – płatność (economy). */
+export function landMinute(state, data, events, pay) {
+  const a = state.land.auction;
+  if (!a || state.time.minute < a.endsAt) return;
+  state.land.auction = null;
+  const bids = Object.entries(a.bids).sort((x, y) => y[1] - x[1]);
+  for (const [farmId, amount] of bids) {
+    const farm = state.farms.find((f) => f.id === farmId);
+    if (!farm || farm.bankrupt || farm.cash < amount) continue;
+    pay(farm, amount);
+    state.land.owners[a.plotId] = farm.id;
+    events.push({ type: 'auctionWon', plotId: a.plotId, farmId: farm.id, price: amount, name: plotDef(data, a.plotId).name, bids: bids.length });
+    return;
+  }
+  events.push({ type: 'auctionFailed', plotId: a.plotId, name: plotDef(data, a.plotId).name });
+}
+

@@ -42,7 +42,7 @@ describe('zapis gry', () => {
     const farm = sim.farm(P);
     expect(farm.ownerType).toBe('player');
     expect(farm.cash).toBe(37.5);
-    expect(farm.inventory).toEqual({ egg: 7, feed: 2 });
+    expect(farm.inventory).toMatchObject({ egg: 7, feed: 2 });
     expect(farm.animals.map((a) => a.name)).toEqual(['Zosia', 'Kazia', 'Halinka']);
     expect(farm.coops[0].nest).toHaveLength(2);
     expect(farm.coops[0].nest[0]).toMatchObject({ laidAt: 2900, fertile: false });

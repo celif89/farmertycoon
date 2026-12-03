@@ -30,9 +30,15 @@ export function damp(current, target, lambda, dt) {
   return lerp(current, target, 1 - Math.exp(-lambda * dt));
 }
 
+/** Kąt do przedziału (-π, π] – bez pętli (pętla while przy ogromnych liczbach potrafiła zawiesić grę). */
+export function wrapAngle(a) {
+  if (!Number.isFinite(a)) return 0;
+  const t = Math.PI * 2;
+  return a - t * Math.floor((a + Math.PI) / t);
+}
+
 export function angleDamp(current, target, lambda, dt) {
-  let d = target - current;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
-  return current + d * (1 - Math.exp(-lambda * dt));
+  const c = wrapAngle(current);
+  const d = wrapAngle(target - c);
+  return c + d * (1 - Math.exp(-lambda * dt));
 }

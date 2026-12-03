@@ -14,6 +14,11 @@ function valueOf(state, farm, def) {
   return def.type === 'sum' ? zl(v) : v;
 }
 
+/** replaceChildren bez „null” (replaceChildren zamienia null na tekst „null”). */
+function fill(node, ...children) {
+  node.replaceChildren(...children.filter((c) => c !== null && c !== undefined && c !== false));
+}
+
 function kvTable(rows) {
   return el('table', { class: 'stats-table kv' }, ...rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, String(v)))));
 }
@@ -196,7 +201,7 @@ export function henCardPanel(game, animalId) {
         return p ? el('a', { href: '#', onclick: (e) => { e.preventDefault(); game.openHenCard(id); } }, `${p.name} (${breedName(data, p.breed)})`) : 'nieznany';
       };
       const kids = Object.values(state.playerStats.hens).filter((h) => h.motherId === animalId || h.fatherId === animalId);
-      body.replaceChildren(
+      fill(body,
         el('div', { class: 'hen-card-head' },
           el('span', { class: 'hen-dot big', style: `background:${animalColor(data, live ?? card)}` }),
           el('div', {}, el('h3', {}, card.name), el('span', { class: 'rarity-tag', style: `background:${r.color}` }, r.name), ` ${breedName(data, card.breed)}${card.sex === 'rooster' ? ' – kogut' : ''}`)),
@@ -239,7 +244,7 @@ export function beastCardPanel(game, animalId) {
       const r = data.breeds.rarities.find((x) => x.id === br?.rarity);
       const mother = card.motherId ? state.playerStats.herd?.[card.motherId] : null;
       const kids = Object.values(state.playerStats.herd ?? {}).filter((h) => h.motherId === animalId);
-      body.replaceChildren(
+      fill(body,
         el('div', { class: 'hen-card-head' },
           el('span', { class: 'hen-dot big', style: `background:${br?.colors?.body ?? '#ddd'}` }),
           el('div', {}, el('h3', {}, `${card.species === 'cow' ? '🐄' : '🐖'} ${card.name}`), r ? el('span', { class: 'rarity-tag', style: `background:${r.color}` }, r.name) : null, ` ${br?.name ?? card.breed}`)),

@@ -5,6 +5,7 @@ import { el, setText } from '../dom.js';
 import { section, btn, lockNote, tabs } from '../windows.js';
 import { zl } from '../texts.js';
 import { ROLE_NAMES, BUILDING_ICONS, meter, itemLabel, qtyText } from '../farmText.js';
+import { clockText } from '../farmText.js';
 import {
   findBuilding, buildingDef, beastsIn, occupancy, troughCapacity, dailyNeed, isBeastSick, isLactating, milkingWindow, beastBreed,
   beastSalePrice, isTownOpen, isUnlocked, unlockLevel, buildPrice, storeCapacity, storeUsed, hasTool, calendarOf,
@@ -98,7 +99,7 @@ function shedPanel(game, buildingId) {
         section('Nasyp do żłobu', el('div', { class: 'row buttons' }, ...feedButtons),
           el('div', { class: 'note' }, sp === 'cow' ? 'Krowy jedzą siano i kiszonkę (wiosną–jesienią pasą się też na łące). Lepsza pasza = więcej mleka.' : 'Świnie jedzą zboże, ziemniaki, kiszonkę i paszę. Im lepsza pasza, tym szybciej przybierają.')),
         sp === 'cow' ? section('Dojenie', el('div', { class: 'row buttons' }, milkBtn),
-          el('div', { class: 'note' }, `${hasTool(farm, 'milker') ? '🤖 Dojarka doi sama pół godziny po rozpoczęciu dojenia. ' : ''}Mleko: ${Math.round((farm.inventory.milk ?? 0) * 10) / 10} l w bańkach – wóz ze zlewni zabiera je codziennie o ${data.town.dairy.truckHour}:00. Mleko psuje się po dobie.`)) : '');
+          el('div', { class: 'note' }, `${hasTool(farm, 'milker') ? '🤖 Dojarka doi sama pół godziny po rozpoczęciu dojenia. ' : ''}Mleko: ${Math.round((farm.inventory.milk ?? 0) * 10) / 10} l w bańkach – wóz ze zlewni zabiera je codziennie o ${clockText(data.town.dairy.truckHour)}. Mleko psuje się po dobie.`)) : '');
 
       // ---- zwierzęta ----
       const others = farm.buildings.filter((x) => x.type === b.type && x.id !== b.id);

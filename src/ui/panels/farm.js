@@ -3,6 +3,7 @@ import { el, setText } from '../dom.js';
 import { section, btn, tabs } from '../windows.js';
 import { zl } from '../texts.js';
 import { itemLabel, qtyText, weatherText, meter, qtyButton, BUILDING_ICONS } from '../farmText.js';
+import { clockText } from '../farmText.js';
 import {
   storeCapacity, storeUsed, millableBags, hasTool, todayWeather, forecastFor, calendarOf, isInsured, dairyPrice, isUnlocked,
   beastsIn, buildingDef,
@@ -63,7 +64,7 @@ export function farmPanel(game, initial = 'store') {
       const reserve = el('input', { type: 'number', min: 0, max: 500, step: 1, class: 'qty-input', value: String(farm.dairyReserve ?? 0) });
       milk.replaceChildren(
         el('div', {}, el('b', {}, `🥛 W bańkach: ${qtyText('milk', farm.inventory.milk ?? 0)}`), ` · krów dojnych: ${cows.filter((c) => c.lactation > 0).length}/${cows.length}`),
-        el('p', { class: 'note' }, `Wóz ze zlewni przyjeżdża codziennie o ${data.town.dairy.truckHour}:00 i płaci ${zl(dairyPrice(state, data))}/l (rasowe krowy – drożej). Mleko psuje się po ${data.livestock.cow.milkSpoilHours} h.`),
+        el('p', { class: 'note' }, `Wóz ze zlewni przyjeżdża codziennie o ${clockText(data.town.dairy.truckHour)} i płaci ${zl(dairyPrice(state, data))}/l (rasowe krowy – drożej). Mleko psuje się po ${data.livestock.cow.milkSpoilHours} h.`),
         section('Rezerwa na zamówienia', el('div', { class: 'note' }, 'Tyle litrów wóz zostawi – na zamówienia mieszkańców (np. codzienna dostawa dla pani Zosi).'),
           el('div', { class: 'row buttons' }, reserve, btn('Ustaw', () => game.dispatch({ type: 'setDairyReserve', liters: Math.max(0, Math.floor(Number(reserve.value) || 0)) }), 'btn-small'))));
 

@@ -10,6 +10,7 @@ import { HensView } from './hensView.js';
 import { VillagersView } from './villagersView.js';
 import { SeasonsView } from './seasons.js';
 import { PlotsView } from './plotsView.js';
+import { FarmView } from './farmView.js';
 import { windUniforms } from './wind.js';
 import { makeShopMarker } from './sprites.js';
 import { createModel } from './models/registry.js';
@@ -54,6 +55,7 @@ export class GameView {
     this.villagers = new VillagersView(this.scene, this.world, farmsMeta);
     this.seasons = new SeasonsView(this.scene, this.world);
     this.plots = new PlotsView(this.scene, data);
+    this.farm = new FarmView(this.scene, data, this.effects);
     // busik kolekcjonera (widoczny w dniu jego wizyty)
     this.van = createModel('van');
     this.van.visible = false;
@@ -124,7 +126,8 @@ export class GameView {
     };
     // najpierw zwierzęta i podgląd budowy (są małe i mogą być „w środku” pudełek budynków)
     return first(this.hens.pickables.filter((m) => m.visible))
-      ?? first([...this.coops.pickables, ...this.world.pickables, ...this.villagers.pickables, ...(this.van.visible ? [this.van] : []), ...this.plots.pickables]);
+      ?? first(this.farm.beastPickables)
+      ?? first([...this.coops.pickables, ...this.world.pickables, ...this.villagers.pickables, ...(this.van.visible ? [this.van] : []), ...this.farm.pickables, ...this.plots.pickables]);
   }
 
   /** Raycast decyduje tylko, CO jest pod kursorem; zgłaszamy zmianę (bez migania między częściami budynku). */
@@ -132,7 +135,7 @@ export class GameView {
     const key = pick ? JSON.stringify(pick) : '';
     if (key === this.hoverKey) return;
     this.hoverKey = key;
-    this.renderer.domElement.style.cursor = pick && ['coop', 'shop', 'hen', 'market', 'board', 'roofHen', 'krysia', 'plot', 'collector', 'helper'].includes(pick.type) ? 'pointer' : '';
+    this.renderer.domElement.style.cursor = pick && ['coop', 'shop', 'hen', 'market', 'board', 'roofHen', 'krysia', 'plot', 'collector', 'helper', 'bed', 'meadow', 'building', 'beast', 'tractor', 'town', 'milkCans'].includes(pick.type) ? 'pointer' : '';
     this.onHover?.(pick);
   }
 
@@ -173,7 +176,7 @@ export class GameView {
     }
     const a = this.hens.get(what);
     if (a) return a.pos.clone().add(new THREE.Vector3(0, 0.6, 0));
-    return null;
+    return this.farm.worldPos(what);
   }
 
   /** Pozycja obiektu na ekranie (piksele). */
@@ -197,6 +200,7 @@ export class GameView {
   reset(state) {
     this.hens.clear();
     this.coops.clear();
+    this.farm.clear();
     this.syncAll(state);
   }
 
@@ -204,6 +208,7 @@ export class GameView {
     this.coops.sync(state, this.playerFarmId);
     this.hens.sync(state, { daytime: isDaytimeForHens(state.time.minute, this.data) }, { popIds });
     this.plots.sync(state);
+    this.farm.sync(state);
   }
 
   /** Punkt na ziemi pod kursorem (do stawiania budynków). */
@@ -236,7 +241,31 @@ export class GameView {
       case 'broodHatched':
       case 'incubatorHatched':
       case 'animalSold':
+      case 'buildingBuilt':
+      case 'buildingUpgraded':
+      case 'livestockBought':
+      case 'livestockSold':
+      case 'livestockMoved':
+      case 'calfGrown':
+      case 'pigletsWeaned':
+      case 'bedBuilt':
+      case 'bedRemoved':
+      case 'calfBorn':
+      case 'pigletsBorn':
+      case 'machineBought':
+      case 'fieldLaidOut':
+      case 'meadowSet':
         this.syncAll(state);
+        break;
+      case 'fieldWorkDone': {
+        this.farm.sync(state);
+        const p = e.bedId ? this.farm.worldPos(e.bedId) : null;
+        if (p && e.farmId === this.playerFarmId && (e.action === 'harvest' || e.action === 'sow')) this.effects.burst(p, e.action === 'harvest' ? PALETTE.straw : PALETTE.soilLight, 14);
+        break;
+      }
+      case 'weatherDamage':
+      case 'cropLost':
+        this.farm.sync(state);
         break;
       case 'eggLaid': {
         const ref = this.coops.get(e.coopId);
@@ -278,6 +307,18 @@ export class GameView {
     }
   }
 
+  /** Pomocnicy gracza z zajęciem wg grafiku (rano / po południu) i miejscami, gdzie się krzątają. */
+  helperDuties(farm, hour) {
+    const coopSpots = farm.coops.map((c) => this.coops.get(c.id)?.rampBottom).filter(Boolean);
+    const shedSpots = (farm.buildings ?? []).map((b) => this.farm.buildings.get(b.id)).filter((r) => r?.pen).map((r) => r.door);
+    const bedSpots = (farm.beds ?? []).slice(0, 12).map((b) => this.farm.worldPos(b.id)).filter(Boolean).map((p) => p.setY(p.y - 1));
+    const spotsFor = { poultry: coopSpots, barn: shedSpots.length ? shedSpots : coopSpots, field: bedSpots.length ? bedSpots : coopSpots, none: [] };
+    return (farm.helpers ?? []).map((h) => {
+      const duty = h.schedule?.[hour < 13 ? 'morning' : 'afternoon'] ?? 'poultry';
+      return { name: h.name, absentToday: h.absentToday, duty, spots: spotsFor[duty] ?? coopSpots };
+    });
+  }
+
   /**
    * Jedna klatka.
    * @param frame { state, data, minute (z ułamkiem), speed }
@@ -309,10 +350,16 @@ export class GameView {
     this.villagers.update(dt, {
       hour, speed, marketOpen,
       stallHasEggs: (fid) => (state.farms.find((f) => f.id === fid)?.stall.egg ?? 0) > 0,
-      helper: pf?.helper,
+      helpers: pf ? this.helperDuties(pf, hour) : [],
       helperDoor: this.world.farmDoors[this.playerFarmId],
-      helperSpots: pf ? pf.coops.map((c) => this.coops.get(c.id)?.rampBottom).filter(Boolean) : [],
     });
+    // pole, obora, chlewik, ciągnik, pogoda (stan sprawdzany co ~0,25 s – przebudowa tylko po zmianie)
+    this.farmSyncT = (this.farmSyncT ?? 0) - dt;
+    if (this.farmSyncT <= 0) {
+      this.farmSyncT = 0.25;
+      this.farm.sync(state);
+    }
+    this.farm.update(dt, state, data, { hour, speed, cameraDistance: this.cameraCtl.distance, focus: this.cameraCtl.target, season: cal.season });
     // busik kolekcjonera podjeżdża pod sklep
     const collector = state.events.active.some((a) => a.defId === 'collector');
     this.vanT = Math.max(0, Math.min(1, this.vanT + (collector ? dt : -dt) * 0.4));
@@ -353,6 +400,7 @@ export class GameView {
       const set = (m) => m.traverse((o) => o.isMesh && (o.castShadow = smallShadows));
       for (const a of this.hens.actors.values()) set(a.model);
       for (const v of [...this.villagers.villagers, ...this.villagers.farmers]) set(v.model);
+      for (const b of this.farm.beasts.values()) set(b.model);
     }
     this.shopMarker.position.y = 9.3 + Math.sin(this.time * 2) * 0.25;
     this.shopMarker.visible = this.cameraCtl.distance > 12;

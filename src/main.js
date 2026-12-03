@@ -534,14 +534,24 @@ class Game {
   debugBigFarm() {
     const st = this.sim.state;
     const p = this.player;
-    this.debugLevel(12);
+    this.debugLevel(14);
     p.cash += 20000;
     const fid = p.id;
     const go = (cmd) => this.sim.dispatch({ farmId: fid, ...cmd });
-    // działki: dokupujemy wolne, aż zmieści się 30 zagonów
-    for (const plotId of plotsForSale(st, data)) {
+    // działki: pierwsza dokupiona – na oborę i chlewik, kolejne – pod zagony (aż będzie 30)
+    const forSale = plotsForSale(st, data).filter((id) => st.land.auction?.plotId !== id);
+    const barnPlot = forSale.shift();
+    if (barnPlot) go({ type: 'buyPlot', plotId: barnPlot });
+    for (const kind of ['cowshed', 'pigsty']) {
+      if (!p.buildings.some((b) => b.type === kind)) {
+        const spot = findFreeSpot(st, data, p, 3, kind, { plots: barnPlot ? [barnPlot, p.plotId] : null });
+        if (spot) go({ type: 'build', kind, ...spot });
+      }
+      const b = p.buildings.find((x) => x.type === kind);
+      if (b) while (go({ type: 'upgradeBuilding', buildingId: b.id }).ok);
+    }
+    for (const plotId of forSale) {
       if (p.beds.length >= 30) break;
-      if (st.land.auction?.plotId === plotId) continue;
       go({ type: 'buyPlot', plotId });
       go({ type: 'layoutField', plotId });
     }
@@ -553,22 +563,13 @@ class Game {
     }
     for (const c of p.coops) while (c.level < data.buildings.coop.levels.length && go({ type: 'upgradeCoop', coopId: c.id }).ok);
     for (let i = 0; i < 60 && p.animals.filter((a) => a.stage === 'adult').length < 40; i++) if (!go({ type: 'buyHen' }).ok) break;
-    // obora i chlewik (najwyższy poziom)
-    for (const kind of ['cowshed', 'pigsty']) {
-      if (!p.buildings.some((b) => b.type === kind)) {
-        const spot = findFreeSpot(st, data, p, 3, kind);
-        if (spot) go({ type: 'build', kind, ...spot });
-      }
-      const b = p.buildings.find((x) => x.type === kind);
-      if (b) while (go({ type: 'upgradeBuilding', buildingId: b.id }).ok);
-    }
     const cs = p.buildings.find((b) => b.type === 'cowshed');
     const ps = p.buildings.find((b) => b.type === 'pigsty');
     for (let i = 0; cs && i < 10; i++) go({ type: 'buyLivestock', kind: 'cow', breed: i % 3 ? 'holstein' : 'polishRed', buildingId: cs.id });
     for (let i = 0; ps && i < 10; i++) go({ type: 'buyLivestock', kind: i < 2 ? 'sow' : 'piglet', breed: ['whitePig', 'pulawska', 'zlotnicka'][i % 3], buildingId: ps.id });
     this.debugGiveTractor();
     this.debugEnsureBeds();
-    for (const b of p.beds) if (b.crop) b.growth = 0.2 + ((b.x + b.z) % 7) / 10;
+    for (const b of p.beds) if (b.crop) b.growth = 0.2 + (Math.abs(Math.round(b.x * 3 + b.z)) % 9) / 10;
     Object.assign(p.inventory, { hay: (p.inventory.hay ?? 0) + 40, feed: p.inventory.feed + 40, barley: (p.inventory.barley ?? 0) + 60 });
     this.view.syncAll(st);
     this.toasts.show(`🏭 Rozbudowane gospodarstwo: ${p.animals.length} kur, ${p.livestock.filter((a) => a.species === 'cow').length} krów, ${p.livestock.filter((a) => a.species === 'pig').length} świń, ${p.beds.length} zagonów.`, 'good', 6000);

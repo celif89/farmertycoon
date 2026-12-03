@@ -504,5 +504,5 @@ button { font-family: inherit; }
 .helper-slot { font-size: 12px; font-weight: 700; }
 .beast-list li { flex-wrap: wrap; }
 .beast-list .row { gap: 3px; flex-wrap: wrap; width: 100%; }
-.kv { display: flex; justify-content: space-between; font-size: 12px; }
+.kv-line { display: flex; justify-content: space-between; font-size: 12px; }
 .hud-btn.dim { opacity: 0.6; }

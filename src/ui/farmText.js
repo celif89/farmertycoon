@@ -47,5 +47,12 @@ export function qtyButton(label, max, onGo, { step = 1, value = null, cls = 'btn
 }
 
 export function moneyLine(label, value) {
-  return el('div', { class: 'kv' }, el('span', {}, label), el('b', {}, zl(value)));
+  return el('div', { class: 'kv-line' }, el('span', {}, label), el('b', {}, zl(value)));
+}
+
+/** Godzina z ułamkiem → „9:30”. */
+export function clockText(hour) {
+  const h = Math.floor(hour);
+  const m = Math.round((hour - h) * 60);
+  return `${h}:${String(m).padStart(2, '0')}`;
 }

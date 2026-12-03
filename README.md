@@ -5,11 +5,14 @@ Zaczynasz od dwóch kur i małego kurnika, a docelowo zostaniesz najważniejszym
 
 **Zagraj:** https://celif89.github.io/farmertycoon/ (po włączeniu GitHub Pages – patrz niżej)
 
-Gotowe są **etap 1 – „Podwórko”** i **etap 2 – „Targ i konkurencja”**:
+Gotowe są **etap 1 – „Podwórko”**, **etap 2 – „Targ i konkurencja”** i **etap 3 – „Grywalność, hodowla i większa mapa”**:
 wieś z kościółkiem, sklepem „U Krysi”, targiem przy kościele i trzema gospodarstwami (twoim, Taniego Heńka i pani Grażyny),
 pory roku (śnieg zimą, złota jesień), kury z wiekiem, kogut, owoskop, kwoki i pisklęta, inkubator, rozbudowa kurnika i drugi kurnik,
 żywa cena na targu z wykresem, zdarzenia losowe (lis, choroba, kura na dachu kościoła, hurtownik, festyn, mróz), reputacja,
 poziomy gospodarza z drzewkiem umiejętności, trzy poziomy trudności i zapis gry.
+W etapie 3 doszły: woda i sprzątanie kurnika, pomocnik ze wsi, tablica zamówień mieszkańców, rasy kur (od zwykłych po legendarną Złotopiórą)
+z Księgą kur i kolekcjonerem, działki z licytacjami, stawianie kurników na siatce, statystyki z wykresami i kartą każdej kury,
+prędkość ×8, „Przewiń do…” oraz mniejsze, przesuwane okna z dymkami i historią powiadomień pod 🔔.
 
 ## Jak uruchomić na własnym komputerze
 
@@ -32,16 +35,20 @@ Potem otwórz w przeglądarce adres, który pojawi się w terminalu (zwykle http
 | Przesuwanie widoku | przeciągnij lewym przyciskiem myszy albo WASD / strzałki |
 | Przybliżanie / oddalanie | kółko myszy (aż do zbliżenia na kurę) |
 | Obrót kamery o 90° | Q / E |
-| Pauza / prędkość ×1 ×2 ×4 | Spacja / 1 / 2 / 3 albo przyciski w górnym pasku |
+| Pauza / prędkość ×1 ×2 ×4 ×8 | Spacja / 1 / 2 / 3 / 4 albo przyciski w górnym pasku |
+| Przewiń do rana / targu / wylęgu | przycisk ⏭ w górnym pasku (zatrzymuje się na ważnych zdarzeniach) |
 | Okno kurnika lub sklepu | kliknij budynek |
-| Zaczepienie kury | kliknij kurę 🙂 |
+| Karta kury (biografia, rodzice, nagrody) | kliknij swoją kurę |
+| Statystyki z wykresami / zamówienia | I / O |
+| Stawianie kurnika | B → „Postaw nowy kurnik”, R obraca, klik stawia, Esc anuluje |
+| Przesuwanie okna | przeciągnij za nagłówek; skala interfejsu w Menu |
 | Drzewko umiejętności / budowa | K / B (albo przyciski w lewym panelu) |
 | Menu (zapis, wczytanie, eksport, import, trudność) | przycisk „☰ Menu” albo Esc |
-| Panel testowy (przeskok czasu, zdarzenia) | F9 |
+| Panel testowy (przeskok czasu, zdarzenia) | F9 – tylko w `npm run dev` albo z `?debug=1` na końcu adresu |
 
 Pętla gry: **kury znoszą jajka → zbierasz je → sprzedajesz u Krysi (tanio, z limitem) albo na targu (środa i sobota, żywa cena)
 → kupujesz paszę, kury, koguta, rozbudowujesz kurnik → wyprzedzasz sąsiadów w rankingu na tablicy ogłoszeń**.
-Cele w HUD po kolei: 6 kur → 50 jajek na targu → pierwsze pisklęta → kurnik poziomu 2 → wyprzedź Heńka.
+Cele w panelu „📌 Na dziś” po kolei: 6 kur → 50 jajek na targu → 5 zamówień → pierwsze pisklęta → pierwsza kura rasowa → kurnik poziomu 2 → wyprzedź Heńka.
 
 Gra zapisuje się sama co dzień gry (i przy zamknięciu karty). W menu można też zapisać ręcznie oraz wyeksportować/zaimportować plik zapisu.
 
@@ -63,9 +70,9 @@ Symulacja **bez grafiki** (w Node): gracz-bot i oba boty grają 3 lata gry; wypi
 npm run sim -- --runs 50
 ```
 
-Raport balansu z 50 przebiegów dla każdej z 3 strategii gracza (ostrożna, agresywna cenowo, hodowca): mediana i rozrzut gotówki,
-kur, majątku i miejsca w rankingu po 1 i 3 latach, bankructwa, średnie ceny w porach roku, dni awansów oraz **ostrzeżenia balansu**.
-Inne opcje: `--days 28`, `--seed 7`, `--difficulty hard`, `--strategy careful`. Wyniki i uzasadnienie liczb: [docs/BALANS.md](docs/BALANS.md).
+Raport balansu z 50 przebiegów dla każdej z 4 strategii gracza (ostrożna, agresywna cenowo, hodowca, zamówieniowiec): mediana i rozrzut gotówki,
+kur, majątku i miejsca w rankingu po 1 i 3 latach, bankructwa, średnie ceny w porach roku, dni awansów, akcje na dzień, zamówienia, rasy i Złotopiórą oraz **ostrzeżenia balansu**.
+Inne opcje: `--days 160`, `--seed 7`, `--difficulty hard`, `--strategy careful`. Wyniki i uzasadnienie liczb: [docs/BALANS.md](docs/BALANS.md).
 
 ## Publikacja (GitHub Pages)
 

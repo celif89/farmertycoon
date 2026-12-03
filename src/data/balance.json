@@ -181,7 +181,7 @@
       "rooster": 18,
       "chick": 7,
       "eggPremium": 2.8,
-      "eggGolden": 30
+      "eggGolden": 18
     },
     "sells": {
       "feed": 8,
@@ -310,8 +310,8 @@
       "Kasia",
       "Antek"
     ],
-    "wageBase": 5,
-    "wagePerSkill": 5,
+    "wageBase": 3,
+    "wagePerSkill": 3,
     "startSkill": 0.3,
     "skillPerDay": 0.02,
     "rounds": [
@@ -369,16 +369,16 @@
         "common": 0,
         "pedigree": 45,
         "rare": 140,
-        "legendary": 900
+        "legendary": 600
       },
       "rooster": {
         "common": 0,
         "pedigree": 55,
         "rare": 160,
-        "legendary": 1000
+        "legendary": 700
       },
       "eggPremium": 3.5,
-      "eggGolden": 45
+      "eggGolden": 28
     },
     "sells": [
       {

@@ -85,22 +85,32 @@ export function canPlace(state, data, farm, { plotId, x, z, rot = 0, level = 1, 
   return { ok: true, rect };
 }
 
-/** Pierwsze wolne miejsce na kurnik na działkach gospodarstwa (dla botów). Pętle mają twardy limit. */
+/**
+ * Wolne miejsce na kurnik na działkach gospodarstwa (dla botów). Pętle mają twardy limit.
+ * Najpierw szukamy miejsca „z zapasem”: nowy kurnik da się kiedyś rozbudować do najwyższego poziomu
+ * i nie blokuje rozbudowy kurników, które już stoją. Dopiero gdy takiego nie ma – dowolne wolne.
+ */
 export function findFreeSpot(state, data, farm, level = 1) {
   const step = 2;
+  const maxLevel = data.buildings.coop.levels.length;
   let guard = 0;
+  let fallback = null;
   for (const plotId of farmPlots(state, farm)) {
     const [x0, z0, x1, z1] = plotDef(data, plotId).rect;
+    const grown = farm.coops.filter((c) => c.plotId === plotId).map((c) => coopFootprint(data, maxLevel, c.x, c.z, c.rot));
     for (let z = z0 + 3; z < z1 - 3; z += step) {
       for (let x = x0 + 5; x < x1 - 5; x += step) {
-        if (++guard > 5000) return null;
+        if (++guard > 5000) return fallback;
         for (const rot of [0, 2]) {
-          if (canPlace(state, data, farm, { plotId, x, z, rot, level }).ok) return { plotId, x, z, rot };
+          if (!canPlace(state, data, farm, { plotId, x, z, rot, level }).ok) continue;
+          fallback ??= { plotId, x, z, rot };
+          const big = canPlace(state, data, farm, { plotId, x, z, rot, level: maxLevel });
+          if (big.ok && !grown.some((r) => overlap(big.rect, r))) return { plotId, x, z, rot };
         }
       }
     }
   }
-  return null;
+  return fallback;
 }
 
 // ---------- licytacje ----------

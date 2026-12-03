@@ -540,6 +540,13 @@ class Game {
         break;
       case 'animalSold':
         break;
+      case 'animalMoved': {
+        if (!mine) break;
+        const a = this.player.animals.find((x) => x.id === e.animalId);
+        const idx = this.player.coops.findIndex((c) => c.id === e.coopId);
+        this.toasts.show(`➡️ ${a?.name ?? 'Zwierzę'} przeprowadza się do kurnika ${idx + 1}.`, 'info', 2200);
+        break;
+      }
       case 'waterEmpty':
         if (mine) this.toasts.show('💧 Poidło puste! Bez wody kury niosą się gorzej.', 'warn', 4000);
         break;

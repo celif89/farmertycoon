@@ -10,7 +10,7 @@ import { dailyFeedNeed, feederCapacity, hasRooster, isOld, ageLayFactor, nursery
 import { totalCapacity, coopLevelDef, coopOccupancy, playerFarm, roostersIn } from '../state.js';
 import { difficultyParam } from '../params.js';
 import { rarityRank, rarityOf } from '../breeds.js';
-import { canFulfill } from '../orders.js';
+import { canFulfill, animalsForOrder } from '../orders.js';
 import { findFreeSpot, plotsForSale, plotPrice, auctionMinBid, canPlace } from '../land.js';
 import { helperCandidates, helperWage } from '../helpers.js';
 
@@ -131,11 +131,13 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   care();
 
   // hodowla (PRZED zbieraniem – jajka do wylęgu bierzemy prosto z gniazda)
+  if (p.pedigreeFocus) arrangeBreeding(data, farm, exec);
   if (p.breeding) {
     for (const c of farm.coops) {
       if (!c.nest.length || !hasRooster(farm, c.id)) continue;
       if (farm.upgrades.candler) exec({ type: 'candleEggs', farmId: fid, coopId: c.id });
-      if (nurseryRoom(data, farm, c) < 2) continue;
+      // hodowca nastawiony na rasy podkłada jajka nawet przy 1 wolnym miejscu (nadmiar zwykłych kur i tak sprzeda)
+      if (nurseryRoom(data, farm, c) < (p.pedigreeFocus ? 1 : 2)) continue;
       if (farm.upgrades.incubator && !farm.incubator.eggs.length) exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'incubator' });
       else if (farm.animals.filter((a) => a.coopId === c.id && a.brood).length < 1 + (p.pedigreeFocus ? 1 : 0) && cal.season.id !== 'winter') exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'broody' });
     }
@@ -197,7 +199,9 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   const henPrice = getPrice(state, data, 'shop', 'hen', fid, 'buy');
   const adults = farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length;
   const chicks = farm.animals.filter((a) => a.stage === 'chick').length;
-  const target = Math.floor(totalCapacity(farm, data) * p.henTargetShare);
+  // hodowca zostawia wolne miejsca na pisklęta dopiero, gdy ma większy kurnik (breedFromCapacity)
+  const share = totalCapacity(farm, data) < (p.breedFromCapacity ?? 0) ? 1 : p.henTargetShare;
+  const target = Math.floor(totalCapacity(farm, data) * share);
   let wanted = target - adults - Math.round(chicks * (1 - data.balance.hens.roosterShare));
   let guard = 0;
   while (wanted > 0 && free() >= henPrice && guard++ < 30) {
@@ -220,12 +224,45 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   doAuction(state, data, farm, p, exec, false);
 }
 
+/**
+ * Świadome kojarzenie: najrzadszy kogut dostaje „swój” kurnik, a do niego trafiają kury tej samej rasy
+ * (zwykłe kury i zwykłe koguty są wyprowadzane do innych kurników). Para tej samej rasy = większa szansa na rzadsze pisklę.
+ */
+function arrangeBreeding(data, farm, exec) {
+  if (farm.coops.length < 2) return;
+  const fid = farm.id;
+  const rank = (a) => rarityRank(data, a.breed);
+  const top = farm.animals.filter((a) => a.sex === 'rooster' && a.stage === 'adult' && !a.brood).sort((x, y) => rank(y) - rank(x))[0];
+  if (!top || rank(top) < 1) return;
+  const target = top.coopId;
+  const others = () => farm.coops.filter((c) => c.id !== target);
+  // zwykły kogut w kurniku hodowlanym rozcieńcza krew – wyprowadzamy go
+  for (const r of roostersIn(farm, target)) {
+    if (r.id === top.id || rank(r) >= rank(top)) continue;
+    const dest = others().find((c) => roostersIn(farm, c.id).length < data.balance.hens.maxRoostersPerCoop);
+    if (dest) exec({ type: 'moveAnimal', farmId: fid, animalId: r.id, coopId: dest.id });
+  }
+  const mates = farm.animals.filter((a) => a.sex === 'hen' && a.stage === 'adult' && a.breed === top.breed && a.coopId !== target && !a.brood && a.activity !== 'roof');
+  let guard = 0;
+  for (const h of mates) {
+    if (guard++ > 30) break;
+    const targetCoop = farm.coops.find((c) => c.id === target);
+    if (coopOccupancy(farm, target) >= coopLevelDef(data, targetCoop).capacity) {
+      const out = farm.animals.find((a) => a.coopId === target && a.sex === 'hen' && a.stage === 'adult' && a.breed !== top.breed && !a.brood && a.activity !== 'roof');
+      const dest = others().find((c) => coopOccupancy(farm, c.id) < coopLevelDef(data, c).capacity);
+      if (!out || !dest) break;
+      exec({ type: 'moveAnimal', farmId: fid, animalId: out.id, coopId: dest.id });
+    }
+    exec({ type: 'moveAnimal', farmId: fid, animalId: h.id, coopId: target });
+  }
+}
+
 /** Zamówienia: realizuj, co się da; przyjmuj te, które da się zrobić przed terminem. */
 function doOrders(state, data, farm, p, exec, roll) {
   const fid = farm.id;
   for (const o of [...state.orders.active]) {
     if (o.notFor === fid || (o.takenBy && o.takenBy !== fid)) continue;
-    if (canFulfill(data, farm, o)) {
+    if (canFulfill(data, farm, o) && spareForOrder(data, farm, o, p)) {
       // jajka na zamówienie opłacają się, gdy płacą więcej niż Krysia
       if (o.takenBy === fid || roll(p.orders)) exec({ type: 'fulfillOrder', farmId: fid, orderId: o.id });
       continue;
@@ -235,6 +272,23 @@ function doOrders(state, data, farm, p, exec, roll) {
     const perDay = farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length * 0.6;
     if (farm.inventory.egg + perDay * daysLeft >= o.qty * 1.3) exec({ type: 'acceptOrder', farmId: fid, orderId: o.id });
   }
+}
+
+/**
+ * Czy bot może oddać zwierzęta z zamówienia, nie psując sobie gospodarstwa:
+ * nie oddaje ostatniego koguta w kurniku, rasowych zwierząt (chyba że zamówienie ich chce
+ * i ma nadmiar), a „na rosół” tylko stare albo nadmiarowe kury.
+ */
+function spareForOrder(data, farm, o, p) {
+  if (['egg', 'eggPremium', 'eggGolden'].includes(o.item)) return true;
+  const list = animalsForOrder(data, farm, o).slice(0, o.qty);
+  for (const a of list) {
+    const rank = rarityRank(data, a.breed);
+    if (rank >= 1 && !(o.breed && farm.animals.filter((b) => b.breed === a.breed && b.sex === a.sex && b.stage === 'adult').length > 2)) return false;
+    if (a.sex === 'rooster' && a.stage === 'adult' && roostersIn(farm, a.coopId).filter((r) => !list.includes(r)).length < ((p.rooster || p.breeding) ? 1 : 0)) return false;
+    if (o.item === 'oldHen' && !isOld(data, a) && !p.sellOld) return false;
+  }
+  return true;
 }
 
 function doCollector(state, data, farm, p, exec) {
@@ -256,9 +310,12 @@ function doCollector(state, data, farm, p, exec) {
       exec({ type: 'collectorTrade', farmId: fid, eventId: act.id, action: 'sellAnimal', animalId: a.id });
     }
   }
-  if (!p.collectorBuy || (p.collectorAfterUpgrade && !farm.coops.some((c) => c.level >= 2))) return;
+  if (!p.collectorBuy) return;
+  // przed rozbudową kurnika kupujemy tylko rasowego koguta (nie zajmuje miejsca, a „uszlachetnia” pisklęta)
+  // i tylko wtedy, gdy zostanie zapas na rozbudowę
+  const early = p.collectorAfterUpgrade && !farm.coops.some((c) => c.level >= 2);
   for (const o of act.offers) {
-    if (o.sold || farm.cash - o.price < p.cashBuffer) continue;
+    if (o.sold || farm.cash - o.price < p.cashBuffer || (early && farm.cash - o.price < 40)) continue;
     if (o.sex === 'rooster' && farm.animals.some((a) => a.sex === 'rooster' && a.breed === o.breed)) continue;
     exec({ type: 'collectorTrade', farmId: fid, eventId: act.id, action: 'buy', offerId: o.id });
   }

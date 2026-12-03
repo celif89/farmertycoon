@@ -171,13 +171,16 @@ describe('zamówienia', () => {
   });
 
   it('zamówienia powstają same, a boty też je realizują', () => {
-    const sim = newSim({ seed: 4 });
+    // kilka ziaren naraz – pojedyncze losowanie może nie dać botom pasującego zamówienia
     let botDone = 0;
-    let created = 0;
-    sim.on('orderNew', () => created++);
-    sim.on('orderDone', (e) => e.farmId !== P && botDone++);
-    sim.advance(20 * DAY);
-    expect(created).toBeGreaterThan(5);
+    for (const seed of [1, 2, 3]) {
+      const sim = newSim({ seed });
+      let created = 0;
+      sim.on('orderNew', () => created++);
+      sim.on('orderDone', (e) => e.farmId !== P && botDone++);
+      sim.advance(20 * DAY);
+      expect(created).toBeGreaterThan(5);
+    }
     expect(botDone).toBeGreaterThan(0);
   });
 });

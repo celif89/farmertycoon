@@ -157,15 +157,23 @@ export function coopPanel(coopId, game, initialTab) {
 
       // zwierzęta
       const adults = coopOccupancy(farm, coop.id);
-      setText(animalsTitle, `Kury: ${adults}/${lvl.capacity} miejsc. Koguty i pisklęta nie zajmują miejsc.`);
+      setText(animalsTitle, `Kury: ${adults}/${lvl.capacity} miejsc. Koguty i pisklęta nie zajmują miejsc.${farm.coops.length > 1 ? ' ➡️ przenosi do innego kurnika – rasowe kury z rasowym kogutem dają rzadsze pisklęta.' : ''}`);
       t.setLabel('animals', `🐔 Zwierzęta (${animals.length})`);
       const ids = new Set(animals.map((a) => a.id));
       for (const [id, row] of rows) if (!ids.has(id)) { row.remove(); rows.delete(id); }
       for (const a of animals) {
         if (!rows.has(a.id)) {
-          const sellBtn = el('button', { class: 'btn btn-tiny', onclick: (e) => { e.stopPropagation(); game.sellAnimal(a.id); } }, '');
+          const sellBtn = el('button', { class: 'btn btn-tiny sell-btn', onclick: (e) => { e.stopPropagation(); game.sellAnimal(a.id); } }, '');
+          // przenoszenie do następnego kurnika – np. żeby rasowa kura była z rasowym kogutem
+          const moveBtn = el('button', { class: 'btn btn-tiny move-btn', title: 'Przenieś do innego kurnika', onclick: (e) => {
+            e.stopPropagation();
+            const f = game.player;
+            const i = f.coops.findIndex((c) => c.id === coopId);
+            const dest = f.coops[(i + 1) % f.coops.length];
+            if (dest && dest.id !== coopId) game.dispatch({ type: 'moveAnimal', animalId: a.id, coopId: dest.id });
+          } }, '➡️');
           const row = el('li', { class: 'clickable', title: 'Kliknij – karta kury', onclick: () => game.openHenCard(a.id) },
-            el('span', { class: 'hen-dot' }), el('b', { class: 'hen-name' }), el('span', { class: 'rarity-tag' }), el('span', { class: 'hen-variant' }), el('span', { class: 'hen-status' }), sellBtn);
+            el('span', { class: 'hen-dot' }), el('b', { class: 'hen-name' }), el('span', { class: 'rarity-tag' }), el('span', { class: 'hen-variant' }), el('span', { class: 'hen-status' }), moveBtn, sellBtn);
           rows.set(a.id, row);
           list.append(row);
         }
@@ -182,7 +190,12 @@ export function coopPanel(coopId, game, initialTab) {
         const status = row.querySelector('.hen-status');
         setText(status, st.text);
         status.className = `hen-status ${st.cls}`;
-        const sell = row.querySelector('.btn-tiny');
+        const move = row.querySelector('.move-btn');
+        move.style.display = farm.coops.length > 1 && a.stage === 'adult' ? '' : 'none';
+        const nextIdx = (farm.coops.indexOf(coop) + 1) % farm.coops.length;
+        move.title = `Przenieś do kurnika ${nextIdx + 1}`;
+        move.disabled = !!a.brood || a.activity === 'roof';
+        const sell = row.querySelector('.sell-btn');
         const item = a.stage === 'chick' ? 'chick' : a.sex === 'rooster' ? 'rooster' : 'oldHen';
         const price = rarityRank(data, a.breed) > 0 && a.stage === 'adult' ? null : getPrice(state, data, 'shop', item, farm.id, 'sell');
         setText(sell, price === null ? 'dla kolekcjonera' : `${item === 'oldHen' ? '🍲' : 'sprzedaj'} ${zl(price)}`);

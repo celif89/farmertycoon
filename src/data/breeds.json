@@ -29,12 +29,12 @@
   "inheritance": {
     "_opis": "Pisklę dziedziczy rasę po matce albo ojcu (50/50). Mała szansa na awans rzadkości.",
     "upgrade": [
+      0.1,
       0.08,
-      0.04,
-      0.015
+      0.07
     ],
     "pureBredBonus": 2.0,
-    "legendaryFromAny": 0.0005
+    "legendaryFromAny": 0.003
   },
   "breeds": {
     "white": {
@@ -202,7 +202,7 @@
       "layRate": 0.5,
       "feed": 1.1,
       "health": 1.5,
-      "value": 900,
+      "value": 450,
       "glow": true,
       "contestBonus": 60,
       "hen": {

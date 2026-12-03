@@ -1,6 +1,7 @@
 // Zamówienia od mieszkańców: szablony w src/data/orders.json.
 // Kilka otwartych zamówień naraz; gospodarstwo może je przyjąć (rezerwacja) albo od razu zrealizować.
 // Kto pierwszy, ten lepszy – boty też realizują zamówienia. Przyjęte i niezrealizowane = mniejsza reputacja.
+import { rarityRank } from './breeds.js';
 import { random, randomInt } from './rng.js';
 import { calendarOf, dayOf, minuteOfDay } from './time.js';
 import { marketPrice } from './market.js';
@@ -77,16 +78,19 @@ export function ordersTick(state, data, events, mod) {
 
 /** Zwierzęta, które pasują do zamówienia (najpierw te „najmniej cenne”). */
 export function animalsForOrder(data, farm, order) {
+  const rank = (a) => rarityRank(data, a.breed);
   const list = farm.animals.filter((a) => !a.brood && a.activity !== 'roof');
   switch (order.item) {
-    case 'chick': return list.filter((a) => a.stage === 'chick').sort((x, y) => x.ageDays - y.ageDays);
+    // zawsze najpierw zwierzęta zwykłych ras – rasowe oddajemy na końcu
+    case 'chick': return list.filter((a) => a.stage === 'chick').sort((x, y) => rank(x) - rank(y) || x.ageDays - y.ageDays);
     case 'rooster': {
       const r = list.filter((a) => a.stage === 'adult' && a.sex === 'rooster' && (!order.breed || a.breed === order.breed));
-      // najpierw koguty z kurników, w których jest więcej niż jeden
-      return r.sort((x, y) => list.filter((a) => a.coopId === y.coopId && a.sex === 'rooster').length - list.filter((a) => a.coopId === x.coopId && a.sex === 'rooster').length);
+      // potem koguty z kurników, w których jest więcej niż jeden
+      const inCoop = (a) => list.filter((b) => b.coopId === a.coopId && b.sex === 'rooster' && b.stage === 'adult').length;
+      return r.sort((x, y) => rank(x) - rank(y) || inCoop(y) - inCoop(x));
     }
     case 'hen': return list.filter((a) => a.stage === 'adult' && a.sex === 'hen' && (!order.breed || a.breed === order.breed));
-    case 'oldHen': return list.filter((a) => a.stage === 'adult' && a.sex === 'hen').sort((x, y) => (isOld(data, y) ? 1 : 0) - (isOld(data, x) ? 1 : 0) || y.ageDays - x.ageDays);
+    case 'oldHen': return list.filter((a) => a.stage === 'adult' && a.sex === 'hen').sort((x, y) => rank(x) - rank(y) || (isOld(data, y) ? 1 : 0) - (isOld(data, x) ? 1 : 0) || y.ageDays - x.ageDays);
     default: return [];
   }
 }

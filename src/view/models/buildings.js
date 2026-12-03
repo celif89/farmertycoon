@@ -237,6 +237,23 @@ export function makeCoop({ level = 1, color = null } = {}) {
   const roof = gableRoof(w, d, rh, dims.roof, { overhang: 0.25, thickness: 0.15 });
   roof.position.y = legs + h;
   g.add(roof);
+  // szron na dachu (pokazywany przez widok, gdy kurnik ma mróz) – biała warstwa i sople na okapie
+  const frost = gableRoof(w + 0.04, d, rh, 0xeef5fb, { overhang: 0.27, thickness: 0.2 });
+  frost.position.y = legs + h + 0.01;
+  const icicleMat = mat(0xd6ebf7);
+  const eave = d / 2 + 0.22;
+  for (const s of [1, -1]) {
+    for (let i = 0; i < Math.round(w * 2.2); i++) {
+      const ic = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18 + ((i * 7) % 5) * 0.05, 4), icicleMat);
+      ic.rotation.x = Math.PI;
+      ic.position.set(-w / 2 + 0.1 + (i + 0.5) * (w - 0.2) / Math.round(w * 2.2), -0.12, s * eave);
+      frost.add(ic);
+    }
+  }
+  frost.visible = false;
+  frost.userData.keep = true;
+  g.add(frost);
+  g.userData.frost = frost;
   if (level === 3) {
     // wywietrznik na dachu
     box(g, 0.6, 0.5, 0.6, PALETTE.white, 0, legs + h + rh + 0.2, 0);

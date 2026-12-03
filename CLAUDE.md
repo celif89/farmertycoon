@@ -25,6 +25,12 @@ Etap 4 (`src/sim/farming/`): zagony `farm.beds` i łąki `farm.meadows` (`fields
 pogoda `state.weather` z prognozą na 3 dni (`weather.js`), magazyny i śrutownik (`storage.js`), budynki `farm.buildings` (obora, chlewik, stodoła, spichlerz, piwniczka)
 i zwierzęta `farm.livestock` (`livestock.js`), maszyny `farm.machines` (`machines.js`), miasteczko `state.town` – skup, zaopatrzenie, zlewnia (`town.js`),
 dobowe tyknięcie (`tick.js`), polecenia etapu 4 (`farming/commands.js`). Dane: `crops`, `livestock`, `machines`, `weather`, `town`.
+Etap 4.1 – ruch po ścieżkach (`src/sim/nav/`, czysty moduł wspólny dla symulacji, widoku i testów): graf dróg `map.json → roads`
+(węzły, krawędzie, `gate_<działka>` przed każdą bramą; `roads.js` – Dijkstra), omijanie budynków i zagonów na podwórku (`yard.js`),
+punkty zagrody: drzwi, wybieg, brama, postój ciągnika, wjazd na zagon (`sites.js`), trasy z wygładzonymi zakrętami i zwolnieniem na łukach
+(`geom.js`, `routes.js`), trasy zwierząt (`animals.js`). Krowy i świnie: `farming/herd.js` – `a.place` (inside | pen | meadow) i `a.trip`
+(start/koniec z długości trasy, gęsiego przez drzwi co `livestock.movement.passGapMin` minut). Ciągnik: `tractor.at`, `tractor.trip`
+(powrót do bazy), zadanie maszynowe ma czas dojazdu `travelLeft` (`work.js`). Widok tylko odgrywa te trasy (`farmView.js`, `trafficView.js`).
 
 ### Polecenia (commands)
 Każda akcja to obiekt **z `farmId`**, np. `{ type: 'collectEggs', farmId, coopId }`, `{ type: 'sell', farmId, place: 'shop', item: 'egg', qty }`,
@@ -69,11 +75,14 @@ Na razie proceduralne (low-poly, `flatShading`, paleta `src/view/palette.js`). P
 Statyczne bryły scalaj (`view/merge.js`), dużo powtarzalnych obiektów → `InstancedMesh`.
 Etap 4: modele w `src/view/models/farm.js` (budynki gospodarskie, krowa, świnia, ciągnik, bańki, wóz ze zlewni, miasteczko), widok w `src/view/farmView.js`
 (zagony dopasowane do terenu, rośliny/trawa/siano jako instancje przebudowywane tylko po zmianie „podpisu”, zwierzęta z daleka bez animacji, pogoda).
+Pojazdy (ciągnik z przyczepą, wóz ze zlewni, busik kolekcjonera i hurtownika) – `src/view/trafficView.js`: prawy pas, ustępowanie, kurz latem, błoto po deszczu.
+Mróz w kurniku = szron i sople na dachu (`userData.frost` w modelu kurnika).
 
 ### Zapis gry
 `{ version, savedAt, state, ui }`. Zmiana struktury stanu → podbij `SAVE_VERSION` w `src/sim/state.js` i dopisz migrację w `src/sim/save.js`
-(+ test w `tests/save.test.js`). Obecnie wersja 4; migracje 1→2→3→4 (zapis z etapu 2 dostaje działki, wodę/czystość, rasy, zamówienia;
-z etapu 3 – pole, budynki, maszyny, pogodę, miasteczko i listę pomocników; test w `tests/stage4.test.js`).
+(+ test w `tests/save.test.js`). Obecnie wersja 5; migracje 1→2→3→4→5 (zapis z etapu 2 dostaje działki, wodę/czystość, rasy, zamówienia;
+z etapu 3 – pole, budynki, maszyny, pogodę, miasteczko i listę pomocników; test w `tests/stage4.test.js`;
+z etapu 4 – miejsce zwierząt `place`/`trip`, pozycję ciągnika i czas dojazdu; test w `tests/save.test.js`).
 
 ### Tablet
 Gra działa na tablecie (dotyk): `cameraController.js` – jeden palec przesuwa, dwa palce: szczypanie (zoom), przesuwanie, skręt (obrót);
@@ -95,6 +104,8 @@ Budowa na dotyku: podgląd na środku ekranu + przyciski Obróć / Postaw / Anul
 4. **Pole i obora** ✅ – zagony i łąki, prace ręczne i ciągnikiem, pogoda z prognozą i ubezpieczeniem, magazyny i śrutownik, obora (dojenie, zlewnia, cielęta), chlewik (tucz, maciory),
    maszyny i mechanik, miasteczko, kilku pomocników z grafikiem, nowe zdarzenia, boty: Heniek – zboże i świnie, Grażyna – krowy; raport strategii farmer/dairy/mixed w `docs/BALANS.md`.
    (Docelowa oprawa graficzna .glb – jeszcze nie; modele dalej proceduralne.)
+   **4.1 poprawki** ✅ – krowy i świnie chodzą ścieżkami (drzwi, wybieg, brama, łąka), sieć dróg i pojazdy po drogach, balans na 50 przebiegach,
+   40 kur w F9, licznik FPS (`?debug=1`), szron na dachu kurnika, lista `docs/TESTY_GRACZA.md`.
 5. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
 6. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
 7. Multiplayer i wydanie.
@@ -106,5 +117,6 @@ Nie implementuj rzeczy z przyszłych etapów „przy okazji” – ale projektuj
 - `npm test` – Vitest, `npm run sim [-- --days N --seed S --runs 50 --difficulty hard --strategy careful|aggressive|breeder|orders|farmer|dairy|mixed|all]` – symulacja i raport balansu.
 - W grze: F9 – panel testowy (przeskok czasu, pory roku, zdarzenia, rzadki wylęg; etap 4: odblokuj pole i oborę, daj ciągnik, wzrost upraw, żniwa, burza/susza/grad,
   krowa rodzi, „Rozbudowane gospodarstwo” do testu wydajności) – **tylko** w `npm run dev` albo z `?debug=1` w adresie.
-  Tam też działa strażnik zawieszeń (log, gdy krok symulacji/widoku trwa > 200 ms).
+  Tam też działa strażnik zawieszeń (log, gdy krok symulacji/widoku trwa > 200 ms) i licznik FPS na dole ekranu.
+- `docs/TESTY_GRACZA.md` – lista testów dla nie-programisty (nowa gra bez F9). Testy ruchu i dróg: `tests/nav.test.js`.
 - Publikacja: push na `main` → `.github/workflows/deploy.yml` → GitHub Pages.

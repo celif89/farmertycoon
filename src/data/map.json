@@ -11,7 +11,8 @@
       "gate": {
         "x": 13,
         "z": 14,
-        "width": 3
+        "width": 3,
+        "road": "gate_plot1"
       },
       "house": {
         "x": 15,
@@ -62,7 +63,8 @@
       "gate": {
         "x": -45,
         "z": -16,
-        "width": 3
+        "width": 3,
+        "road": "gate_plot2"
       },
       "house": {
         "x": -31.5,
@@ -104,7 +106,8 @@
       "gate": {
         "x": 3,
         "z": 17,
-        "width": 3
+        "width": 3,
+        "road": "gate_plot3"
       },
       "house": {
         "x": 2.5,
@@ -158,7 +161,8 @@
       "gate": {
         "x": -82,
         "z": 15,
-        "width": 3
+        "width": 3,
+        "road": "gate_p_w1"
       },
       "reserved": []
     },
@@ -175,7 +179,8 @@
       "gate": {
         "x": -82,
         "z": -8,
-        "width": 3
+        "width": 3,
+        "road": "gate_p_w2"
       },
       "reserved": []
     },
@@ -192,7 +197,8 @@
       "gate": {
         "x": -7,
         "z": -52,
-        "width": 3
+        "width": 3,
+        "road": "gate_p_n1"
       },
       "reserved": []
     },
@@ -209,7 +215,8 @@
       "gate": {
         "x": 34,
         "z": -50,
-        "width": 3
+        "width": 3,
+        "road": "gate_p_n2"
       },
       "reserved": []
     },
@@ -226,7 +233,8 @@
       "gate": {
         "x": 78,
         "z": -52,
-        "width": 3
+        "width": 3,
+        "road": "gate_p_ne"
       },
       "reserved": []
     },
@@ -243,7 +251,8 @@
       "gate": {
         "x": 79,
         "z": -8,
-        "width": 3
+        "width": 3,
+        "road": "gate_p_e1"
       },
       "reserved": []
     },
@@ -260,7 +269,8 @@
       "gate": {
         "x": 76,
         "z": 12,
-        "width": 3
+        "width": 3,
+        "road": "gate_p_e2"
       },
       "reserved": []
     },
@@ -277,7 +287,8 @@
       "gate": {
         "x": 30,
         "z": 48,
-        "width": 3
+        "width": 3,
+        "road": "gate_p_s1"
       },
       "reserved": []
     },
@@ -294,7 +305,8 @@
       "gate": {
         "x": -33,
         "z": 50,
-        "width": 3
+        "width": 3,
+        "road": "gate_p_s2"
       },
       "reserved": []
     },
@@ -311,7 +323,8 @@
       "gate": {
         "x": 76,
         "z": 56,
-        "width": 3
+        "width": 3,
+        "road": "gate_p_se"
       },
       "reserved": []
     }
@@ -341,5 +354,526 @@
       "z": -14
     }
   },
-  "size": 200
+  "size": 200,
+  "roads": {
+    "_opis": "Sieć dróg (graf): węzły [x, z] i krawędzie [od, do, rodzaj]. main – droga wiejska (utwardzona), lane – dróżka do zagrody, field – droga polna. Każda działka ma w gate.road węzeł przy swojej bramie. Pojazdy jeżdżą tylko po krawędziach, a zwierzęta idą tymi samymi drogami na łąkę. Końce głównej drogi (m0 i ostatni) prowadzą poza mapę – do miasteczka na wschodzie.",
+    "nodes": {
+      "m0": [
+        -102,
+        8
+      ],
+      "m1": [
+        -88,
+        11
+      ],
+      "m2": [
+        -82,
+        11
+      ],
+      "m3": [
+        -74,
+        11
+      ],
+      "m4": [
+        -62,
+        10
+      ],
+      "m5": [
+        -46,
+        9
+      ],
+      "m6": [
+        -34,
+        4.8
+      ],
+      "m7": [
+        -18,
+        2
+      ],
+      "m8": [
+        -4,
+        2
+      ],
+      "m9": [
+        3,
+        1.8
+      ],
+      "m10": [
+        6,
+        1.4
+      ],
+      "m11": [
+        10,
+        1
+      ],
+      "m12": [
+        24,
+        -3
+      ],
+      "m13": [
+        38,
+        -7
+      ],
+      "m14": [
+        50,
+        -6
+      ],
+      "m15": [
+        51,
+        -5.8
+      ],
+      "m16": [
+        57,
+        -3.7
+      ],
+      "m17": [
+        62,
+        -2
+      ],
+      "m18": [
+        76,
+        -3
+      ],
+      "m19": [
+        78,
+        -2.8
+      ],
+      "m20": [
+        90,
+        -1
+      ],
+      "m21": [
+        102,
+        0
+      ],
+      "plot1_0": [
+        7,
+        6
+      ],
+      "plot1_1": [
+        9,
+        11
+      ],
+      "gate_plot1": [
+        13.0,
+        13.4
+      ],
+      "plot2_0": [
+        -38,
+        -4
+      ],
+      "plot2_1": [
+        -42,
+        -12
+      ],
+      "gate_plot2": [
+        -45.0,
+        -15.4
+      ],
+      "plot3_0": [
+        3.2,
+        9
+      ],
+      "gate_plot3": [
+        3.0,
+        16.4
+      ],
+      "gate_p_w1": [
+        -82.0,
+        14.4
+      ],
+      "p_w2_0": [
+        -82,
+        2
+      ],
+      "gate_p_w2": [
+        -82.0,
+        -7.4
+      ],
+      "n_a": [
+        8.6,
+        -12
+      ],
+      "n_b": [
+        6,
+        -30
+      ],
+      "p_n1_0": [
+        -2,
+        -44
+      ],
+      "gate_p_n1": [
+        -7.0,
+        -51.4
+      ],
+      "p_n2_0": [
+        22,
+        -40
+      ],
+      "gate_p_n2": [
+        34.0,
+        -49.4
+      ],
+      "p_ne_0": [
+        58,
+        -35
+      ],
+      "p_ne_1": [
+        70,
+        -45
+      ],
+      "gate_p_ne": [
+        78.0,
+        -51.4
+      ],
+      "gate_p_e1": [
+        79.0,
+        -7.4
+      ],
+      "p_e2_0": [
+        77,
+        4
+      ],
+      "gate_p_e2": [
+        76.0,
+        11.4
+      ],
+      "s_a": [
+        52,
+        10
+      ],
+      "s_b": [
+        52,
+        40
+      ],
+      "p_s1_0": [
+        40,
+        44.5
+      ],
+      "gate_p_s1": [
+        30.0,
+        47.4
+      ],
+      "p_se_0": [
+        60,
+        47
+      ],
+      "gate_p_se": [
+        76.0,
+        55.4
+      ],
+      "p_s2_0": [
+        -19.5,
+        14
+      ],
+      "p_s2_1": [
+        -20,
+        36
+      ],
+      "p_s2_2": [
+        -27,
+        45
+      ],
+      "gate_p_s2": [
+        -33.0,
+        49.4
+      ]
+    },
+    "edges": [
+      [
+        "m0",
+        "m1",
+        "main"
+      ],
+      [
+        "m1",
+        "m2",
+        "main"
+      ],
+      [
+        "m2",
+        "m3",
+        "main"
+      ],
+      [
+        "m3",
+        "m4",
+        "main"
+      ],
+      [
+        "m4",
+        "m5",
+        "main"
+      ],
+      [
+        "m5",
+        "m6",
+        "main"
+      ],
+      [
+        "m6",
+        "m7",
+        "main"
+      ],
+      [
+        "m7",
+        "m8",
+        "main"
+      ],
+      [
+        "m8",
+        "m9",
+        "main"
+      ],
+      [
+        "m9",
+        "m10",
+        "main"
+      ],
+      [
+        "m10",
+        "m11",
+        "main"
+      ],
+      [
+        "m11",
+        "m12",
+        "main"
+      ],
+      [
+        "m12",
+        "m13",
+        "main"
+      ],
+      [
+        "m13",
+        "m14",
+        "main"
+      ],
+      [
+        "m14",
+        "m15",
+        "main"
+      ],
+      [
+        "m15",
+        "m16",
+        "main"
+      ],
+      [
+        "m16",
+        "m17",
+        "main"
+      ],
+      [
+        "m17",
+        "m18",
+        "main"
+      ],
+      [
+        "m18",
+        "m19",
+        "main"
+      ],
+      [
+        "m19",
+        "m20",
+        "main"
+      ],
+      [
+        "m20",
+        "m21",
+        "main"
+      ],
+      [
+        "m10",
+        "plot1_0",
+        "lane"
+      ],
+      [
+        "plot1_0",
+        "plot1_1",
+        "lane"
+      ],
+      [
+        "plot1_1",
+        "gate_plot1",
+        "lane"
+      ],
+      [
+        "m6",
+        "plot2_0",
+        "lane"
+      ],
+      [
+        "plot2_0",
+        "plot2_1",
+        "lane"
+      ],
+      [
+        "plot2_1",
+        "gate_plot2",
+        "lane"
+      ],
+      [
+        "m9",
+        "plot3_0",
+        "lane"
+      ],
+      [
+        "plot3_0",
+        "gate_plot3",
+        "lane"
+      ],
+      [
+        "m2",
+        "gate_p_w1",
+        "field"
+      ],
+      [
+        "m2",
+        "p_w2_0",
+        "field"
+      ],
+      [
+        "p_w2_0",
+        "gate_p_w2",
+        "field"
+      ],
+      [
+        "m11",
+        "n_a",
+        "field"
+      ],
+      [
+        "n_a",
+        "n_b",
+        "field"
+      ],
+      [
+        "n_b",
+        "p_n1_0",
+        "field"
+      ],
+      [
+        "p_n1_0",
+        "gate_p_n1",
+        "field"
+      ],
+      [
+        "n_b",
+        "p_n2_0",
+        "field"
+      ],
+      [
+        "p_n2_0",
+        "gate_p_n2",
+        "field"
+      ],
+      [
+        "m16",
+        "p_ne_0",
+        "field"
+      ],
+      [
+        "p_ne_0",
+        "p_ne_1",
+        "field"
+      ],
+      [
+        "p_ne_1",
+        "gate_p_ne",
+        "field"
+      ],
+      [
+        "m19",
+        "gate_p_e1",
+        "field"
+      ],
+      [
+        "m19",
+        "p_e2_0",
+        "field"
+      ],
+      [
+        "p_e2_0",
+        "gate_p_e2",
+        "field"
+      ],
+      [
+        "m15",
+        "s_a",
+        "field"
+      ],
+      [
+        "s_a",
+        "s_b",
+        "field"
+      ],
+      [
+        "s_b",
+        "p_s1_0",
+        "field"
+      ],
+      [
+        "p_s1_0",
+        "gate_p_s1",
+        "field"
+      ],
+      [
+        "s_b",
+        "p_se_0",
+        "field"
+      ],
+      [
+        "p_se_0",
+        "gate_p_se",
+        "field"
+      ],
+      [
+        "m7",
+        "p_s2_0",
+        "field"
+      ],
+      [
+        "p_s2_0",
+        "p_s2_1",
+        "field"
+      ],
+      [
+        "p_s2_1",
+        "p_s2_2",
+        "field"
+      ],
+      [
+        "p_s2_2",
+        "gate_p_s2",
+        "field"
+      ]
+    ],
+    "town": "m21",
+    "west": "m0",
+    "width": {
+      "main": 3.4,
+      "lane": 2.55,
+      "field": 2.4
+    },
+    "curveRadius": 3,
+    "profiles": {
+      "vehicle": {
+        "padBuilding": 1.2,
+        "padBed": 0.3,
+        "roadRadius": 3,
+        "yardRadius": 0.6,
+        "turnSlow": 0.8
+      },
+      "animal": {
+        "padBuilding": 0.45,
+        "padBed": 0.3,
+        "roadRadius": 1.5,
+        "yardRadius": 0.6,
+        "turnSlow": 0.2
+      }
+    }
+  }
 }

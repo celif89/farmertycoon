@@ -28,6 +28,7 @@ export function aiPhasesAt(state, data, farm, mod, profile) {
   if (mod === Math.round(profile.dailyHour * 60)) phases.push('daily');
   // dojenie rano i wieczorem (gdy są krowy)
   if ((mod === 6 * 60 + 30 || mod === 17 * 60 + 30) && farm.livestock?.some((a) => a.role === 'cow')) phases.push('milk');
+  if (profile.collectTimes >= 3 && mod === 9 * 60 + 15) phases.push('morning');
   if (profile.collectTimes >= 2 && mod === 18 * 60) phases.push('evening');
   if (session.open && session.day === today) {
     if (mod === session.openMinute + 2) phases.push('marketOpen');
@@ -66,6 +67,20 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
       if (c.dirt > 0.6 && roll(p.careChance)) exec({ type: 'cleanCoop', farmId: fid, coopId: c.id });
     }
   };
+  // hodowla (PRZED zbieraniem – jajka do wylęgu bierzemy prosto z gniazda)
+  const breed = () => {
+    if (p.pedigreeFocus) arrangeBreeding(data, farm, exec);
+    if (p.breeding) {
+      for (const c of farm.coops) {
+        if (!c.nest.length || !hasRooster(farm, c.id)) continue;
+        if (farm.upgrades.candler) exec({ type: 'candleEggs', farmId: fid, coopId: c.id });
+        // hodowca nastawiony na rasy podkłada jajka nawet przy 1 wolnym miejscu (nadmiar zwykłych kur i tak sprzeda)
+        if (nurseryRoom(data, farm, c) < (p.pedigreeFocus ? 1 : 2)) continue;
+        if (farm.upgrades.incubator && !farm.incubator.eggs.length) exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'incubator' });
+        else if (farm.animals.filter((a) => a.coopId === c.id && a.brood).length < 1 + (p.pedigreeFocus ? 1 : 0) && cal.season.id !== 'winter') exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'broody' });
+      }
+    }
+  };
   const available = (item = 'egg') => Math.max(0, (farm.inventory[item] ?? 0) - reserved(state, farm, item));
   const shopShareNow = () => {
     if (!isUnlocked(data, farm, 'market')) return 1;
@@ -83,6 +98,13 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   if (phase === 'earlyShop') {
     collect();
     sellToShop(p.shopShare * shopShareNow());
+    return;
+  }
+  // obchód przed południem (gracz, który częściej zagląda do kurnika)
+  if (phase === 'morning') {
+    care();
+    breed();
+    collect();
     return;
   }
   if (phase === 'evening') {
@@ -137,18 +159,7 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   }
   care();
 
-  // hodowla (PRZED zbieraniem – jajka do wylęgu bierzemy prosto z gniazda)
-  if (p.pedigreeFocus) arrangeBreeding(data, farm, exec);
-  if (p.breeding) {
-    for (const c of farm.coops) {
-      if (!c.nest.length || !hasRooster(farm, c.id)) continue;
-      if (farm.upgrades.candler) exec({ type: 'candleEggs', farmId: fid, coopId: c.id });
-      // hodowca nastawiony na rasy podkłada jajka nawet przy 1 wolnym miejscu (nadmiar zwykłych kur i tak sprzeda)
-      if (nurseryRoom(data, farm, c) < (p.pedigreeFocus ? 1 : 2)) continue;
-      if (farm.upgrades.incubator && !farm.incubator.eggs.length) exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'incubator' });
-      else if (farm.animals.filter((a) => a.coopId === c.id && a.brood).length < 1 + (p.pedigreeFocus ? 1 : 0) && cal.season.id !== 'winter') exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'broody' });
-    }
-  }
+  breed();
   collect();
 
   // pasza

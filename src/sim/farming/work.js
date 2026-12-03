@@ -13,6 +13,9 @@ import { storeHarvest } from './storage.js';
 import { tractorReady, tractorDef, fuelNeed, rollBreakdown, hasTool } from './machines.js';
 import { todayWeather, isRainy } from './weather.js';
 import { serviceTaskDone } from '../orders.js';
+import { parkSpot, workArea, serpentinePath } from '../nav/sites.js';
+import { measuredRoute, routeMinutes } from '../nav/routes.js';
+import { pointAt, measure } from '../nav/geom.js';
 
 export function createWorkState() {
   return { queue: [], nextId: 1 };
@@ -96,15 +99,17 @@ function targetOf(state, farm, task) {
 /** Co minutę: przydział prac i postęp. */
 export function workMinute(state, data, farm, events) {
   const q = farm.work?.queue;
-  if (!q?.length) return;
   const mod = minuteOfDay(state.time.minute, data);
   const [from, to] = data.machines.workHours;
   const inHours = mod >= from * 60 && mod < to * 60 && canWorkFields(state, data);
+  if (farm.machines?.tractor) tractorMinute(state, data, farm, inHours);
+  if (!q?.length) return;
   const workers = inHours ? workersNow(state, data, farm) : [];
   const present = new Set(workers.map((w) => w.id));
   // pracownik zszedł z pola – jego praca czeka
   for (const t of q) {
     if (t.status === 'running' && !present.has(t.worker)) {
+      if (t.method === 'machine') stopTractorMidway(state, data, farm, t);
       t.status = 'queued';
       t.worker = null;
     }
@@ -116,7 +121,7 @@ export function workMinute(state, data, farm, events) {
     for (const t of q) {
       if (t.status !== 'queued') continue;
       if (t.method === 'machine') {
-        if (machineBusy || !tractorReady(state, farm)) continue;
+        if (machineBusy || !tractorReady(state, farm) || farm.machines.tractor.trip) continue;
         if (w.id !== 'farmer' && w.machines < data.machines.machineSkillToDrive) continue;
         if (!t.fuelPaid) {
           const need = t.fuel ?? 0;
@@ -135,6 +140,7 @@ export function workMinute(state, data, farm, events) {
         }
       }
       t.blocked = null;
+      if (t.method === 'machine') startDrive(state, data, farm, t);
       t.status = 'running';
       t.worker = w.id;
       t.startedAt = t.startedAt ?? state.time.minute;
@@ -146,6 +152,11 @@ export function workMinute(state, data, farm, events) {
   for (const t of [...q]) {
     if (t.status !== 'running') continue;
     const w = workers.find((x) => x.id === t.worker);
+    // ciągnik najpierw dojeżdża drogami na pole
+    if (t.method === 'machine' && t.travelLeft > 0) {
+      t.travelLeft -= 1;
+      continue;
+    }
     let speed;
     if (t.method === 'machine') speed = (tractorDef(data, farm)?.speed ?? 1) * (w.helper ? 0.8 + 0.4 * w.machines : 1);
     else speed = param(data, farm, 'handWorkSpeed', 1) * (w.helper ? 0.6 + 0.8 * w.field : 1);
@@ -156,6 +167,14 @@ export function workMinute(state, data, farm, events) {
 
 export function finishTask(state, data, farm, t, w, events) {
   farm.work.queue = farm.work.queue.filter((x) => x !== t);
+  if (t.method === 'machine' && farm.machines?.tractor && t.travel !== undefined && t.travel !== null) {
+    // ciągnik zostaje na końcu „wężyka” – stąd pojedzie do następnej pracy albo wróci na podwórko
+    const area = workArea(data, targetOf(state, farm, t).owner, t);
+    if (area) {
+      const end = serpentinePath(area).at(-1);
+      farm.machines.tractor.at = { plotId: area.plotId, x: end.x, z: end.z };
+    }
+  }
   finishTaskEffect(state, data, farm, t, w, events);
   if (t.service) serviceTaskDone(state, data, farm, t.service, events);
 }
@@ -251,3 +270,78 @@ export function enqueueTask(state, data, farm, { action, method, bedId = null, p
 }
 
 export { hasTool };
+
+// ---------- dojazd ciągnika ----------
+/** Prędkość jazdy ciągnika drogą (m na minutę gry). */
+export function driveSpeed(data, farm) {
+  return data.machines.travel.speed * (tractorDef(data, farm)?.speed ?? 1);
+}
+
+/** Gdzie stoi ciągnik (podwórko, gdy nie wiadomo). */
+export function tractorAt(state, data, farm) {
+  return farm.machines.tractor.at ?? parkSpot(state, data, farm);
+}
+
+/** Trasa dojazdu do pracy (ta sama w widoku): z miejsca postoju na początek „wężyka”. */
+export function driveRoute(state, data, farm, t, from = t.from) {
+  const owner = targetOf(state, farm, t).owner;
+  const area = workArea(data, owner, t);
+  if (!area || !from) return null;
+  const start = serpentinePath(area)[0];
+  return measuredRoute(state, data, from, { plotId: area.plotId, x: start.x, z: start.z }, { mode: 'vehicle', ignore: area.bedId ? [area.bedId] : [] });
+}
+
+function startDrive(state, data, farm, t) {
+  if (t.travel !== undefined && t.travel !== null) return;
+  t.from = tractorAt(state, data, farm);
+  const r = driveRoute(state, data, farm, t);
+  t.travel = r ? Math.max(1, Math.ceil(routeMinutes(r.m, driveSpeed(data, farm)))) : 1;
+  t.travelLeft = t.travel;
+}
+
+/** Przerwana praca: ciągnik zostaje tam, gdzie dojechał; dojazd policzy się od nowa. */
+function stopTractorMidway(state, data, farm, t) {
+  const tr = farm.machines.tractor;
+  if (t.travel && t.travelLeft > 0) {
+    const r = driveRoute(state, data, farm, t);
+    if (r) {
+      const p = pointAt(r.m, (t.travel - t.travelLeft) / t.travel);
+      tr.at = { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100 };
+    }
+  } else if (t.travel) {
+    const area = workArea(data, targetOf(state, farm, t).owner, t);
+    if (area) {
+      const path = measure(serpentinePath(area));
+      const p = pointAt(path, 1 - t.left / Math.max(1, t.duration), false);
+      tr.at = { plotId: area.plotId, x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100 };
+    }
+  }
+  t.travel = null;
+  t.travelLeft = 0;
+}
+
+/** Powrót ciągnika na podwórko, gdy nie ma już pracy (albo po godzinach). */
+function tractorMinute(state, data, farm, inHours) {
+  const tr = farm.machines.tractor;
+  const now = state.time.minute;
+  if (tr.trip) {
+    if (now >= tr.trip.end) {
+      tr.at = null;
+      tr.trip = null;
+    }
+    return;
+  }
+  if (!tr.at || !tractorReady(state, farm)) return;
+  const q = farm.work?.queue ?? [];
+  if (q.some((t) => t.status === 'running' && t.method === 'machine')) return;
+  const waiting = inHours && q.some((t) => t.status === 'queued' && t.method === 'machine' && !t.blocked);
+  if (waiting) return;
+  const home = parkSpot(state, data, farm);
+  if (tr.at.plotId === home.plotId && Math.hypot(tr.at.x - home.x, tr.at.z - home.z) < 0.5) {
+    tr.at = null;
+    return;
+  }
+  const r = measuredRoute(state, data, tr.at, home, { mode: 'vehicle' });
+  const minutes = Math.max(1, Math.ceil(routeMinutes(r.m, driveSpeed(data, farm))));
+  tr.trip = { from: tr.at, to: home, start: now, end: now + minutes };
+}

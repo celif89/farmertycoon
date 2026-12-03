@@ -2,19 +2,26 @@
 // Działki gospodarstw, sklep i targ są w src/data/map.json (symulacja też ich używa).
 // Tu zostaje tylko „dekoracja” wsi: droga, staw, domy sąsiadów, kościół.
 import map from '../data/map.json' with { type: 'json' };
+import { roadPath, roadChains } from '../sim/nav/roads.js';
 
 export const MAP = { size: map.size ?? 200, half: (map.size ?? 200) / 2, cameraLimit: (map.size ?? 200) / 2 - 8 };
 export const PLOTS = map.plots;
 export const PLACES = map.places;
 
-export const ROAD_MAIN = [
-  [-102, 8], [-88, 11], [-74, 11], [-62, 10], [-46, 9], [-32, 5], [-18, 2], [-4, 2], [10, 1], [24, -3], [38, -7], [50, -6], [62, -2], [76, -3], [90, -1], [102, 0],
-];
-// Dróżki do gospodarstw
-export const ROAD_BRANCHES = [
-  [[6, 1.6], [7, 6], [9, 11], [12, 14.5]], // gracz
-  [[-34, 4.8], [-38, -4], [-42, -12], [-45, -16.5]], // Heniek
-  [[3, 2], [3.2, 9], [3, 16.5]], // Grażyna
+// Drogi: graf w map.json (roads) – ten sam, po którym jeżdżą pojazdy i chodzą krowy (src/sim/nav).
+const navData = { map };
+const mainIds = roadPath(navData, map.roads.west, map.roads.town);
+export const ROAD_MAIN = mainIds.map((id) => map.roads.nodes[id]);
+// Dróżki do gospodarstw (od głównej drogi do bramy): gracz, Heniek, Grażyna
+export const ROAD_BRANCHES = ['plot1', 'plot2', 'plot3'].map((plotId) => {
+  const ids = roadPath(navData, map.plots[plotId].gate.road, map.roads.town);
+  const k = ids.findIndex((id) => mainIds.includes(id));
+  return ids.slice(0, k + 1).reverse().map((id) => map.roads.nodes[id]);
+});
+/** Wszystkie drogi do rysowania: główna w całości + pozostałe łańcuchy (dróżki i drogi polne). */
+export const ROAD_DRAW = [
+  { kind: 'main', pts: ROAD_MAIN.map(([x, z]) => ({ x, z })) },
+  ...roadChains(navData).filter((c) => c.kind !== 'main'),
 ];
 export const ROAD_WIDTH = 3.4;
 

@@ -22,7 +22,7 @@ import { createTownState } from './farming/town.js';
 import { createMachinesState } from './farming/machines.js';
 import { createWorkState } from './farming/work.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export function nextId(state, prefix) {
   const id = `${prefix}${state.nextId}`;

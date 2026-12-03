@@ -85,6 +85,7 @@ export function createBeast(state, data, farm, buildingId, { species, role, bree
     milked: { am: false, pm: false }, yieldToday: 0,
     nurseDays: role === 'piglet' ? L.pig.weanDays : 0,
     sickUntil: 0, hungry: 0, activity: 'barn', fedQ: 1,
+    place: 'inside', trip: null, // gdzie jest (inside | pen | meadow) i przejście – farming/herd.js
   };
   farm.livestock.push(a);
   farm.book = farm.book ?? {};

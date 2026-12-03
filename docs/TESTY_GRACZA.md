@@ -1,0 +1,131 @@
+# Testy gracza – lista do odhaczania
+
+Lista dla osoby, która **nie programuje**, a chce sprawdzić, czy gra działa i czy jest przyjemna.
+Grasz od **nowej gry** (Menu ☰ → Nowa gra), poziom **Normalny**, **bez panelu F9**.
+Przy każdym punkcie wpisz jedną ocenę i (jeśli trzeba) krótką uwagę:
+
+| Ocena | Kiedy |
+|---|---|
+| **OK** | działa i jest w porządku |
+| **błąd** | coś nie działa, zawiesza się, liczby się nie zgadzają, coś „lata w powietrzu” |
+| **nudne** | działa, ale nie chce się tego robić drugi raz |
+| **za trudne** | nie wiadomo, co zrobić, albo ciągle brakuje pieniędzy |
+| **za łatwe** | nie ma wyzwania, pieniądze same przychodzą |
+
+Wskazówki:
+- Przy „błędzie” zapisz **dzień i godzinę gry** (widać na górnym pasku) i co robiłeś chwilę wcześniej. Zrzut ekranu bardzo pomaga.
+- Grę można przyspieszyć (▶▶, ×4, ×8) albo przewinąć (⏭ „Przewiń do…”). Ważne zdarzenia same zwalniają grę do ×1.
+- Gra zapisuje się sama. Po zamknięciu karty i ponownym otwarciu powinna wrócić w tym samym miejscu.
+- Na tablecie: jeden palec – przesuwanie, dwa palce – zoom i obrót.
+
+---
+
+## 1. Pierwszy dzień
+
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 1.1 | Rozpocznij nową grę (Normalny) | Widać podwórko, kurnik, 2 kury, samouczek w lewym dolnym rogu | | |
+| 1.2 | Przejdź samouczek (przycisk „Pokaż” podświetla, gdzie kliknąć) | Każdy krok da się wykonać, samouczek się kończy | | |
+| 1.3 | Kliknij kurnik i zbierz jajka | Jajka znikają z gniazda, licznik 🥚 rośnie | | |
+| 1.4 | Popatrz na kury przez minutę | Chodzą, dziobią, wchodzą po rampie do gniazda i znoszą jajko; nie kręcą się w kółko, nie przechodzą przez płot | | |
+| 1.5 | Nasyp paszy do karmnika, dolej wody | Zapas w karmniku rośnie, kury podchodzą jeść; znika plakietka „Woda!” | | |
+| 1.6 | Sprzedaj jajka w sklepie | Gotówka rośnie; sklep ma dzienny limit | | |
+| 1.7 | Najedź myszką / przytrzymaj palec na kurniku i kurze | Pojawia się podpowiedź z opisem | | |
+| 1.8 | Zostaw grę do wieczora (×4) | Robi się ciemno, kury idą spać do kurnika, w oknach domów świeci światło | | |
+| 1.9 | Zamknij kartę i otwórz grę ponownie | Wszystko jest tak, jak było | | |
+
+## 2. Pierwszy tydzień (dni 1–10, wiosna)
+
+### Kury i kurnik
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 2.1 | Kup kury (do pełnego kurnika) | Kura pojawia się na podwórku; po zapełnieniu kurnika – komunikat, że brak miejsca | | |
+| 2.2 | Nie sprzątaj kurnika przez 2–3 dni | Pojawia się plakietka „Brudno!”, potem kłopoty ze zdrowiem; sprzątanie pomaga | | |
+| 2.3 | Rozbuduj kurnik (poziom 4) i postaw drugi (poziom 5) | Budowa: podgląd na siatce, obrót, nie da się postawić na innym budynku | | |
+
+### Targ
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 2.4 | Środa lub sobota, 6:00–13:00: wystaw jajka na targu | Cena zmienia się w czasie; Heniek i Grażyna też sprzedają | | |
+| 2.5 | Porównaj sklep i targ | Targ zwykle płaci więcej, ale tylko w dni targowe | | |
+
+### Zamówienia
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 2.6 | Rano zajrzyj do zamówień 📜, przyjmij jedno | Widać termin i nagrodę | | |
+| 2.7 | Zrealizuj zamówienie na czas | Pieniądze + reputacja; po terminie – kara | | |
+
+### Hodowla
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 2.8 | Kup koguta (poziom 2) | Kura czasem siada na jajkach (wysiadywanie), po kilku dniach – pisklęta | | |
+| 2.9 | Otwórz Księgę kur 📖 | Widać rasy, rzadkie rasy są zaznaczone jako nieodkryte | | |
+
+### Zdarzenia
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 2.10 | Graj, aż trafi się zdarzenie (lis, choroba, mróz, festyn…) | Okno z opisem; gra zwalnia do ×1; przy mrozie dach kurnika pokrywa szron z soplami | | |
+| 2.11 | Sprawdź dzwonek 🔔 | Historia drobnych wiadomości | | |
+
+## 3. Pierwszy rok (4 pory × 10 dni)
+
+### Kury, targ, zamówienia
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 3.1 | Dojdź do 15–20 kur | Da się nimi zarządzać bez nudy; widać, które kury się starzeją | | |
+| 3.2 | Pora roku zmienia się co 10 dni | Inny kolor trawy i drzew, zimą śnieg; kury zimą znoszą mniej | | |
+| 3.3 | Zatrudnij pomocnika (poziom 6), ustaw mu zadania i grafik | Pomocnik sam zbiera jajka / karmi; dostaje pensję | | |
+| 3.4 | Licytacja działki (sołtys ogłasza) | Można podbić cenę; po wygranej działka jest Twoja | | |
+| 3.5 | Sprzedaj rzadką kurę kolekcjonerowi | Kolekcjoner przyjeżdża busikiem i płaci więcej | | |
+
+### Pole (od poziomu 7)
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 3.6 | Wytycz pole na działce, zaoraj, zasiej (ręcznie) | Zagony zmieniają wygląd po każdej pracy; praca ręczna trwa długo | | |
+| 3.7 | Sprawdź prognozę pogody (3 dni) | Deszcz podlewa, susza i grad szkodzą; można kupić ubezpieczenie | | |
+| 3.8 | Zbierz plon i sprzedaj w skupie w miasteczku | Ziarno trafia do magazynu, skup płaci wg ceny dnia | | |
+| 3.9 | Ustaw łąkę, skoś trawę, zrób siano | Siano w stodole; łąka odrasta | | |
+
+### Maszyny (od poziomu 8)
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 3.10 | Kup ciągnik i pług, zleć oranie ciągnikiem | Ciągnik wyjeżdża bramą, jedzie **drogą** prawą stroną, wjeżdża na zagon, orze „wężykiem” i wraca drogą na podwórko | | |
+| 3.11 | Popatrz na drogę latem i po deszczu | Latem za ciągnikiem kurz, po deszczu błoto | | |
+| 3.12 | Przyczepa jedzie za ciągnikiem | Przyczepa skręca za ciągnikiem, nie „ślizga się” bokiem | | |
+| 3.13 | Ciągnik się psuje | Wezwanie mechanika naprawia; zepsuty ciągnik nie pracuje | | |
+
+### Obora (od poziomu 9) i chlewik (od poziomu 10)
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 3.14 | Postaw oborę, kup 2–3 krowy | Krowy rano wychodzą **gęsiego** drzwiami na wybieg, potem bramą na łąkę; brama się otwiera | | |
+| 3.15 | Wieczorem obserwuj powrót | Krowy wracają przed zmrokiem po jednej, w oknie obory pali się światło | | |
+| 3.16 | Najedź na oborę | Podpowiedź „W oborze: N krów · na wybiegu · na łące” | | |
+| 3.17 | Zimą w południe | Zwierzęta tylko na wybiegu, nie na łące; z obory unosi się para | | |
+| 3.18 | Wydój krowy, sprawdź zlewnię | Mleko w bańkach; rano przyjeżdża wóz ze zlewni i je zabiera | | |
+| 3.19 | Krowa rodzi cielę | Wiadomość, cielę w oborze | | |
+| 3.20 | Chlewik: tucz, maciora z prosiętami | Prosięta chodzą za matką; tuczniki można sprzedać | | |
+| 3.21 | Śrutownik: zrób paszę z ziarna | Pasza w magazynie, mniej kupowania | | |
+
+### Statystyki i konkurencja
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 3.22 | Otwórz statystyki 📊 | Wykresy gotówki, jajek, mleka; porównanie z Heńkiem i Grażyną | | |
+| 3.23 | Kto prowadzi po roku? | Sąsiedzi rosną, ale da się ich dogonić | | |
+| 3.24 | Ogólne wrażenie po roku | Czy chce się grać dalej? Co było najfajniejsze, co najnudniejsze? | | |
+
+## 4. Wygoda i wydajność
+
+| # | Co sprawdzić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 4.1 | Gra przy ×8 i „Przewiń do…” | Nie zacina się na dłużej niż chwilę | | |
+| 4.2 | Duże gospodarstwo (pod koniec roku) | Płynny obraz; jeśli zacina – Menu → jakość grafiki „niska” | | |
+| 4.3 | Tablet: przyciski, budowa (Obróć / Postaw / Anuluj), pełny ekran | Wszystko da się zrobić palcem | | |
+| 4.4 | Licznik klatek | Dopisz do adresu gry `?debug=1` (np. `…/farmertycoon/?debug=1`) – na dole ekranu pojawi się mały licznik FPS. Zapisz typowy wynik: ____ FPS | | |
+
+---
+
+**Na koniec:** trzy rzeczy, które najbardziej przeszkadzały, i trzy, które najbardziej się podobały.
+
+1. 
+2. 
+3. 

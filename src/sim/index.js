@@ -37,7 +37,12 @@ export {
   milkingWindow, beastValue, beastSalePrice,
 } from './farming/livestock.js';
 export { hasTractor, hasTool, tractorReady, tractorDef } from './farming/machines.js';
-export { bedTask, workersNow, machineTool, workDuration, checkBedAction } from './farming/work.js';
+export { bedTask, workersNow, machineTool, workDuration, checkBedAction, driveRoute, driveSpeed } from './farming/work.js';
+export { herdCounts, herdMeadow, wantedPlace } from './farming/herd.js';
+// etap 4.1: ścieżki (drogi, bramy, drzwi) – wspólne dla symulacji i widoku
+export { planRoute, measuredRoute } from './nav/routes.js';
+export { shedSite, parkSpot, plotGate } from './nav/sites.js';
+export { animalRoute } from './nav/animals.js';
 export { isTownOpen, grainPrice, dairyPrice } from './farming/town.js';
 export { isInsured, weatherDamage } from './farming/tick.js';
 export { kindFootprint, occupiedRects } from './land.js';

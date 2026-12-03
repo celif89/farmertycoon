@@ -11,6 +11,7 @@ import { VillagersView } from './villagersView.js';
 import { SeasonsView } from './seasons.js';
 import { PlotsView } from './plotsView.js';
 import { FarmView } from './farmView.js';
+import { TrafficView } from './trafficView.js';
 import { windUniforms } from './wind.js';
 import { makeShopMarker } from './sprites.js';
 import { createModel } from './models/registry.js';
@@ -56,12 +57,8 @@ export class GameView {
     this.seasons = new SeasonsView(this.scene, this.world);
     this.plots = new PlotsView(this.scene, data);
     this.farm = new FarmView(this.scene, data, this.effects);
+    this.traffic = new TrafficView(this.scene, data, this.effects);
     // busik kolekcjonera (widoczny w dniu jego wizyty)
-    this.van = createModel('van');
-    this.van.visible = false;
-    this.van.userData.pick = { type: 'collector' };
-    this.scene.add(this.van);
-    this.vanT = 0;
 
     this.shopMarker = makeShopMarker();
     this.shopMarker.position.set(SHOP.x, 9, SHOP.z);
@@ -153,7 +150,7 @@ export class GameView {
     // najpierw zwierzęta i podgląd budowy (są małe i mogą być „w środku” pudełek budynków)
     return first(this.hens.pickables.filter((m) => m.visible))
       ?? first(this.farm.beastPickables)
-      ?? first([...this.coops.pickables, ...this.world.pickables, ...this.villagers.pickables, ...(this.van.visible ? [this.van] : []), ...this.farm.pickables, ...this.plots.pickables]);
+      ?? first([...this.coops.pickables, ...this.world.pickables, ...this.villagers.pickables, ...this.traffic.pickables, ...this.farm.pickables, ...this.plots.pickables]);
   }
 
   /** Raycast decyduje tylko, CO jest pod kursorem; zgłaszamy zmianę (bez migania między częściami budynku). */
@@ -180,7 +177,7 @@ export class GameView {
     if (what === 'board') return new THREE.Vector3(PLACES.noticeBoard.x, 2.6, PLACES.noticeBoard.z);
     if (what === 'krysia') return this.villagers.krysiaHead();
     if (what === 'church') return this.world.churchRoof.clone();
-    if (what === 'van') return this.van.position.clone().setY(this.van.position.y + 2.5);
+    if (what === 'van') return this.traffic.van.pos.clone().setY(this.traffic.van.pos.y + 2.5);
     if (typeof what !== 'string') return null;
     if (what.startsWith('plot:')) {
       const p = PLOTS[what.slice(5)];
@@ -227,6 +224,7 @@ export class GameView {
     this.hens.clear();
     this.coops.clear();
     this.farm.clear();
+    this.traffic.clear();
     this.syncAll(state);
   }
 
@@ -235,6 +233,7 @@ export class GameView {
     this.hens.sync(state, { daytime: isDaytimeForHens(state.time.minute, this.data) }, { popIds });
     this.plots.sync(state);
     this.farm.sync(state);
+    this.traffic.sync(state);
   }
 
   /** Czy gracz używa teraz dotyku (tablet) – ostatni dotyk ekranu był palcem. */
@@ -394,19 +393,11 @@ export class GameView {
     if (this.farmSyncT <= 0) {
       this.farmSyncT = 0.25;
       this.farm.sync(state);
+      this.traffic.sync(state);
     }
-    this.farm.update(dt, state, data, { hour, speed, cameraDistance: this.cameraCtl.distance, focus: this.cameraCtl.target, season: cal.season });
-    // busik kolekcjonera podjeżdża pod sklep
-    const collector = state.events.active.some((a) => a.defId === 'collector');
-    this.vanT = Math.max(0, Math.min(1, this.vanT + (collector ? dt : -dt) * 0.4));
-    this.van.visible = this.vanT > 0;
-    if (this.van.visible) {
-      const k = 1 - (1 - this.vanT) ** 3;
-      const x = 60 - (60 - (SHOP.x + 7)) * k;
-      const z = -3 + (SHOP.z + 5.5 + 3) * k * 0.4;
-      this.van.position.set(x, heightAt(x, z), z);
-      this.van.rotation.y = -Math.PI / 2;
-    }
+    this.farm.update(dt, state, data, { hour, speed, cameraDistance: this.cameraCtl.distance, focus: this.cameraCtl.target, season: cal.season, minute });
+    // pojazdy na drogach: ciągniki, wóz ze zlewni, busiki kolekcjonera i hurtownika
+    this.traffic.update(dt, state, data, { minute, speed, focus: this.cameraCtl.target, cameraDistance: this.cameraCtl.distance, hour });
     // budowa: myszą podgląd idzie za kursorem; na tablecie stoi na środku ekranu (przesuwasz mapę palcem)
     if (this.coops.ghost) this.coops.updateGhost(this.isTouch ? this.groundAtCenter() : this.groundUnderPointer(), state, pf);
     this.coops.update(dt, state, data, { daytime, cameraDistance: this.cameraCtl.distance });

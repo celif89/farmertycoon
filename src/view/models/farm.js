@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../palette.js';
 import { mat, matPlain } from '../materials.js';
 import { box, cyl, gableGeometry, gableRoof, textTexture } from './parts.js';
+import buildingsData from '../../data/buildings.json' with { type: 'json' };
 import { registerModel } from './registry.js';
 import { mergeStatic } from '../merge.js';
 import livestockData from '../../data/livestock.json' with { type: 'json' };
@@ -12,13 +13,8 @@ import livestockData from '../../data/livestock.json' with { type: 'json' };
 const hex = (c) => (typeof c === 'string' ? new THREE.Color(c).getHex() : c);
 
 /** Wymiary bryły budynku (szer. × głęb. × wys. ścian) na poziom; wybieg jest od frontu (+Z). */
-export const BUILDING_BODY = {
-  cowshed: [{ w: 8, d: 6, h: 2.4 }, { w: 10, d: 7, h: 2.6 }, { w: 13, d: 8, h: 2.8 }],
-  pigsty: [{ w: 5.4, d: 4.2, h: 1.8 }, { w: 7.4, d: 5, h: 2 }, { w: 9.4, d: 5, h: 2.1 }],
-  barn: [{ w: 8, d: 6, h: 3.2 }, { w: 10, d: 7, h: 3.6 }],
-  granary: [{ w: 4, d: 4, h: 2.2 }, { w: 5, d: 5, h: 2.6 }],
-  cellar: [{ w: 3.4, d: 3.6, h: 1.2 }, { w: 4.2, d: 4.4, h: 1.4 }],
-};
+// Wymiary brył budynków (szer., głęb., wys.) – z danych, bo z nich liczone są też drzwi i wybiegi w symulacji.
+export const BUILDING_BODY = Object.fromEntries(['cowshed', 'pigsty', 'barn', 'granary', 'cellar'].map((k) => [k, buildingsData[k].levels.map((l) => l.body)]));
 
 function barnDoor(g, w, h, z, color = 0x8a4a32) {
   box(g, w, h, 0.12, color, 0, h / 2, z);
@@ -347,6 +343,34 @@ function makeMilkCans() {
 }
 
 /** Wóz ze zlewni (mała ciężarówka z cysterną), patrzy w +X. */
+/** Przyczepa za ciągnikiem (przodem do +Z, zaczep na z = +1.9 od osi). Ładunek: nawóz albo plony. */
+function makeTrailer() {
+  const g = new THREE.Group();
+  box(g, 1.6, 0.12, 2.4, 0x8a4a32, 0, 0.62, 0);
+  for (const x of [-0.78, 0.78]) box(g, 0.08, 0.42, 2.4, 0xa05a3c, x, 0.88, 0);
+  for (const z of [-1.18, 1.18]) box(g, 1.6, 0.42, 0.08, 0xa05a3c, 0, 0.88, z);
+  box(g, 0.1, 0.08, 1.3, 0x4a4550, 0, 0.5, 1.75);
+  const load = new THREE.Group();
+  box(load, 1.4, 0.36, 2.2, 0xd8b463, 0, 0.86, 0);
+  load.visible = false;
+  g.add(load);
+  const wheels = [];
+  for (const x of [-0.92, 0.92]) {
+    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.22, 10), mat(0x3e3a40));
+    wh.rotation.z = Math.PI / 2;
+    const hub = new THREE.Group();
+    hub.position.set(x, 0.36, 0);
+    hub.add(wh);
+    g.add(hub);
+    wheels.push(hub);
+  }
+  g.userData.parts = { wheels, load };
+  g.traverse((o) => {
+    if (o.isMesh) o.castShadow = true;
+  });
+  return g;
+}
+
 function makeDairyTruck() {
   const g = new THREE.Group();
   box(g, 1.4, 1.2, 1.5, 0x5b88b5, 1.6, 1.05, 0);
@@ -410,5 +434,6 @@ registerModel('pig', makePig);
 registerModel('tractor', makeTractor);
 registerModel('milkCans', makeMilkCans);
 registerModel('dairyTruck', makeDairyTruck);
+registerModel('trailer', makeTrailer);
 registerModel('townSign', makeTownSign);
 registerModel('hayBale', makeHayBale);

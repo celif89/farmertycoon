@@ -15,7 +15,7 @@
         2,
         4
       ],
-      "priceFactor": 1.25,
+      "priceFactor": 1.15,
       "xp": 35,
       "rep": 1,
       "weight": 4
@@ -34,7 +34,7 @@
         3,
         5
       ],
-      "priceFactor": 1.15,
+      "priceFactor": 1.08,
       "xp": 40,
       "rep": 1,
       "weight": 3
@@ -53,7 +53,7 @@
         3,
         6
       ],
-      "priceFactor": 1.15,
+      "priceFactor": 1.08,
       "xp": 50,
       "rep": 5,
       "weight": 6,
@@ -76,7 +76,7 @@
         3,
         6
       ],
-      "priceFactor": 1.15,
+      "priceFactor": 1.08,
       "xp": 50,
       "rep": 4,
       "weight": 6,
@@ -239,7 +239,7 @@
         1,
         2
       ],
-      "priceFactor": 1.35,
+      "priceFactor": 1.25,
       "xp": 35,
       "rep": 2,
       "weight": 2,

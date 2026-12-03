@@ -559,3 +559,7 @@ body.touch .toast { font-size: 13px; padding: 7px 11px; }
   .window { max-height: calc(100dvh / var(--ui-scale) - var(--hud-h) - 20px); }
 }
 .cam-btn { font-size: 22px; font-weight: 800; line-height: 1; }
+
+/* licznik FPS (tylko tryb testowy) – mały, na dole ekranu */
+#fps { position: fixed; left: 50%; bottom: 2px; transform: translateX(-50%); z-index: 60; pointer-events: none; font: 600 11px/1.3 ui-monospace, monospace; color: #fff8e8; background: rgba(74, 52, 34, 0.7); padding: 1px 7px; border-radius: 6px; }
+#fps.slow { background: rgba(160, 60, 40, 0.85); }

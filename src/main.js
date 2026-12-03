@@ -1,6 +1,6 @@
 // Punkt startowy gry: łączy symulację (src/sim), grafikę (src/view) i interfejs (src/ui).
 import './ui/styles.css';
-import { Simulation, gameData, isHenSad, findCoop, playerFarm, shopEggRoom, isMarketOpen, nextMarketDay, dayStartMinute, plotDef, plotOwner, plotPrice, plotArea, breedDef, findBed, cropDef, weatherDamage, findFreeSpot, plotsForSale, bedPhase, isReady, findBuilding, buildingDef, beastsIn, beastBreed, isTownOpen, findMeadow, todayWeather } from './sim/index.js';
+import { Simulation, gameData, isHenSad, findCoop, playerFarm, shopEggRoom, isMarketOpen, nextMarketDay, dayStartMinute, plotDef, plotOwner, plotPrice, plotArea, breedDef, findBed, cropDef, weatherDamage, findFreeSpot, plotsForSale, bedPhase, isReady, findBuilding, buildingDef, beastsIn, beastBreed, isTownOpen, findMeadow, todayWeather, herdCounts } from './sim/index.js';
 import { addXpRaw } from './sim/progression.js';
 import { startBrood } from './sim/animals.js';
 import { createAnimal } from './sim/state.js';
@@ -591,13 +591,32 @@ class Game {
     p.cash += 20000;
     const fid = p.id;
     const go = (cmd) => this.sim.dispatch({ farmId: fid, ...cmd });
+    // kurniki i kury – NAJPIERW (zanim zagony zajmą podwórko): stawiamy kurniki z miejscem na pełną rozbudowę,
+    // aż zmieści się 40 kur, i dokupujemy kury do 40 dorosłych
+    const coopLevels = data.buildings.coop.levels;
+    const coopCap = () => p.coops.reduce((s, c) => s + coopLevels[c.level - 1].capacity, 0);
+    for (const c of p.coops) while (c.level < coopLevels.length && go({ type: 'upgradeCoop', coopId: c.id }).ok);
+    for (let n = 0; n < 6 && coopCap() < 42; n++) {
+      const spot = findFreeSpot(st, data, p, coopLevels.length, 'coop') ?? findFreeSpot(st, data, p, 1, 'coop');
+      if (!spot || !go({ type: 'buildCoop', plotId: spot.plotId, x: spot.x, z: spot.z, rot: spot.rot }).ok) break;
+      const c = p.coops[p.coops.length - 1];
+      while (c.level < coopLevels.length && go({ type: 'upgradeCoop', coopId: c.id }).ok);
+    }
+    const adults = () => p.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length;
+    for (let i = 0; i < 80 && adults() < 40; i++) if (!go({ type: 'buyHen' }).ok) break;
     // działki: pierwsza dokupiona – na oborę i chlewik, kolejne – pod zagony (aż będzie 30)
     const forSale = plotsForSale(st, data).filter((id) => st.land.auction?.plotId !== id);
     const barnPlot = forSale.shift();
     if (barnPlot) go({ type: 'buyPlot', plotId: barnPlot });
     for (const kind of ['cowshed', 'pigsty']) {
       if (!p.buildings.some((b) => b.type === kind)) {
-        const spot = findFreeSpot(st, data, p, 3, kind, { plots: barnPlot ? [barnPlot, p.plotId] : null });
+        let spot = findFreeSpot(st, data, p, 3, kind, { plots: barnPlot ? [barnPlot] : null });
+        // nie mieści się obok obory – dokupujemy kolejną działkę na ten budynek
+        if (!spot && forSale.length) {
+          const extra = forSale.shift();
+          if (go({ type: 'buyPlot', plotId: extra }).ok) spot = findFreeSpot(st, data, p, 3, kind, { plots: [extra] });
+        }
+        spot ??= findFreeSpot(st, data, p, 3, kind) ?? findFreeSpot(st, data, p, 1, kind);
         if (spot) go({ type: 'build', kind, ...spot });
       }
       const b = p.buildings.find((x) => x.type === kind);
@@ -609,13 +628,6 @@ class Game {
       go({ type: 'layoutField', plotId });
     }
     if (p.beds.length < 30) go({ type: 'layoutField', plotId: p.plotId });
-    // kurniki i kury
-    while (p.coops.length < 3) {
-      const spot = findFreeSpot(st, data, p, 1, 'coop');
-      if (!spot || !go({ type: 'buildCoop', plotId: spot.plotId, x: spot.x, z: spot.z, rot: spot.rot }).ok) break;
-    }
-    for (const c of p.coops) while (c.level < data.buildings.coop.levels.length && go({ type: 'upgradeCoop', coopId: c.id }).ok);
-    for (let i = 0; i < 60 && p.animals.filter((a) => a.stage === 'adult').length < 40; i++) if (!go({ type: 'buyHen' }).ok) break;
     const cs = p.buildings.find((b) => b.type === 'cowshed');
     const ps = p.buildings.find((b) => b.type === 'pigsty');
     for (let i = 0; cs && i < 10; i++) go({ type: 'buyLivestock', kind: 'cow', breed: i % 3 ? 'holstein' : 'polishRed', buildingId: cs.id });
@@ -625,7 +637,7 @@ class Game {
     for (const b of p.beds) if (b.crop) b.growth = 0.2 + (Math.abs(Math.round(b.x * 3 + b.z)) % 9) / 10;
     Object.assign(p.inventory, { hay: (p.inventory.hay ?? 0) + 40, feed: p.inventory.feed + 40, barley: (p.inventory.barley ?? 0) + 60 });
     this.view.syncAll(st);
-    this.toasts.show(`🏭 Rozbudowane gospodarstwo: ${p.animals.length} kur, ${p.livestock.filter((a) => a.species === 'cow').length} krów, ${p.livestock.filter((a) => a.species === 'pig').length} świń, ${p.beds.length} zagonów.`, 'good', 6000);
+    this.toasts.show(`🏭 Rozbudowane gospodarstwo: ${adults()} kur, ${p.livestock.filter((a) => a.species === 'cow').length} krów, ${p.livestock.filter((a) => a.species === 'pig').length} świń, ${p.beds.length} zagonów.`, 'good', 6000);
   }
 
   debugBrood() {
@@ -1166,7 +1178,16 @@ class Game {
         const n = beastsIn(farm, b.id).length;
         const isShed = b.type === 'cowshed' || b.type === 'pigsty';
         const mine = farm.id === this.playerId;
-        return `<b>${data.buildings[b.type].icon} ${def.name}${mine ? '' : `: ${farm.owner}`}</b>${isShed ? `<br>Zwierząt: ${n}/${def.capacity}${mine ? `<br>Żłób: ${Math.round(b.trough)} porcji · woda ${Math.round(b.water * 100)}%` : ''}` : ''}${mine ? tip('Kliknij, aby otworzyć') : ''}`;
+        const c = herdCounts(farm, b.id);
+        const kind = b.type === 'cowshed' ? ['krowa', 'krowy', 'krów'] : ['świnia', 'świnie', 'świń'];
+        const plural = (k) => (k === 1 ? kind[0] : k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 10 || k % 100 >= 20) ? kind[1] : kind[2]);
+        const where = [
+          `W ${b.type === 'cowshed' ? 'oborze' : 'chlewiku'}: ${c.inside} ${plural(c.inside)}`,
+          c.pen ? `na wybiegu: ${c.pen}` : '',
+          c.meadow ? `na łące: ${c.meadow}` : '',
+          c.moving ? `w drodze: ${c.moving}` : '',
+        ].filter(Boolean).join(' · ');
+        return `<b>${data.buildings[b.type].icon} ${def.name}${mine ? '' : `: ${farm.owner}`}</b>${isShed ? `<br>${where}<br>Miejsc: ${n}/${def.capacity}${mine ? `<br>Żłób: ${Math.round(b.trough)} porcji · woda ${Math.round(b.water * 100)}%` : ''}` : ''}${mine ? tip('Kliknij, aby otworzyć') : ''}`;
       }
       case 'beast': {
         const farm = this.sim.farm(pick.farmId);
@@ -1292,7 +1313,30 @@ class Game {
       this.updateTooltip();
       this.showNextEvent();
     }
+    if (DEBUG) this.updateFps(now, simMs);
     requestAnimationFrame((t) => this.frame(t));
+  }
+
+  /** Mały licznik FPS na dole ekranu (tylko w trybie testowym: npm run dev albo ?debug=1). */
+  updateFps(now, simMs) {
+    if (!this.fps) {
+      const el = document.createElement('div');
+      el.id = 'fps';
+      document.body.appendChild(el);
+      this.fps = { el, frames: 0, since: now, sim: 0 };
+    }
+    const f = this.fps;
+    f.frames += 1;
+    f.sim = Math.max(f.sim, simMs);
+    if (now - f.since < 500) return;
+    const fps = Math.round((f.frames * 1000) / (now - f.since));
+    const calls = this.view.renderer?.info?.render?.calls ?? 0;
+    f.el.textContent = `${fps} FPS · sym ${f.sim.toFixed(1)} ms · ${calls} wyw.`;
+    f.el.title = 'Klatki na sekundę · najdłuższy krok symulacji · wywołania rysowania';
+    f.el.classList.toggle('slow', fps < 30);
+    f.frames = 0;
+    f.since = now;
+    f.sim = 0;
   }
 }
 

@@ -158,7 +158,8 @@ export class CoopsView {
     const out = rampBottom.clone().sub(rampTop).setY(0).normalize();
     return {
       coopId: coop.id, farmId: farm.id, isPlayer, group, object, feeder, nest, eggs, run, mess, waterMesh: wtr,
-      badges: { eggs: mk('eggs'), feed: mk('feed'), sick: mk('sick'), frost: mk('frost'), water: mk('water'), dirt: mk('dirt') }, sprites,
+      badges: { eggs: mk('eggs'), feed: mk('feed'), sick: mk('sick'), water: mk('water'), dirt: mk('dirt') }, sprites,
+      frost: object.userData.frost ?? null,
       shownEggs: -1, badgeCount: -1,
       nestSeats: object.userData.nestSeats,
       rampBottom, rampTop, queueDir: { x: out.x, z: out.z },
@@ -263,7 +264,7 @@ export class CoopsView {
         r.waterMesh.position.y = 0.06 + 0.11 * coop.water;
         const blobs = Math.round(coop.dirt * r.mess.length);
         r.mess.forEach((b, i) => (b.visible = i < blobs));
-        // plakietki: jajka, karmnik, woda, brud – u gracza; choroba i mróz – u wszystkich
+        // plakietki: jajka, karmnik, woda, brud – u gracza; choroba – u wszystkich (mróz widać na dachu)
         const bob = Math.sin(this.time * 2.5) * 0.12;
         const show = [];
         if (r.isPlayer && n > 0) {
@@ -276,7 +277,8 @@ export class CoopsView {
         if (r.isPlayer && coop.water <= 0.05 && farm.animals.some((a) => a.coopId === coop.id)) show.push(r.badges.water);
         if (r.isPlayer && coop.dirt >= data.balance.coopCare.dirtyThreshold) show.push(r.badges.dirt);
         if (isCoopSick(coop, now)) show.push(r.badges.sick);
-        if (coop.frostUntil > now) show.push(r.badges.frost);
+        // mróz – zamiast plakietki szron i sople na dachu kurnika
+        if (r.frost) r.frost.visible = coop.frostUntil > now;
         for (const s of r.sprites) if (s !== r.badges.feed) s.visible = show.includes(s);
         show.forEach((s, i) => {
           s.scale.set(1.6 * k, 0.8 * k, 1);

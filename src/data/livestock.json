@@ -292,5 +292,36 @@
     0.05,
     0.04,
     0.03
-  ]
+  ],
+  "movement": {
+    "_opis": "Wspólny ruch zwierząt gospodarskich po ścieżkach: budynek → drzwi → wybieg → brama → drogi → łąka. Prędkość w metrach na minutę gry (czas gry płynie szybko: 1 min = 1/6 s przy ×1). passGapMin – co ile minut przez drzwi/bramę przechodzi następne zwierzę (idą gęsiego). Wychodzą outAfterSunrise h po wschodzie słońca, do środka wracają inBeforeSunset h przed zachodem (z łąki wcześniej o czas drogi). Zimą tylko na chwilę na wybieg w godzinach winterPen. W burzę wszyscy w środku.",
+    "speed": {
+      "cow": 1.4,
+      "pig": 1.1
+    },
+    "passGapMin": 2,
+    "outAfterSunrise": 1.8,
+    "inBeforeSunset": 1.2,
+    "winterSeasons": [
+      "winter"
+    ],
+    "winterPen": [
+      11,
+      14
+    ],
+    "stayInWeather": [
+      "storm",
+      "snow"
+    ],
+    "places": {
+      "cow": [
+        "pen",
+        "meadow"
+      ],
+      "pig": [
+        "pen"
+      ]
+    },
+    "checkEveryMin": 5
+  }
 }

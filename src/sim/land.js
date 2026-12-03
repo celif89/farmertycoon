@@ -71,9 +71,9 @@ export function kindFootprint(data, kind, level, x, z, rot) {
 export function occupiedRects(state, data, plotId, ignoreId = null) {
   const out = [];
   for (const f of state.farms) {
-    for (const c of f.coops) if (c.plotId === plotId && c.id !== ignoreId) out.push({ id: c.id, rect: coopFootprint(data, c.level, c.x, c.z, c.rot) });
-    for (const b of f.buildings ?? []) if (b.plotId === plotId && b.id !== ignoreId) out.push({ id: b.id, rect: kindFootprint(data, b.type, b.level, b.x, b.z, b.rot) });
-    for (const b of f.beds ?? []) if (b.plotId === plotId && b.id !== ignoreId) out.push({ id: b.id, rect: kindFootprint(data, 'bed', 1, b.x, b.z, 0) });
+    for (const c of f.coops) if (c.plotId === plotId && c.id !== ignoreId) out.push({ id: c.id, kind: 'coop', rect: coopFootprint(data, c.level, c.x, c.z, c.rot) });
+    for (const b of f.buildings ?? []) if (b.plotId === plotId && b.id !== ignoreId) out.push({ id: b.id, kind: 'building', rect: kindFootprint(data, b.type, b.level, b.x, b.z, b.rot) });
+    for (const b of f.beds ?? []) if (b.plotId === plotId && b.id !== ignoreId) out.push({ id: b.id, kind: 'bed', rect: kindFootprint(data, 'bed', 1, b.x, b.z, 0) });
   }
   return out;
 }

@@ -1,4 +1,54 @@
-# Balans – etapy 3 i 4 (wartości i uzasadnienie)
+# Balans – etapy 3, 4 i 4.1 (wartości i uzasadnienie)
+
+## Etap 4.1: 50 przebiegów na strategię
+
+Raport: `npm run sim -- --runs 50 --strategy all` (7 strategii × 50 przebiegów = 350 gier po 3 lata, trudność Normalna).
+Cały raport liczy się ok. **4 minuty** (ok. 0,7 s na 3 lata gry), więc symulacji nie trzeba było przyspieszać.
+
+| Strategia gracza-bota | 1. miejsce gracz / Heniek / Grażyna po 3 latach | Majątek gracza (mediana) | Polecenia na dzień w 2. roku | Kliknięcia „jak żywy gracz” w 2. roku |
+| --- | --- | --- | --- | --- |
+| ostrożna | 28% / 28% / 44% | 889 zł | 6,38 | 6,38 |
+| agresywna | 24% / 38% / 38% | 772 zł | 6,05 | 6,05 |
+| hodowca | 48% / 16% / 36% | 1017 zł | 6,80 | 6,80 |
+| zamówieniowiec | 52% / 18% / 30% | 950 zł | 6,81 | 6,81 |
+| rolnik | 48% / 14% / 38% | 929 zł | 6,21 | 6,21 |
+| oborowy | 42% / 18% / 40% | 950 zł | 6,34 | 6,34 |
+| **mieszany** | **54%** / 16% / 30% | **1074 zł** | 6,04 | 6,04 |
+
+Cele z założeń etapu 4.1 – **spełnione** (raport kończy się „✅ Brak ostrzeżeń balansu”):
+- każda strategia wygrywa w 15–55% przebiegów (24–54%);
+- mieszana jest lekko najlepsza (54% wygranych i najwyższy majątek);
+- żaden bot nie wygrywa częściej niż w 55% przebiegów (najwięcej: Grażyna 44% przy grze „ostrożnej”);
+- akcji w 2. roku jest co najmniej 6 dziennie u każdej strategii (6,04–6,81);
+- bankructwa gracza: 0 na 350; Heniek bankrutuje w 0–8% przebiegów (zamierzone – to „tani” gospodarz).
+
+### Jak liczymy akcje
+
+- **Polecenia** – każde udane polecenie gracza-bota (bez pracy pomocników i maszyn).
+- **Kliknięcia „jak żywy gracz”** – to samo, ale polecenie rozbite tak, jak robi się to w oknach gry: każdy zaznaczony zagon osobno,
+  „+1 worek” do karmnika osobno („do pełna” – jedno kliknięcie), pasza w sklepie przyciskami „Kup 1 worek” / „Kup 5 worków”.
+- Sprawdzenie wykazało, że **obie liczby są równe**: boty już teraz wydają polecenia pojedynczo (każdy kurnik, każdy zagon, każdy budynek osobno),
+  więc nie zaniżały liczby akcji przez grupowanie. Wcześniejsze „za mało akcji” brało się z tego, że hodowca i oborowy zaglądali do kurnika tylko 2 razy dziennie.
+
+### Co zmieniono w liczbach i dlaczego
+
+| Zmiana | Przed → po | Dlaczego |
+| --- | --- | --- |
+| Skup w miasteczku | pszenica 0,50 → 0,55 zł/kg, jęczmień 0,42 → 0,46, ziemniaki 0,16 → 0,18, kapusta 0,20 → 0,23, tucznik 0,9 → 1,0 zł/kg | pole i chlewik dawały za mało, żeby mieszana strategia była najlepsza |
+| Zlewnia mleka | 0,50 → 0,60 zł/l | jw. – obora zwracała się dopiero w 3. roku |
+| Awans rzadkości przy wylęgu | 10% / 8% / 7% → 8% / 5% / 5% | przy 50 przebiegach hodowca wygrywał 70% (przy 12 przebiegach wyglądało to na 50%) |
+| Zamówienia na jajka | mnożnik ceny: sernik 1,25 → 1,15, piekarnia/święconka/Wigilia 1,15 → 1,08, piknik 1,35 → 1,25 | „zamówieniowiec” wygrywał 68% – jajka na zamówienie były dużo lepsze od targu |
+| Grażyna – zamówienia | 0,5 → 0,65 | konkuruje o zamówienia, więc samo branie wszystkich zamówień już nie wystarcza |
+| Heniek – staranność | pomija paszę 35% → 15%, dba o wodę i porządek 85% → 97% | Heniek prawie nigdy nie wygrywał (6–16%), więc każda strategia gracza wygrywała za łatwo |
+| Gracz-bot agresywny | cena ×0,80 → ×0,88, minimum ×0,60 → ×0,72, szczepi, zamówienia 0,4 → 0,5 | wygrywał 2–8% (Grażyna wygrywała wtedy > 55%); dalej zbija cenę, ale nie „do zera” |
+| Gracz-bot hodowca | zagląda do kurnika 3 razy dziennie (najpierw wybiera jajka do wylęgu, potem zbiera), sprzedaje stare kury, przyjmuje wszystkie zamówienia | gra jak żywy hodowca; wcześniej tylko 5,4 akcji dziennie |
+| Gracz-bot oborowy | zagląda do kurnika 3 razy dziennie | 5,9 → 6,3 akcji dziennie |
+
+### Co warto obserwować w etapie 5
+
+- Pole i obora dalej dają w 3. roku mniejszą część przychodu (rolnik: pole ok. 30%; oborowy: obora ok. 12%) – boty inwestują ostrożnie, bo ziemia i budynki są drogie,
+  a majątek „siedzi” w budynkach. Kredyt w etapie 5 pozwoli zainwestować wcześniej – wtedy trzeba ponownie sprawdzić, czy kury nie staną się zbędne.
+- Różnice między strategiami są małe (24–54%), więc pojedyncze przebiegi bywają bardzo różne – zawsze oceniać na 50 przebiegach.
 
 ## Etap 4: pole i obora
 

@@ -29,6 +29,7 @@ export function deserializeSave(text, data) {
   if (save.version === 1) save = migrateV1toV2(save, data);
   if (save.version === 2) save = migrateV2toV3(save, data);
   if (save.version === 3) save = migrateV3toV4(save, data);
+  if (save.version === 4) save = migrateV4toV5(save, data);
   const s = save.state;
   if (!Array.isArray(s.farms) || !s.time || !s.market) throw new Error('Zapis jest niekompletny.');
   return save;
@@ -172,4 +173,32 @@ export function migrateV3toV4(save, data) {
   }
   if (!s.weather.today) ensureWeather(s, data);
   return { ...save, version: 4, state: s, migratedFrom: save.migratedFrom ?? 3 };
+}
+
+/**
+ * Etap 4 → etap 4.1: zwierzęta gospodarskie wiedzą, gdzie są (budynek / wybieg / łąka) i chodzą
+ * ścieżkami; ciągnik wie, gdzie stoi, i dojeżdża drogami. Po wczytaniu wszyscy są w budynkach
+ * (rano sami wyjdą), a ciągnik stoi na podwórku. Rozpoczęte prace maszynowe liczą dojazd od nowa.
+ */
+export function migrateV4toV5(save) {
+  const s = save.state;
+  s.version = 5;
+  for (const farm of s.farms) {
+    for (const a of farm.livestock ?? []) {
+      a.place = 'inside';
+      a.trip = null;
+    }
+    delete farm.herdNext;
+    const tr = farm.machines?.tractor;
+    if (tr) {
+      tr.at = null;
+      tr.trip = null;
+    }
+    for (const t of farm.work?.queue ?? []) {
+      if (t.method !== 'machine') continue;
+      t.travel = null;
+      t.travelLeft = 0;
+    }
+  }
+  return { ...save, version: 5, state: s, migratedFrom: save.migratedFrom ?? 4 };
 }

@@ -14,9 +14,13 @@ import { mat, matPlain } from './materials.js';
 import { patchMaterial, seasonUniforms } from './wind.js';
 import { PALETTE } from './palette.js';
 import { makeRandom, fx, damp, angleDamp, smoothstep } from './rand.js';
-import { PLOTS, ROAD_MAIN, ROAD_BRANCHES } from './layout.js';
+import { PLOTS } from './layout.js';
 import { makeBadgeSprite } from './sprites.js';
 import { rotatePoint, kindFootprint, coopFootprint, troughCapacity } from '../sim/index.js';
+import { shedSite } from '../sim/nav/sites.js';
+import { animalRoute, placePoint, slotOf } from '../sim/nav/animals.js';
+import { pointAt } from '../sim/nav/geom.js';
+import { herdCounts } from '../sim/farming/herd.js';
 
 const SHEDS = new Set(['cowshed', 'pigsty']);
 const SOIL = { grass: 0x93c768, plowed: 0x8a5e40, sown: 0x9a6b4a, stubble: 0xcdb474 };
@@ -106,16 +110,6 @@ function toWorld(b, lx, lz) {
   return new THREE.Vector3(b.x + dx, heightAt(b.x + dx, b.z + dz), b.z + dz);
 }
 
-/** Z = funkcja X na głównej drodze (do jazdy wozu ze zlewni). */
-function roadZ(x) {
-  for (let i = 0; i < ROAD_MAIN.length - 1; i++) {
-    const [x0, z0] = ROAD_MAIN[i];
-    const [x1, z1] = ROAD_MAIN[i + 1];
-    if (x >= x0 && x <= x1) return z0 + ((x - x0) / (x1 - x0)) * (z1 - z0);
-  }
-  return 0;
-}
-
 export class FarmView {
   constructor(scene, data, effects) {
     this.scene = scene;
@@ -158,14 +152,9 @@ export class FarmView {
     // ---- budynki, zwierzęta, maszyny ----
     this.buildings = new Map(); // id → ref
     this.beasts = new Map(); // id → actor
-    this.tractors = new Map(); // farmId → actor
     this.cans = new Map(); // farmId → { group, cans }
     this.farmIds = new Set();
 
-    // wóz ze zlewni
-    this.truck = createModel('dairyTruck');
-    this.truck.visible = false;
-    scene.add(this.truck);
     // drogowskaz i miasteczko na wschodnim końcu drogi
     this.townSign = createModel('townSign');
     mergeStatic(this.townSign);
@@ -179,7 +168,6 @@ export class FarmView {
   get pickables() {
     const out = [this.townSign];
     for (const r of this.buildings.values()) out.push(r.object);
-    for (const t of this.tractors.values()) if (t.model.visible) out.push(t.model);
     for (const c of this.cans.values()) if (c.group.visible) out.push(c.group);
     for (const h of this.bedHits.values()) out.push(h);
     for (const h of this.meadowHits.values()) out.push(h);
@@ -197,8 +185,6 @@ export class FarmView {
     this.buildings.clear();
     for (const a of this.beasts.values()) this.scene.remove(a.model);
     this.beasts.clear();
-    for (const t of this.tractors.values()) this.scene.remove(t.model);
-    this.tractors.clear();
     for (const c of this.cans.values()) this.scene.remove(c.group);
     this.cans.clear();
     for (const h of [...this.bedHits.values(), ...this.meadowHits.values()]) this.scene.remove(h);
@@ -266,18 +252,46 @@ export class FarmView {
     const body = BUILDING_BODY[b.type][b.level - 1];
     const ref = { group, object, height: object.userData.size?.h ?? 4, type: b.type, farmId: farm.id, isPlayer, door: toWorld(b, 0, body.d / 2 + 0.9) };
     if (SHEDS.has(b.type)) {
-      const fp = this.data.buildings[b.type].levels[b.level - 1].footprint;
-      const pen = [fp[0] + 0.4, body.d / 2 + 0.3, fp[2] - 0.4, fp[3] - 0.4];
+      // wybieg, brama i drzwi – te same punkty, po których chodzą zwierzęta w symulacji (src/sim/nav/sites.js)
+      const site = shedSite(this.data, b);
+      const pen = site.penLocal;
       ref.pen = pen;
+      ref.site = site;
       ref.building = b;
-      const corners = [[pen[0], pen[1]], [pen[2], pen[1]], [pen[2], pen[3]], [pen[0], pen[3]]].map(([x, z]) => {
-        const p = toWorld(b, x, z);
-        return [p.x, p.z];
-      });
-      const gate = toWorld(b, 0, pen[3]);
-      const fence = makeFence(corners, heightAt, { closed: true, gaps: [{ x: gate.x, z: gate.z, width: 2 }], spacing: 1.6, height: b.type === 'pigsty' ? 0.8 : 1.1 });
-      mergeStatic(fence);
-      group.add(fence);
+      const fenceH = b.type === 'pigsty' ? 0.8 : 1.1;
+      for (const [a, c] of site.fence()) {
+        const seg = makeFence([[a.x, a.z], [c.x, c.z]], heightAt, { spacing: 1.6, height: fenceH });
+        mergeStatic(seg);
+        group.add(seg);
+      }
+      // skrzydło bramy – otwiera się, gdy zwierzęta przechodzą
+      const hinge = toWorld(b, -site.gateWidth / 2, pen[3]);
+      const leafPivot = new THREE.Group();
+      leafPivot.position.copy(hinge);
+      leafPivot.rotation.y = (b.rot * Math.PI) / 2;
+      const leaf = new THREE.Group();
+      for (const y of [fenceH * 0.4, fenceH * 0.82]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(site.gateWidth - 0.1, 0.09, 0.06), mat(PALETTE.woodLight));
+        rail.position.set((site.gateWidth - 0.1) / 2, y, 0);
+        leaf.add(rail);
+      }
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(site.gateWidth, fenceH * 0.42) - 0.1, 0.07, 0.05), mat(PALETTE.woodLight));
+      brace.position.set((site.gateWidth - 0.1) / 2, fenceH * 0.61, 0);
+      brace.rotation.z = Math.atan2(fenceH * 0.42, site.gateWidth);
+      leaf.add(brace);
+      leafPivot.add(leaf);
+      group.add(leafPivot);
+      ref.gateLeaf = leafPivot;
+      ref.gateOpen = 0;
+      // latarnia nad drzwiami – świeci wieczorem, gdy zwierzęta są w środku
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.2), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
+      const lp = toWorld(b, site.body.w * 0.18, site.body.d / 2 + 0.12);
+      lamp.position.set(lp.x, object.position.y + Math.min(site.body.h * 0.8, 2.1), lp.z);
+      lamp.rotation.y = object.rotation.y;
+      lamp.visible = false;
+      group.add(lamp);
+      ref.lamp = lamp;
+      ref.roofTop = object.position.clone().setY(object.position.y + site.body.h + 0.9);
       // koryto (z paszą) i poidło przy ścianie, na wybiegu
       const local = new THREE.Group();
       local.position.copy(object.position);
@@ -574,22 +588,6 @@ export class FarmView {
   // ---------- ciągniki i bańki ----------
   syncMachines(state) {
     for (const farm of state.farms) {
-      const tr = farm.machines?.tractor;
-      const cur = this.tractors.get(farm.id);
-      if (!tr) {
-        if (cur) {
-          this.scene.remove(cur.model);
-          this.tractors.delete(farm.id);
-        }
-      } else if (!cur || cur.modelName !== tr.model) {
-        if (cur) this.scene.remove(cur.model);
-        const model = createModel('tractor', { model: tr.model });
-        model.userData.pick = { type: 'tractor', farmId: farm.id };
-        this.scene.add(model);
-        const park = this.parkSpot(farm);
-        model.position.copy(park);
-        this.tractors.set(farm.id, { model, parts: model.userData.parts, modelName: tr.model, pos: park.clone(), heading: Math.PI, park, dustT: 0 });
-      }
       const hasCows = (farm.buildings ?? []).some((b) => b.type === 'cowshed');
       const c = this.cans.get(farm.id);
       if (hasCows && !c) {
@@ -608,22 +606,10 @@ export class FarmView {
     }
   }
 
-  /** Miejsce postoju ciągnika: przy bramie działki domowej, od środka. */
-  parkSpot(farm) {
-    const plot = PLOTS[farm.plotId];
-    const [x0, z0, x1, z1] = plot.rect;
-    const inward = plot.gate.z === z0 ? 1 : -1;
-    const x = Math.min(x1 - 3, plot.gate.x + 4.5);
-    const z = plot.gate.z + inward * 4;
-    void x0;
-    void z1;
-    return new THREE.Vector3(x, heightAt(x, z), z);
-  }
-
   // =====================================================================================
   // klatka
   // =====================================================================================
-  update(dt, state, data, { hour, speed, cameraDistance, focus, season }) {
+  update(dt, state, data, { hour, speed, cameraDistance, focus, season, minute }) {
     this.time += dt;
     const moveDt = dt * Math.min(4, speed);
     const night = hour < 6 || hour >= 20.5;
@@ -646,6 +632,15 @@ export class FarmView {
         const manure = b.manure ?? 0;
         r.heap.visible = manure > 0.5 || (b.dirt ?? 0) > 0.3;
         r.heap.scale.setScalar(0.5 + Math.min(1, manure / 20 + (b.dirt ?? 0) * 0.5));
+        // w środku są zwierzęta: wieczorem świeci latarnia nad drzwiami, zimą z okienek leci para
+        const counts = herdCounts(farm, b.id);
+        const evening = hour >= 19 || hour < 6.5;
+        r.lamp.visible = counts.inside > 0 && evening && hour < 23.5;
+        r.steamT = (r.steamT ?? fx.range(0, 2)) - dt * Math.min(4, Math.max(1, speed));
+        if (winter && counts.inside > 0 && r.steamT <= 0 && !farAway(r.roofTop)) {
+          r.steamT = fx.range(1.6, 3.2);
+          this.effects?.puff(r.roofTop.clone().add(new THREE.Vector3(fx.range(-1, 1), 0, fx.range(-0.5, 0.5))));
+        }
         if (r.badges) {
           const anyone = (farm.livestock ?? []).some((a) => a.buildingId === b.id);
           const show = [];
@@ -661,58 +656,113 @@ export class FarmView {
       }
     }
 
-    // zwierzęta: w dzień na wybiegu albo na łące, nocą (i zimą poza południem) w środku
+    // zwierzęta: symulacja mówi, gdzie są (w środku / wybieg / łąka) i kiedy przechodzą (a.trip);
+    // widok idzie dokładnie tą samą trasą (drzwi → wybieg → brama → drogi), a na miejscu tylko się pasie.
+    const nowF = minute ?? now;
     const byId = new Map();
-    for (const farm of state.farms) for (const a of farm.livestock ?? []) byId.set(a.id, a);
+    for (const farm of state.farms) for (const a of farm.livestock ?? []) byId.set(a.id, { a, farm });
+    const gateBusy = new Map();
     for (const [id, actor] of this.beasts) {
-      const a = byId.get(id);
+      const rec = byId.get(id);
+      const a = rec?.a;
       const home = a && this.buildings.get(a.buildingId);
-      const inside = !a || !home || !home.pen || night || (winter && (hour < 10 || hour > 15)) || a.sickUntil > now;
-      if (inside) {
+      if (!a || !home || !home.site) {
         actor.model.visible = false;
-        actor.area = null;
         continue;
       }
-      const spots = a.activity === 'pasture' ? this.meadowSpots.get(actor.farmId) : null;
-      const area = spots?.length ? 'meadow' : `pen:${a.buildingId}`;
-      if (!actor.model.visible) {
-        actor.model.visible = true;
-        actor.pos.copy(actor.seen ? home.door : this.penPoint(home));
-        actor.seen = true;
-        actor.target = null;
-      }
-      if (actor.area !== area) {
-        actor.area = area;
-        actor.target = null;
-        actor.timer = 0;
-      }
-      actor.timer -= moveDt;
-      if (!actor.target && actor.timer <= 0) {
-        if (actor.species === 'pig' && home.mud && fx() < 0.35) {
-          actor.target = home.mud.clone().add(new THREE.Vector3(fx.range(-1, 1), 0, fx.range(-0.6, 0.6)));
-          actor.wantLie = true;
-        } else {
-          actor.target = area === 'meadow' ? fx.pick(spots).clone().add(new THREE.Vector3(fx.range(-1, 1), 0, fx.range(-1, 1))) : this.penPoint(home);
+      const farm = rec.farm;
+      const trip = a.trip;
+      let moving = false;
+      let onRoute = false;
+      if (trip && nowF >= trip.start) {
+        const key = `${trip.start}|${trip.from}|${trip.to}|${trip.meadow}`;
+        if (actor.tripKey !== key) {
+          actor.tripKey = key;
+          actor.route = animalRoute(state, data, farm, a, trip.from, trip.to, trip.meadow, trip.slot);
+          actor.blendFrom = actor.model.visible ? actor.pos.clone() : null;
+          // w budynku (od miejsca w środku do drzwi) zwierzęcia nie widać
+          const pts = actor.route?.pts ?? [];
+          const inDoor = pts.length > 1 ? Math.hypot(pts[1].x - pts[0].x, pts[1].z - pts[0].z) : 0;
+          actor.hideStart = trip.from === 'inside' ? inDoor : -1;
+          actor.hideEnd = trip.to === 'inside' && actor.route ? actor.route.m.length - inDoor : Infinity;
+        }
+        if (actor.route) {
+          const f = (nowF - trip.start) / Math.max(1, trip.end - trip.start);
+          const p = pointAt(actor.route.m, f);
+          let x = p.x;
+          let z = p.z;
+          if (actor.blendFrom && p.s < 3) {
+            const k = p.s / 3;
+            x = actor.blendFrom.x + (x - actor.blendFrom.x) * k;
+            z = actor.blendFrom.z + (z - actor.blendFrom.z) * k;
+          }
+          const dx = x - actor.pos.x;
+          const dz = z - actor.pos.z;
+          moving = Math.hypot(dx, dz) > 0.002;
+          if (moving) actor.heading = angleDamp(actor.heading, Math.atan2(dx, dz), 8, dt);
+          actor.pos.set(x, 0, z);
+          actor.model.visible = p.s > actor.hideStart && p.s < actor.hideEnd;
+          actor.target = null;
+          actor.timer = fx.range(1, 5);
           actor.wantLie = false;
+          onRoute = true;
+          // brama wybiegu otwarta, gdy ktoś przez nią przechodzi
+          if (Math.hypot(x - home.site.gate.x, z - home.site.gate.z) < 3.2) gateBusy.set(a.buildingId, true);
+        }
+      }
+      if (!onRoute) {
+        actor.tripKey = null;
+        actor.blendFrom = null;
+        const place = trip ? trip.from : a.place ?? 'inside';
+        if (place === 'inside') {
+          actor.model.visible = false;
+          actor.area = null;
+          continue;
+        }
+        const area = place === 'meadow' ? `meadow:${a.meadow}` : `pen:${a.buildingId}`;
+        const spot = placePoint(data, home.site, place, trip?.slot ?? slotOf(farm, a), a.meadow);
+        if (!actor.model.visible || actor.area !== area) {
+          // wczytana gra / koniec przejścia: zwierzę stoi na swoim miejscu
+          if (!actor.model.visible) actor.pos.set(spot.x, 0, spot.z);
+          actor.model.visible = true;
+          actor.area = area;
+          actor.target = null;
+          actor.timer = fx.range(0.5, 3);
+        }
+        actor.timer -= moveDt;
+        if (!actor.target && actor.timer <= 0) {
+          if (actor.species === 'pig' && home.mud && fx() < 0.35) {
+            actor.target = home.mud.clone().add(new THREE.Vector3(fx.range(-1, 1), 0, fx.range(-0.6, 0.6)));
+            actor.wantLie = true;
+          } else if (place === 'meadow') {
+            // pasie się w pobliżu „swojego” miejsca na łące
+            const r = PLOTS[a.meadow]?.rect;
+            const tx = spot.x + fx.range(-2.5, 2.5);
+            const tz = spot.z + fx.range(-2.5, 2.5);
+            actor.target = new THREE.Vector3(r ? Math.min(r[2] - 1, Math.max(r[0] + 1, tx)) : tx, 0, r ? Math.min(r[3] - 1, Math.max(r[1] + 1, tz)) : tz);
+            actor.wantLie = fx() < 0.15;
+          } else {
+            actor.target = this.penPoint(home);
+            actor.wantLie = false;
+          }
+        }
+        if (actor.target) {
+          const dx = actor.target.x - actor.pos.x;
+          const dz = actor.target.z - actor.pos.z;
+          const d = Math.hypot(dx, dz);
+          const sp = (actor.species === 'cow' ? 0.8 : 0.9) * moveDt;
+          if (d <= sp || d < 0.05) {
+            actor.target = null;
+            actor.timer = fx.range(4, 14);
+          } else {
+            actor.pos.x += (dx / d) * sp;
+            actor.pos.z += (dz / d) * sp;
+            actor.heading = angleDamp(actor.heading, Math.atan2(dx, dz), 5, dt);
+            moving = true;
+          }
         }
       }
       const far = farAway(actor.pos);
-      let moving = false;
-      if (actor.target) {
-        const dx = actor.target.x - actor.pos.x;
-        const dz = actor.target.z - actor.pos.z;
-        const d = Math.hypot(dx, dz);
-        const sp = (actor.species === 'cow' ? 0.8 : 0.9) * moveDt;
-        if (d <= sp || d < 0.05) {
-          actor.target = null;
-          actor.timer = fx.range(4, 14);
-        } else {
-          actor.pos.x += (dx / d) * sp;
-          actor.pos.z += (dz / d) * sp;
-          actor.heading = angleDamp(actor.heading, Math.atan2(dx, dz), 5, dt);
-          moving = true;
-        }
-      }
       actor.pos.y = heightAt(actor.pos.x, actor.pos.z);
       actor.lie = damp(actor.lie, !moving && actor.wantLie ? 1 : 0, 3, dt);
       actor.model.position.copy(actor.pos);
@@ -735,51 +785,11 @@ export class FarmView {
       p.body.position.y = (actor.species === 'cow' ? 0.94 : 0.49) + (moving ? Math.abs(Math.cos(actor.phase)) * 0.04 : Math.sin(t * 1.3) * 0.01);
     }
 
-    // ciągniki: praca maszynowa → jazda „wężykiem” po zagonie lub łące
-    for (const farm of state.farms) {
-      const actor = this.tractors.get(farm.id);
-      if (!actor) continue;
-      const tr = farm.machines.tractor;
-      const task = farm.work?.queue.find((t) => t.status === 'running' && t.method === 'machine');
-      let target = actor.park;
-      let working = false;
-      if (task) {
-        const owner = task.targetFarmId ? state.farms.find((f) => f.id === task.targetFarmId) : farm;
-        const p = 1 - task.left / Math.max(1, task.duration);
-        const area = this.workArea(owner, task);
-        if (area) {
-          target = serpentine(area, p);
-          working = actor.pos.distanceTo(target) < 3;
-        }
-      }
-      const before = actor.pos.clone();
-      const d = actor.pos.distanceTo(target);
-      if (d > 0.02) {
-        // przy pracy jedzie za postępem; dojazd na pole / powrót – szybko (praca trwa tylko kilka sekund)
-        const step = Math.min(d, working ? 6 * moveDt : Math.max(9 * moveDt, d * (1 - Math.exp(-2.5 * moveDt))));
-        actor.pos.lerp(target, step / d);
-        actor.pos.y = heightAt(actor.pos.x, actor.pos.z);
-      }
-      const moved = before.distanceTo(actor.pos);
-      if (moved > 0.01) actor.heading = angleDamp(actor.heading, Math.atan2(actor.pos.x - before.x, actor.pos.z - before.z), 6, dt);
-      else if (!task) actor.heading = angleDamp(actor.heading, Math.PI, 2, dt);
-      actor.model.position.copy(actor.pos);
-      actor.model.rotation.set(tr.broken ? 0.06 : 0, actor.heading, tr.broken ? 0.08 : 0);
-      actor.parts.driver.visible = moved > 0.01 || working;
-      actor.parts.tool.visible = Boolean(task);
-      for (const w of actor.parts.wheels) w.rotation.x += moved * 1.6;
-      actor.dustT -= dt;
-      if (working && moved > 0.005 && actor.dustT <= 0 && !farAway(actor.pos)) {
-        actor.dustT = 0.3;
-        this.effects?.burst(actor.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), task.action === 'harvest' || task.action === 'mow' ? PALETTE.straw : PALETTE.soilLight, 4);
-      }
-      if (tr.broken) {
-        actor.dustT -= dt;
-        if (actor.dustT <= -0.6) {
-          actor.dustT = 0;
-          this.effects?.puff(actor.pos.clone().add(new THREE.Vector3(0, 1.6, 0.6)));
-        }
-      }
+    // bramy wybiegów: otwarte, gdy zwierzęta przechodzą
+    for (const [id, r] of this.buildings) {
+      if (!r.gateLeaf) continue;
+      r.gateOpen = damp(r.gateOpen, gateBusy.get(id) ? 1 : 0, 4, dt);
+      r.gateLeaf.rotation.y = (r.building.rot * Math.PI) / 2 + r.gateOpen * 1.45;
     }
 
     // bańki z mlekiem i wóz ze zlewni
@@ -789,47 +799,8 @@ export class FarmView {
       const milk = farm.inventory.milk ?? 0;
       c.cans.forEach((can, i) => (can.visible = milk > i * 15));
     }
-    this.updateTruck(state, data, hour);
 
     this.updateWeather(dt, state, focus, speed, hour);
-  }
-
-  /** Prostokąt pracy (zagon albo łąka) dla zadania. */
-  workArea(owner, task) {
-    if (task.bedId) {
-      const b = owner?.beds?.find((x) => x.id === task.bedId);
-      return b ? [b.x - 3.2, b.z - 3.2, b.x + 3.2, b.z + 3.2, 1.6] : null;
-    }
-    if (task.plotId && PLOTS[task.plotId]) {
-      const r = PLOTS[task.plotId].rect;
-      return [r[0] + 2, r[1] + 2, r[2] - 2, r[3] - 2, 4];
-    }
-    return null;
-  }
-
-  updateTruck(state, data, hour) {
-    const th = data.town.dairy.truckHour;
-    const anyCows = state.farms.some((f) => (f.livestock ?? []).some((a) => a.species === 'cow'));
-    const t = (hour - (th - 0.6)) / 1.2;
-    this.truck.visible = anyCows && t > 0 && t < 1;
-    if (!this.truck.visible) return;
-    // przyjeżdża ze wschodu, staje przy dróżce do gracza, odjeżdża na zachód
-    const stopX = ROAD_BRANCHES[0][0][0] + 2;
-    let x;
-    let dir;
-    if (t < 0.4) {
-      x = 100 - (100 - stopX) * smoothstep(0, 0.4, t);
-      dir = -1;
-    } else if (t < 0.6) {
-      x = stopX;
-      dir = -1;
-    } else {
-      x = stopX - (stopX + 100) * smoothstep(0.6, 1, t);
-      dir = -1;
-    }
-    const z = roadZ(x) + 0.9;
-    this.truck.position.set(x, heightAt(x, z), z);
-    this.truck.rotation.y = dir < 0 ? Math.PI : 0;
   }
 
   // ---------- pogoda ----------
@@ -914,19 +885,6 @@ export class FarmView {
     if (type === 'frost' && hour < 11) seasonUniforms.uSnow.value = Math.max(seasonUniforms.uSnow.value, 0.4 * (1 - smoothstep(8, 11, hour)));
     if (type === 'rain' || type === 'storm') seasonUniforms.uGroundTint.value.multiplyScalar(0.92);
   }
-}
-
-/** Pozycja na „wężyku” (rzędy tam i z powrotem) w prostokącie [x0,z0,x1,z1,rozstaw] dla postępu p 0..1. */
-function serpentine(area, p) {
-  const [x0, z0, x1, z1, gap] = area;
-  const rows = Math.max(1, Math.round((z1 - z0) / gap) + 1);
-  const total = rows * (x1 - x0);
-  let d = Math.max(0, Math.min(1, p)) * total;
-  const row = Math.min(rows - 1, Math.floor(d / (x1 - x0)));
-  d -= row * (x1 - x0);
-  const x = row % 2 === 0 ? x0 + d : x1 - d;
-  const z = z0 + (rows > 1 ? (row * (z1 - z0)) / (rows - 1) : (z1 - z0) / 2);
-  return new THREE.Vector3(x, heightAt(x, z), z);
 }
 
 /**

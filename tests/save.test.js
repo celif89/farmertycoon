@@ -87,3 +87,47 @@ describe('architektura', () => {
     expect(sim.dispatch({ type: 'buyHen' }).error).toBe('unknownFarm'); // bez farmId nic się nie da
   });
 });
+
+describe('zapis etapu 4 → 4.1', () => {
+  it('zapis z etapu 4 (wersja 4: krowy bez miejsca, ciągnik bez pozycji) wczytuje się i zwierzęta rano wychodzą', () => {
+    const a = newSim({ seed: 5 });
+    const farm = a.farm(P);
+    farm.level = 14;
+    farm.cash = 9000;
+    a.state.land.owners.p_n2 = P;
+    const spot = { plotId: 'p_n2', x: 34, z: -66, rot: 0 };
+    expect(a.dispatch({ type: 'build', farmId: P, kind: 'cowshed', ...spot }).ok).toBe(true);
+    const shed = farm.buildings.at(-1);
+    expect(a.dispatch({ type: 'buyLivestock', farmId: P, kind: 'cow', breed: 'polishRed', buildingId: shed.id }).ok).toBe(true);
+    farm.machines.tractor = { model: 'old', condition: 1 };
+    // „cofamy” zapis do wersji 4
+    const save = JSON.parse(a.toSave());
+    save.version = 4;
+    save.state.version = 4;
+    for (const f of save.state.farms) {
+      for (const b of f.livestock ?? []) {
+        delete b.place;
+        delete b.trip;
+      }
+      if (f.machines?.tractor) {
+        delete f.machines.tractor.at;
+        delete f.machines.tractor.trip;
+      }
+      delete f.herdNext;
+    }
+    const { sim: b } = Simulation.fromSave(JSON.stringify(save), a.data);
+    expect(b.state.version).toBe(SAVE_VERSION);
+    const cow = b.farm(P).livestock[0];
+    expect(cow.place).toBe('inside');
+    expect(cow.trip).toBeNull();
+    expect(b.farm(P).machines.tractor.at).toBeNull();
+    // do południa następnego dnia (pogoda bez burzy) – krowa jest na dworze albo w drodze
+    b.state.weather.today = { type: 'sun' };
+    const target = (Math.floor(b.state.time.minute / DAY) + 1) * DAY + 12 * 60;
+    while (b.state.time.minute < target) b.step();
+    if (!['storm', 'snow'].includes(b.state.weather.today.type) && !b.farm(P).livestock[0].sickUntil) {
+      const c = b.farm(P).livestock[0];
+      expect(c.trip?.to ?? c.place).not.toBe('inside');
+    }
+  });
+});

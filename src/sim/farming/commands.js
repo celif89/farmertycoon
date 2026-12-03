@@ -1,5 +1,6 @@
 // Polecenia etapu 4: pole, łąka, magazyny, obora, chlewik, maszyny, miasteczko, pomocnicy.
 // Te same zasady co w src/sim/commands.js: handler(state, data, farm, cmd) → { ok, events } | { ok: false, error }.
+import { resetPlace } from './herd.js';
 import { getPrice, canSpend, spend, earn, roundMoney, buildPrice, addCash } from '../economy.js';
 import { addXp, markFirst, isUnlocked } from '../progression.js';
 import { recordStat, recordBest } from '../stats.js';
@@ -262,7 +263,13 @@ export const farmingHandlers = {
     if (a.buildingId === b.id) return fail('sameCoop');
     if (!hasRoom(data, farm, b)) return fail('shedFull');
     a.buildingId = b.id;
-    for (const p of farm.livestock) if (p.motherId === a.id && p.role === 'piglet' && p.nurseDays > 0) p.buildingId = b.id;
+    resetPlace(a);
+    for (const p of farm.livestock) {
+      if (p.motherId === a.id && p.role === 'piglet' && p.nurseDays > 0) {
+        p.buildingId = b.id;
+        resetPlace(p);
+      }
+    }
     return { ok: true, events: [{ type: 'livestockMoved', farmId: farm.id, animalId, buildingId }] };
   },
 

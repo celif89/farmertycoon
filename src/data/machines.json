@@ -158,5 +158,9 @@
     "pricePerBed": 9,
     "hour": 8
   },
-  "machineSkillToDrive": 0.4
+  "machineSkillToDrive": 0.4,
+  "travel": {
+    "_opis": "Dojazd ciągnika drogami na pole i powrót na podwórko. speed – metry na minutę gry (×prędkość ciągnika). Dalsze pole = dłuższy dojazd. Przed pracą z innym narzędziem albo po pracy ciągnik wraca na podwórko.",
+    "speed": 4
+  }
 }

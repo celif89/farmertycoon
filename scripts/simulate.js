@@ -44,16 +44,35 @@ function yearSnapshot(farm) {
   };
 }
 
+/**
+ * Ile kliknięć żywego gracza kryje jedno polecenie – tak jak w oknach gry:
+ * każdy zaznaczony zagon osobno, „+1 worek” do karmnika osobno („do pełna” – jedno),
+ * pasza w sklepie przyciskami „Kup 1 worek” / „Kup 5 worków”.
+ */
+function clicksOf(cmd, r) {
+  if (cmd.type === 'fieldWork') return Math.max(1, r.queued ?? cmd.bedIds?.length ?? 1);
+  if (cmd.type === 'fillFeeder') return cmd.bags ? cmd.bags : 1;
+  if (cmd.type === 'buy' && cmd.item === 'feed' && (cmd.place ?? 'shop') === 'shop') return Math.max(1, Math.floor(cmd.qty / 5) + (cmd.qty % 5));
+  return 1;
+}
+
 function runOnce(seed, strategy, verbose) {
   const sim = Simulation.newGame({ seed, difficulty }, data, { autopilot: { farmId: 'farm1', profile: strategy } });
-  const out = { seed, strategy, snapshots: {}, levelDays: {}, bankrupt: {}, sessions: 0, sessionsAtMin: 0, seasonPrices: {}, hens24Day: null, goals: [], actionsY1: 0, actionsY2: 0, years: [], ordersDone: 0, ordersSeen: 0, rare: 0, firstPedigree: null, firstGolden: null };
-  // licznik „sensownych decyzji” gracza-bota: udane polecenia (bez pomocnika)
+  const out = { seed, strategy, snapshots: {}, levelDays: {}, bankrupt: {}, sessions: 0, sessionsAtMin: 0, seasonPrices: {}, hens24Day: null, goals: [], actionsY1: 0, actionsY2: 0, clicksY1: 0, clicksY2: 0, years: [], ordersDone: 0, ordersSeen: 0, rare: 0, firstPedigree: null, firstGolden: null };
+  // licznik „sensownych decyzji” gracza-bota: udane polecenia (bez pomocnika).
+  // Drugi licznik liczy jak żywy gracz – polecenie rozbite na kliknięcia w oknach (clicksOf).
   const origDispatch = sim.dispatch.bind(sim);
   sim.dispatch = (cmd) => {
     const r = origDispatch(cmd);
     if (r.ok && cmd.farmId === 'farm1' && !cmd.byHelper && !cmd.byMachine) {
-      if (sim.day <= YEAR) out.actionsY1 += 1;
-      else if (sim.day <= 2 * YEAR) out.actionsY2 += 1;
+      const n = clicksOf(cmd, r);
+      if (sim.day <= YEAR) {
+        out.actionsY1 += 1;
+        out.clicksY1 += n;
+      } else if (sim.day <= 2 * YEAR) {
+        out.actionsY2 += 1;
+        out.clicksY2 += n;
+      }
     }
     return r;
   };
@@ -179,6 +198,8 @@ for (const strategy of strategies) {
   console.log(`  Zamówienia zrealizowane przez gracza: ${f0((100 * od) / Math.max(1, os))}% wszystkich zamówień we wsi`);
   const apd2 = rs.map((r) => r.actionsY2 / YEAR).filter(() => days > YEAR);
   if (apd2.length) console.log(`  Akcje gracza-bota na dzień (2. rok): mediana ${f2(median(apd2))} (10–90%: ${f2(pct(apd2, 0.1))}–${f2(pct(apd2, 0.9))})`);
+  const cpd2 = rs.map((r) => r.clicksY2 / YEAR).filter(() => days > YEAR);
+  if (cpd2.length) console.log(`  Kliknięcia „jak żywy gracz” na dzień (2. rok, polecenia rozbite jak w oknach): mediana ${f2(median(cpd2))} (10–90%: ${f2(pct(cpd2, 0.1))}–${f2(pct(cpd2, 0.9))})`);
   // ---- etap 4: pole i obora ----
   const unlockDay = (lvl) => median(rs.map((r) => r.levelDays[lvl]).filter((x) => x !== undefined));
   console.log(`  Odblokowanie: pole (poz. 7) dz. ${f0(unlockDay(7))}, ciągnik (poz. 8) dz. ${f0(unlockDay(8))}, obora (poz. 9) dz. ${f0(unlockDay(9))}, chlewik (poz. 10) dz. ${f0(unlockDay(10))}`);
@@ -214,7 +235,7 @@ for (const strategy of strategies) {
   if (sessions && atMin / sessions > 0.5) warnings.push(`[${strategy}] cena spada do minimum w ${(100 * atMin / sessions).toFixed(0)}% targów (częściej niż co drugi).`);
   const fast24 = rs.filter((r) => r.hens24Day !== null && r.hens24Day < YEAR).length / rs.length;
   if (fast24 > 0.5) warnings.push(`[${strategy}] gracz ma 24 kury przed końcem 1. roku w ${(fast24 * 100).toFixed(0)}% przebiegów (za łatwo).`);
-  if (apd2.length && median(apd2) < 6) warnings.push(`[${strategy}] tylko ${f2(median(apd2))} akcji gracza-bota dziennie w 2. roku (cel ≥ 6).`);
+  if (cpd2.length && median(cpd2) < 6) warnings.push(`[${strategy}] tylko ${f2(median(cpd2))} kliknięć gracza dziennie w 2. roku (cel ≥ 6; polecenia: ${f2(median(apd2))}).`);
   if (median(apd) < 3) warnings.push(`[${strategy}] tylko ${f2(median(apd))} akcji gracza-bota dziennie w 1. roku (za nudno, cel ≥ 3).`);
   if (strategy === 'breeder' && lastCp && rs.length >= 5) {
     const w = rs.filter((r) => r.snapshots[lastCp]?.farm1?.pos === 1).length / rs.length;
@@ -242,10 +263,14 @@ if (runs >= 5 && strategies.length > 1 && checkpoints.length) {
     const rs = all.filter((r) => r.strategy === st);
     const w = rs.filter((r) => r.snapshots[lastCp]?.farm1?.pos === 1).length / rs.length;
     const wealth = median(rs.map((r) => r.snapshots[lastCp]?.farm1?.wealth ?? NaN));
-    if (['farmer', 'dairy', 'mixed'].includes(st) && (w > 0.55 || w < 0.15)) warnings.push(`[${st}] wygrywa w ${(w * 100).toFixed(0)}% przebiegów (cel 15–55%).`);
-    return `${st} ${(w * 100).toFixed(0)}% (majątek ${f0(wealth)})`;
+    if (w > 0.55 || w < 0.15) warnings.push(`[${st}] wygrywa w ${(w * 100).toFixed(0)}% przebiegów (cel 15–55%).`);
+    return { st, w, text: `${st} ${(w * 100).toFixed(0)}% (majątek ${f0(wealth)})` };
   });
-  console.log(`Wygrane gracza-bota po ${lastCp / YEAR} latach: ${line.join(', ')}`);
+  console.log(`Wygrane gracza-bota po ${lastCp / YEAR} latach: ${line.map((x) => x.text).join(', ')}`);
+  // mieszana ma być „lekko najlepsza” wśród strategii etapu 4
+  const mixed = line.find((x) => x.st === 'mixed');
+  const rival = line.filter((x) => ['farmer', 'dairy'].includes(x.st));
+  if (mixed && rival.some((x) => x.w > mixed.w)) warnings.push(`[mixed] strategia mieszana nie jest najlepsza (${(mixed.w * 100).toFixed(0)}%).`);
 }
 console.log(warnings.length ? `⚠️  OSTRZEŻENIA BALANSU:\n${warnings.map((w) => `  - ${w}`).join('\n')}` : '✅ Brak ostrzeżeń balansu.');
 console.log('');

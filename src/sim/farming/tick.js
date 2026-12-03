@@ -8,6 +8,7 @@ import { livestockMidnight, spoilMilk } from './livestock.js';
 import { storageMidnight, quickSalePrice } from './storage.js';
 import { townMidnight, dairyTruck } from './town.js';
 import { workMinute, enqueueTask, finishTask } from './work.js';
+import { herdMinute } from './herd.js';
 
 /** Czy gospodarstwo ma ubezpieczenie upraw na bieżącą porę roku. */
 export function isInsured(state, data, farm) {
@@ -86,6 +87,7 @@ export function farmingMinute(state, data, events, mod) {
   for (const farm of state.farms) {
     if (farm.bankrupt) continue;
     workMinute(state, data, farm, events);
+    herdMinute(state, data, farm, events);
     if (mod % 60 === 0 && farm.milk?.length) {
       const lost = spoilMilk(state, data, farm);
       if (lost > 0) events.push({ type: 'milkSpoiled', farmId: farm.id, liters: lost });

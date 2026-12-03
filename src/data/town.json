@@ -10,10 +10,10 @@
   ],
   "grain": {
     "wheat": {
-      "base": 0.5
+      "base": 0.55
     },
     "barley": {
-      "base": 0.42
+      "base": 0.46
     }
   },
   "grainSeason": {
@@ -25,13 +25,13 @@
   "supplyDropPerKg": 0.0004,
   "supplyRecovery": 0.12,
   "minSupplyFactor": 0.55,
-  "pigPricePerKg": 0.9,
+  "pigPricePerKg": 1.0,
   "pigNoise": 0.04,
   "pigReversion": 0.2,
   "quickSaleFactor": 0.75,
   "vegetables": {
-    "potato": 0.16,
-    "cabbage": 0.2,
+    "potato": 0.18,
+    "cabbage": 0.23,
     "pumpkin": 3.5,
     "silage": 0.25,
     "hay": 0.5,
@@ -40,9 +40,11 @@
   },
   "dairy": {
     "name": "Zlewnia mleka",
-    "pricePerLiter": 0.5,
+    "pricePerLiter": 0.6,
     "truckHour": 9.5,
-    "bonusFactor": 1.3
+    "bonusFactor": 1.3,
+    "truckSpeed": 6,
+    "truckStopMin": 8
   },
   "fertilizerPrice": 4,
   "seedsFromShop": true,

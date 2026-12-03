@@ -91,8 +91,12 @@ describe('pole: zagony i prace', () => {
     sim.dispatch({ type: 'fieldWork', farmId: P, bedIds: [beds[0].id], action: 'plow', method: 'machine' });
     const t = farm.work.queue[0];
     expect(t.duration).toBeLessThan(sim.data.machines.work.plow.hand);
-    sim.advance(t.duration + 5);
+    // z dojazdem drogą (na własnym podwórku – krótko) i tak dużo szybciej niż ręcznie
+    const start = sim.state.time.minute;
+    for (let i = 0; i < 400 && farm.work.queue.length; i++) sim.step();
     expect(beds[0].soil).toBe('plowed');
+    expect(sim.state.time.minute - start).toBeLessThan(sim.data.machines.work.plow.hand);
+    expect(t.travel).toBeGreaterThanOrEqual(1);
     expect(farm.inventory.fuel).toBeLessThan(20);
   });
 

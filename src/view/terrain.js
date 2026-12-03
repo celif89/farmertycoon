@@ -2,16 +2,26 @@
 // polna droga i staw.
 import * as THREE from 'three';
 import { PALETTE } from './palette.js';
-import { MAP, ROAD_MAIN, ROAD_BRANCHES, ROAD_WIDTH, POND } from './layout.js';
+import { MAP, ROAD_DRAW, ROAD_WIDTH, POND } from './layout.js';
+import { smoothCorners, measure, pointAtDistance } from '../sim/nav/geom.js';
+import map from '../data/map.json' with { type: 'json' };
 import { patchMaterial } from './wind.js';
 import { makeRandom, smoothstep, lerp } from './rand.js';
 import { mat } from './materials.js';
 import { mergeStatic } from './merge.js';
 
-const roadCurves = [ROAD_MAIN, ...ROAD_BRANCHES].map(
-  (pts) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'),
-);
-const roadSamples = roadCurves.map((c) => c.getSpacedPoints(Math.ceil(c.getLength() / 0.8)));
+// Drogi z grafu: łamane z łukami na zakrętach (te same łuki, po których jadą pojazdy), próbkowane co 0,8 m.
+const roadSamples = ROAD_DRAW.map((r) => {
+  const m = measure(smoothCorners(r.pts, map.roads.curveRadius ?? 3));
+  const n = Math.max(2, Math.ceil(m.length / 0.8));
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const p = pointAtDistance(m, (i / n) * m.length);
+    pts.push(new THREE.Vector3(p.x, 0, p.z));
+  }
+  return pts;
+});
+const roadKinds = ROAD_DRAW.map((r) => r.kind);
 
 /** Odległość od środka najbliższej drogi (w metrach). */
 export function distToRoad(x, z) {
@@ -172,8 +182,9 @@ function ribbon(points, width, y, color, jitter = 0) {
 function buildRoads() {
   const group = new THREE.Group();
   roadSamples.forEach((pts, i) => {
-    const w = i === 0 ? ROAD_WIDTH : ROAD_WIDTH * 0.75;
-    group.add(ribbon(pts, w, 0.06, PALETTE.road, 0.5));
+    const kind = roadKinds[i];
+    const w = map.roads.width?.[kind] ?? (i === 0 ? ROAD_WIDTH : ROAD_WIDTH * 0.75);
+    group.add(ribbon(pts, w, kind === 'main' ? 0.06 : 0.055, kind === 'field' ? PALETTE.soilLight ?? PALETTE.road : PALETTE.road, 0.5));
     // pas trawy pośrodku polnej drogi
     const mid = ribbon(pts, 0.45, 0.1, 0x9cbf63, 0.15);
     mid.material.polygonOffsetFactor = -4;

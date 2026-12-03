@@ -19,7 +19,7 @@ export { param, resolveDifficulty } from './params.js';
 export { gossipCandidates } from './gossip.js';
 export { profileOf } from './ai/controller.js';
 export { breedDef, rarityDef, rarityOf, rarityRank, eggClassOf, breedsOfRarity } from './breeds.js';
-export { plotDef, plotPrice, plotOwner, farmPlots, plotsForSale, canPlace, coopFootprint, rotateRect, rotatePoint, auctionMinBid, findFreeSpot } from './land.js';
+export { plotDef, plotArea, plotPrice, plotOwner, farmPlots, plotsForSale, canPlace, coopFootprint, rotateRect, rotatePoint, auctionMinBid, findFreeSpot } from './land.js';
 export { canFulfill, animalsForOrder } from './orders.js';
 export { helperCandidates, helperWage } from './helpers.js';
 export { categoryRevealed } from './stats.js';

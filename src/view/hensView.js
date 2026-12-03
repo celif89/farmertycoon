@@ -12,6 +12,8 @@ import { createModel } from './models/registry.js';
 import { heightAt } from './terrain.js';
 import { fx, damp, angleDamp } from './rand.js';
 import { makeSadSprite } from './sprites.js';
+import { queuePoint, StuckWatch, ARRIVE_RADIUS, clampToMap } from './henNav.js';
+import { MAP } from './layout.js';
 
 const WALK_SPEED = 0.75;
 
@@ -24,9 +26,12 @@ class AnimalActor {
     this.id = animal.id;
     this.farmId = farm.id;
     this.kind = kindOf(animal);
+    this.breed = animal.breed;
     this.coopId = animal.coopId;
     this.coop = coopRef;
-    this.model = createModel(this.kind, { variant: animal.variant, ribbon: farm.ownerType === 'player' ? null : farm.color });
+    this.model = createModel(this.kind, { breed: animal.breed, ribbon: farm.ownerType === 'player' ? null : farm.color });
+    this.watch = new StuckWatch();
+    this.headingIn = false;
     this.model.userData.pick = { type: 'hen', id: animal.id, farmId: farm.id };
     this.parts = this.model.userData.parts;
     this.pos = new THREE.Vector3();
@@ -76,6 +81,7 @@ class AnimalActor {
   }
 
   walkTo(points, onArrive, speed = WALK_SPEED) {
+    this.watch?.reset();
     this.path = points.map((p) => p.clone());
     points.forEach((p, i) => (this.path[i].userData = p.userData));
     this.onArrive = onArrive;
@@ -87,23 +93,35 @@ class AnimalActor {
     this.mode = 'inside';
     this.model.visible = false;
     this.path = [];
+    this.headingIn = false;
   }
 
   show() {
     this.model.visible = true;
   }
 
-  rampPath(up) {
-    const { rampBottom, rampTop } = this.coop;
+  rampPath(up, queueIndex = 0) {
+    const { rampBottom, rampTop, queueDir } = this.coop;
     const top = rampTop.clone();
     top.userData = { ramp: true };
     const bottom = rampBottom.clone();
     bottom.userData = { ramp: true };
-    return up ? [rampBottom.clone(), top] : [bottom];
+    if (!up) return [bottom];
+    // kolejka przed rampą: każda kura ma swój punkt, potem dół rampy, potem wejście
+    const pts = [];
+    if (queueIndex > 0 && queueDir) {
+      const q = queuePoint(rampBottom, queueDir, queueIndex);
+      pts.push(new THREE.Vector3(q.x, heightAt(q.x, q.z), q.z));
+    }
+    pts.push(rampBottom.clone(), top);
+    return pts;
   }
 
-  goInside(onDone, speed = 0.95) {
-    this.walkTo(this.rampPath(true), () => {
+  goInside(onDone, speed = 0.95, queueIndex = 0) {
+    this.headingIn = true;
+    this.watch.reset();
+    this.walkTo(this.rampPath(true, queueIndex), () => {
+      this.headingIn = false;
       this.hide();
       onDone?.();
     }, speed);
@@ -178,7 +196,7 @@ class AnimalActor {
       if (this.mode === 'inside' || this.goingNest) return true;
       this.goingNest = true;
       this.show();
-      this.goInside(() => (this.goingNest = false), 1.5);
+      this.goInside(() => (this.goingNest = false), 1.5, ctx.queueIndex());
       return true;
     }
     this.goingNest = false;
@@ -190,7 +208,7 @@ class AnimalActor {
         return true;
       }
       this.goingHome = true;
-      this.goInside(() => (this.goingHome = false));
+      this.goInside(() => (this.goingHome = false), 0.95, ctx.queueIndex());
       return true;
     }
     // act === 'out'
@@ -267,7 +285,22 @@ class AnimalActor {
       const dist = Math.hypot(dx, dz);
       const step = this.speed * moveDt;
       const ramp = target.userData?.ramp;
-      if (dist <= step || dist < 0.02) {
+      // utknięcie: przez dłuższą chwilę nie zbliża się do celu
+      if (this.watch.update(dist, moveDt)) {
+        this.watch.reset();
+        if (this.headingIn) {
+          this.effects?.feathers(this.pos.clone().setY(this.pos.y + 0.3), 3);
+          const cb = this.onArrive;
+          this.onArrive = null;
+          this.path = [];
+          cb?.();
+          return;
+        }
+        this.path = [];
+        this.idle();
+      }
+      if (dist <= Math.max(step, ramp ? 0.02 : ARRIVE_RADIUS)) {
+        this.watch.reset();
         this.pos.copy(target);
         this.path.shift();
         if (!this.path.length) {
@@ -288,9 +321,10 @@ class AnimalActor {
       }
     }
 
-    if ((this.mode === 'idle' || this.mode === 'peck' || this.mode === 'eat' || (this.mode === 'walk' && !this.path[0]?.userData?.ramp)) && moveDt > 0) {
+    // rozpychanie się – ale kury idące do kurnika nie są rozpychane i nikogo nie blokują
+    if (!this.headingIn && (this.mode === 'idle' || this.mode === 'peck' || this.mode === 'eat' || (this.mode === 'walk' && !this.path[0]?.userData?.ramp)) && moveDt > 0) {
       for (const o of others) {
-        if (o === this || o.mode === 'inside' || o.mode === 'nest' || o.mode === 'roof' || o.coopId !== this.coopId) continue;
+        if (o === this || o.headingIn || o.mode === 'inside' || o.mode === 'nest' || o.mode === 'roof' || o.coopId !== this.coopId) continue;
         const dx = this.pos.x - o.pos.x;
         const dz = this.pos.z - o.pos.z;
         const d = Math.hypot(dx, dz);
@@ -349,6 +383,10 @@ class AnimalActor {
       this.spawnScale = t >= 1 ? 1 : 1 + Math.sin(t * Math.PI * 2.5) * (1 - t) * 0.5 - (1 - t) * (1 - t) * 0.9;
       this.model.scale.setScalar(Math.max(0.01, this.spawnScale));
     }
+    // zabezpieczenie: pozycja zawsze skończona i na mapie
+    if (!clampToMap(this.pos, MAP.half, this.coop.rampBottom)) this.pos.y = heightAt(this.pos.x, this.pos.z);
+    if (!Number.isFinite(this.pos.y)) this.pos.y = 0;
+    if (this.model.userData.glow) this.model.userData.glow.rotation.y += dt * 1.5;
     this.model.position.set(this.pos.x, this.pos.y + this.hop, this.pos.z);
     this.model.rotation.y = this.heading;
   }
@@ -375,7 +413,7 @@ export class HensView {
     for (const farm of state.farms) for (const a of farm.animals) alive.set(a.id, { a, farm });
     for (const [id, actor] of this.actors) {
       const rec = alive.get(id);
-      const changed = rec && (kindOf(rec.a) !== actor.kind || rec.a.coopId !== actor.coopId || !this.coops.get(actor.coopId) || actor.coop !== this.coops.get(actor.coopId));
+      const changed = rec && (kindOf(rec.a) !== actor.kind || rec.a.coopId !== actor.coopId || rec.a.breed !== actor.breed || !this.coops.get(actor.coopId) || actor.coop !== this.coops.get(actor.coopId));
       if (!rec || changed) {
         this.scene.remove(actor.model);
         this.actors.delete(id);
@@ -418,6 +456,7 @@ export class HensView {
     const coop = this.coops.get(a.coopId);
     if (!coop) return null;
     const actor = new AnimalActor(a, farm, coop, this.scene);
+    actor.effects = this.effects;
     this.actors.set(a.id, actor);
     return actor;
   }
@@ -455,7 +494,7 @@ export class HensView {
    * @param speed prędkość gry (0 = pauza): ruch zwierząt jest przez nią mnożony
    */
   update(dt, state, data, ctx, isSad) {
-    const moveDt = dt * Math.min(4, ctx.speed);
+    const moveDt = dt * Math.min(8, ctx.speed);
     const list = [...this.actors.values()];
     for (const farm of state.farms) {
       for (const animal of farm.animals) {
@@ -469,6 +508,7 @@ export class HensView {
           feederHasFeed: (coop?.feeder ?? 0) > 0.5,
           mother: animal.motherId ? this.actors.get(animal.motherId) : null,
           nestSeat: () => this.coops.nestSeat(animal.coopId, list.filter((x) => x.mode === 'nest' && x.coopId === animal.coopId).length),
+          queueIndex: () => list.filter((x) => x.headingIn && x.coopId === animal.coopId).length,
         }, list);
       }
     }

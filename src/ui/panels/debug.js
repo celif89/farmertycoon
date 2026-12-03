@@ -1,4 +1,5 @@
-// Ukryty panel testowy (F9): przeskakiwanie czasu, pieniądze, PD, wywoływanie zdarzeń.
+// Panel testowy (F9) – tylko w trybie deweloperskim (npm run dev) albo z ?debug=1 w adresie.
+// Przeskakiwanie czasu, pieniądze, PD, wywoływanie zdarzeń, rzadkie wylęgi.
 import { el } from '../dom.js';
 import { section, btn } from '../windows.js';
 
@@ -15,8 +16,9 @@ export function debugPanel(game) {
   };
   const toSeason = (idx) => {
     const cal = game.sim.calendar;
-    let days = ((idx - cal.seasonIndex + 4) % 4) * 7 - (cal.dayInSeason - 1);
-    if (days <= 0) days += 28;
+    const per = d.balance.time.daysPerSeason;
+    let days = ((idx - cal.seasonIndex + 4) % 4) * per - (cal.dayInSeason - 1);
+    if (days <= 0) days += per * 4;
     jump(days * DAY - (game.sim.state.time.minute % DAY) + 9 * 60);
   };
   const body = el('div', { class: 'debug' },
@@ -33,7 +35,11 @@ export function debugPanel(game) {
       btn('+100 zł', () => { game.player.cash += 100; }),
       btn('+300 PD', () => game.debugXp(300)),
       btn('+20 jajek', () => { game.player.inventory.egg += 20; }),
-      btn('Kwoka z jajkami', () => game.debugBrood()))),
+      btn('Kwoka z jajkami', () => game.debugBrood()),
+      btn('🌟 Wylęg Złotopióry', () => game.debugRareHatch('golden')),
+      btn('👑 Wylęg czubatki', () => game.debugRareHatch('crested')),
+      btn('🟢 Kura zielononóżka', () => game.debugGiveBreed('greenleg')),
+      btn('+1000 PD', () => game.debugXp(1000)))),
     el('p', { class: 'note' }, 'Panel dla testów – nie psuje zapisu, ale gra przestaje być uczciwa 😉'));
   return { kind: 'debug', title: '🧪 Panel testowy (F9)', className: 'debug-window', body };
 }

@@ -9,6 +9,7 @@ import { CoopsView } from './coopsView.js';
 import { HensView } from './hensView.js';
 import { VillagersView } from './villagersView.js';
 import { SeasonsView } from './seasons.js';
+import { PlotsView } from './plotsView.js';
 import { windUniforms } from './wind.js';
 import { makeShopMarker } from './sprites.js';
 import { createModel } from './models/registry.js';
@@ -52,6 +53,13 @@ export class GameView {
     this.hens = new HensView(this.scene, this.coops, this.effects);
     this.villagers = new VillagersView(this.scene, this.world, farmsMeta);
     this.seasons = new SeasonsView(this.scene, this.world);
+    this.plots = new PlotsView(this.scene, data);
+    // busik kolekcjonera (widoczny w dniu jego wizyty)
+    this.van = createModel('van');
+    this.van.visible = false;
+    this.van.userData.pick = { type: 'collector' };
+    this.scene.add(this.van);
+    this.vanT = 0;
 
     this.shopMarker = makeShopMarker();
     this.shopMarker.position.set(SHOP.x, 9, SHOP.z);
@@ -115,8 +123,8 @@ export class GameView {
       return null;
     };
     // najpierw zwierzęta i podgląd budowy (są małe i mogą być „w środku” pudełek budynków)
-    return first([...this.coops.ghosts, ...this.hens.pickables.filter((m) => m.visible)])
-      ?? first([...this.coops.pickables, ...this.world.pickables, ...this.villagers.pickables]);
+    return first(this.hens.pickables.filter((m) => m.visible))
+      ?? first([...this.coops.pickables, ...this.world.pickables, ...this.villagers.pickables, ...(this.van.visible ? [this.van] : []), ...this.plots.pickables]);
   }
 
   /** Raycast decyduje tylko, CO jest pod kursorem; zgłaszamy zmianę (bez migania między częściami budynku). */
@@ -124,8 +132,7 @@ export class GameView {
     const key = pick ? JSON.stringify(pick) : '';
     if (key === this.hoverKey) return;
     this.hoverKey = key;
-    this.renderer.domElement.style.cursor = pick && ['coop', 'shop', 'hen', 'market', 'board', 'roofHen', 'buildSlot', 'krysia'].includes(pick.type) ? 'pointer' : '';
-    if (pick?.type === 'buildSlot') this.coops.highlightGhost(pick.slotId);
+    this.renderer.domElement.style.cursor = pick && ['coop', 'shop', 'hen', 'market', 'board', 'roofHen', 'krysia', 'plot', 'collector', 'helper'].includes(pick.type) ? 'pointer' : '';
     this.onHover?.(pick);
   }
 
@@ -144,7 +151,15 @@ export class GameView {
     if (what === 'board') return new THREE.Vector3(PLACES.noticeBoard.x, 2.6, PLACES.noticeBoard.z);
     if (what === 'krysia') return this.villagers.krysiaHead();
     if (what === 'church') return this.world.churchRoof.clone();
+    if (what === 'van') return this.van.position.clone().setY(this.van.position.y + 2.5);
     if (typeof what !== 'string') return null;
+    if (what.startsWith('plot:')) {
+      const p = PLOTS[what.slice(5)];
+      if (!p) return null;
+      const x = (p.rect[0] + p.rect[2]) / 2;
+      const z = (p.rect[1] + p.rect[3]) / 2;
+      return new THREE.Vector3(x, heightAt(x, z) + 1, z);
+    }
     if (what.startsWith('nest:')) {
       const ref = this.coops.get(what.slice(5));
       return ref ? ref.nest.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.4, 0)) : null;
@@ -188,6 +203,14 @@ export class GameView {
   syncAll(state, popIds) {
     this.coops.sync(state, this.playerFarmId);
     this.hens.sync(state, { daytime: isDaytimeForHens(state.time.minute, this.data) }, { popIds });
+    this.plots.sync(state);
+  }
+
+  /** Punkt na ziemi pod kursorem (do stawiania budynków). */
+  groundUnderPointer() {
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const p = new THREE.Vector3();
+    return this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p) ? p : null;
   }
 
   handleEvent(e, state) {
@@ -198,6 +221,14 @@ export class GameView {
       case 'henBought':
         this.syncAll(state, new Set([e.henId]));
         break;
+      case 'plotBought':
+      case 'auctionWon':
+      case 'auctionAnnounced':
+      case 'auctionFailed':
+      case 'collectorBought':
+      case 'collectorSold':
+      case 'orderDone':
+      case 'animalMoved':
       case 'coopUpgraded':
       case 'coopBuilt':
       case 'upgradeBought':
@@ -210,6 +241,25 @@ export class GameView {
       case 'eggLaid': {
         const ref = this.coops.get(e.coopId);
         if (ref && ref.isPlayer) this.effects.sparkle(ref.nest.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.4, 0)), 8, 0xfff2c0);
+        break;
+      }
+      case 'rareHatched': {
+        const ref = this.coops.get(e.coopId);
+        const pos = ref ? ref.rampBottom.clone() : this.cameraCtl.target.clone();
+        const legendary = e.rarity === 'legendary';
+        this.effects.rareFlash(pos, legendary ? 0xffd86a : 0xbfe0ff);
+        if (ref?.isPlayer && (legendary || e.rarity === 'rare')) this.villagers.gatherAt(pos, legendary ? 90 : 40);
+        this.syncAll(state);
+        break;
+      }
+      case 'coopCleaned': {
+        const ref = this.coops.get(e.coopId);
+        if (ref) this.effects.burst(ref.object.position.clone().setY(ref.object.position.y + 1), PALETTE.straw, 18);
+        break;
+      }
+      case 'waterRefilled': {
+        const ref = this.coops.get(e.coopId);
+        if (ref) this.effects.burst(ref.waterPos.clone().setY(ref.waterPos.y + 0.4), 0x8fc9f5, 10);
         break;
       }
       case 'eventHappened':
@@ -255,10 +305,26 @@ export class GameView {
     const lateNight = hour > cal.season.henSleep + 0.6 || hour < cal.season.henWake - 0.2;
     this.hens.update(dt, state, data, { daytime, hour, speed, roofPos, lateNight }, (h) => isHenSad(h, data));
     const marketOpen = isMarketOpen(state);
+    const pf = state.farms.find((f) => f.id === this.playerFarmId);
     this.villagers.update(dt, {
       hour, speed, marketOpen,
       stallHasEggs: (fid) => (state.farms.find((f) => f.id === fid)?.stall.egg ?? 0) > 0,
+      helper: pf?.helper,
+      helperDoor: this.world.farmDoors[this.playerFarmId],
+      helperSpots: pf ? pf.coops.map((c) => this.coops.get(c.id)?.rampBottom).filter(Boolean) : [],
     });
+    // busik kolekcjonera podjeżdża pod sklep
+    const collector = state.events.active.some((a) => a.defId === 'collector');
+    this.vanT = Math.max(0, Math.min(1, this.vanT + (collector ? dt : -dt) * 0.4));
+    this.van.visible = this.vanT > 0;
+    if (this.van.visible) {
+      const k = 1 - (1 - this.vanT) ** 3;
+      const x = 60 - (60 - (SHOP.x + 7)) * k;
+      const z = -3 + (SHOP.z + 5.5 + 3) * k * 0.4;
+      this.van.position.set(x, heightAt(x, z), z);
+      this.van.rotation.y = -Math.PI / 2;
+    }
+    if (this.coops.ghost) this.coops.updateGhost(this.groundUnderPointer(), state, pf);
     this.coops.update(dt, state, data, { daytime, cameraDistance: this.cameraCtl.distance });
     // jajka na straganach i festyn
     for (const farm of state.farms) {

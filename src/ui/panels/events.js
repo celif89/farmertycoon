@@ -22,9 +22,11 @@ export function eventPanel(evt, game) {
       const sell = btn(`🚚 Sprzedaj ${evt.qty} jajek (${zl(evt.qty * evt.price)})`, () => choose('accept'), 'btn-primary');
       sell.disabled = !enough;
       buttons.push(sell, btn('Zastanowię się', close), btn('Nie, dziękuję', () => choose('reject')));
-      if (!enough) buttons.push(el('div', { class: 'note warn' }, `Masz tylko ${game.player.inventory.egg} jajek. Oferta ważna do jutra – możesz wrócić (🔔 w lewym panelu).`));
+      if (!enough) buttons.push(el('div', { class: 'note warn' }, `Masz tylko ${game.player.inventory.egg} jajek. Oferta ważna do jutra – możesz wrócić (panel „Na dziś”).`));
     } else if (evt.defId === 'festival') {
       buttons.push(btn('🏆 Zgłaszam kurę do konkursu!', () => choose('enter'), 'btn-primary'), btn('Nie tym razem', () => choose('skip')), btn('🎪 Pokaż festyn', () => { close(); game.view.focusOn('market', 30); }));
+    } else if (evt.defId === 'collector') {
+      buttons.push(btn('🚐 Idę do kolekcjonera', () => { close(); game.openCollector(); }, 'btn-primary'), btn('Później', close));
     } else if (evt.defId === 'roofHen') {
       buttons.push(btn('⛪ Pokaż kurę na dachu', () => { close(); game.view.focusOn('church', 26); }, 'btn-primary'));
     }

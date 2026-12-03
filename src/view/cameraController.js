@@ -6,7 +6,7 @@ import { damp, angleDamp, smoothstep, lerp } from './rand.js';
 import { MAP } from './layout.js';
 
 const MIN_DIST = 4.5;
-const MAX_DIST = 190;
+const MAX_DIST = 300;
 const DRAG_THRESHOLD = 6; // px – mniejszy ruch to kliknięcie, nie przeciąganie
 
 export class CameraController {

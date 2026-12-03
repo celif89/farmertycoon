@@ -51,7 +51,7 @@ export class DayNight {
     this.renderer = renderer;
     this.sky = new THREE.Color();
     scene.background = this.sky;
-    scene.fog = new THREE.Fog(0xffffff, 160, 340);
+    scene.fog = new THREE.Fog(0xffffff, 280, 560);
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x888866, 1);
     scene.add(this.hemi);
@@ -62,7 +62,7 @@ export class DayNight {
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.04;
     this.sun.shadow.camera.near = 1;
-    this.sun.shadow.camera.far = 260;
+    this.sun.shadow.camera.far = 320;
     scene.add(this.sun, this.sun.target);
 
     // księżyc – chłodne, słabe światło w nocy (bez cieni)
@@ -112,8 +112,8 @@ export class DayNight {
     const dir = new THREE.Vector3(Math.cos(az) * Math.cos(elevAngle), Math.sin(elevAngle), 0.35 + Math.sin(az) * 0.45).normalize();
     const f = focus ?? new THREE.Vector3();
     this.sun.target.position.set(f.x, 0, f.z);
-    this.sun.position.set(f.x + dir.x * 120, dir.y * 120, f.z + dir.z * 120);
-    const size = THREE.MathUtils.clamp(viewSize, 12, 85);
+    this.sun.position.set(f.x + dir.x * 150, dir.y * 150, f.z + dir.z * 150);
+    const size = THREE.MathUtils.clamp(viewSize, 12, 110);
     const cam = this.sun.shadow.camera;
     if (cam.right !== size) {
       cam.left = -size;

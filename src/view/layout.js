@@ -3,12 +3,12 @@
 // Tu zostaje tylko „dekoracja” wsi: droga, staw, domy sąsiadów, kościół.
 import map from '../data/map.json' with { type: 'json' };
 
-export const MAP = { size: 120, half: 60, cameraLimit: 54 };
+export const MAP = { size: map.size ?? 200, half: (map.size ?? 200) / 2, cameraLimit: (map.size ?? 200) / 2 - 8 };
 export const PLOTS = map.plots;
 export const PLACES = map.places;
 
 export const ROAD_MAIN = [
-  [-62, 10], [-46, 9], [-32, 5], [-18, 2], [-4, 2], [10, 1], [24, -3], [38, -7], [50, -6], [62, -2],
+  [-102, 8], [-88, 11], [-74, 11], [-62, 10], [-46, 9], [-32, 5], [-18, 2], [-4, 2], [10, 1], [24, -3], [38, -7], [50, -6], [62, -2], [76, -3], [90, -1], [102, 0],
 ];
 // Dróżki do gospodarstw
 export const ROAD_BRANCHES = [
@@ -41,6 +41,7 @@ export const HOUSES = [
 ];
 
 const plotRects = Object.values(PLOTS).map((p) => [p.rect[0] - 1.5, p.rect[1] - 1.5, p.rect[2] + 1.5, p.rect[3] + 1.5]);
+export const HOME_PLOT_IDS = Object.entries(PLOTS).filter(([, p]) => p.home).map(([id]) => id);
 
 // Obszary bez drzew i krzaków: [minX, minZ, maxX, maxZ]
 export const KEEP_CLEAR_RECTS = [

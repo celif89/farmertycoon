@@ -93,7 +93,7 @@ function windMat(amount, maxH, opts = {}, season = {}) {
  * @param heightAt  (x, z) => wysokość terenu
  * @param isFree    (x, z, margin) => czy w tym miejscu można coś posadzić
  */
-export function createNature(heightAt, isFree, { half = 58 } = {}) {
+export function createNature(heightAt, isFree, { half = 97 } = {}) {
   const rnd = makeRandom(1234);
   const group = new THREE.Group();
   group.name = 'nature';
@@ -107,11 +107,13 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
   // --- drzewa: kępy przy brzegach mapy + pojedyncze w środku ---
   const trees = { oak: [], pine: [], birch: [] };
   const clusters = [];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 30; i++) {
     const a = rnd() * Math.PI * 2;
-    const r = 38 + rnd() * 18;
+    const r = 40 + rnd() * 55;
     clusters.push([Math.cos(a) * r, Math.sin(a) * r]);
   }
+  // las na skraju (zachód i północny wschód) i kępy przy działkach „skraj lasu”
+  for (let i = 0; i < 10; i++) clusters.push([-92 + rnd() * 6, -90 + i * 18], [92 - rnd() * 6, -90 + i * 18], [-90 + i * 18, -93 + rnd() * 5], [-90 + i * 18, 93 - rnd() * 5]);
   clusters.push([-48, -40], [48, 40], [-50, 42], [30, 48], [-15, -42], [45, -38], [5, 45], [-50, -12]);
   const tryTree = (x, z) => {
     if (Math.abs(x) > half || Math.abs(z) > half) return;
@@ -125,7 +127,7 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
     const n = 4 + Math.floor(rnd() * 6);
     for (let i = 0; i < n * 2; i++) tryTree(cx + (rnd() - 0.5) * 14, cz + (rnd() - 0.5) * 14);
   }
-  for (let i = 0; i < 40; i++) tryTree((rnd() - 0.5) * 100, (rnd() - 0.5) * 100);
+  for (let i = 0; i < 70; i++) tryTree((rnd() - 0.5) * 2 * half, (rnd() - 0.5) * 2 * half);
   // drzewa owocowe w obejściu gracza i kilka przy domach
   for (const [x, z] of [[-30, 22], [-40, 30], [20, 40], [-10, -22], [30, -25], [-46, 20], [18, 8], [40, 14], [-27, -8], [-2, 14]]) tryTree(x, z);
 
@@ -144,7 +146,7 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
 
   // --- krzaki ---
   const bushes = [];
-  for (let i = 0; i < 500 && bushes.length < 80; i++) {
+  for (let i = 0; i < 900 && bushes.length < 160; i++) {
     const x = (rnd() - 0.5) * 2 * half;
     const z = (rnd() - 0.5) * 2 * half;
     if (isFree(x, z, 1.2)) bushes.push(place(x, z, 0.7 + rnd() * 0.7, 0.6 + rnd() * 0.6));
@@ -153,7 +155,7 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
 
   // --- kępy trawy ---
   const tufts = [];
-  for (let i = 0; i < 12000 && tufts.length < 4500; i++) {
+  for (let i = 0; i < 22000 && tufts.length < 8000; i++) {
     const x = (rnd() - 0.5) * 2 * half;
     const z = (rnd() - 0.5) * 2 * half;
     if (isFree(x, z, 0.3, true)) tufts.push(place(x, z, 0.8 + rnd() * 0.9, 0.6 + rnd() * 0.9, undefined, 0.02));
@@ -165,7 +167,7 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
   // --- kwiatki (w gromadkach) ---
   const flowers = [];
   const flowerColors = [];
-  for (let c = 0; c < 70; c++) {
+  for (let c = 0; c < 130; c++) {
     const cx = (rnd() - 0.5) * 2 * half;
     const cz = (rnd() - 0.5) * 2 * half;
     const color = rnd.pick(PALETTE.flower);
@@ -183,7 +185,7 @@ export function createNature(heightAt, isFree, { half = 58 } = {}) {
 
   // --- kamienie ---
   const rocks = [];
-  for (let i = 0; i < 300 && rocks.length < 35; i++) {
+  for (let i = 0; i < 600 && rocks.length < 70; i++) {
     const x = (rnd() - 0.5) * 2 * half;
     const z = (rnd() - 0.5) * 2 * half;
     if (isFree(x, z, 1)) rocks.push(place(x, z, 0.4 + rnd() * 0.6, 0.3 + rnd() * 0.3, undefined, 0.1));

@@ -2,13 +2,27 @@
 // jajka lecące do licznika, monety wylatujące ze sklepu.
 import { el } from './dom.js';
 
+/**
+ * Małe powiadomienia w prawym dolnym rogu. Każde trafia też do historii pod dzwonkiem 🔔
+ * (ostatnie 40), więc nic ważnego nie ginie, nawet gdy gracz akurat patrzył gdzie indziej.
+ */
 export class Toasts {
-  constructor(root) {
+  constructor(root, bellRoot) {
     this.root = root;
+    this.history = [];
+    this.unread = 0;
+    this.bell = bellRoot;
+    this.dayLabel = () => '';
   }
 
-  show(text, kind = 'info', ms = 3600) {
+  show(text, kind = 'info', ms = 3600, { quiet = false } = {}) {
+    this.history.unshift({ text, kind, when: this.dayLabel() });
+    if (this.history.length > 40) this.history.pop();
+    if (!this.bell?.classList.contains('open')) this.unread += 1;
+    else this.renderBell();
+    if (quiet) return;
     const t = el('div', { class: `toast toast-${kind}` }, text);
+    t.addEventListener('click', () => t.remove());
     this.root.append(t);
     while (this.root.children.length > 4) this.root.firstChild.remove();
     requestAnimationFrame(() => t.classList.add('show'));
@@ -16,6 +30,22 @@ export class Toasts {
       t.classList.remove('show');
       setTimeout(() => t.remove(), 400);
     }, ms);
+  }
+
+  toggleBell() {
+    if (!this.bell) return;
+    const open = this.bell.classList.toggle('open');
+    if (open) {
+      this.unread = 0;
+      this.renderBell();
+    }
+  }
+
+  renderBell() {
+    this.bell.replaceChildren(
+      el('div', { class: 'bell-head' }, el('b', {}, '🔔 Ostatnie wieści'), el('button', { class: 'window-close', onclick: () => this.bell.classList.remove('open') }, '×')),
+      ...(this.history.length ? this.history.map((h) => el('div', { class: `bell-item toast-${h.kind}` }, h.when ? el('span', { class: 'bell-when' }, h.when) : null, h.text)) : [el('div', { class: 'note' }, 'Na razie cisza.')]),
+    );
   }
 }
 

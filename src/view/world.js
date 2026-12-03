@@ -11,7 +11,7 @@ import { createTerrain, heightAt, distToRoad } from './terrain.js';
 import { mergeStatic } from './merge.js';
 import { PALETTE } from './palette.js';
 import { mat } from './materials.js';
-import { HOUSES, SHOP, CHURCH, WELL, SHRINE, POND, ROAD_WIDTH, KEEP_CLEAR_RECTS, PLOTS, MARKET, PLACES } from './layout.js';
+import { HOUSES, SHOP, CHURCH, WELL, SHRINE, POND, ROAD_WIDTH, KEEP_CLEAR_RECTS, PLOTS, MARKET, PLACES, MAP } from './layout.js';
 
 function placeOnGround(obj, x, z, rot = 0, sink = 0.05) {
   obj.position.set(x, heightAt(x, z) - sink, z);
@@ -174,7 +174,7 @@ export function createWorld(scene, farms) {
   const houseSpots = HOUSES.map((h) => [h.x, h.z, Math.max(h.w, h.d) / 2 + 3]);
   houseSpots.push([SHOP.x, SHOP.z, 7], [SHRINE.x, SHRINE.z, 2.5], [-36, 21, 3], [PLACES.noticeBoard.x, PLACES.noticeBoard.z, 2]);
   const isFree = (x, z, margin = 1, grassOnly = false) => {
-    if (Math.abs(x) > 59 || Math.abs(z) > 59) return false;
+    if (Math.abs(x) > MAP.half - 1 || Math.abs(z) > MAP.half - 1) return false;
     const roadMargin = grassOnly ? ROAD_WIDTH / 2 + 0.1 : ROAD_WIDTH / 2 + margin + 0.6;
     if (distToRoad(x, z) < roadMargin) return false;
     if (Math.hypot(x - POND.x, z - POND.z) < POND.r + (grassOnly ? 0.6 : margin + 1)) return false;

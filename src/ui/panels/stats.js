@@ -1,0 +1,193 @@
+// Statystyki gospodarstwa (klawisz I): zakładki odkrywają się razem z postępem gry.
+// Dane liczy symulacja (src/sim/stats.js) – tu tylko je pokazujemy: tabele, wykresy SVG, karta kury.
+import { el, setText } from '../dom.js';
+import { tabs, btn } from '../windows.js';
+import { zl, ageText, breedName, rarityInfo, ORIGIN_NAMES, animalColor } from '../texts.js';
+import { chart } from '../charts.js';
+import { categoryRevealed, ranking, calendarOf, findAnimal } from '../../sim/index.js';
+
+const REASONS = { sold: 'sprzedana', fox: 'porwał ją lis', order: 'oddana w zamówieniu', collector: 'sprzedana kolekcjonerowi', soup: 'na rosół', old: 'odeszła ze starości', bankrupt: 'bankructwo' };
+
+function valueOf(state, farm, def) {
+  const v = state.playerStats.counters[def.id] ?? farm.stats[def.id] ?? 0;
+  return def.type === 'sum' ? zl(v) : v;
+}
+
+function kvTable(rows) {
+  return el('table', { class: 'stats-table kv' }, ...rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, String(v)))));
+}
+
+/** Etykieta dnia na osi: „d12”. */
+const dayLabel = (d) => `d${d.day}`;
+
+export function statsPanel(game, initialTab) {
+  const data = game.data;
+  const bodies = {};
+  for (const c of data.stats.categories) bodies[c.id] = el('div');
+  let sig = '';
+  const t = tabs(data.stats.categories.map((c) => ({ id: c.id, label: `${c.icon} ${c.name}`, body: bodies[c.id] })), { initial: initialTab, onChange: () => { sig = ''; } });
+  let sortKey = 'eggs';
+  let showGone = false;
+
+  function hensTab(state, farm) {
+    const ps = state.playerStats;
+    const cards = Object.values(ps.hens).filter((h) => showGone || h.endDay === null);
+    const sorters = {
+      name: (a, b) => a.name.localeCompare(b.name, 'pl'),
+      eggs: (a, b) => b.eggs - a.eggs,
+      bestWeek: (a, b) => b.bestWeek - a.bestWeek,
+      offspring: (a, b) => b.offspring - a.offspring,
+      day: (a, b) => a.day - b.day,
+    };
+    cards.sort(sorters[sortKey]);
+    const th = (key, label) => el('th', { class: `sortable ${sortKey === key ? 'active' : ''}`, onclick: () => { sortKey = key; sig = ''; } }, label);
+    const hom = ps.henOfMonth ? ps.hens[ps.henOfMonth] : null;
+    return [
+      hom ? el('div', { class: 'hen-of-month', onclick: () => game.openHenCard(hom.id) }, `🏅 Kura miesiąca: ${hom.name} (${breedName(data, hom.breed)}) – ${hom.weekEggs} jajek w tym tygodniu`) : null,
+      el('label', { class: 'note' }, el('input', { type: 'checkbox', checked: showGone || null, onchange: (e) => { showGone = e.target.checked; sig = ''; } }), ' pokaż też kury, których już nie ma'),
+      el('table', { class: 'stats-table' },
+        el('tr', {}, th('name', 'Imię'), el('th', {}, 'Rasa'), th('eggs', 'Jajka'), th('bestWeek', 'Najl. tydzień'), th('offspring', 'Potomstwo'), th('day', 'Od dnia'), el('th', {}, 'Los')),
+        ...cards.slice(0, 120).map((h) => {
+          const r = rarityInfo(data, h.breed);
+          return el('tr', { class: `clickable ${h.endDay !== null ? 'gone' : ''}`, onclick: () => game.openHenCard(h.id) },
+            el('td', {}, `${h.sex === 'rooster' ? '🐓 ' : h.stage === 'chick' ? '🐥 ' : ''}${h.name}`),
+            el('td', {}, el('span', { class: 'rarity-dot', style: `background:${r.color}` }), ` ${breedName(data, h.breed)}`),
+            el('td', {}, h.eggs), el('td', {}, h.bestWeek), el('td', {}, h.offspring), el('td', {}, h.day),
+            el('td', {}, h.endDay !== null ? REASONS[h.endReason] ?? h.endReason : 'w stadzie'));
+        })),
+    ];
+  }
+
+  function render(state, farm, id) {
+    const ps = state.playerStats;
+    const defs = data.stats.stats.filter((s) => s.category === id);
+    const daily = ps.daily;
+    const labels = daily.map(dayLabel);
+    switch (id) {
+      case 'general': {
+        const rows = ranking(state, data);
+        const me = rows.find((r) => r.farm.id === farm.id);
+        const cal = calendarOf(state.time.minute, data);
+        return [
+          kvTable([
+            ['Dzień gry', `${cal.day} (rok ${cal.year}, ${cal.season.name.toLowerCase()})`],
+            ['Majątek', zl(me.wealth)], ['Miejsce w rankingu', `${me.position} z ${rows.length}`],
+            ['Poziom', farm.level], ['Reputacja', Math.round(farm.reputation)],
+            ['Kury dorosłe', farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length],
+            ['Koguty / pisklęta', `${farm.animals.filter((a) => a.sex === 'rooster' && a.stage === 'adult').length} / ${farm.animals.filter((a) => a.stage === 'chick').length}`],
+            ['Rasy w księdze', `${Object.keys(farm.book).length}/${Object.keys(data.breeds.breeds).length}`],
+          ]),
+          daily.length > 1 ? el('h4', {}, 'Majątek i gotówka (ostatnie dni)') : el('p', { class: 'note' }, 'Wykresy pojawią się po kilku dniach gry.'),
+          daily.length > 1 ? chart({ labels, series: [{ name: 'Majątek', color: '#4f8fc0', values: daily.map((d) => d.wealth) }, { name: 'Gotówka', color: '#e0a830', values: daily.map((d) => d.cash) }], yUnit: 'zł' }) : null,
+          daily.length > 1 ? el('h4', {}, 'Miejsce w rankingu') : null,
+          daily.length > 1 ? chart({ labels, series: [{ name: 'Miejsce', color: '#9a6bd0', values: daily.map((d) => d.rank) }], height: 110 }) : null,
+        ];
+      }
+      case 'hens':
+        return hensTab(state, farm);
+      case 'eggs':
+        return [
+          kvTable(defs.map((d) => [d.name, valueOf(state, farm, d)])),
+          daily.length > 1 ? el('h4', {}, 'Jajka dziennie') : null,
+          daily.length > 1 ? chart({ labels, series: [{ name: 'Jajka', color: '#e0a830', values: daily.map((d) => d.eggs), bars: true }], yUnit: 'szt.' }) : null,
+        ];
+      case 'finance': {
+        const fc = data.stats.financeCategories;
+        const inc = farm.stats.income ?? {};
+        const exp = farm.stats.expense ?? {};
+        return [
+          kvTable([['Przychody razem', zl(farm.stats.moneyEarned)], ['Wydatki razem', zl(farm.stats.moneySpent)], ['Bilans', zl(farm.stats.moneyEarned - farm.stats.moneySpent)]]),
+          el('div', { class: 'two-col' },
+            el('div', {}, el('h4', {}, 'Skąd pieniądze'), kvTable(Object.entries(fc.income).filter(([k]) => inc[k]).map(([k, n]) => [n, zl(inc[k])]))),
+            el('div', {}, el('h4', {}, 'Na co wydane'), kvTable(Object.entries(fc.expense).filter(([k]) => exp[k]).map(([k, n]) => [n, zl(exp[k])])))),
+          daily.length > 1 ? el('h4', {}, 'Przychody i wydatki dziennie') : null,
+          daily.length > 1 ? chart({ labels, series: [{ name: 'Przychody', color: '#6fae4f', values: daily.map((d) => d.income), bars: true }, { name: 'Wydatki', color: '#d0604a', values: daily.map((d) => d.expense), bars: true }], yUnit: 'zł' }) : null,
+          ps.seasons.length ? el('h4', {}, 'Wcześniejsze pory roku') : null,
+          ps.seasons.length ? el('table', { class: 'stats-table' }, el('tr', {}, el('th', {}, 'Pora'), el('th', {}, 'Jajka'), el('th', {}, 'Przychody'), el('th', {}, 'Wydatki'), el('th', {}, 'Majątek na koniec')),
+            ...ps.seasons.slice(-12).map((s) => el('tr', {}, el('td', {}, `${s.season}, rok ${s.year}`), el('td', {}, s.eggs), el('td', {}, zl(s.income)), el('td', {}, zl(s.expense)), el('td', {}, zl(s.wealthEnd))))) : null,
+        ];
+      }
+      case 'breeding': {
+        const c = ps.counters;
+        const rate = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : '–');
+        return [
+          kvTable(defs.map((d) => [d.name, valueOf(state, farm, d)])),
+          kvTable([['Skuteczność kwok', rate(c.broodyChicks ?? 0, c.broodyEggs ?? 0)], ['Skuteczność inkubatora', rate(c.incubatorChicks ?? 0, c.incubatorEggs ?? 0)], ['Zapłodnione przy prześwietlaniu', rate(c.eggsFertileFound ?? 0, c.eggsCandled ?? 0)]]),
+        ];
+      }
+      case 'village':
+        return [kvTable(defs.map((d) => [d.name, valueOf(state, farm, d)]))];
+      case 'records':
+        return [el('table', { class: 'stats-table kv' }, ...defs.map((d) => {
+          const r = ps.records[d.id];
+          return el('tr', {}, el('td', {}, `🏆 ${d.name}`), el('td', {}, r ? `${d.unit === 'zł' ? zl(r.value) : r.value}${r.label ? ` (${r.label})` : ''} – dzień ${r.day}` : '–'));
+        }))];
+      default:
+        return [];
+    }
+  }
+
+  return {
+    kind: 'stats',
+    title: '📊 Statystyki',
+    className: 'stats-window',
+    body: t.node,
+    select: (id) => t.select(id),
+    refresh({ state }) {
+      const farm = game.player;
+      for (const c of data.stats.categories) t.setVisible(c.id, categoryRevealed(state, data, c.id));
+      const id = t.current;
+      const ps = state.playerStats;
+      const s = `${id}|${ps.daily.length}|${Math.floor(state.time.minute / 30)}|${sortKey}|${showGone}`;
+      if (s === sig) return;
+      sig = s;
+      bodies[id].replaceChildren(...render(state, farm, id).filter(Boolean));
+    },
+  };
+}
+
+/** Karta kury: biografia, rodzice, najlepszy tydzień, nagrody. */
+export function henCardPanel(game, animalId) {
+  const data = game.data;
+  const body = el('div');
+  let sig = '';
+  return {
+    kind: `hen:${animalId}`,
+    title: '🐔 Karta kury',
+    className: 'hen-card-window',
+    body,
+    refresh({ state }) {
+      const farm = game.player;
+      const card = state.playerStats.hens[animalId];
+      const live = findAnimal(farm, animalId);
+      const s = JSON.stringify(card) + (live ? `${live.ageDays}${live.coopId}` : '');
+      if (s === sig) return;
+      sig = s;
+      if (!card) return body.replaceChildren(el('p', {}, 'Brak karty tej kury.'));
+      const r = rarityInfo(data, card.breed);
+      const parent = (id) => {
+        if (!id) return '–';
+        const p = state.playerStats.hens[id];
+        return p ? el('a', { href: '#', onclick: (e) => { e.preventDefault(); game.openHenCard(id); } }, `${p.name} (${breedName(data, p.breed)})`) : 'nieznany';
+      };
+      const kids = Object.values(state.playerStats.hens).filter((h) => h.motherId === animalId || h.fatherId === animalId);
+      body.replaceChildren(
+        el('div', { class: 'hen-card-head' },
+          el('span', { class: 'hen-dot big', style: `background:${animalColor(data, live ?? card)}` }),
+          el('div', {}, el('h3', {}, card.name), el('span', { class: 'rarity-tag', style: `background:${r.color}` }, r.name), ` ${breedName(data, card.breed)}${card.sex === 'rooster' ? ' – kogut' : ''}`)),
+        kvTable([
+          ['Pochodzenie', `${ORIGIN_NAMES[card.origin] ?? card.origin}, dzień ${card.day}`],
+          ['Wiek', live ? ageText(live.ageDays, data.balance.time.daysPerSeason) : card.endAge !== undefined ? `${ageText(card.endAge, data.balance.time.daysPerSeason)} (w chwili odejścia)` : '–'],
+          ['Zniesione jajka', card.eggs], ['Najlepszy tydzień', `${card.bestWeek} jajek`], ['Potomstwo', card.offspring],
+          ['Los', card.endDay !== null ? `${REASONS[card.endReason] ?? card.endReason}, dzień ${card.endDay}${card.soldFor ? ` (${zl(card.soldFor)})` : ''}` : 'w stadzie'],
+        ]),
+        el('h4', {}, 'Rodzice'), el('div', {}, 'Matka: ', parent(card.motherId)), el('div', {}, 'Ojciec: ', parent(card.fatherId)),
+        kids.length ? el('h4', {}, `Dzieci (${kids.length})`) : null,
+        kids.length ? el('div', { class: 'note' }, ...kids.slice(0, 20).flatMap((k, i) => [i ? ', ' : '', el('a', { href: '#', onclick: (e) => { e.preventDefault(); game.openHenCard(k.id); } }, k.name)])) : null,
+        card.awards.length ? el('h4', {}, 'Wyróżnienia') : null,
+        ...card.awards.map((a) => el('div', {}, `🏅 ${a.text} (dzień ${a.day})`)),
+        live ? el('div', { class: 'row buttons' }, btn('👀 Pokaż na mapie', () => { game.windows.close(); game.view.focusOn(animalId, 14); })) : null,
+      );
+    },
+  };
+}

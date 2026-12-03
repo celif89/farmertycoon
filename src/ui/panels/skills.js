@@ -11,9 +11,9 @@ export function skillsPanel(game) {
     const W = 3;
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', 'skill-lines');
-    svg.setAttribute('viewBox', `0 0 ${W * 100} ${rows * 120}`);
+    svg.setAttribute('viewBox', `0 0 ${W * 100} ${rows * 140}`);
     svg.setAttribute('preserveAspectRatio', 'none');
-    const grid = el('div', { class: 'skill-grid', style: `grid-template-rows: repeat(${rows}, 120px)` });
+    const grid = el('div', { class: 'skill-grid', style: `grid-template-rows: repeat(${rows}, 140px)` });
     const nodeEls = {};
     for (const n of nodes) {
       for (const r of n.requires) {
@@ -21,9 +21,9 @@ export function skillsPanel(game) {
         if (!p) continue;
         const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
         line.setAttribute('x1', p.col * 100 + 50);
-        line.setAttribute('y1', p.row * 120 + 60);
+        line.setAttribute('y1', p.row * 140 + 70);
         line.setAttribute('x2', n.col * 100 + 50);
-        line.setAttribute('y2', n.row * 120 + 60);
+        line.setAttribute('y2', n.row * 140 + 70);
         line.dataset.to = n.id;
         line.dataset.from = p.id;
         svg.append(line);

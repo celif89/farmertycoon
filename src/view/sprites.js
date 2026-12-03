@@ -55,13 +55,14 @@ export function makeBadgeSprite() {
       ctx.font = 'bold 64px Nunito, "Trebuchet MS", sans-serif';
       ctx.textBaseline = 'middle';
       ctx.fillText(`×${count}`, 112, 66);
-    } else if (kind === 'sick' || kind === 'frost') {
-      bubble(ctx, 256, 120, kind === 'sick' ? '#e4f5d8' : '#e0f0ff', kind === 'sick' ? '#5a9a3a' : '#4a7ab0');
-      ctx.fillStyle = kind === 'sick' ? '#4a8a2a' : '#3a6aa0';
+    } else if (['sick', 'frost', 'water', 'dirt'].includes(kind)) {
+      const look = { sick: ['#e4f5d8', '#5a9a3a', 'Chore!'], frost: ['#e0f0ff', '#4a7ab0', 'Mróz!'], water: ['#dff2ff', '#3a8ac0', 'Woda!'], dirt: ['#f3e6d2', '#8a5a2a', 'Brudno!'] }[kind];
+      bubble(ctx, 256, 120, look[0], look[1]);
+      ctx.fillStyle = look[1];
       ctx.font = 'bold 50px Nunito, "Trebuchet MS", sans-serif';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
-      ctx.fillText(kind === 'sick' ? 'Chore!' : 'Mróz!', 128, 64);
+      ctx.fillText(look[2], 128, 64);
     } else if (kind === 'feed') {
       bubble(ctx, 256, 120, '#ffe9c8', '#c0573f');
       ctx.fillStyle = '#c0573f';

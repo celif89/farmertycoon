@@ -79,7 +79,12 @@ export class Effects {
     const fox = createModel('fox');
     fox.position.copy(from);
     this.scene.add(fox);
+    // ucieczka zawsze w obrębie mapy (dawniej lis potrafił „wybiec” poza mapę)
+    const lim = MAP.half - 2;
     const away = from.clone().add(new THREE.Vector3(fx.range(-6, 6), 0, fx.range(4, 8)));
+    away.x = THREE.MathUtils.clamp(away.x, -lim, lim);
+    away.z = THREE.MathUtils.clamp(away.z, -lim, lim);
+    if (![from.x, from.z, to.x, to.z].every(Number.isFinite)) return;
     const legs = fox.userData.parts.legs;
     let phase = 0;
     this.spawn(fox, 6, (p, dt) => {
@@ -96,11 +101,34 @@ export class Effects {
         return;
       }
       fox.position.lerpVectors(start, target, Math.min(1, Math.max(0, k)));
+      if (!Number.isFinite(fox.position.x) || !Number.isFinite(fox.position.z)) {
+        p.age = p.life; // usuwamy aktora, który „zgubił się”
+        return;
+      }
       fox.position.y = heightAt(fox.position.x, fox.position.z);
       fox.rotation.y = Math.atan2(target.x - start.x, target.z - start.z);
       phase += dt * 22;
       legs.forEach((l, i) => (l.rotation.x = Math.sin(phase + (i % 2 ? Math.PI : 0)) * 0.7));
     });
+  }
+
+  /** Błysk przy wykluciu rzadkiej kury: słup światła i złote iskry. */
+  rareFlash(pos, color = 0xfff2a8) {
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.9, 8, 10, 1, true), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    beam.position.copy(pos).add(new THREE.Vector3(0, 4, 0));
+    this.spawn(beam, 3, (p) => {
+      const t = p.age / p.life;
+      beam.material.opacity = 0.6 * (1 - t);
+      beam.scale.set(1 + t, 1, 1 + t);
+      beam.rotation.y += 0.05;
+    });
+    for (let i = 0; i < 3; i++) setTimeout(() => this.sparkle(pos.clone().setY(pos.y + 0.5 + i * 0.5), 16, color), i * 250);
+    this.feathers(pos.clone().setY(pos.y + 0.5), 24);
+  }
+
+  /** Słoma przy sprzątaniu, krople przy pojeniu. */
+  burst(pos, color, count = 14) {
+    this.sparkle(pos, count, color);
   }
 
   /** Bąbelki nad chorym kurnikiem / pudełkiem. */
@@ -243,7 +271,7 @@ export class Effects {
     const scale = Math.min(timeScale, 4);
     for (const c of this.clouds) {
       c.position.x += c.userData.speed * dt * (0.5 + scale * 0.5);
-      if (c.position.x > MAP.half + 40) c.position.x = -MAP.half - 40;
+      if (!(c.position.x <= MAP.half + 40)) c.position.x = -MAP.half - 40;
     }
     // motyle (tylko w dzień, wiosną i latem)
     for (const b of this.butterflies) {

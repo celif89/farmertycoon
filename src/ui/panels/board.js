@@ -20,17 +20,18 @@ export function boardPanel(game) {
     body,
     refresh({ state, data }) {
       const rows = ranking(state, data);
-      const s = JSON.stringify(rows.map((r) => [r.wealth, r.hens, r.marketShare, r.farm.level])) + state.events.log.length + (state.gossip?.day ?? 0);
+      const s = JSON.stringify(rows.map((r) => [r.wealth, r.hens, r.marketShare, r.farm.level, r.breeds])) + state.events.log.length + (state.gossip?.day ?? 0);
       if (s === sig) return;
       sig = s;
       table.replaceChildren(
-        el('tr', {}, el('th', {}, '#'), el('th', {}, 'Gospodarstwo'), el('th', {}, 'Majątek'), el('th', {}, 'Kury'), el('th', {}, 'Poz.'), el('th', {}, 'Targ (tydz.)')),
+        el('tr', {}, el('th', {}, '#'), el('th', {}, 'Gospodarstwo'), el('th', {}, 'Majątek'), el('th', {}, 'Kury'), el('th', {}, 'Poz.'), el('th', {}, 'Rasy'), el('th', {}, 'Targ (tydz.)')),
         ...rows.map((r) => el('tr', { class: r.farm.ownerType === 'player' ? 'me' : '' },
           el('td', {}, r.position === 1 ? '🥇' : r.position === 2 ? '🥈' : '🥉'),
           el('td', {}, el('span', { class: 'hen-dot', style: `background:${r.farm.color}` }), ` ${r.farm.ownerType === 'player' ? 'Ty' : r.farm.owner}${r.farm.bankrupt ? ' ☠️' : ''}`),
           el('td', {}, zl(r.wealth)),
           el('td', {}, r.hens),
           el('td', {}, r.farm.level),
+          el('td', { title: 'Rasy w Księdze kur' }, `📖 ${r.breeds ?? 0}`),
           el('td', {}, `${Math.round(r.marketShare * 100)}%`))),
       );
       const lines = state.gossip?.lines ?? [];

@@ -3,6 +3,29 @@ import * as THREE from 'three';
 import { PALETTE } from '../palette.js';
 import { matPlain as mat } from '../materials.js';
 import { registerModel } from './registry.js';
+import breedsData from '../../data/breeds.json' with { type: 'json' };
+
+const hex = (c) => (typeof c === 'string' ? new THREE.Color(c).getHex() : c);
+
+/** Wygląd rasy (kolory z breeds.json). */
+function breedLook(breed, sex) {
+  const b = breedsData.breeds[breed] ?? breedsData.breeds.white;
+  const c = sex === 'rooster' ? b.rooster : b.hen;
+  return { body: hex(c.body), wing: hex(c.wing), tail: hex(c.tail), neck: hex(c.neck ?? c.body), legs: hex(b.legs), crest: !!b.crest, glow: !!b.glow, spots: !!b.spots, rarity: b.rarity };
+}
+
+/** Delikatna poświata pod rzadką kurą (kolor rzadkości). */
+function rarityRing(root, rarity, scale = 1) {
+  const r = breedsData.rarities.find((x) => x.id === rarity);
+  if (!r || r.rank === 0) return null;
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.2 * scale, 0.3 * scale, 20), new THREE.MeshBasicMaterial({ color: r.color, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.02;
+  ring.userData.keep = true;
+  ring.userData.rarityRing = true;
+  root.add(ring);
+  return ring;
+}
 import { mergeStatic } from '../merge.js';
 
 /** Scala drobne bryły wewnątrz każdej ruchomej części (mniej wywołań rysowania). */
@@ -23,8 +46,9 @@ function part(geo, color, parent, x = 0, y = 0, z = 0) {
  * Kura (patrzy w +Z). Zwraca grupę z userData.parts: body, head, wingL, wingR, legL, legR, tail.
  * @param variant 'white' | 'brown' | 'speckled' | 'ginger' | 'black'
  */
-export function makeHen({ variant = 'white', ribbon = null } = {}) {
-  const colors = PALETTE.hen[variant] ?? PALETTE.hen.white;
+export function makeHen({ breed = 'white', ribbon = null } = {}) {
+  const look = breedLook(breed, 'hen');
+  const colors = look;
   const root = new THREE.Group();
   const legH = 0.17;
 
@@ -52,7 +76,14 @@ export function makeHen({ variant = 'white', ribbon = null } = {}) {
     w.scale.set(0.35, 0.75, 1.25);
     return pivot;
   });
-  if (variant === 'speckled') {
+  if (look.crest) {
+    // czubek na głowie (kokoszka ozdobna)
+    for (let i = 0; i < 5; i++) {
+      const f = part(new THREE.ConeGeometry(0.03, 0.12, 4), colors.body, body, Math.cos(i * 1.3) * 0.03, 0.28, 0.14 + Math.sin(i * 1.3) * 0.03);
+      f.rotation.set(-0.3 + Math.sin(i) * 0.3, 0, Math.cos(i * 1.3) * 0.4);
+    }
+  }
+  if (look.spots) {
     for (let i = 0; i < 9; i++) {
       const a = i * 2.4;
       const sp = part(new THREE.IcosahedronGeometry(0.028, 0), 0x5a5650, body, Math.cos(a) * 0.14, Math.sin(i * 1.3) * 0.08, Math.sin(a) * 0.17);
@@ -81,14 +112,17 @@ export function makeHen({ variant = 'white', ribbon = null } = {}) {
     const pivot = new THREE.Group();
     pivot.position.set(s * 0.06, legH + 0.02, 0);
     root.add(pivot);
-    const leg = part(new THREE.CylinderGeometry(0.014, 0.014, legH, 4), PALETTE.legs, pivot, 0, -legH / 2, 0);
+    const leg = part(new THREE.CylinderGeometry(0.014, 0.014, legH, 4), look.legs, pivot, 0, -legH / 2, 0);
     leg.castShadow = false;
-    part(new THREE.BoxGeometry(0.06, 0.015, 0.08), PALETTE.legs, pivot, 0, -legH, 0.02).castShadow = false;
+    part(new THREE.BoxGeometry(0.06, 0.015, 0.08), look.legs, pivot, 0, -legH, 0.02).castShadow = false;
     return pivot;
   });
 
   root.userData.parts = { body, head, tail, wingL: wings[0], wingR: wings[1], legL: legs[0], legR: legs[1], bodyY: body.position.y };
-  return compact(root);
+  compact(root);
+  rarityRing(root, look.rarity);
+  if (look.glow) addGlow(root);
+  return root;
 }
 
 /** Mieszkaniec wsi (patrzy w +Z). userData.parts: legL, legR, armL, armR, body, head. */
@@ -163,12 +197,9 @@ export function makeVillager({ seed = 0, basket = false, woman = null, coatColor
 }
 
 /** Kogut: większy, wyższy grzebień, długi, kolorowy ogon. */
-export function makeRooster({ variant = 'red', ribbon = null } = {}) {
-  const colors = {
-    red: { body: 0xc4592e, wing: 0x8a3a20, tail: 0x2f4f3a, neck: 0xe0a040 },
-    white: { body: 0xfaf4e8, wing: 0xe8dcc8, tail: 0xd8d0c0, neck: 0xf5ecd8 },
-    black: { body: 0x3d3944, wing: 0x2f2c36, tail: 0x24402f, neck: 0x5a5060 },
-  }[variant] ?? { body: 0xc4592e, wing: 0x8a3a20, tail: 0x2f4f3a, neck: 0xe0a040 };
+export function makeRooster({ breed = 'brown', ribbon = null } = {}) {
+  const look = breedLook(breed, 'rooster');
+  const colors = look;
   const root = new THREE.Group();
   const legH = 0.24;
   const body = new THREE.Group();
@@ -206,16 +237,34 @@ export function makeRooster({ variant = 'red', ribbon = null } = {}) {
     const pivot = new THREE.Group();
     pivot.position.set(s * 0.07, legH + 0.02, 0);
     root.add(pivot);
-    part(new THREE.CylinderGeometry(0.017, 0.017, legH, 4), PALETTE.legs, pivot, 0, -legH / 2, 0);
-    part(new THREE.BoxGeometry(0.07, 0.015, 0.1), PALETTE.legs, pivot, 0, -legH, 0.02);
+    part(new THREE.CylinderGeometry(0.017, 0.017, legH, 4), look.legs, pivot, 0, -legH / 2, 0);
+    part(new THREE.BoxGeometry(0.07, 0.015, 0.1), look.legs, pivot, 0, -legH, 0.02);
     return pivot;
   });
   root.userData.parts = { body, head, tail, wingL: wings[0], wingR: wings[1], legL: legs[0], legR: legs[1], bodyY: body.position.y };
-  return compact(root);
+  compact(root);
+  rarityRing(root, look.rarity, 1.2);
+  if (look.glow) addGlow(root);
+  return root;
 }
 
-/** Pisklę – żółta kuleczka. */
-export function makeChick() {
+/** Złota poświata Złotopiórej (błyszczące iskierki wokół). */
+function addGlow(root) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, opacity: 0.85 });
+  for (let i = 0; i < 6; i++) {
+    const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.025, 0), mat);
+    s.position.set(Math.cos(i) * 0.25, 0.25 + (i % 3) * 0.1, Math.sin(i) * 0.25);
+    g.add(s);
+  }
+  g.userData.keep = true;
+  g.userData.glow = true;
+  root.add(g);
+  root.userData.glow = g;
+}
+
+/** Pisklę – żółta kuleczka (rzadkie mają poświatę). */
+export function makeChick({ breed = 'white' } = {}) {
   const root = new THREE.Group();
   const body = new THREE.Group();
   body.position.y = 0.07;
@@ -244,7 +293,9 @@ export function makeChick() {
   const tail = new THREE.Group();
   body.add(tail);
   root.userData.parts = { body, head, tail, wingL: wings[0], wingR: wings[1], legL: legs[0], legR: legs[1], bodyY: body.position.y };
-  return compact(root);
+  compact(root);
+  rarityRing(root, breedLook(breed, 'hen').rarity, 0.5);
+  return root;
 }
 
 /** Lis – przemyka nocą (zdarzenie). */

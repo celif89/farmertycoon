@@ -519,6 +519,58 @@ export function makeFarmSign({ text = 'Gospodarstwo', color = '#4f8fc0' } = {}) 
   return g;
 }
 
+/** Busik kolekcjonera z miasta. */
+export function makeVan() {
+  const g = new THREE.Group();
+  box(g, 1.9, 1.5, 3.8, 0x6f8fa8, 0, 1.05, 0);
+  box(g, 1.92, 0.5, 3.82, PALETTE.white, 0, 1.55, 0);
+  box(g, 1.7, 0.6, 0.06, 0x9fc6d8, 0, 1.45, 1.92);
+  box(g, 0.06, 0.5, 1.2, 0x9fc6d8, 0.97, 1.5, 0.9);
+  box(g, 0.06, 0.5, 1.2, 0x9fc6d8, -0.97, 1.5, 0.9);
+  box(g, 2.0, 0.25, 0.15, 0x5a5048, 0, 0.45, 1.95);
+  for (const [x, z] of [[-0.95, 1.2], [0.95, 1.2], [-0.95, -1.2], [0.95, -1.2]]) {
+    const w = cyl(g, 0.38, 0.38, 0.25, 0x3d3944, x, 0.38, z, 10);
+    w.rotation.z = Math.PI / 2;
+  }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.7), new THREE.MeshLambertMaterial({ map: textTexture('KOLEKCJONER', { width: 512, height: 128, bg: '#fbf3e2', fg: '#4a5a8a', border: '#4a5a8a', font: 'bold 56px Nunito, "Trebuchet MS", sans-serif' }), side: THREE.DoubleSide }));
+  sign.position.set(0.97, 1.1, -0.5);
+  sign.rotation.y = Math.PI / 2;
+  g.add(sign);
+  return g;
+}
+
+/** Tabliczka na działce na sprzedaż / licytację. */
+export function makePlotSign({ text = 'NA SPRZEDAŻ', sub = '', color = '#a0402e' } = {}) {
+  const g = new THREE.Group();
+  box(g, 0.12, 1.6, 0.12, PALETTE.woodDark, -0.7, 0.8, 0);
+  box(g, 0.12, 1.6, 0.12, PALETTE.woodDark, 0.7, 0.8, 0);
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fbf3e2';
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 14;
+  ctx.strokeRect(7, 7, 498, 242);
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 64px Nunito, "Trebuchet MS", sans-serif';
+  ctx.fillText(text, 256, 110);
+  ctx.font = 'bold 52px Nunito, "Trebuchet MS", sans-serif';
+  ctx.fillStyle = '#4a3426';
+  ctx.fillText(sub, 256, 190);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const board = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 0.08), [mat(PALETTE.woodDark), mat(PALETTE.woodDark), mat(PALETTE.woodDark), mat(PALETTE.woodDark), new THREE.MeshLambertMaterial({ map: tex }), mat(PALETTE.woodDark)]);
+  board.position.y = 1.4;
+  board.castShadow = true;
+  g.add(board);
+  return g;
+}
+
+registerModel('van', makeVan);
+registerModel('plotSign', makePlotSign);
 registerModel('stall', makeStall);
 registerModel('noticeBoard', makeNoticeBoard);
 registerModel('farmSign', makeFarmSign);

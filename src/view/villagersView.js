@@ -207,6 +207,47 @@ class Farmer {
   }
 }
 
+/** Pomocnik ze wsi: krząta się po działce gracza, w porach obchodu chodzi do kurników. */
+class HelperActor {
+  constructor(scene) {
+    this.model = createModel('villager', { seed: 3, woman: false, coatColor: '#6a9a4a' });
+    this.model.userData.pick = { type: 'helper' };
+    this.parts = this.model.userData.parts;
+    this.pos = new THREE.Vector3();
+    this.heading = 0;
+    this.path = [];
+    this.phase = 0;
+    this.speed = 1.2;
+    this.timer = 0;
+    this.model.visible = false;
+    scene.add(this.model);
+  }
+
+  update(dt, moveDt, { helper, hour, door, spots }) {
+    const working = helper && !helper.absentToday && hour >= 7 && hour < 19 && door;
+    if (!working) {
+      this.model.visible = false;
+      return;
+    }
+    if (!this.model.visible) {
+      this.model.visible = true;
+      this.pos.copy(door);
+      this.path = [];
+    }
+    this.timer -= moveDt;
+    if (!this.path.length && this.timer <= 0 && spots.length) {
+      const t = spots[Math.floor(fx() * spots.length)];
+      this.path = [t.clone().add(new THREE.Vector3(fx.range(-1, 1), 0, fx.range(0.5, 1.5)))];
+      this.timer = fx.range(3, 8);
+    }
+    const moving = stepAlong(this, moveDt, dt);
+    animateWalker(this, dt, moveDt, moving);
+    if (!moving && this.path.length === 0) this.parts.armR.rotation.x = Math.sin(performance.now() * 0.008) * 0.6; // praca widłami
+    this.model.position.copy(this.pos);
+    this.model.rotation.y = this.heading;
+  }
+}
+
 export class VillagersView {
   constructor(scene, world, farms, count = 7) {
     const road = getRoadPath(0).filter((p) => Math.abs(p.x) < 52);
@@ -246,11 +287,27 @@ export class VillagersView {
     const d = world.shopDoor;
     this.krysia.position.set(d.x + 1.3, heightAt(d.x + 1.3, d.z), d.z + 0.2);
     scene.add(this.krysia);
+    this.helper = new HelperActor(scene);
     this.time = 0;
   }
 
+  /** Wieś przychodzi popatrzeć (np. na rzadką kurę). */
+  gatherAt(point, seconds = 40) {
+    const target = point.clone();
+    for (const v of this.villagers) {
+      if (v.state === 'home') continue;
+      const idx = nearestIndex(this.road, target);
+      const spot = target.clone().add(new THREE.Vector3(fx.range(-3, 3), 0, fx.range(-2, 0)));
+      spot.y = heightAt(spot.x, spot.z);
+      v.path = [...v.roadPath(v.pos, idx), spot];
+      v.state = 'toMarket';
+      v.atMarket = true;
+      v.gatherUntil = performance.now() + seconds * 1000;
+    }
+  }
+
   get pickables() {
-    return [...this.villagers.filter((v) => v.model.visible).map((v) => v.model), ...this.farmers.filter((f) => f.model.visible).map((f) => f.model), this.krysia];
+    return [...this.villagers.filter((v) => v.model.visible).map((v) => v.model), ...this.farmers.filter((f) => f.model.visible).map((f) => f.model), this.krysia, ...(this.helper.model.visible ? [this.helper.model] : [])];
   }
 
   krysiaHead() {
@@ -264,12 +321,13 @@ export class VillagersView {
     return new THREE.Vector3(x, heightAt(x, z), z);
   }
 
-  update(dt, { hour, speed, marketOpen, stallHasEggs }) {
+  update(dt, { hour, speed, marketOpen, stallHasEggs, helper, helperDoor, helperSpots }) {
     this.time += dt;
-    const moveDt = dt * Math.min(4, speed);
+    const moveDt = dt * Math.min(8, speed);
     const ctx = { hour, marketOpen, marketEntry: this.marketEntry, marketTarget: () => this.marketSpot(), stallHasEggs };
     for (const v of this.villagers) v.update(dt, moveDt, ctx);
     for (const f of this.farmers) f.update(dt, moveDt, ctx);
+    this.helper.update(dt, moveDt, { helper, hour, door: helperDoor, spots: helperSpots ?? [] });
     // Krysia kiwa się i czasem macha
     const p = this.krysia.userData.parts;
     p.body.rotation.z = Math.sin(this.time * 1.2) * 0.03;

@@ -125,5 +125,6 @@ export function dailySnapshot(state, data, farm, { wealth, rank }) {
 export function categoryRevealed(state, data, categoryId) {
   const cat = data.stats.categories.find((c) => c.id === categoryId);
   if (!cat || !cat.reveal) return true;
-  return (state.playerStats?.counters[cat.reveal] ?? 0) > 0;
+  const player = state.farms.find((f) => f.ownerType === 'player');
+  return (state.playerStats?.counters[cat.reveal] ?? player?.stats[cat.reveal] ?? 0) > 0;
 }

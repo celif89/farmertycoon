@@ -14,6 +14,14 @@ export function shopPanel(game) {
   const sell1 = btn('Sprzedaj 1', () => game.dispatch({ type: 'sell', place: 'shop', item: 'egg', qty: 1 }));
   const sell5 = btn('Sprzedaj 5', () => game.dispatch({ type: 'sell', place: 'shop', item: 'egg', qty: 5 }));
   const sellMax = btn('Sprzedaj ile weźmie', () => game.dispatch({ type: 'sell', place: 'shop', item: 'egg', qty: Math.max(1, Math.min(game.player.inventory.egg, shopEggRoom(game.sim.state, game.data, game.player))) }), 'btn-primary');
+  const specialInfo = el('div', { class: 'note' });
+  const sellPremium = btn('', () => {
+    const f = game.player;
+    const left = game.data.balance.shop.premiumEggDailyLimit - (game.sim.state.market.shop.premiumByFarm?.[f.id] ?? 0);
+    game.dispatch({ type: 'sell', place: 'shop', item: 'eggPremium', qty: Math.max(1, Math.min(f.inventory.eggPremium, left)) });
+  });
+  const sellGolden = btn('', () => game.dispatch({ type: 'sell', place: 'shop', item: 'eggGolden', qty: 1 }));
+  const specialRow = el('div', { class: 'row buttons' }, sellPremium, sellGolden);
   const feedInfo = el('div');
   const buy1 = btn('Kup 1 worek', () => game.dispatch({ type: 'buy', item: 'feed', qty: 1 }), 'btn-primary');
   const buy5 = btn('Kup 5 worków', () => game.dispatch({ type: 'buy', item: 'feed', qty: 5 }));
@@ -32,11 +40,11 @@ export function shopPanel(game) {
   const body = el('div', {},
     gossip,
     el('div', { class: 'wallet' }, '💰 Twoja gotówka: ', cash),
-    section('🥚 Skup jajek', eggInfo, limitInfo, el('div', { class: 'row buttons' }, sell1, sell5, sellMax)),
+    section('🥚 Skup jajek', eggInfo, limitInfo, el('div', { class: 'row buttons' }, sell1, sell5, sellMax), specialInfo, specialRow),
     section('🌾 Pasza dla kur', feedInfo, el('div', { class: 'row buttons' }, buy1, buy5), creditNote),
     section('🐔 Kury i koguty', henInfo, el('div', { class: 'row buttons' }, buyHen, buyRooster)),
     section('🧰 Narzędzia i ulepszenia', ...upgradeRows.map((u) => u.row)),
-    el('p', { class: 'note' }, 'Stare kury („na rosół”), zbędne koguty i pisklęta sprzedasz w oknie kurnika.'),
+    el('p', { class: 'note' }, 'Stare kury („na rosół”), zbędne koguty i pisklęta sprzedasz w oknie kurnika. Kury rasowe najlepiej sprzedać kolekcjonerowi.'),
   );
 
   return {
@@ -60,6 +68,18 @@ export function shopPanel(game) {
       sell5.disabled = eggs < 5 || room < 5;
       sellMax.disabled = eggs < 1 || room < 1;
       setText(sellMax, room > 0 && eggs > 0 ? `Sprzedaj ${Math.min(eggs, room)} → ${zl(Math.min(eggs, room) * eggPrice)}` : 'Sprzedaj ile weźmie');
+      const prem = farm.inventory.eggPremium ?? 0;
+      const gold = farm.inventory.eggGolden ?? 0;
+      const premLeft = data.balance.shop.premiumEggDailyLimit - (state.market.shop.premiumByFarm?.[farm.id] ?? 0);
+      const pPrice = getPrice(state, data, 'shop', 'eggPremium', farm.id, 'sell');
+      const gPrice = getPrice(state, data, 'shop', 'eggGolden', farm.id, 'sell');
+      setText(specialInfo, prem || gold ? `Jajka rasowe ✨: ${prem} szt. po ${zl(pPrice)} (dziś jeszcze ${Math.max(0, premLeft)}). Złote 🌟: ${gold} szt. po ${zl(gPrice)}.` : '');
+      specialRow.style.display = prem || gold ? '' : 'none';
+      sellPremium.style.display = prem ? '' : 'none';
+      sellPremium.disabled = premLeft <= 0;
+      setText(sellPremium, `✨ Sprzedaj rasowe (${Math.min(prem, Math.max(0, premLeft))})`);
+      sellGolden.style.display = gold ? '' : 'none';
+      setText(sellGolden, `🌟 Sprzedaj złote (${zl(gPrice)})`);
       const feedPrice = getPrice(state, data, 'shop', 'feed', farm.id, 'buy');
       setText(feedInfo, `Worek paszy: ${zl(feedPrice)} (${data.balance.feed.portionsPerBag} porcji). Masz: ${nBags(farm.inventory.feed)}.`);
       const credit = data.balance.shop.creditLimit;
@@ -69,13 +89,13 @@ export function shopPanel(game) {
       creditNote.classList.toggle('warn', farm.cash < 0);
       const henPrice = getPrice(state, data, 'shop', 'hen', farm.id, 'buy');
       const cap = totalCapacity(farm, data);
-      const adults = farm.animals.filter((a) => a.stage === 'adult').length;
+      const adults = farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length;
       const full = !farm.coops.some((c) => coopHasRoom(farm, c, data));
       setText(henInfo, `Młoda kura nioska: ${zl(henPrice)}. W kurnikach: ${adults}/${cap}.` + (full ? ' Brak miejsca – rozbuduj kurnik!' : ''));
       buyHen.disabled = full || farm.cash < henPrice;
       const rPrice = getPrice(state, data, 'shop', 'rooster', farm.id, 'buy');
       const rOk = isUnlocked(data, farm, 'rooster');
-      buyRooster.disabled = !rOk || full || farm.cash < rPrice;
+      buyRooster.disabled = !rOk || farm.cash < rPrice;
       setText(buyRooster, rOk ? `🐓 Kup koguta (${zl(rPrice)})` : `🔒 Kogut od poziomu ${unlockLevel(data, 'rooster')}`);
       for (const u of upgradeRows) {
         const def = data.items[u.item];

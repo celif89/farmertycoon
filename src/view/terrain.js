@@ -39,7 +39,8 @@ export function heightAt(x, z) {
     Math.sin(x * 0.17 + 1.3) * Math.sin(z * 0.13 + 0.7) * 0.3 +
     Math.sin((x + z) * 0.05 + 2.0) * 0.4;
   const edge = Math.max(Math.abs(x), Math.abs(z));
-  const amp = 0.25 + 1.8 * smoothstep(30, 60, edge);
+  // płasko we wsi, łagodne pagórki na obrzeżach, trochę wyżej na samym skraju mapy
+  const amp = 0.25 + 1.2 * smoothstep(40, 70, edge) + 1.4 * smoothstep(85, 100, edge);
   let h = n * amp;
   const dp = Math.hypot(x - POND.x, z - POND.z);
   if (dp < POND.r + 3) h = lerp(h, -1.3, smoothstep(POND.r + 3, POND.r - 1.5, dp));
@@ -49,7 +50,7 @@ export function heightAt(x, z) {
 export const WATER_LEVEL = -0.4;
 
 function buildGround() {
-  const seg = 96;
+  const seg = 150;
   const size = MAP.size;
   const geo = new THREE.PlaneGeometry(size, size, seg, seg).toNonIndexed();
   geo.rotateX(-Math.PI / 2);
@@ -90,7 +91,7 @@ function buildGround() {
 function buildSides() {
   const half = MAP.half;
   const depth = -7;
-  const steps = 48;
+  const steps = 80;
   const group = new THREE.Group();
   const layers = [
     { top: 0, bottom: 0.5, color: PALETTE.grassDark },

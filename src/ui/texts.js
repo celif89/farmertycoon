@@ -42,6 +42,25 @@ export const ERRORS = {
   unknownCoop: 'Nie ma takiego kurnika.',
   unknownCommand: 'Nieznane polecenie.',
   badCommand: 'Nieznane polecenie.',
+  waterFull: 'Poidło jest pełne.',
+  alreadyClean: 'Kurnik jest czysty – nie trzeba sprzątać.',
+  noRoomForChicks: 'Brak miejsca dla piskląt – gdy dorosną, nie zmieszczą się w kurniku. Rozbuduj kurnik albo sprzedaj kilka kur.',
+  notYourPlot: 'To nie twoja działka.',
+  outsidePlot: 'Budynek musi stać w całości na twojej działce.',
+  noSpace: 'Za mało miejsca – coś tu już stoi.',
+  plotTaken: 'Ta działka ma już właściciela.',
+  plotInAuction: 'Ta działka idzie na licytację – złóż ofertę.',
+  noAuction: 'Teraz nie ma licytacji tej działki.',
+  bidTooLow: 'Za niska oferta.',
+  noHelpers: 'Nikt we wsi nie szuka teraz pracy.',
+  noHelper: 'Nie masz pomocnika.',
+  unknownOrder: 'To zamówienie już nieaktualne.',
+  orderTaken: 'Ktoś już przyjął to zamówienie.',
+  tooManyOrders: 'Masz już za dużo przyjętych zamówień – najpierw zrealizuj te.',
+  orderNotForYou: 'To zamówienie nie jest dla ciebie.',
+  noCollector: 'Kolekcjoner już odjechał.',
+  offerGone: 'Ktoś był szybszy – tej oferty już nie ma.',
+  collectorNotInterested: 'Kolekcjonera nie interesują zwykłe kury.',
 };
 
 const pluralRules = new Intl.PluralRules('pl-PL');
@@ -61,30 +80,31 @@ export const nPortions = (n) => `${n} ${plural(n, 'porcja', 'porcje', 'porcji')}
 const money = new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN' });
 export const zl = (v) => money.format(v);
 
-export const VARIANT_NAMES = {
-  white: 'biała',
-  brown: 'brązowa',
-  speckled: 'nakrapiana',
-  ginger: 'ruda',
-  black: 'czarna',
-};
-
-export const ROOSTER_VARIANT_NAMES = { red: 'rudy', white: 'biały', black: 'czarny' };
-
-/** Opis umaszczenia zwierzęcia. */
-export function variantName(a) {
-  if (a.stage === 'chick') return 'pisklę';
-  return a.sex === 'rooster' ? ROOSTER_VARIANT_NAMES[a.variant] ?? 'kogut' : VARIANT_NAMES[a.variant] ?? '';
+/** Nazwa rasy (z breeds.json). */
+export function breedName(data, breed) {
+  return data.breeds.breeds[breed]?.name ?? 'kura';
 }
 
-export const VARIANT_COLORS = {
-  red: '#c4592e',
-  white: '#faf4e8',
-  brown: '#b5683a',
-  speckled: '#b8b2a8',
-  ginger: '#e39a4e',
-  black: '#4a4550',
-};
+/** Rzadkość rasy: { id, name, color, rank }. */
+export function rarityInfo(data, breed) {
+  const r = data.breeds.breeds[breed]?.rarity ?? 'common';
+  return data.breeds.rarities.find((x) => x.id === r);
+}
+
+/** Opis zwierzęcia: „Zielononóżka kuropatwiana (kogut)”. */
+export function animalKind(data, a) {
+  if (a.stage === 'chick') return `pisklę – ${breedName(data, a.breed).toLowerCase()}`;
+  return a.sex === 'rooster' ? `${breedName(data, a.breed)} (kogut)` : breedName(data, a.breed);
+}
+
+/** Kolor kropki przy zwierzęciu. */
+export function animalColor(data, a) {
+  if (a.stage === 'chick') return '#f7d34a';
+  const b = data.breeds.breeds[a.breed];
+  return (a.sex === 'rooster' ? b?.rooster?.body : b?.hen?.body) ?? '#c4592e';
+}
+
+export const ORIGIN_NAMES = { start: 'od początku gry', shop: 'kupiona u Krysi', hatch: 'wykluta w gospodarstwie', collector: 'od kolekcjonera', migrated: 'z dawnego stada' };
 
 export const ACTIVITY_NAMES = {
   out: 'na wybiegu',
@@ -102,12 +122,13 @@ export const SEASON_TIPS = {
   winter: 'Zima: kury niosą się słabiej i jedzą więcej, ale jajka są droższe.',
 };
 
-/** Wiek zwierzęcia po ludzku (rok gry = 28 dni). */
-export function ageText(days) {
-  const years = Math.floor(days / 28);
-  const rest = days % 28;
+/** Wiek zwierzęcia po ludzku (rok gry = 4 pory po 10 dni). */
+export function ageText(days, perSeason = 10) {
+  const perYear = perSeason * 4;
+  const years = Math.floor(days / perYear);
+  const seasons = Math.floor((days % perYear) / perSeason);
   if (years === 0) return nDays(days);
-  return `${years} ${plural(years, 'rok', 'lata', 'lat')}${rest ? ` ${Math.floor(rest / 7)} ${plural(Math.floor(rest / 7), 'pora', 'pory', 'pór')}` : ''}`;
+  return `${years} ${plural(years, 'rok', 'lata', 'lat')}${seasons ? ` ${seasons} ${plural(seasons, 'pora', 'pory', 'pór')}` : ''}`;
 }
 
 export const HOUSE_NAMES = [

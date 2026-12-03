@@ -1,6 +1,9 @@
 // Zapis i wczytanie gry (czysty JSON – o miejsce zapisu dba UI).
 // Każda zmiana struktury stanu = nowa wersja + migracja poniżej.
-import { SAVE_VERSION, createNewGame } from './state.js';
+import { SAVE_VERSION, createNewGame, emptyInventory, farmingFields } from './state.js';
+import { createWeatherState, ensureWeather } from './farming/weather.js';
+import { createTownState } from './farming/town.js';
+import { expectedWage } from './helpers.js';
 import { addXpRaw } from './progression.js';
 import { createLandState } from './land.js';
 import { createStatsState, registerAnimal } from './stats.js';
@@ -25,6 +28,7 @@ export function deserializeSave(text, data) {
   if (save.version > SAVE_VERSION) throw new Error('Zapis pochodzi z nowszej wersji gry.');
   if (save.version === 1) save = migrateV1toV2(save, data);
   if (save.version === 2) save = migrateV2toV3(save, data);
+  if (save.version === 3) save = migrateV3toV4(save, data);
   const s = save.state;
   if (!Array.isArray(s.farms) || !s.time || !s.market) throw new Error('Zapis jest niekompletny.');
   return save;
@@ -129,4 +133,43 @@ export function migrateV2toV3(save, data) {
     if (farm.ownerType === 'player' && fresh) for (const a of farm.animals) registerAnimal(s, data, farm, a);
   }
   return { ...save, version: 3, state: s, migratedFrom: save.migratedFrom ?? 2 };
+}
+
+/**
+ * Etap 3 → etap 4: dochodzą pole, łąki, obory, chlewiki, maszyny, pogoda i miasteczko.
+ * Jeden pomocnik (farm.helper) staje się listą pomocników z grafikiem.
+ */
+export function migrateV3toV4(save, data) {
+  const s = save.state;
+  s.version = 4;
+  s.weather = s.weather ?? createWeatherState();
+  s.town = s.town ?? createTownState(data);
+  for (const farm of s.farms) {
+    farm.inventory = { ...emptyInventory(), ...farm.inventory };
+    const fresh = farmingFields();
+    for (const [k, v] of Object.entries(fresh)) if (farm[k] === undefined) farm[k] = v;
+    const old = farm.helper;
+    if (old && !farm.helpers.length) {
+      const base = data.balance.helper.startSkill;
+      const skill = Math.max(base, old.skill ?? base);
+      const h = {
+        name: old.name,
+        skills: { poultry: skill, barn: base - 0.1, field: base - 0.1, machines: base - 0.15 },
+        // dawne zadania (karmienie, jajka, woda) = kury rano i po południu
+        schedule: { morning: 'poultry', afternoon: 'poultry' },
+        buyFeed: Boolean(old.tasks?.buyFeed ?? old.buyFeed),
+        hiredDay: old.hiredDay ?? 1,
+        absentToday: Boolean(old.absentToday),
+        absentReason: old.absentReason ?? '',
+        daysWorked: old.daysWorked ?? 0,
+        satisfaction: data.balance.helper.satisfaction.start,
+        wage: 0,
+      };
+      h.wage = expectedWage(data, h);
+      farm.helpers.push(h);
+    }
+    delete farm.helper;
+  }
+  if (!s.weather.today) ensureWeather(s, data);
+  return { ...save, version: 4, state: s, migratedFrom: save.migratedFrom ?? 3 };
 }

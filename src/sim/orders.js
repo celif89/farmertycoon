@@ -5,9 +5,28 @@ import { rarityRank } from './breeds.js';
 import { random, randomInt } from './rng.js';
 import { calendarOf, dayOf, minuteOfDay } from './time.js';
 import { marketPrice } from './market.js';
-import { roundMoney } from './economy.js';
+import { roundMoney, earn, spend } from './economy.js';
+import { addXp, markFirst, isUnlocked } from './progression.js';
+import { recordStat, recordBest } from './stats.js';
 import { isOld } from './animals.js';
 import { fillText } from './events/index.js';
+import { takeItem } from './farming/storage.js';
+import { takeMilk } from './farming/livestock.js';
+import { hasTractor, hasTool } from './farming/machines.js';
+
+/** Towary z magazynu (nie zwierzęta i nie jajka) – od etapu 4. */
+export const PRODUCE_ITEMS = ['milk', 'potato', 'cabbage', 'pumpkin', 'hay', 'wheat', 'barley'];
+
+/** Zagony, które gospodarstwo-zleceniodawca chce mieć zaorane (usługa). */
+function serviceBeds(state, farmId) {
+  const f = state.farms.find((x) => x.id === farmId);
+  if (!f || f.bankrupt) return [];
+  const busy = new Set([
+    ...(f.work?.queue ?? []).map((t) => t.bedId),
+    ...state.farms.flatMap((x) => (x.work?.queue ?? []).filter((t) => t.targetFarmId === farmId).map((t) => t.bedId)),
+  ]);
+  return (f.beds ?? []).filter((b) => !b.crop && b.soil !== 'plowed' && !busy.has(b.id));
+}
 
 const MPD = (data) => data.balance.time.minutesPerDay;
 
@@ -25,15 +44,21 @@ function templateAllowed(state, data, t) {
   if (t.minDay && cal.day < t.minDay) return false;
   if (t.beforeHoliday && !holidayWithin(data, state.time.minute, t.beforeHoliday, t.days[1] + 1)) return false;
   if (state.orders.active.some((o) => o.templateId === t.id)) return false;
+  // zamówienia na płody i mleko pojawiają się dopiero, gdy ktoś we wsi może je spełnić
+  if (t.unlock && !state.farms.some((f) => !f.bankrupt && isUnlocked(data, f, t.unlock))) return false;
+  if (t.service && serviceBeds(state, t.serviceFor).length < t.qty[0]) return false;
   return true;
 }
 
 export function createOrder(state, data, t) {
-  const qty = randomInt(state, t.qty[0], t.qty[1]);
+  let qty = randomInt(state, t.qty[0], t.qty[1]);
+  const beds = t.service ? serviceBeds(state, t.serviceFor) : [];
+  if (t.service) qty = Math.min(qty, beds.length);
   const days = randomInt(state, t.days[0], t.days[1]);
   const deadline = state.time.minute + days * MPD(data) - minuteOfDay(state.time.minute, data) + 18 * 60;
   const urgent = deadline - state.time.minute <= data.balance.orders.urgentHours * 60;
-  let unit = t.price ?? roundMoney(marketPrice(state, data, 'egg') * (t.priceFactor ?? 1.3));
+  const priceItem = state.market.items?.[t.item] ? t.item : 'egg';
+  let unit = t.price ?? roundMoney(marketPrice(state, data, priceItem) * (t.priceFactor ?? 1.3));
   if (urgent) unit = roundMoney(unit * data.balance.orders.urgentBonus);
   const deadlineCal = calendarOf(deadline, data);
   const order = {
@@ -42,6 +67,11 @@ export function createOrder(state, data, t) {
     unitPrice: unit, total: roundMoney(unit * qty), deadline, deadlineText: `${deadlineCal.weekdayName.toLowerCase()} (dzień ${deadlineCal.day}) 18:00`,
     urgent, xp: t.xp, rep: t.rep, takenBy: null, createdDay: dayOf(state.time.minute, data), notFor: t.notFor ?? null,
   };
+  if (t.subscription) {
+    // dostawa codziennie przez kilka dni – termin liczony od przyjęcia
+    Object.assign(order, { subscription: t.subscription, delivered: 0, total: roundMoney(unit * qty * t.subscription), deliverHour: data.balance.orders.deliverHour });
+  }
+  if (t.service) Object.assign(order, { service: t.service, serviceFor: t.serviceFor, bedIds: beds.slice(0, qty).map((b) => b.id), done: 0 });
   state.orders.active.push(order);
   return order;
 }
@@ -52,6 +82,7 @@ export function ordersTick(state, data, events, mod) {
   if (mod % 60 === 0) {
     for (const o of [...state.orders.active]) {
       if (state.time.minute < o.deadline) continue;
+      if (o.takenBy && (o.subscription || o.service)) continue; // trwające dostawy i usługi kończą się same
       state.orders.active = state.orders.active.filter((x) => x !== o);
       if (o.takenBy) {
         const farm = state.farms.find((f) => f.id === o.takenBy);
@@ -63,6 +94,7 @@ export function ordersTick(state, data, events, mod) {
       } else events.push({ type: 'orderExpired', orderId: o.id, client: o.client });
     }
   }
+  if (mod === cfg.deliverHour * 60) deliverSubscriptions(state, data, events);
   if (mod !== cfg.generateHour * 60) return;
   let guard = 0;
   while (state.orders.active.filter((o) => !o.takenBy).length < cfg.targetActive && guard++ < 20) {
@@ -97,6 +129,70 @@ export function animalsForOrder(data, farm, order) {
 
 /** Czy gospodarstwo ma czym zrealizować zamówienie. */
 export function canFulfill(data, farm, order) {
-  if (['egg', 'eggPremium', 'eggGolden'].includes(order.item)) return (farm.inventory[order.item] ?? 0) >= order.qty;
+  if (order.service) return canDoService(farm, order);
+  if (order.subscription) return (farm.inventory[order.item] ?? 0) >= order.qty;
+  if (['egg', 'eggPremium', 'eggGolden', ...PRODUCE_ITEMS].includes(order.item)) return (farm.inventory[order.item] ?? 0) >= order.qty;
   return animalsForOrder(data, farm, order).length >= order.qty;
+}
+
+/** Codzienne dostawy (np. mleko dla Pani Zosi): biorą towar z magazynu; brak = zerwana umowa. */
+function deliverSubscriptions(state, data, events) {
+  for (const o of [...state.orders.active]) {
+    if (!o.subscription || !o.takenBy) continue;
+    const farm = state.farms.find((f) => f.id === o.takenBy);
+    if (!farm) continue;
+    if ((farm.inventory[o.item] ?? 0) < o.qty) {
+      state.orders.active = state.orders.active.filter((x) => x !== o);
+      farm.reputation = Math.max(0, farm.reputation + data.balance.orders.failRep * 2);
+      farm.stats.ordersFailed += 1;
+      events.push({ type: 'orderFailed', farmId: farm.id, orderId: o.id, client: o.client, subscription: true });
+      continue;
+    }
+    const pay = roundMoney(o.unitPrice * o.qty);
+    takeProduce(farm, o.item, o.qty);
+    o.delivered += 1;
+    earn(farm, pay, 'orders');
+    if (o.item === 'milk') { recordStat(state, data, farm, 'milkSold', o.qty); farm.stats.milkSold = Math.round(((farm.stats.milkSold ?? 0) + o.qty) * 10) / 10; }
+    events.push({ type: 'orderDelivery', farmId: farm.id, orderId: o.id, client: o.client, qty: o.qty, item: o.item, total: pay, delivered: o.delivered, of: o.subscription });
+    if (o.delivered >= o.subscription) completeOrder(state, data, farm, o, events);
+  }
+}
+
+/** Zabiera towar na zamówienie (mleko – najstarsze partie, dynie – najmniejsze). */
+export function takeProduce(farm, item, qty) {
+  if (item === 'milk') return takeMilk(farm, qty).liters;
+  return takeItem(farm, item, qty);
+}
+
+/** Czy gospodarstwo może podjąć się usługi (np. orki u sąsiada). */
+export function canDoService(farm, order) {
+  if (order.service === 'plow') return hasTractor(farm) && hasTool(farm, 'plow');
+  return false;
+}
+
+/** Koniec zamówienia (wypłata już była): reputacja, PD, statystyki, zdarzenie orderDone. */
+export function completeOrder(state, data, farm, o, events) {
+  state.orders.active = state.orders.active.filter((x) => x !== o);
+  farm.reputation = Math.min(100, farm.reputation + o.rep + data.balance.reputation.orderDone);
+  farm.stats.ordersDone += 1;
+  recordStat(state, data, farm, 'ordersDone');
+  recordStat(state, data, farm, 'villageActivity');
+  recordBest(state, data, farm, 'biggestSale', o.total, o.client);
+  events.push({ type: 'orderDone', farmId: farm.id, orderId: o.id, client: o.client, total: o.total, item: o.item, qty: o.qty });
+  addXp(data, farm, 'orderDone', 1, events);
+  markFirst(data, farm, 'order', events);
+}
+
+/** Usługa (orka u sąsiada): po każdym skończonym zagonie. Na końcu płaci zleceniodawca. */
+export function serviceTaskDone(state, data, farm, orderId, events) {
+  const o = state.orders.active.find((x) => x.id === orderId);
+  if (!o) return;
+  o.done += 1;
+  if (o.done < o.bedIds.length) return;
+  const client = state.farms.find((f) => f.id === o.serviceFor);
+  if (client) spend(client, o.total, 'services');
+  earn(farm, o.total, 'services');
+  farm.stats.servicesDone = (farm.stats.servicesDone ?? 0) + 1;
+  addXp(data, farm, 'serviceDone', 1, events);
+  completeOrder(state, data, farm, o, events);
 }

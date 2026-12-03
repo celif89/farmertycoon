@@ -1,6 +1,6 @@
 // Punkt startowy gry: łączy symulację (src/sim), grafikę (src/view) i interfejs (src/ui).
 import './ui/styles.css';
-import { Simulation, gameData, isHenSad, findCoop, playerFarm, shopEggRoom, isMarketOpen, nextMarketDay, dayStartMinute, plotDef, plotOwner, plotPrice, plotArea, breedDef } from './sim/index.js';
+import { Simulation, gameData, isHenSad, findCoop, playerFarm, shopEggRoom, isMarketOpen, nextMarketDay, dayStartMinute, plotDef, plotOwner, plotPrice, plotArea, breedDef, findBed, cropDef, weatherDamage, findFreeSpot, plotsForSale, bedPhase, isReady, findBuilding, buildingDef, beastsIn, beastBreed, isTownOpen, findMeadow, todayWeather } from './sim/index.js';
 import { addXpRaw } from './sim/progression.js';
 import { startBrood } from './sim/animals.js';
 import { createAnimal } from './sim/state.js';
@@ -23,7 +23,12 @@ import { plotPanel } from './ui/panels/plot.js';
 import { helperPanel } from './ui/panels/helper.js';
 import { collectorPanel } from './ui/panels/collector.js';
 import { bookPanel } from './ui/panels/book.js';
-import { statsPanel, henCardPanel } from './ui/panels/stats.js';
+import { statsPanel, henCardPanel, beastCardPanel } from './ui/panels/stats.js';
+import { fieldPanel } from './ui/panels/field.js';
+import { buildingPanel } from './ui/panels/barn.js';
+import { townPanel } from './ui/panels/town.js';
+import { farmPanel } from './ui/panels/farm.js';
+import { ACTION_NAMES, itemLabel, qtyText } from './ui/farmText.js';
 import { Tutorial } from './ui/tutorial.js';
 import { el } from './ui/dom.js';
 import { saveToLocal, loadFromLocal, exportFile, importFile, clearLocal } from './ui/storage.js';
@@ -37,7 +42,7 @@ const SKIP_STEPS_PER_FRAME = 180;
 // Panel testowy F9 tylko w trybie deweloperskim albo z ?debug=1 w adresie.
 const DEBUG = import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1';
 // Zdarzenia, przy których gra sama zwalnia do ×1 i przerywa przewijanie.
-const IMPORTANT = new Set(['levelUp', 'rareHatched', 'henBroody', 'auctionAnnounced', 'goalCompleted', 'farmBankrupt']);
+const IMPORTANT = new Set(['levelUp', 'rareHatched', 'henBroody', 'auctionAnnounced', 'goalCompleted', 'farmBankrupt', 'tractorBroken', 'calfBorn', 'pigletsBorn', 'helperQuit', 'weatherDamage', 'cropLost']);
 
 // Gospodarstwa do zbudowania działek (świat powstaje raz, przed wczytaniem gry).
 const FARMS_META = [
@@ -79,6 +84,9 @@ class Game {
       onStats: (tab) => this.openStats(tab),
       onPlot: (id) => this.openPlot(id),
       onHelper: () => this.openPanel(helperPanel(this)),
+      onField: () => this.openField(),
+      onFarm: (tab) => this.openFarm(tab),
+      onTown: () => this.openTown(),
     });
     this.view = new GameView(document.getElementById('scene'), data, FARMS_META, {
       onClick: (pick) => this.onWorldClick(pick),
@@ -320,10 +328,10 @@ class Game {
     this.dispatch({ type: 'marketList', qty });
   }
 
-  enterBuildMode() {
+  enterBuildMode(kind = 'coop') {
     this.windows.close(true);
-    this.view.coops.startPlacement();
-    this.buildMode = true;
+    this.view.coops.startPlacement(kind);
+    this.buildMode = kind;
     this.placeHint = el('div', { class: 'place-hint' }, '📐 Wybierz miejsce na swojej działce: ', el('b', {}, 'klik'), ' – postaw, ', el('b', {}, 'R'), ' – obróć, ', el('b', {}, 'Esc'), ' – anuluj');
     document.getElementById('fx').append(this.placeHint);
     this.view.focusOn(this.player.coops[0]?.id, 46);
@@ -340,6 +348,15 @@ class Game {
     const g = this.view.coops.ghost;
     if (!g?.pos) return;
     if (!g.valid) return this.toasts.show(`⚠️ ${ERRORS[g.reason] ?? 'Tu nie można budować.'}`, 'error', 2000);
+    if (g.kind && g.kind !== 'coop') {
+      const r = this.dispatch({ type: 'build', kind: g.kind, plotId: g.plotId, x: g.pos.x, z: g.pos.z, rot: g.rot });
+      if (r.ok) {
+        this.exitBuildMode();
+        this.toasts.show(`🏗️ ${data.buildings[g.kind].name} stoi!`, 'good');
+        this.view.syncAll(this.sim.state);
+      }
+      return;
+    }
     this.dispatch({ type: 'buildCoop', plotId: g.plotId, x: g.pos.x, z: g.pos.z, rot: g.rot });
   }
 
@@ -357,6 +374,30 @@ class Game {
 
   openPlot(plotId) {
     this.openPanel(plotPanel(plotId, this));
+  }
+
+  // ---------- etap 4: pole, budynki, miasteczko ----------
+  openField(opts = {}) {
+    if (this.windows.isOpen('field') && !opts.plotId && !opts.bedId) return this.windows.close();
+    this.openPanel(fieldPanel(this, opts));
+  }
+
+  openBuilding(buildingId) {
+    this.openPanel(buildingPanel(this, buildingId));
+  }
+
+  openBeastCard(animalId) {
+    this.openPanel(beastCardPanel(this, animalId));
+  }
+
+  openTown() {
+    if (this.windows.isOpen('town')) return this.windows.close();
+    this.openPanel(townPanel(this));
+  }
+
+  openFarm(tab) {
+    if (this.windows.isOpen('farm') && !tab) return this.windows.close();
+    this.openPanel(farmPanel(this, typeof tab === 'string' ? tab : 'store'));
   }
 
   openCollector() {
@@ -398,6 +439,142 @@ class Game {
     this.sim.emit(events);
   }
 
+  // ---------- F9: etap 4 ----------
+  /** Podnosi poziom gracza do co najmniej `level` (odblokowania pola, ciągnika, obory, chlewika). */
+  debugLevel(level) {
+    const events = [];
+    const p = this.player;
+    while (p.level < level) addXpRaw(data, p, 200, 'debug', events);
+    this.sim.emit(events);
+  }
+
+  debugUnlockFarm() {
+    this.debugLevel(10);
+    this.player.cash += 600;
+    this.toasts.show('🔓 Pole, ciągnik, obora i chlewik odblokowane (+600 zł). Wytycz pole: P, budynki: B.', 'good', 5000);
+  }
+
+  debugGiveTractor() {
+    this.debugLevel(8);
+    const m = this.player.machines;
+    m.tractor = { model: 'old', condition: 0.9, brokenUntil: 0, broken: false, hours: 0 };
+    for (const t of ['plow', 'seeder', 'trailer', 'mower', 'sprayer']) m.tools[t] = true;
+    this.player.inventory.fuel = (this.player.inventory.fuel ?? 0) + 60;
+    this.toasts.show('🚜 Masz ciągnik z pługiem, siewnikiem, przyczepą, kosiarką i opryskiwaczem (+60 l paliwa).', 'good', 4000);
+    this.view.syncAll(this.sim.state);
+  }
+
+  /** Gotowe zagony: jeśli nie ma pola – wytycza je i obsiewa (dla testu wyglądu upraw). */
+  debugEnsureBeds() {
+    const p = this.player;
+    if (!p.beds.length) {
+      this.debugLevel(7);
+      p.cash += 200;
+      this.sim.dispatch({ type: 'layoutField', farmId: p.id, plotId: p.plotId });
+    }
+    const crops = Object.keys(data.crops.crops);
+    p.beds.forEach((b, i) => {
+      if (b.crop) return;
+      b.soil = 'sown';
+      b.crop = crops[i % crops.length];
+      b.growth = 0.1;
+      b.sownDay = this.sim.calendar.day;
+    });
+  }
+
+  debugGrow(amount) {
+    this.debugEnsureBeds();
+    for (const b of this.player.beds) if (b.crop) b.growth = Math.min(1, b.growth + amount);
+    this.view.syncAll(this.sim.state);
+    this.toasts.show(amount >= 1 ? '🌾 Wszystko dojrzało – żniwa! (okno Pole → Gotowe → Zbiór)' : '🌱 Uprawy podrosły.', 'good');
+  }
+
+  debugWeather(kind) {
+    const st = this.sim.state;
+    const today = st.weather.today ?? { day: this.sim.calendar.day };
+    if (kind === 'storm') st.weather.today = { ...today, type: 'storm', hail: false };
+    if (kind === 'drought') {
+      st.weather.today = { ...today, type: 'drought', hail: false };
+      for (const b of this.player.beds) b.moisture = Math.min(b.moisture, 0.1);
+      this.sim.forceEvent('drought', this.playerId);
+    }
+    if (kind === 'hail') {
+      st.weather.today = { ...today, type: 'storm', hail: true };
+      for (const b of this.player.beds) if (b.crop) b.growth = Math.max(b.growth, 0.3);
+      const e = weatherDamage(st, data, this.player, 'hail');
+      if (e) this.sim.emit([e]);
+    }
+    this.sim.emit([{ type: 'weatherChanged', day: today.day, weather: st.weather.today.type, hail: st.weather.today.hail }]);
+  }
+
+  debugCowBirth() {
+    const p = this.player;
+    let cow = p.livestock.find((a) => a.role === 'cow');
+    if (!cow) {
+      this.debugLevel(9);
+      p.cash += 500;
+      let shed = p.buildings.find((b) => b.type === 'cowshed');
+      if (!shed) {
+        const spot = findFreeSpot(this.sim.state, data, p, 1, 'cowshed');
+        if (spot) this.sim.dispatch({ type: 'build', farmId: p.id, kind: 'cowshed', ...spot });
+        shed = p.buildings.find((b) => b.type === 'cowshed');
+      }
+      if (shed) this.sim.dispatch({ type: 'buyLivestock', farmId: p.id, kind: 'cow', breed: 'polishRed', buildingId: shed.id });
+      cow = p.livestock.find((a) => a.role === 'cow');
+    }
+    if (!cow) return this.toasts.show('Nie udało się postawić obory – brak miejsca na działce.', 'warn');
+    cow.pregnantDays = 1;
+    cow.sireBreed = cow.breed;
+    const MPD = data.balance.time.minutesPerDay;
+    this.skipTime(MPD - (this.sim.state.time.minute % MPD) + 5);
+    this.view.syncAll(this.sim.state);
+  }
+
+  /** „Rozbudowane gospodarstwo”: 40 kur, 10 krów, 10 świń, 30 zagonów – test wydajności. */
+  debugBigFarm() {
+    const st = this.sim.state;
+    const p = this.player;
+    this.debugLevel(14);
+    p.cash += 20000;
+    const fid = p.id;
+    const go = (cmd) => this.sim.dispatch({ farmId: fid, ...cmd });
+    // działki: pierwsza dokupiona – na oborę i chlewik, kolejne – pod zagony (aż będzie 30)
+    const forSale = plotsForSale(st, data).filter((id) => st.land.auction?.plotId !== id);
+    const barnPlot = forSale.shift();
+    if (barnPlot) go({ type: 'buyPlot', plotId: barnPlot });
+    for (const kind of ['cowshed', 'pigsty']) {
+      if (!p.buildings.some((b) => b.type === kind)) {
+        const spot = findFreeSpot(st, data, p, 3, kind, { plots: barnPlot ? [barnPlot, p.plotId] : null });
+        if (spot) go({ type: 'build', kind, ...spot });
+      }
+      const b = p.buildings.find((x) => x.type === kind);
+      if (b) while (go({ type: 'upgradeBuilding', buildingId: b.id }).ok);
+    }
+    for (const plotId of forSale) {
+      if (p.beds.length >= 30) break;
+      go({ type: 'buyPlot', plotId });
+      go({ type: 'layoutField', plotId });
+    }
+    if (p.beds.length < 30) go({ type: 'layoutField', plotId: p.plotId });
+    // kurniki i kury
+    while (p.coops.length < 3) {
+      const spot = findFreeSpot(st, data, p, 1, 'coop');
+      if (!spot || !go({ type: 'buildCoop', plotId: spot.plotId, x: spot.x, z: spot.z, rot: spot.rot }).ok) break;
+    }
+    for (const c of p.coops) while (c.level < data.buildings.coop.levels.length && go({ type: 'upgradeCoop', coopId: c.id }).ok);
+    for (let i = 0; i < 60 && p.animals.filter((a) => a.stage === 'adult').length < 40; i++) if (!go({ type: 'buyHen' }).ok) break;
+    const cs = p.buildings.find((b) => b.type === 'cowshed');
+    const ps = p.buildings.find((b) => b.type === 'pigsty');
+    for (let i = 0; cs && i < 10; i++) go({ type: 'buyLivestock', kind: 'cow', breed: i % 3 ? 'holstein' : 'polishRed', buildingId: cs.id });
+    for (let i = 0; ps && i < 10; i++) go({ type: 'buyLivestock', kind: i < 2 ? 'sow' : 'piglet', breed: ['whitePig', 'pulawska', 'zlotnicka'][i % 3], buildingId: ps.id });
+    this.debugGiveTractor();
+    this.debugEnsureBeds();
+    for (const b of p.beds) if (b.crop) b.growth = 0.2 + (Math.abs(Math.round(b.x * 3 + b.z)) % 9) / 10;
+    Object.assign(p.inventory, { hay: (p.inventory.hay ?? 0) + 40, feed: p.inventory.feed + 40, barley: (p.inventory.barley ?? 0) + 60 });
+    this.view.syncAll(st);
+    this.toasts.show(`🏭 Rozbudowane gospodarstwo: ${p.animals.length} kur, ${p.livestock.filter((a) => a.species === 'cow').length} krów, ${p.livestock.filter((a) => a.species === 'pig').length} świń, ${p.beds.length} zagonów.`, 'good', 6000);
+  }
+
   debugBrood() {
     const hen = this.player.animals.find((a) => a.sex === 'hen' && a.stage === 'adult' && !a.brood);
     if (!hen) return;
@@ -434,7 +611,7 @@ class Game {
   }
 
   pendingEvents() {
-    return this.sim.state.events.active.filter((a) => (a.farmId === this.playerId || (!a.farmId && !(a.decided ?? []).includes(this.playerId))) && ['disease', 'wholesaler', 'festival', 'roofHen', 'collector'].includes(a.defId));
+    return this.sim.state.events.active.filter((a) => (a.farmId === this.playerId || (!a.farmId && !(a.decided ?? []).includes(this.playerId))) && ['disease', 'wholesaler', 'festival', 'roofHen', 'collector', 'cowEscape', 'drought', 'harvestBreakdown', 'flies', 'dozynki'].includes(a.defId));
   }
 
   openPendingEvent() {
@@ -442,7 +619,16 @@ class Game {
     if (!act) return;
     if (act.defId === 'collector') return this.openCollector();
     const def = data.events.defs[act.defId];
-    const text = act.defId === 'wholesaler' ? `Hurtownik czeka: ${act.qty} jajek po ${zl(act.price)}.` : act.defId === 'roofHen' ? 'Kura wciąż siedzi na dachu kościoła! Kliknij ją.' : act.defId === 'festival' ? 'Festyn! Zgłaszasz kurę do konkursu?' : 'Kury chorują. Wezwać weterynarza?';
+    const text = {
+      wholesaler: `Hurtownik czeka: ${act.qty} jajek po ${zl(act.price)}.`,
+      roofHen: 'Kura wciąż siedzi na dachu kościoła! Kliknij ją.',
+      festival: 'Festyn! Zgłaszasz kurę do konkursu?',
+      cowEscape: 'Sąsiad wciąż czeka na rozliczenie za kapustę, którą zjadła twoja krowa.',
+      drought: 'Susza! Beczkowóz może podlać zagony.',
+      harvestBreakdown: 'Ciągnik stoi zepsuty w środku żniw. Co robimy?',
+      flies: 'Muchy męczą krowy – mleka coraz mniej.',
+      dozynki: 'Dożynki! Zgłaszasz dynię i krowę do konkursów?',
+    }[act.defId] ?? 'Kury chorują. Wezwać weterynarza?';
     this.openPanel(eventPanel({ type: 'eventHappened', defId: act.defId, eventId: act.id, title: def.title, icon: def.icon, text, qty: act.qty, price: act.price, vetPrice: data.balance.shop.vetPrice }, this));
   }
 
@@ -451,7 +637,7 @@ class Game {
     this.view.handleEvent(e, state);
     this.tutorial.handleEvent(e, this.playerId);
     const mine = this.isMine(e);
-    if (mine && IMPORTANT.has(e.type)) this.attention({ levelUp: 'nowy poziom!', rareHatched: 'wykluło się coś rzadkiego!', henBroody: 'kura została kwoką', auctionAnnounced: 'licytacja działki', goalCompleted: 'cel osiągnięty', farmBankrupt: 'bankructwo' }[e.type]);
+    if (mine && IMPORTANT.has(e.type)) this.attention({ levelUp: 'nowy poziom!', rareHatched: 'wykluło się coś rzadkiego!', henBroody: 'kura została kwoką', auctionAnnounced: 'licytacja działki', goalCompleted: 'cel osiągnięty', farmBankrupt: 'bankructwo', tractorBroken: 'ciągnik się zepsuł', calfBorn: 'urodziło się cielę', pigletsBorn: 'urodziły się prosięta', helperQuit: 'pomocnik odchodzi', weatherDamage: 'szkody w uprawach', cropLost: 'uprawa zmarzła' }[e.type]);
     if ((e.type === 'eventHappened' || e.type === 'eventForewarned') && !e.minor && (mine || (e.defId === 'fox' && e.farmId === this.playerId))) this.attention(e.title ?? 'zdarzenie we wsi');
     if (e.type === 'orderNew' && e.urgent && this.skip) this.stopSkip('pilne zamówienie we wsi');
     if (this.skip && e.type === 'broodHatched' && mine && this.skip.kind !== 'hatch') this.stopSkip('pisklęta się wykluły');
@@ -687,6 +873,87 @@ class Game {
         if (at?.visible) this.fly.speech('Kukuryku! 🐓', at, 1800);
         break;
       }
+      // ---------- etap 4 ----------
+      case 'fieldWorkDone': {
+        if (e.farmId !== this.playerId) break;
+        if (e.failed) {
+          this.toasts.show(`⚠️ ${ACTION_NAMES[e.action]} nie wyszła: ${ERRORS[e.failed] ?? e.failed}`, 'warn', 3500);
+          break;
+        }
+        if (e.targetFarmId !== this.playerId) break;
+        if (e.action === 'harvest' || e.action === 'mow') {
+          const sold = e.sold ? ` (nie zmieściło się ${e.sold} – sprzedane od ręki za ${zl(e.total ?? 0)})` : '';
+          this.toasts.show(`🧺 ${e.action === 'mow' ? 'Skoszone' : 'Zebrane'}: ${itemLabel(data, e.item)} ${qtyText(e.item, e.qty)}${sold}`, 'good', 3500, { quiet: e.byHelper });
+        }
+        break;
+      }
+      case 'cropReady':
+        if (mine) this.toasts.show(`🌾 Dojrzało: ${cropDef(data, e.crop)?.name}! Zbierz w ciągu kilku dni, zanim przejrzeje.`, 'good', 4000, { quiet: true });
+        break;
+      case 'cropLost':
+        if (mine) this.toasts.show(`❄️ ${cropDef(data, e.crop)?.name} zmarzła – zima przyszła przed zbiorem.`, 'error', 5000);
+        break;
+      case 'weatherChanged': {
+        const w = data.weather.types[e.weather];
+        if (['storm', 'drought', 'frost'].includes(e.weather) || e.hail) this.toasts.show(`${w.icon} Dziś: ${w.name}${e.hail ? ' – może sypnąć gradem!' : ''}`, 'warn', 4000);
+        break;
+      }
+      case 'weatherDamage':
+        if (mine) this.toasts.show(`${e.kind === 'hail' ? '🌨️ Grad' : '🥶 Przymrozek'} zniszczył część upraw (${e.beds.length} zag., strata ok. ${zl(e.lostValue)})${e.payout ? ` – ubezpieczenie wypłaca ${zl(e.payout)}` : ''}.`, e.payout ? 'warn' : 'error', 6000);
+        break;
+      case 'insurancePaid':
+        if (mine) this.toasts.show(`🛡️ Ubezpieczenie wypłaca ${zl(e.payout)} za suszę.`, 'good', 4000);
+        break;
+      case 'tractorBroken':
+        if (mine) this.toasts.show('🔧 Ciągnik się zepsuł! Mechanik w miasteczku (okno Miasteczko → Maszyny).', 'error', 6000);
+        break;
+      case 'workBlocked':
+        if (mine) this.toasts.show(`⛽ ${ACTION_NAMES[e.action] ?? 'Praca'} czeka: brak paliwa do ciągnika. Kup w miasteczku.`, 'warn', 5000);
+        break;
+      case 'combineDone':
+        if (mine) this.toasts.show(`🚜 Kombajn skosił ${e.beds} zagonów zboża.`, 'good', 4000);
+        break;
+      case 'milkCollected':
+        if (mine) this.toasts.show(`🥛 Wóz ze zlewni zabrał ${e.liters} l mleka: +${zl(e.total)}.`, 'good', 3000, { quiet: true });
+        break;
+      case 'milkSpoiled':
+        if (mine) this.toasts.show(`🥛 ${e.liters} l mleka się zepsuło – zbyt długo stało.`, 'warn', 4000);
+        break;
+      case 'calfBorn':
+        if (!mine) break;
+        this.fly.confetti(e.rare ? 80 : 30);
+        this.toasts.show(`🐮 ${e.motherName} urodziła cielę${e.rare ? ` – rzadkiej rasy: ${beastBreed(data, e.breed).name}!` : '!'}`, 'good', 6000);
+        break;
+      case 'pigletsBorn':
+        if (mine) this.toasts.show(`🐷 ${e.motherName} ma ${e.count} prosiąt!`, 'good', 5000);
+        break;
+      case 'beastSick':
+        if (mine) this.toasts.show(`🤒 ${e.name} choruje – wezwij weterynarza (okno budynku).`, 'warn', 5000);
+        break;
+      case 'livestockBought':
+        if (mine) this.toasts.show(`${e.kind === 'cow' || e.kind === 'bull' ? '🐄' : '🐖'} Nowe zwierzę: ${e.name} (${beastBreed(data, e.breed).name}).`, 'good', 3500);
+        break;
+      case 'livestockSold':
+        if (mine) this.toasts.show(`💰 Sprzedano: ${e.name}${e.weight ? ` (${Math.round(e.weight)} kg)` : ''} za ${zl(e.price)}.`, 'good', 3500);
+        break;
+      case 'machineBought':
+        if (mine) this.toasts.show(`🚜 Kupiono: ${data.machines.tools[e.item]?.name ?? (e.item === 'tractor' ? data.machines.tractors.old.name : data.machines.tractors.new.name)}!`, 'good', 4000);
+        break;
+      case 'feedMilled':
+        if (mine) this.toasts.show(`⚙️ Śrutownik zrobił ${e.bags} worków paszy.`, 'good', 2500);
+        break;
+      case 'buildingUpgraded':
+        if (mine) this.toasts.show(`🔨 ${data.buildings[e.kind].name} rozbudowana!`, 'good', 3000);
+        break;
+      case 'fieldLaidOut':
+        if (mine) this.toasts.show(`📐 Wytyczono ${e.beds.length} zagonów. Zaoraj je i obsiej (okno Pole).`, 'good', 4000);
+        break;
+      case 'helperQuit':
+        if (mine) this.toasts.show(`😠 ${e.name} rzuca robotę${e.toFarmId ? ` i idzie do: ${this.sim.farm(e.toFarmId).owner}` : ''}! Za niska dniówka.`, 'error', 6000);
+        break;
+      case 'orderDelivery':
+        if (mine) this.toasts.show(`🥛 Dostawa dla: ${e.client} (${e.delivered}/${e.of}) +${zl(e.total)}`, 'good', 2500, { quiet: true });
+        break;
       case 'marketOpened':
         if (this.player.level >= 2) this.toasts.show(e.festival ? '🎪 Festynowy targ otwarty!' : '🧺 Targ otwarty! Kliknij plac przy kościele, żeby wystawić jajka.', 'info', 3500);
         if (this.skip?.kind === 'market') this.stopSkip();
@@ -735,6 +1002,30 @@ class Game {
         break;
       case 'helper':
         this.openPanel(helperPanel(this));
+        break;
+      // etap 4
+      case 'bed':
+        if (pick.farmId === this.playerId) this.openField({ plotId: pick.plotId, bedId: pick.id });
+        else this.toasts.show(`To pole: ${this.sim.farm(pick.farmId).owner}.`, 'info');
+        break;
+      case 'meadow':
+        if (pick.farmId === this.playerId) this.openPanel(fieldPanel(this, { plotId: pick.plotId }));
+        break;
+      case 'building':
+        if (pick.farmId === this.playerId) this.openBuilding(pick.id);
+        else this.toasts.show(`To ${data.buildings[pick.kind].name.toLowerCase()}: ${this.sim.farm(pick.farmId).owner}.`, 'info');
+        break;
+      case 'beast':
+        if (pick.farmId === this.playerId) this.openBeastCard(pick.id);
+        break;
+      case 'tractor':
+        if (pick.farmId === this.playerId) this.openField();
+        break;
+      case 'town':
+        this.openTown();
+        break;
+      case 'milkCans':
+        if (pick.farmId === this.playerId) this.openFarm('milk');
         break;
       default:
     }
@@ -787,8 +1078,52 @@ class Game {
       }
       case 'collector':
         return `<b>🚐 Kolekcjoner z miasta</b><br>Kupuje i sprzedaje rasowe kury.${tip('Kliknij, aby pohandlować')}`;
-      case 'helper':
-        return this.player.helper ? `<b>👨‍🌾 ${this.player.helper.name}</b><br>Twój pomocnik.${tip('Kliknij – zadania pomocnika')}` : null;
+      case 'helper': {
+        const h = this.player.helpers?.find((x) => x.name === pick.name) ?? this.player.helpers?.[0];
+        return h ? `<b>👨‍🌾 ${h.name}</b><br>Twój pomocnik.${tip('Kliknij – grafik pomocników')}` : null;
+      }
+      // etap 4
+      case 'bed': {
+        const farm = this.sim.farm(pick.farmId);
+        const bed = findBed(farm, pick.id);
+        if (!bed) return null;
+        const c = bed.crop ? cropDef(data, bed.crop) : null;
+        const phase = ['kiełki', 'młode rośliny', 'dojrzewa', 'gotowe do zbioru!'][bedPhase(data, bed)] ?? '';
+        const what = c ? `${c.icon} ${c.name} – ${phase}${isReady(bed) ? '' : ` (${Math.round(bed.growth * 100)}%)`}` : { grass: 'Darń – trzeba zaorać', plowed: 'Zaorane – można siać', stubble: 'Ściernisko' }[bed.soil] ?? '';
+        return `<b>🌾 Zagon${farm.id === this.playerId ? '' : `: ${farm.owner}`}</b><br>${what}${farm.id === this.playerId ? `<br>💧 ${Math.round(bed.moisture * 100)}% · 🌿 chwasty ${Math.round(bed.weeds * 100)}%${tip('Kliknij – okno pola')}` : ''}`;
+      }
+      case 'meadow': {
+        const farm = this.sim.farm(pick.farmId);
+        const m = findMeadow(farm, pick.plotId);
+        return m ? `<b>🌿 Łąka${farm.id === this.playerId ? '' : `: ${farm.owner}`}</b><br>Trawa: ${Math.round(m.grass * 100)}%` : null;
+      }
+      case 'building': {
+        const farm = this.sim.farm(pick.farmId);
+        const b = findBuilding(farm, pick.id);
+        if (!b) return null;
+        const def = buildingDef(data, b);
+        const n = beastsIn(farm, b.id).length;
+        const isShed = b.type === 'cowshed' || b.type === 'pigsty';
+        const mine = farm.id === this.playerId;
+        return `<b>${data.buildings[b.type].icon} ${def.name}${mine ? '' : `: ${farm.owner}`}</b>${isShed ? `<br>Zwierząt: ${n}/${def.capacity}${mine ? `<br>Żłób: ${Math.round(b.trough)} porcji · woda ${Math.round(b.water * 100)}%` : ''}` : ''}${mine ? tip('Kliknij, aby otworzyć') : ''}`;
+      }
+      case 'beast': {
+        const farm = this.sim.farm(pick.farmId);
+        const a = farm?.livestock.find((x) => x.id === pick.id);
+        if (!a) return null;
+        const br = beastBreed(data, a.breed);
+        const info = a.species === 'pig' ? `${Math.round(a.weight)} kg` : a.role === 'cow' ? `${Math.round(a.yieldToday * 10) / 10} l mleka dziennie` : '';
+        return `<b>${a.species === 'cow' ? '🐄' : '🐖'} ${a.name}</b> <span class="tip">(${br.name}${farm.id === this.playerId ? '' : ` · ${farm.owner}`})</span><br>${info}${a.sickUntil > state.time.minute ? '<br>🤒 chora' : ''}${farm.id === this.playerId ? tip('Kliknij – karta zwierzęcia') : ''}`;
+      }
+      case 'tractor': {
+        const farm = this.sim.farm(pick.farmId);
+        const t = farm.machines.tractor;
+        return t ? `<b>🚜 ${data.machines.tractors[t.model].name}${farm.id === this.playerId ? '' : `: ${farm.owner}`}</b><br>Stan: ${Math.round(t.condition * 100)}%${t.broken ? ' · zepsuty!' : ''}` : null;
+      }
+      case 'town':
+        return `<b>🏘️ Do miasteczka</b><br>Skup zboża i żywca, paliwo, nawóz, maszyny, mechanik.<br>${isTownOpen(state, data) ? 'Teraz otwarte.' : 'Teraz zamknięte.'}${tip('Kliknij, aby pojechać')}`;
+      case 'milkCans':
+        return `<b>🥛 Bańki na mleko</b><br>${qtyText('milk', this.sim.farm(pick.farmId).inventory.milk ?? 0)} – wóz ze zlewni przyjeżdża o ${data.town.dairy.truckHour}:00.`;
       default:
         return FLAVOR[pick.type] ? `<b>${FLAVOR[pick.type].split('.')[0]}</b>${tip(FLAVOR[pick.type].split('.').slice(1).join('.').trim())}` : null;
     }
@@ -829,6 +1164,9 @@ class Game {
       else if (e.key === 'o' || e.key === 'O') this.windows.isOpen('orders') ? this.windows.close() : this.openPanel(ordersPanel(this));
       else if (e.key === 'k' || e.key === 'K') this.windows.isOpen('skills') ? this.windows.close() : this.openSkills();
       else if (e.key === 'b' || e.key === 'B') this.windows.isOpen('build') ? this.windows.close() : this.openBuild();
+      else if (e.key === 'p' || e.key === 'P') this.openField();
+      else if (e.key === 'g' || e.key === 'G') this.openFarm();
+      else if (e.key === 'm' || e.key === 'M') this.openTown();
       else if (e.key === 'Escape') {
         if (this.buildMode) {
           this.exitBuildMode();

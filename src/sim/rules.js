@@ -1,5 +1,6 @@
 // Jeden krok symulacji = 1 minuta gry. Tu spotykają się wszystkie systemy:
-// kury (animals.js), rynek (market.js), zdarzenia (events/), zamówienia, działki, pomocnik, statystyki.
+// kury (animals.js), rynek (market.js), zdarzenia (events/), zamówienia, działki, pomocnicy, statystyki,
+// a od etapu 4 pole, łąka, pogoda, obora, chlewik i miasteczko (farming/tick.js).
 import { calendarOf, minuteOfDay, isDaytimeForHens } from './time.js';
 import { farmMinute, farmMidnight, isCoopSick, isHenSad, hasRooster } from './animals.js';
 import { marketClock, marketMidnight, marketPrice } from './market.js';
@@ -13,6 +14,7 @@ import { landMidnight, landMinute } from './land.js';
 import { helperMidnight } from './helpers.js';
 import { recordStat, dailySnapshot } from './stats.js';
 import { ranking } from './ranking.js';
+import { farmingMidnight, farmingMinute } from './farming/tick.js';
 
 export { isHenSad };
 
@@ -59,7 +61,8 @@ function midnight(state, data, cal, events) {
       farm.bankrupt = true;
       farm.inventory.egg += farm.stall.egg;
       farm.stall.egg = 0;
-      farm.helper = null;
+      farm.helpers = [];
+      if (farm.work) farm.work.queue = [];
       events.push({ type: 'farmBankrupt', farmId: farm.id });
     }
   }
@@ -70,6 +73,7 @@ function midnight(state, data, cal, events) {
       farm.stats.weekMarketSold = 0;
     }
   }
+  farmingMidnight(state, data, events);
   eventsMidnight(state, data, events);
   landMidnight(state, data, events);
   events.push({ type: 'dayStarted', day: cal.day, weekday: cal.weekday, season: cal.season.id, seasonChanged: cal.dayInSeason === 1 });
@@ -89,6 +93,7 @@ export function stepMinute(state, data, aiDecide) {
 
   marketClock(state, data, events, { onSale: onMarketSale(state, data, events) });
   eventsMinute(state, data, events, aiDecide);
+  farmingMinute(state, data, events, mod);
   ordersTick(state, data, events, mod);
   landMinute(state, data, events, (farm, amount) => spend(farm, amount, 'land'));
 

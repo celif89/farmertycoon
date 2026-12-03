@@ -11,7 +11,12 @@ import { marketPrice } from '../market.js';
 import { spend, earn, canSpend, roundMoney } from '../economy.js';
 import { isCoopSick, isCoopDirty } from '../animals.js';
 import { breedDef, rarityRank } from '../breeds.js';
-import { recordStat, animalAward } from '../stats.js';
+import { recordStat, animalAward, recordBest } from '../stats.js';
+import { damageBeds, cropDef } from '../farming/fields.js';
+import { hasTool, hasTractor } from '../farming/machines.js';
+import { takeItem } from '../farming/storage.js';
+import { beastBreed, rarityRankOf } from '../farming/livestock.js';
+import { beastAward } from '../farming/records.js';
 
 const MPD = (data) => data.balance.time.minutesPerDay;
 
@@ -34,9 +39,34 @@ function alreadyPending(state, defId, farmId) {
   return state.events.scheduled.some(same) || state.events.active.some(same);
 }
 
+const hasCows = (farm) => (farm.livestock ?? []).some((a) => a.species === 'cow' && a.role === 'cow');
+const grainReady = (data, farm) => (farm.beds ?? []).filter((b) => b.crop && cropDef(data, b.crop).grain && b.growth >= 0.9);
+const droughtBeds = (state, farm) => (farm.beds ?? []).filter((b) => b.crop && b.growth < 1 && b.moisture < 0.35);
+
+/** Warunki zdarzeń etapu 4 (events.json → requires). */
+function requirementMet(state, data, def, farm) {
+  switch (def.requires) {
+    case undefined: return true;
+    case 'cows': return hasCows(farm);
+    case 'anyCows': return state.farms.some((f) => !f.bankrupt && hasCows(f));
+    case 'rootCrops': return (farm.beds ?? []).some((b) => b.crop && def.params.crops.includes(b.crop) && b.growth >= 0.3);
+    case 'drought': return state.weather?.today?.type === 'drought' && droughtBeds(state, farm).length > 0;
+    case 'harvestTractor': return hasTractor(farm) && !farm.machines.tractor.broken && grainReady(data, farm).length > 0;
+    default: return false;
+  }
+}
+
 /** Szansa zdarzenia dla gospodarstwa (z umiejętnościami, ulepszeniami i poziomem trudności). */
 function farmChance(state, data, def, defId, farm) {
   let c = def.chance * difficultyParam(state, 'eventFrequency');
+  if (!requirementMet(state, data, def, farm)) return 0;
+  if (defId === 'boars' && hasTool(farm, 'electricFence')) c *= def.params.fenceFactor;
+  if (defId === 'flies') {
+    if ((farm.buildings ?? []).some((b) => b.type === 'cowshed' && b.dirt > 0.5)) c *= def.params.dirtyFactor;
+    if (hasTool(farm, 'ventilation')) c *= def.params.ventilationFactor;
+    if (farm.fliesUntil > state.time.minute) c = 0;
+  }
+  if (defId === 'drought') c = def.chance; // susza to pogoda – poziom trudności jej nie zmienia
   if (defId === 'fox') {
     c = param(data, farm, 'foxChance', c);
     if (farm.upgrades.fenceUpgrade) c *= def.params.fenceFactor;
@@ -60,7 +90,7 @@ function schedule(state, data, defId, farmId, { forewarn, fireAt, extra = {} }, 
   const def = data.events.defs[defId];
   const item = { id: `ev${state.events.nextEventId++}`, defId, farmId, fireAt, forewarned: false, ...extra };
   state.events.scheduled.push(item);
-  if (defId === 'festival') state.events.festivalDay = dayOf(fireAt, data);
+  if (def.festival) state.events.festivalDay = dayOf(fireAt, data);
   const fw = def.forewarn === 'always' || (def.forewarn && forewarn && random(state) < difficultyParam(state, 'forewarnChance'));
   if (fw && def.texts.forewarn) {
     item.forewarned = true;
@@ -85,7 +115,15 @@ export function eventsMidnight(state, data, events) {
     const fireSeason = calendarOf(dayStartMinute(fireDay, data), data).season.id;
     if (def.seasons && !def.seasons.includes(fireSeason)) continue;
     const fireAt = dayStartMinute(fireDay, data) + Math.round(def.hour * 60);
+    // święta (dożynki) – zawsze w swoim dniu kalendarza
+    if (def.holiday) {
+      if (!(def.chance > 0)) continue; // wyłączone (np. w testach)
+      const fireCal = calendarOf(dayStartMinute(fireDay, data), data);
+      if (fireCal.holiday?.id === def.holiday && !alreadyPending(state, defId)) schedule(state, data, defId, null, { forewarn: true, fireAt }, events);
+      continue;
+    }
     if (def.scope === 'village') {
+      if (!requirementMet(state, data, def, null)) continue;
       if (alreadyPending(state, defId)) continue;
       if (random(state) < def.chance * difficultyParam(state, 'eventFrequency')) schedule(state, data, defId, null, { forewarn: true, fireAt }, events);
     } else {
@@ -125,6 +163,7 @@ export function eventsMinute(state, data, events, aiDecide) {
   }
   for (const act of [...state.events.active]) {
     if (act.defId === 'festival' && !act.contestDone && now >= act.contestAt) runContest(state, data, act, events);
+    if (act.defId === 'dozynki' && !act.contestDone && now >= act.contestAt) runHarvestContests(state, data, act, events);
     if (act.defId === 'roofHen' && !act.aiChecked && now >= act.aiRescueAt) {
       act.aiChecked = true;
       const farm = findFarm(state, act.farmId);
@@ -142,7 +181,7 @@ export function forceEvent(state, data, defId, farmId = null, events = []) {
   const def = data.events.defs[defId];
   const fid = def.scope === 'village' ? null : farmId ?? playerFarm(state).id;
   const item = { id: `ev${state.events.nextEventId++}`, defId, farmId: fid, fireAt: state.time.minute, forewarned: false };
-  if (defId === 'festival') state.events.festivalDay = dayOf(state.time.minute, data);
+  if (def.festival) state.events.festivalDay = dayOf(state.time.minute, data);
   fire(state, data, item, events, null);
   return events;
 }
@@ -278,6 +317,81 @@ function fire(state, data, item, events, aiDecide) {
       events.push(emitHappened(state, data, item, farm, fillText(def.texts.happened, { name: hen.name }), { minor: true, coopId: coop.id }));
       break;
     }
+    case 'cowEscape': {
+      const cows = (farm.livestock ?? []).filter((a) => a.species === 'cow' && a.role === 'cow');
+      if (!cows.length) return;
+      const cow = pick(state, cows);
+      const fine = Math.round(def.params.fine * sev);
+      const act = { id: item.id, defId: 'cowEscape', farmId: farm.id, animalId: cow.id, fine, expiresAt: now + def.expiresHours * 60, choices: ['pay', 'crop', 'ignore'] };
+      state.events.active.push(act);
+      const text = fillText(farm.ownerType === 'player' ? def.texts.happened : def.texts.happenedAi, { name: cow.name, fine: `${fine} zł`, farmGen: farmGen(farm) });
+      events.push(emitHappened(state, data, item, farm, text, { animalId: cow.id, choices: act.choices, fine }));
+      if (farm.ownerType === 'ai') resolveEvent(state, data, farm, act.id, farm.cash > fine * 3 ? 'pay' : (farm.inventory.cabbage ?? 0) >= def.params.cropQty || (farm.inventory.potato ?? 0) >= def.params.altQty ? 'crop' : 'ignore', events);
+      break;
+    }
+    case 'boars': {
+      if (hasTool(farm, 'electricFence') && random(state) < 0.7) {
+        events.push(emitHappened(state, data, item, farm, def.texts.fence, { minor: true }));
+        break;
+      }
+      const res = damageBeds(state, data, farm, data.crops.bed.boarDamage.map((x) => x * sev), (b) => def.params.crops.includes(b.crop) && b.growth >= 0.3);
+      if (!res.beds.length) return;
+      recordStat(state, data, farm, 'villageActivity');
+      const count = res.beds.length === 1 ? 'jeden zagon' : `${res.beds.length} zagony`;
+      const text = fillText(farm.ownerType === 'player' ? def.texts.happened : def.texts.happenedAi, { count, farmGen: farmGen(farm) });
+      events.push(emitHappened(state, data, item, farm, text, { beds: res.beds, lost: res.lost }));
+      break;
+    }
+    case 'drought': {
+      const beds = droughtBeds(state, farm);
+      if (!beds.length) return;
+      const price = roundMoney(beds.length * data.weather.waterTanker.costPerBed);
+      const act = { id: item.id, defId: 'drought', farmId: farm.id, price, beds: beds.map((b) => b.id), expiresAt: now + def.expiresHours * 60, choices: ['tanker', 'wait'] };
+      state.events.active.push(act);
+      const text = fillText(def.texts.happened, { price: `${price} zł`, beds: beds.length === 1 ? 'jednego zagonu' : `${beds.length} zagonów` });
+      events.push(emitHappened(state, data, item, farm, text, { choices: act.choices, price }));
+      if (farm.ownerType === 'ai') resolveEvent(state, data, farm, act.id, farm.cash > price * 4 ? 'tanker' : 'wait', events);
+      break;
+    }
+    case 'harvestBreakdown': {
+      const t = farm.machines?.tractor;
+      if (!t || t.broken) return;
+      t.broken = true;
+      t.brokenUntil = Number.MAX_SAFE_INTEGER;
+      for (const task of farm.work.queue) if (task.method === 'machine' && task.status === 'running') { task.status = 'queued'; task.worker = null; }
+      const R = data.machines.repair;
+      const act = { id: item.id, defId: 'harvestBreakdown', farmId: farm.id, expiresAt: now + def.expiresHours * 60, choices: ['mechanic', 'slow', 'combine'] };
+      state.events.active.push(act);
+      const text = fillText(def.texts.happened, { fast: `${R.fast.price} zł`, slow: `${R.slow.price} zł` });
+      events.push(emitHappened(state, data, item, farm, text, { choices: act.choices }));
+      events.push({ type: 'tractorBroken', farmId: farm.id, action: 'harvest' });
+      if (farm.ownerType === 'ai') resolveEvent(state, data, farm, act.id, farm.cash > R.fast.price * 3 ? 'mechanic' : 'slow', events);
+      break;
+    }
+    case 'dozynki': {
+      const dayStart = dayStartMinute(dayOf(now, data), data);
+      state.events.festivalDay = dayOf(now, data);
+      const act = { id: item.id, defId: 'dozynki', farmId: null, entrants: [], contestAt: dayStart + def.params.contestHour * 60, expiresAt: dayStart + def.params.contestHour * 60 + 1, choices: ['enter', 'skip'] };
+      for (const f of state.farms) if (f.ownerType === 'ai' && !f.bankrupt) act.entrants.push(f.id);
+      // wieniec dożynkowy: każdy, kto ma pole, dostaje odrobinę reputacji
+      for (const f of state.farms) if (!f.bankrupt && (f.beds ?? []).length) f.reputation = Math.min(100, f.reputation + def.params.wreathRep);
+      state.events.active.push(act);
+      events.push(emitHappened(state, data, item, null, def.texts.happened, { choices: act.choices }));
+      break;
+    }
+    case 'dairyBonus': {
+      state.town.dairyBonusUntil = now + def.params.days * MPD(data);
+      events.push(emitHappened(state, data, item, null, def.texts.happened, { minor: true }));
+      break;
+    }
+    case 'flies': {
+      farm.fliesUntil = now + Math.round(def.params.days * sev * MPD(data));
+      const act = { id: item.id, defId: 'flies', farmId: farm.id, expiresAt: now + def.expiresHours * 60, choices: ['spray', 'wait'] };
+      state.events.active.push(act);
+      events.push(emitHappened(state, data, item, farm, fillText(def.texts.happened, { price: `${def.params.sprayPrice} zł` }), { choices: act.choices }));
+      if (farm.ownerType === 'ai') resolveEvent(state, data, farm, act.id, farm.cash > 200 ? 'spray' : 'wait', events);
+      break;
+    }
     case 'fairAnnounce': {
       state.market.fair = { day: dayOf(now, data) + def.params.inDays, factor: def.params.demandFactor };
       events.push(emitHappened(state, data, item, null, def.texts.happened, { minor: true }));
@@ -318,6 +432,55 @@ function runContest(state, data, act, events) {
   events.push({ type: 'contestResult', winnerFarmId: best.f.id, henName: best.hen.name, text, playerEntered: entered, title: 'Konkurs na najładniejszą kurę', icon: '🏆' });
 }
 
+/** Konkursy dożynkowe: największa dynia (waga) i najpiękniejsza krowa (rasa, mleko, reputacja, los). */
+function runHarvestContests(state, data, act, events) {
+  act.contestDone = true;
+  const def = data.events.defs.dozynki;
+  const player = playerFarm(state);
+  const farmName = (f) => (f.ownerType === 'player' ? 'twojego' : f.name.replace('Gospodarstwo ', ''));
+  let pump = null;
+  let cow = null;
+  for (const fid of act.entrants) {
+    const f = findFarm(state, fid);
+    if (!f || f.bankrupt) continue;
+    const kg = f.pumpkins?.[0] ?? 0;
+    if (kg > 0 && (!pump || kg > pump.kg)) pump = { f, kg };
+    const cows = (f.livestock ?? []).filter((a) => a.species === 'cow' && a.role === 'cow');
+    for (const a of cows) {
+      const b = beastBreed(data, a.breed);
+      const score = rarityRankOf(data, a.breed) * 15 + (b.contestBonus ?? 0) + (a.lactation ?? 0.5) * 20 + f.reputation * 0.3 + random(state) * 25;
+      if (!cow || score > cow.score) cow = { f, a, score };
+    }
+    addXp(data, f, 'contestEntry', 1, events);
+  }
+  const results = [];
+  if (pump) {
+    earn(pump.f, def.params.pumpkinPrize, 'prizes');
+    pump.f.reputation = Math.min(100, pump.f.reputation + def.params.rep);
+    pump.f.stats.pumpkinWins = (pump.f.stats.pumpkinWins ?? 0) + 1;
+    recordStat(state, data, pump.f, 'contestsWon');
+    recordBest(state, data, pump.f, 'contestPumpkin', pump.kg, 'dożynki');
+    addXp(data, pump.f, 'contestWinPumpkin', 1, events);
+    results.push(fillText(def.texts.pumpkinWon, { kg: pump.kg.toFixed(1).replace('.', ','), farm: farmName(pump.f), prize: `${def.params.pumpkinPrize} zł` }));
+  }
+  if (cow) {
+    earn(cow.f, def.params.cowPrize, 'prizes');
+    cow.f.reputation = Math.min(100, cow.f.reputation + def.params.rep);
+    cow.f.stats.cowWins = (cow.f.stats.cowWins ?? 0) + 1;
+    recordStat(state, data, cow.f, 'contestsWon');
+    beastAward(state, data, cow.f, cow.a.id, 'Najpiękniejsza krowa dożynek 🏆');
+    addXp(data, cow.f, 'contestWin', 1, events);
+    results.push(fillText(def.texts.cowWon, { name: cow.a.name, farm: farmName(cow.f), prize: `${def.params.cowPrize} zł` }));
+  }
+  if (!results.length) return;
+  const text = results.join(' ');
+  log(state, data, { defId: 'dozynki', farmId: null, text });
+  events.push({
+    type: 'contestResult', title: 'Konkursy dożynkowe', icon: '🌾', text, playerEntered: act.entrants.includes(player.id),
+    winnerFarmId: pump?.f.id ?? cow?.f.id, pumpkinWinner: pump?.f.id ?? null, cowWinner: cow?.f.id ?? null,
+  });
+}
+
 function removeActive(state, act) {
   state.events.active = state.events.active.filter((a) => a !== act);
 }
@@ -330,6 +493,20 @@ function expire(state, data, act, events) {
     const hen = farm?.animals.find((a) => a.id === act.henId);
     if (hen) hen.activity = 'sleeping';
     events.push({ type: 'eventExpired', defId: act.defId, eventId: act.id, farmId: act.farmId, text: fillText(def.texts.expired, { name: hen?.name ?? 'Kura' }) });
+  } else if (act.defId === 'cowEscape') {
+    if (farm) farm.reputation = Math.max(0, farm.reputation + def.params.rep);
+    events.push({ type: 'eventExpired', defId: act.defId, eventId: act.id, farmId: act.farmId, text: def.texts.expired });
+  } else if (['drought', 'flies', 'harvestBreakdown'].includes(act.defId)) {
+    const t = farm?.machines?.tractor;
+    if (act.defId === 'harvestBreakdown' && t?.broken) {
+      // bez decyzji – mechanik przyjedzie „po taniości”, ale i tak trzeba zapłacić
+      const r = data.machines.repair.slow;
+      spend(farm, r.price, 'machines');
+      t.broken = false;
+      t.brokenUntil = state.time.minute + r.hours * 60;
+      for (const task of farm.work.queue) if (task.blocked === 'broken') task.blocked = null;
+      events.push({ type: 'eventExpired', defId: act.defId, eventId: act.id, farmId: act.farmId, text: def.texts.slow });
+    }
   } else if (act.defId === 'wholesaler') {
     events.push({ type: 'eventExpired', defId: act.defId, eventId: act.id, farmId: act.farmId, text: def.texts.expired });
   }
@@ -388,11 +565,82 @@ export function resolveEvent(state, data, farm, eventId, choice, events) {
       removeActive(state, act);
       break;
     }
+    case 'cowEscape': {
+      const P = def.params;
+      if (choice === 'pay') {
+        if (!canSpend(data, farm, act.fine)) return { ok: false, error: 'notEnoughCash' };
+        spend(farm, act.fine, 'other');
+        farm.reputation = Math.min(100, farm.reputation + P.repGood);
+        text = def.texts.pay;
+      } else if (choice === 'crop') {
+        if ((farm.inventory[P.cropItem] ?? 0) >= P.cropQty) takeItem(farm, P.cropItem, P.cropQty);
+        else if ((farm.inventory[P.altItem] ?? 0) >= P.altQty) takeItem(farm, P.altItem, P.altQty);
+        else return { ok: false, error: 'notEnoughItems' };
+        farm.reputation = Math.min(100, farm.reputation + P.repGood);
+        text = def.texts.crop;
+      } else {
+        farm.reputation = Math.max(0, farm.reputation + P.rep);
+        text = def.texts.ignore;
+      }
+      addXp(data, farm, 'eventResolved', 1, events);
+      removeActive(state, act);
+      break;
+    }
+    case 'drought': {
+      if (choice === 'tanker') {
+        if (!canSpend(data, farm, act.price)) return { ok: false, error: 'notEnoughCash' };
+        spend(farm, act.price, 'crops');
+        for (const b of farm.beds ?? []) if (act.beds.includes(b.id)) b.moisture = Math.max(b.moisture, data.weather.waterTanker.moisture);
+        text = def.texts.tanker;
+      } else text = def.texts.wait;
+      addXp(data, farm, 'eventResolved', 1, events);
+      removeActive(state, act);
+      break;
+    }
+    case 'harvestBreakdown': {
+      const R = data.machines.repair;
+      const t = farm.machines.tractor;
+      if (choice === 'mechanic' || choice === 'slow') {
+        const r = choice === 'mechanic' ? R.fast : R.slow;
+        if (!canSpend(data, farm, r.price)) return { ok: false, error: 'notEnoughCash' };
+        spend(farm, r.price, 'machines');
+        t.broken = false;
+        t.brokenUntil = state.time.minute + r.hours * 60;
+        text = choice === 'mechanic' ? def.texts.mechanic : def.texts.slow;
+      } else {
+        const ready = grainReady(data, farm).filter((b) => b.growth >= 1);
+        const price = Math.max(1, ready.length) * data.machines.combineRental.pricePerBed;
+        if (!canSpend(data, farm, price)) return { ok: false, error: 'notEnoughCash' };
+        spend(farm, price, 'machines');
+        farm.machines.combineRental = { day: dayOf(state.time.minute, data) + 1, beds: grainReady(data, farm).map((b) => b.id) };
+        // ciągnik i tak trzeba kiedyś naprawić – tanio, za dwa dni
+        t.broken = false;
+        t.brokenUntil = state.time.minute + R.slow.hours * 60;
+        text = def.texts.combine;
+      }
+      for (const task of farm.work.queue) if (task.blocked === 'broken') task.blocked = null;
+      addXp(data, farm, 'eventResolved', 1, events);
+      removeActive(state, act);
+      break;
+    }
+    case 'flies': {
+      if (choice === 'spray') {
+        if (!canSpend(data, farm, def.params.sprayPrice)) return { ok: false, error: 'notEnoughCash' };
+        spend(farm, def.params.sprayPrice, 'vet');
+        farm.fliesUntil = state.time.minute;
+        text = def.texts.spray;
+      } else text = def.texts.wait;
+      addXp(data, farm, 'eventResolved', 1, events);
+      removeActive(state, act);
+      break;
+    }
+    case 'dozynki':
     case 'festival': {
       if (choice === 'enter' && !act.entrants.includes(farm.id)) act.entrants.push(farm.id);
       if (choice === 'skip') act.entrants = act.entrants.filter((id) => id !== farm.id);
       act.decided = [...(act.decided ?? []), farm.id];
-      text = choice === 'enter' ? 'Zgłoszono kurę do konkursu. Wyniki o 16:00!' : 'Tym razem bez konkursu.';
+      if (act.defId === 'dozynki') text = choice === 'enter' ? 'Zgłoszono największą dynię i najpiękniejszą krowę. Wyniki o 15:00!' : 'Tym razem tylko oglądasz.';
+      else text = choice === 'enter' ? 'Zgłoszono kurę do konkursu. Wyniki o 16:00!' : 'Tym razem bez konkursu.';
       break;
     }
     default:

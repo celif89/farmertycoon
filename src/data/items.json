@@ -1,13 +1,147 @@
 {
-  "egg": { "name": "Jajko", "namePlural": "Jajka", "unit": "szt.", "icon": "🥚" },
-  "feed": { "name": "Worek paszy", "namePlural": "Worki paszy", "unit": "worek", "icon": "🌾" },
-  "hen": { "name": "Kura nioska", "icon": "🐔" },
-  "rooster": { "name": "Kogut", "icon": "🐓" },
-  "oldHen": { "name": "Kura na rosół", "icon": "🍲" },
-  "chick": { "name": "Pisklę", "icon": "🐥" },
-  "candler": { "name": "Owoskop", "icon": "🔦", "desc": "Lampa do prześwietlania jajek – pokazuje, które są zapłodnione.", "unlock": "candler", "kind": "farmUpgrade" },
-  "fenceUpgrade": { "name": "Mocny płot", "icon": "🧱", "desc": "Wkopany głęboko płot z siatką. Lis ma dużo mniejsze szanse.", "unlock": "fenceUpgrade", "kind": "farmUpgrade" },
-  "vaccination": { "name": "Szczepienie kur", "icon": "💉", "desc": "Chroni całe gospodarstwo przed chorobą przez rok gry.", "unlock": "vaccination", "kind": "timed" },
-  "incubator": { "name": "Inkubator", "icon": "🥚", "desc": "Wylęga do 12 jajek naraz, działa też zimą. Zużywa prąd.", "unlock": "incubator", "kind": "farmUpgrade" },
-  "insulation": { "name": "Ocieplenie kurnika", "icon": "🧶", "desc": "Mroźne noce nie szkodzą kurom w tym kurniku.", "unlock": "insulation", "kind": "coopUpgrade" }
+  "egg": {
+    "name": "Jajko",
+    "namePlural": "Jajka",
+    "unit": "szt.",
+    "icon": "🥚"
+  },
+  "feed": {
+    "name": "Worek paszy",
+    "namePlural": "Worki paszy",
+    "unit": "worek",
+    "icon": "🌾"
+  },
+  "hen": {
+    "name": "Kura nioska",
+    "icon": "🐔"
+  },
+  "rooster": {
+    "name": "Kogut",
+    "icon": "🐓"
+  },
+  "oldHen": {
+    "name": "Kura na rosół",
+    "icon": "🍲"
+  },
+  "chick": {
+    "name": "Pisklę",
+    "icon": "🐥"
+  },
+  "candler": {
+    "name": "Owoskop",
+    "icon": "🔦",
+    "desc": "Lampa do prześwietlania jajek – pokazuje, które są zapłodnione.",
+    "unlock": "candler",
+    "kind": "farmUpgrade"
+  },
+  "fenceUpgrade": {
+    "name": "Mocny płot",
+    "icon": "🧱",
+    "desc": "Wkopany głęboko płot z siatką. Lis ma dużo mniejsze szanse.",
+    "unlock": "fenceUpgrade",
+    "kind": "farmUpgrade"
+  },
+  "vaccination": {
+    "name": "Szczepienie kur",
+    "icon": "💉",
+    "desc": "Chroni całe gospodarstwo przed chorobą przez rok gry.",
+    "unlock": "vaccination",
+    "kind": "timed"
+  },
+  "incubator": {
+    "name": "Inkubator",
+    "icon": "🥚",
+    "desc": "Wylęga do 12 jajek naraz, działa też zimą. Zużywa prąd.",
+    "unlock": "incubator",
+    "kind": "farmUpgrade"
+  },
+  "insulation": {
+    "name": "Ocieplenie kurnika",
+    "icon": "🧶",
+    "desc": "Mroźne noce nie szkodzą kurom w tym kurniku.",
+    "unlock": "insulation",
+    "kind": "coopUpgrade"
+  },
+  "wheat": {
+    "name": "Pszenica",
+    "unit": "kg",
+    "icon": "🌾"
+  },
+  "barley": {
+    "name": "Jęczmień",
+    "unit": "kg",
+    "icon": "🌾"
+  },
+  "potato": {
+    "name": "Ziemniaki",
+    "unit": "kg",
+    "icon": "🥔"
+  },
+  "cabbage": {
+    "name": "Kapusta",
+    "unit": "kg",
+    "icon": "🥬"
+  },
+  "pumpkin": {
+    "name": "Dynia",
+    "namePlural": "Dynie",
+    "unit": "szt.",
+    "icon": "🎃"
+  },
+  "silage": {
+    "name": "Kiszonka",
+    "unit": "porcji",
+    "icon": "🌽"
+  },
+  "hay": {
+    "name": "Siano",
+    "unit": "kostek",
+    "icon": "🌿"
+  },
+  "straw": {
+    "name": "Słoma",
+    "unit": "kostek",
+    "icon": "🌾"
+  },
+  "milk": {
+    "name": "Mleko",
+    "unit": "l",
+    "icon": "🥛"
+  },
+  "manure": {
+    "name": "Obornik",
+    "unit": "fur",
+    "icon": "💩"
+  },
+  "fertilizer": {
+    "name": "Nawóz",
+    "unit": "worków",
+    "icon": "🧪"
+  },
+  "fuel": {
+    "name": "Paliwo",
+    "unit": "l",
+    "icon": "⛽"
+  },
+  "cow": {
+    "name": "Krowa",
+    "icon": "🐄"
+  },
+  "calf": {
+    "name": "Cielę",
+    "icon": "🐮"
+  },
+  "pig": {
+    "name": "Świnia",
+    "icon": "🐖"
+  },
+  "piglet": {
+    "name": "Warchlak",
+    "icon": "🐷"
+  },
+  "service:plow": {
+    "name": "Orka u sąsiada",
+    "unit": "zagonów",
+    "icon": "🚜"
+  }
 }

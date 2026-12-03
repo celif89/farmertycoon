@@ -1,0 +1,191 @@
+{
+  "_opis": "Uprawy na zagonach (8×8 m) i łąki. growDays = dni wzrostu przy pełnej wilgotności (zima wstrzymuje wzrost). yield = plon z zagonu przy żyzności 1. Fazy: 0 kiełki, 1 młode, 2 dojrzewanie, 3 gotowe.",
+  "bed": {
+    "size": 8,
+    "markCost": 4,
+    "startFertility": 0.9,
+    "maxFertility": 1.3,
+    "minFertilityFactor": 0.4,
+    "sameCropFactor": 0.8,
+    "weedsPerDay": 0.03,
+    "weedsRainBonus": 0.015,
+    "weedYieldLoss": 0.35,
+    "dryThreshold": 0.2,
+    "dryDayLoss": 0.05,
+    "minDryFactor": 0.5,
+    "dryGrowthFactor": 0.5,
+    "holdDays": 5,
+    "overripeLossPerDay": 0.06,
+    "phaseAt": [
+      0,
+      0.15,
+      0.55,
+      1
+    ],
+    "seasonGrowth": {
+      "spring": 1,
+      "summer": 1.1,
+      "autumn": 1,
+      "winter": 0
+    },
+    "workSeasons": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "yieldNoise": 0.1,
+    "frostDamage": [
+      0.3,
+      0.6
+    ],
+    "frostMaxGrowth": 0.35,
+    "hailDamage": [
+      0.15,
+      0.45
+    ],
+    "hailMinGrowth": 0.15,
+    "boarDamage": [
+      0.2,
+      0.5
+    ]
+  },
+  "fertilizers": {
+    "manure": {
+      "name": "Obornik",
+      "fertility": 0.35,
+      "weeds": 0.05
+    },
+    "fertilizer": {
+      "name": "Nawóz z miasteczka",
+      "fertility": 0.3,
+      "weeds": 0
+    }
+  },
+  "crops": {
+    "wheat": {
+      "name": "Pszenica ozima",
+      "icon": "🌾",
+      "sowSeasons": [
+        "autumn"
+      ],
+      "winterHardy": true,
+      "growDays": 20,
+      "seedCost": 3,
+      "item": "wheat",
+      "yield": 60,
+      "drain": 0.25,
+      "grain": true,
+      "use": "sprzedaż w skupie zboża, pasza dla kur (śrutownik)",
+      "visual": "grain",
+      "color": "#e8c860"
+    },
+    "barley": {
+      "name": "Jęczmień jary",
+      "icon": "🌾",
+      "sowSeasons": [
+        "spring",
+        "summer"
+      ],
+      "growDays": 12,
+      "seedCost": 2,
+      "item": "barley",
+      "yield": 50,
+      "drain": 0.2,
+      "grain": true,
+      "use": "pasza dla kur i świń, sprzedaż w skupie",
+      "visual": "grain",
+      "color": "#d9c27a"
+    },
+    "potato": {
+      "name": "Ziemniaki",
+      "icon": "🥔",
+      "sowSeasons": [
+        "spring"
+      ],
+      "growDays": 17,
+      "seedCost": 5,
+      "item": "potato",
+      "yield": 200,
+      "drain": 0.3,
+      "root": true,
+      "use": "targ, zamówienia, pasza dla świń",
+      "visual": "bush",
+      "color": "#6f9a48"
+    },
+    "corn": {
+      "name": "Kukurydza",
+      "icon": "🌽",
+      "sowSeasons": [
+        "spring"
+      ],
+      "growDays": 22,
+      "seedCost": 3,
+      "item": "silage",
+      "yield": 40,
+      "drain": 0.3,
+      "use": "kiszonka dla krów i świń",
+      "visual": "corn",
+      "color": "#7aa23e"
+    },
+    "cabbage": {
+      "name": "Kapusta",
+      "icon": "🥬",
+      "sowSeasons": [
+        "spring",
+        "summer"
+      ],
+      "growDays": 20,
+      "seedCost": 3,
+      "item": "cabbage",
+      "yield": 150,
+      "drain": 0.25,
+      "use": "targ, zamówienia (bigos)",
+      "visual": "cabbage",
+      "color": "#8cbf6a"
+    },
+    "pumpkin": {
+      "name": "Dynia",
+      "icon": "🎃",
+      "sowSeasons": [
+        "spring"
+      ],
+      "growDays": 22,
+      "seedCost": 2,
+      "item": "pumpkin",
+      "yield": 5,
+      "drain": 0.2,
+      "pumpkin": {
+        "minKg": 6,
+        "maxKg": 22,
+        "giantChance": 0.04,
+        "giantFactor": 2.4
+      },
+      "use": "targ, konkurs na największą dynię na dożynkach",
+      "visual": "pumpkin",
+      "color": "#e08a2e"
+    }
+  },
+  "meadow": {
+    "_opis": "Łąka: trawa rośnie 0..1 (na dzień wg pory roku). Koszenie latem (max cutsPerYear razy), siano w kostkach = powierzchnia/100 × trawa × balesPer100m2. Krowy pasą się na łące wiosną–jesienią.",
+    "growth": {
+      "spring": 0.1,
+      "summer": 0.07,
+      "autumn": 0.03,
+      "winter": 0
+    },
+    "mowSeasons": [
+      "summer"
+    ],
+    "minGrassToMow": 0.45,
+    "cutsPerYear": 2,
+    "balesPer100m2": 6,
+    "rainLoss": 0.3,
+    "grazeSeasons": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "grazePerCowM2": 22,
+    "startGrass": 0.4
+  }
+}

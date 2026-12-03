@@ -1,8 +1,10 @@
-// Budowa: kurniki (rozbudowa, nowy kurnik stawiany na siatce z podglądem) i działki gospodarstwa.
+// Budowa: kurniki (rozbudowa, nowy kurnik stawiany na siatce z podglądem), budynki gospodarskie (etap 4) i działki.
 import { el, setText } from '../dom.js';
 import { section, btn, lockNote, tabs } from '../windows.js';
 import { zl } from '../texts.js';
 import { coopLevelDef, buildPrice, isUnlocked, unlockLevel, coopOccupancy, farmPlots, plotDef, plotArea, plotsForSale, plotPrice } from '../../sim/index.js';
+
+const FARM_KINDS = ['cowshed', 'pigsty', 'barn', 'granary', 'cellar'];
 
 export function buildPanel(game) {
   const list = el('div');
@@ -10,8 +12,10 @@ export function buildPanel(game) {
   const newBtn = btn('📐 Postaw nowy kurnik', () => game.enterBuildMode(), 'btn-primary');
   const plotsList = el('div');
   const saleList = el('div');
+  const farmList = el('div');
   const t = tabs([
     { id: 'coops', label: '🏚️ Kurniki', body: el('div', {}, list, section('➕ Nowy kurnik', newInfo, el('div', { class: 'row buttons' }, newBtn))) },
+    { id: 'farm', label: '🐄 Gospodarstwo', body: farmList },
     { id: 'plots', label: '🗺️ Działki', body: el('div', {}, section('Twoje działki', plotsList), section('Na sprzedaż', saleList)) },
   ]);
   let sig = '';
@@ -21,7 +25,7 @@ export function buildPanel(game) {
     body: t.node,
     refresh({ state, data }) {
       const farm = game.player;
-      const s = JSON.stringify(farm.coops.map((c) => [c.level, c.insulated, coopOccupancy(farm, c.id)])) + Math.floor(farm.cash) + farm.level + JSON.stringify(state.land.owners) + (state.land.auction?.plotId ?? '');
+      const s = JSON.stringify(farm.coops.map((c) => [c.level, c.insulated, coopOccupancy(farm, c.id)])) + Math.floor(farm.cash) + farm.level + JSON.stringify(state.land.owners) + (state.land.auction?.plotId ?? '') + JSON.stringify(farm.buildings);
       if (s === sig) return;
       sig = s;
       list.replaceChildren(...farm.coops.map((c, i) => {
@@ -39,6 +43,23 @@ export function buildPanel(game) {
       const ok = isUnlocked(data, farm, data.buildings.coop.unlock);
       newInfo.replaceChildren(el('span', {}, `Mały kurnik: ${zl(price)}. Wybierasz miejsce na swojej działce – zielony podgląd = można stawiać, R obraca, Esc anuluje. `), ok ? '' : lockNote(unlockLevel(data, data.buildings.coop.unlock)));
       newBtn.disabled = !ok || farm.cash < price;
+
+      // etap 4: obora, chlewik, stodoła, spichlerz, piwniczka – stawiane na siatce jak kurnik
+      farmList.replaceChildren(
+        el('p', { class: 'note' }, 'Budynki stawiasz na swojej działce (podgląd: zielony = można, R – obrót, Esc – anuluj). Obora i chlewik mają przy sobie wybieg.'),
+        ...FARM_KINDS.map((kind) => {
+          const def = data.buildings[kind];
+          const lvl = def.levels[0];
+          const price = buildPrice(data, farm, lvl.cost);
+          const ok = isUnlocked(data, farm, lvl.unlock);
+          const own = farm.buildings.filter((b) => b.type === kind);
+          const b = btn(`📐 Postaw (${zl(price)})`, () => game.enterBuildMode(kind), 'btn-small btn-primary');
+          b.disabled = !ok || farm.cash < price;
+          const what = kind === 'cowshed' || kind === 'pigsty' ? `${lvl.capacity} miejsc` : `pojemność ${lvl.capacity}`;
+          return el('div', { class: 'upgrade-row' },
+            el('div', { class: 'upgrade-text' }, el('b', {}, `${def.icon} ${def.name}`), el('div', { class: 'note' }, `${lvl.name}: ${what}${own.length ? ` · masz: ${own.length}` : ''}`), ok ? '' : lockNote(unlockLevel(data, lvl.unlock))),
+            el('div', { class: 'col' }, b, ...own.map((x) => btn('Otwórz', () => game.openBuilding(x.id), 'btn-tiny'))));
+        }));
 
       const mine = farmPlots(state, farm);
       plotsList.replaceChildren(...mine.map((id) => {

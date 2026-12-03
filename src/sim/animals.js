@@ -172,7 +172,7 @@ function layEgg(state, data, farm, coop, hen, events) {
   farm.stats.eggsLaid += 1;
   recordStat(state, data, farm, 'eggsLaid');
   animalLaidEgg(state, data, farm, hen);
-  events.push({ type: 'eggLaid', farmId: farm.id, henId: hen.id, coopId: coop.id, breed: hen.breed });
+  events.push({ type: 'eggLaid', farmId: farm.id, henId: hen.id, coopId: coop.id, breed: hen.breed, fertile });
 }
 
 /** Wykluwa pisklęta. eggs: [{ fertile, breed, sire, motherId, fatherId }]. */

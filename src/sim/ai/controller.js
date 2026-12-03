@@ -12,7 +12,8 @@ import { difficultyParam } from '../params.js';
 import { rarityRank, rarityOf } from '../breeds.js';
 import { canFulfill, animalsForOrder } from '../orders.js';
 import { findFreeSpot, plotsForSale, plotPrice, auctionMinBid, canPlace } from '../land.js';
-import { helperCandidates, helperWage } from '../helpers.js';
+import { helperCandidates, expectedWage as helperWage, helperSlots } from '../helpers.js';
+import { aiFarmingDaily, aiMilking, aiAcceptFarmOrder, farmingActive } from './farming.js';
 
 export function profileOf(data, farm, override) {
   return data.ai.profiles[override ?? farm.profile] ?? data.ai.profiles.careful;
@@ -25,6 +26,8 @@ export function aiPhasesAt(state, data, farm, mod, profile) {
   const today = dayOf(state.time.minute, data);
   if (profile.earlyShop && mod === 6 * 60 + 5) phases.push('earlyShop');
   if (mod === Math.round(profile.dailyHour * 60)) phases.push('daily');
+  // dojenie rano i wieczorem (gdy są krowy)
+  if ((mod === 6 * 60 + 30 || mod === 17 * 60 + 30) && farm.livestock?.some((a) => a.role === 'cow')) phases.push('milk');
   if (profile.collectTimes >= 2 && mod === 18 * 60) phases.push('evening');
   if (session.open && session.day === today) {
     if (mod === session.openMinute + 2) phases.push('marketOpen');
@@ -116,6 +119,10 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   }
   if (phase === 'collector') {
     doCollector(state, data, farm, p, exec);
+    return;
+  }
+  if (phase === 'milk') {
+    aiMilking(state, data, farm, exec);
     return;
   }
   if (phase === 'auction') {
@@ -210,14 +217,28 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
     if (farm.animals.length === before) break;
     wanted -= 1;
   }
-  // pomocnik
-  if (p.helper && !farm.helper && isUnlocked(data, farm, 'helper') && helperCandidates(state, data).length && free() > 100 && farm.animals.filter((a) => a.stage === 'adult').length >= 18) {
+  // pomocnicy: pierwszy przy dużym stadzie kur, kolejni przy oborze i polu
+  const helpers = farm.helpers ?? [];
+  const busy = farm.animals.filter((a) => a.stage === 'adult').length >= 18 || (farm.livestock?.length ?? 0) >= 4 || (farm.beds?.length ?? 0) >= 8;
+  const wantHelpers = Math.min(helperSlots(data, farm), p.maxHelpers ?? 1, busy ? 1 + ((farm.livestock?.length ?? 0) >= 6 ? 1 : 0) : 0);
+  if (p.helper && helpers.length < wantHelpers && helperCandidates(state, data).length && free() > 100) {
     exec({ type: 'hireHelper', farmId: fid });
   }
-  if (farm.helper && farm.cash < helperWage(data, farm.helper) * 2 && farm.cash < 0) exec({ type: 'fireHelper', farmId: fid });
+  if (helpers.length && farm.cash < 0) exec({ type: 'fireHelper', farmId: fid, name: helpers[helpers.length - 1].name });
+  // grafik: pierwszy pomocnik – kury i obora, drugi – pole
+  (farm.helpers ?? []).forEach((h, i) => {
+    const hasBarn = (farm.livestock?.length ?? 0) > 0;
+    const hasField = (farm.beds?.length ?? 0) > 0;
+    const morning = i === 0 ? (hasBarn ? 'barn' : 'poultry') : hasField ? 'field' : 'poultry';
+    const afternoon = i === 0 ? 'poultry' : hasField ? 'field' : hasBarn ? 'barn' : 'poultry';
+    if (h.schedule.morning !== morning || h.schedule.afternoon !== afternoon) exec({ type: 'setHelperTasks', farmId: fid, name: h.name, morning, afternoon });
+    if (h.wage < helperWage(data, h) * 0.95 && farm.cash > 50) exec({ type: 'setHelperWage', farmId: fid, name: h.name, wage: Math.ceil(helperWage(data, h) * 100) / 100 });
+  });
 
+  // etap 4: najpierw pole i obora – gdy bot odkłada na budynek albo maszynę, kurniki czekają
+  const farming = farmingActive(data, farm, p) ? aiFarmingDaily(state, data, farm, p, exec, free) : 'none';
   const full = adults >= Math.max(1, Math.min(target, totalCapacity(farm, data) * 0.85));
-  for (const item of p.upgradePriority) {
+  for (const item of farming === 'saving' ? [] : p.upgradePriority) {
     const r = tryInvest(state, data, farm, item, free(), exec, full, cal, p);
     if (r !== 'skip') break;
   }
@@ -262,6 +283,11 @@ function doOrders(state, data, farm, p, exec, roll) {
   const fid = farm.id;
   for (const o of [...state.orders.active]) {
     if (o.notFor === fid || (o.takenBy && o.takenBy !== fid)) continue;
+    if (!o.takenBy && aiAcceptFarmOrder(state, data, farm, p, o) && roll(p.farming?.milkOrders ?? p.orders)) {
+      exec({ type: 'acceptOrder', farmId: fid, orderId: o.id });
+      continue;
+    }
+    if (o.subscription || o.service) continue;
     if (canFulfill(data, farm, o) && spareForOrder(data, farm, o, p)) {
       // jajka na zamówienie opłacają się, gdy płacą więcej niż Krysia
       if (o.takenBy === fid || roll(p.orders)) exec({ type: 'fulfillOrder', farmId: fid, orderId: o.id });

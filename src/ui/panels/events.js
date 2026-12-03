@@ -27,6 +27,22 @@ export function eventPanel(evt, game) {
       buttons.push(btn('🏆 Zgłaszam kurę do konkursu!', () => choose('enter'), 'btn-primary'), btn('Nie tym razem', () => choose('skip')), btn('🎪 Pokaż festyn', () => { close(); game.view.focusOn('market', 30); }));
     } else if (evt.defId === 'collector') {
       buttons.push(btn('🚐 Idę do kolekcjonera', () => { close(); game.openCollector(); }, 'btn-primary'), btn('Później', close));
+    } else if (evt.defId === 'cowEscape') {
+      const P = game.data.events.defs.cowEscape.params;
+      buttons.push(btn(`💰 Zapłać za szkody (${zl(active.fine)})`, () => choose('pay'), 'btn-primary'),
+        btn(`🥬 Oddaj ${P.cropQty} kapusty albo ${P.altQty} kg ziemniaków`, () => choose('crop')),
+        btn('🙈 Udaj, że to nie twoja krowa', () => choose('ignore')));
+    } else if (evt.defId === 'drought') {
+      buttons.push(btn(`🚛 Zamów beczkowóz (${zl(active.price)})`, () => choose('tanker'), 'btn-primary'), btn('Poczekam na deszcz', () => choose('wait')));
+    } else if (evt.defId === 'harvestBreakdown') {
+      const R = game.data.machines.repair;
+      buttons.push(btn(`⚡ Mechanik od razu (${zl(R.fast.price)})`, () => choose('mechanic'), 'btn-primary'),
+        btn(`🐢 Tania naprawa (${zl(R.slow.price)}, 2 dni)`, () => choose('slow')),
+        btn('🚜 Wynajmij kombajn na jutro', () => choose('combine')));
+    } else if (evt.defId === 'flies') {
+      buttons.push(btn(`🧴 Opryskaj oborę (${zl(game.data.events.defs.flies.params.sprayPrice)})`, () => choose('spray'), 'btn-primary'), btn('Przeczekamy', () => choose('wait')));
+    } else if (evt.defId === 'dozynki') {
+      buttons.push(btn('🏆 Zgłaszam dynię i krowę do konkursów!', () => choose('enter'), 'btn-primary'), btn('Tylko popatrzę', () => choose('skip')));
     } else if (evt.defId === 'roofHen') {
       buttons.push(btn('⛪ Pokaż kurę na dachu', () => { close(); game.view.focusOn('church', 26); }, 'btn-primary'));
     }

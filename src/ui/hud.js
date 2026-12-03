@@ -2,7 +2,7 @@
 // cel, targ, zamówienia, pomocnik, licytacja.
 import { el, setText } from './dom.js';
 import { zl } from './texts.js';
-import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef } from '../sim/index.js';
+import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen } from '../sim/index.js';
 
 export class Hud {
   constructor(root, h) {
@@ -18,6 +18,9 @@ export class Hud {
     this.level.append(el('div', { class: 'mini-xp' }, this.xpBar));
     this.rep = item('hud-rep', '🤝', 'Reputacja (0–100)');
     this.clock = item('hud-time', '☀️', 'Kalendarz');
+    // etap 4: pogoda dziś (kliknij – prognoza) i mleko
+    this.weather = item('hud-weather', '⛅', 'Pogoda – kliknij, aby zobaczyć prognozę', () => h.onFarm('weather'));
+    this.milk = item('hud-milk', '🥛', 'Mleko w bańkach (litry)', () => h.onFarm('milk'));
     this.speedButtons = [
       { speed: 0, label: '❚❚', title: 'Pauza (Spacja)' },
       { speed: 1, label: '▶', title: '×1 (klawisz 1)' },
@@ -34,11 +37,16 @@ export class Hud {
     window.addEventListener('pointerdown', (e) => { if (!this.skipMenu.contains(e.target) && e.target !== skipBtn) this.skipMenu.classList.remove('open'); });
     this.bellBtn = el('button', { class: 'hud-btn', title: 'Powiadomienia', onclick: h.onBell }, '🔔');
     this.debugSpeed = el('span', { class: 'debug-speed' });
-    const bar = el('div', { class: 'hud-bar compact' }, this.cash, this.eggs, this.feed, this.hens, this.level, this.rep, this.clock,
+    this.fieldBtn = el('button', { class: 'hud-btn', title: 'Pole – zagony, łąki, kolejka prac (P)', onclick: h.onField }, '🌾');
+    this.farmBtn = el('button', { class: 'hud-btn', title: 'Gospodarstwo – magazyny, mleko, pogoda, budynki (G)', onclick: () => h.onFarm() }, '🏡');
+    this.townBtn = el('button', { class: 'hud-btn', title: 'Miasteczko – skup, paliwo, maszyny (M)', onclick: h.onTown }, '🏘️');
+    this.helperBtn = el('button', { class: 'hud-btn', title: 'Pomocnicy', onclick: h.onHelper }, '👨‍🌾');
+    const bar = el('div', { class: 'hud-bar compact' }, this.cash, this.eggs, this.feed, this.hens, this.milk, this.level, this.rep, this.clock, this.weather,
       el('div', { class: 'hud-speed' }, this.speedButtons, this.debugSpeed),
       el('div', { class: 'skip-wrap' }, skipBtn, this.skipMenu),
       el('button', { class: 'hud-btn', title: 'Zamówienia mieszkańców (O)', onclick: h.onOrders }, '📜'),
-      el('button', { class: 'hud-btn', title: 'Księga kur', onclick: h.onBook }, '📖'),
+      this.fieldBtn, this.farmBtn, this.townBtn, this.helperBtn,
+      el('button', { class: 'hud-btn', title: 'Księga zwierząt', onclick: h.onBook }, '📖'),
       el('button', { class: 'hud-btn', title: 'Statystyki (I)', onclick: () => h.onStats() }, '📊'),
       el('button', { class: 'hud-btn', title: 'Budowa (B)', onclick: h.onBuild }, '🔨'),
       el('button', { class: 'hud-btn', title: 'Tablica ogłoszeń – ranking', onclick: h.onBoard }, '📋'),
@@ -123,6 +131,26 @@ export class Hud {
       this.last.speed = speed;
     }
     setText(this.bellBtn, unread ? `🔔${unread}` : '🔔');
+    // etap 4: pogoda, mleko, przyciski widoczne po odblokowaniu
+    const w = todayWeather(state);
+    const wd = data.weather.types[w.type];
+    setText(this.weather.querySelector('.hud-icon'), wd?.icon ?? '⛅');
+    setText(this.weather.querySelector('.hud-value'), w.hail ? '⚠️' : '');
+    if (this.last.wDay !== w.day) {
+      this.last.wDay = w.day;
+      const fc = forecastFor(state, data, farm);
+      this.weather.title = `Dziś: ${wd?.name ?? ''}${w.hail ? ' (grad!)' : ''}. Prognoza: ${fc.map((f) => `${data.weather.types[f.type]?.icon} ${data.weather.types[f.type]?.name}`).join(', ')}. Kliknij – szczegóły.`;
+    }
+    const fieldOn = isUnlocked(data, farm, 'field');
+    const barnOn = (farm.livestock ?? []).some((a) => a.species === 'cow') || (farm.inventory.milk ?? 0) > 0;
+    this.weather.style.display = fieldOn ? '' : 'none';
+    this.milk.style.display = barnOn ? '' : 'none';
+    setText(this.milk.querySelector('.hud-value'), Math.round(farm.inventory.milk ?? 0));
+    this.fieldBtn.style.display = fieldOn ? '' : 'none';
+    this.farmBtn.style.display = fieldOn || farm.buildings?.length ? '' : 'none';
+    this.townBtn.style.display = fieldOn ? '' : 'none';
+    this.townBtn.classList.toggle('dim', !isTownOpen(state, data));
+    this.helperBtn.style.display = farm.helpers?.length || isUnlocked(data, farm, 'helper') ? '' : 'none';
     this.bellBtn.classList.toggle('has-new', unread > 0);
 
     // ---- panel boczny ----
@@ -153,14 +181,21 @@ export class Hud {
       const top = Math.max(0, ...Object.values(a.bids));
       this.auctionLine.replaceChildren(el('div', { class: 'side-block', style: 'cursor:pointer', onclick: () => this.h.onPlot(a.plotId) }, el('h5', {}, 'Licytacja'), `🔨 ${plotDef(data, a.plotId).name} – ${endCal.weekdayName.toLowerCase()} ${data.balance.land.auctionHour}:00${top ? `, najwyższa: ${zl(top)}${a.bids[farm.id] === top ? ' (Twoja!)' : ''}` : ''}`));
     } else this.auctionLine.replaceChildren();
-    if (farm.helper) {
-      this.helperLine.replaceChildren(el('div', { class: 'side-block', style: 'cursor:pointer', onclick: this.h.onHelper }, el('h5', {}, 'Pomocnik'), farm.helper.absentToday ? `😴 ${farm.helper.name} dziś nie przyszedł (${farm.helper.absentReason})` : `👨‍🌾 ${farm.helper.name} pracuje (umiejętność ${Math.round(farm.helper.skill * 100)}%)`));
-    } else this.helperLine.replaceChildren();
+    const hsig = (farm.helpers ?? []).map((x) => `${x.name}${x.absentToday}${x.schedule.morning}${x.schedule.afternoon}`).join() + (farm.work?.queue.length ?? 0) + Math.floor(minute / 30);
+    if (this.helperLine.dataset.sig !== hsig) {
+      this.helperLine.dataset.sig = hsig;
+      const lines = (farm.helpers ?? []).map((x) => el('div', {}, x.absentToday ? `😴 ${x.name} – dziś nie przyszedł` : `👨‍🌾 ${x.name}: ${TASK_SHORT[x.schedule.morning]} / ${TASK_SHORT[x.schedule.afternoon]}`));
+      const q = farm.work?.queue ?? [];
+      if (q.length) lines.push(el('div', { onclick: (e) => { e.stopPropagation(); this.h.onField(); } }, `🌾 Prace w polu: ${q.length} w kolejce${q.some((t) => t.status === 'running') ? ' (trwa praca)' : ''}`));
+      this.helperLine.replaceChildren(lines.length ? el('div', { class: 'side-block', style: 'cursor:pointer', onclick: this.h.onHelper }, el('h5', {}, 'Ludzie i praca'), ...lines) : '');
+    }
     this.eventsLine.replaceChildren(pendingEvents ? el('button', { class: 'btn btn-small events-btn', onclick: this.h.onEvents }, `🔔 Sprawy do załatwienia: ${pendingEvents}`) : '');
   }
 }
 
+const TASK_SHORT = { poultry: 'kury', barn: 'obora', field: 'pole', none: 'wolne' };
+
 export function itemShort(o) {
-  return { egg: 'jaj.', eggPremium: 'jaj. rasowych', eggGolden: 'złotych jaj', chick: 'piskl.', rooster: 'kogut', hen: 'kura', oldHen: 'kura na rosół' }[o.item] ?? o.item;
+  return { egg: 'jaj.', eggPremium: 'jaj. rasowych', eggGolden: 'złotych jaj', chick: 'piskl.', rooster: 'kogut', hen: 'kura', oldHen: 'kura na rosół', milk: 'l mleka', potato: 'kg ziemn.', cabbage: 'kapust', pumpkin: 'dyń', hay: 'bel siana', wheat: 'kg pszen.', barley: 'kg jęczm.', 'service:plow': 'orka' }[o.item] ?? o.item;
 }
 

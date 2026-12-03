@@ -2,6 +2,9 @@
 import { coopLevelDef } from './state.js';
 import { breedDef } from './breeds.js';
 import { farmPlots, plotPrice } from './land.js';
+import { beastValue } from './farming/livestock.js';
+import { machinesValue } from './farming/machines.js';
+import { quickSalePrice, STORE_ITEMS } from './farming/storage.js';
 
 export function animalValue(data, animal) {
   const shop = data.balance.shop;
@@ -27,6 +30,15 @@ export function farmWealth(data, farm, state = null) {
   for (const [k, owned] of Object.entries(farm.upgrades)) if (owned) v += (shop.sells[k] ?? 0) * 0.5;
   v += (farm.inventory.egg + farm.stall.egg) * data.balance.market.items.egg.basePrice * 0.7;
   v += farm.inventory.feed * shop.sells.feed * 0.8;
+  // etap 4: krowy i świnie, budynki gospodarskie, maszyny, zapasy w magazynach, zagony
+  for (const a of farm.livestock ?? []) v += beastValue(data, a, state);
+  for (const b of farm.buildings ?? []) {
+    const levels = data.buildings[b.type].levels;
+    for (let i = 0; i < b.level; i++) v += (levels[i].cost ?? 0) * 0.6;
+  }
+  v += machinesValue(data, farm);
+  if (state?.town) for (const item of STORE_ITEMS) v += (farm.inventory[item] ?? 0) * quickSalePrice(state, data, item);
+  v += (farm.beds ?? []).length * data.crops.bed.markCost;
   return Math.round(v * 100) / 100;
 }
 

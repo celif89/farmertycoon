@@ -208,10 +208,12 @@ class Farmer {
 }
 
 /** Pomocnik ze wsi: krząta się po działce gracza, w porach obchodu chodzi do kurników. */
+const HELPER_COATS = ['#6a9a4a', '#5b88b5', '#d9a441', '#8a6bb0'];
+
 class HelperActor {
-  constructor(scene) {
-    this.model = createModel('villager', { seed: 3, woman: false, coatColor: '#6a9a4a' });
-    this.model.userData.pick = { type: 'helper' };
+  constructor(scene, name = '', index = 0) {
+    this.model = createModel('villager', { seed: 3 + index * 5, woman: /a$/.test(name), coatColor: HELPER_COATS[index % HELPER_COATS.length] });
+    this.model.userData.pick = { type: 'helper', name };
     this.parts = this.model.userData.parts;
     this.pos = new THREE.Vector3();
     this.heading = 0;
@@ -224,7 +226,7 @@ class HelperActor {
   }
 
   update(dt, moveDt, { helper, hour, door, spots }) {
-    const working = helper && !helper.absentToday && hour >= 7 && hour < 19 && door;
+    const working = helper && !helper.absentToday && helper.duty !== 'none' && hour >= 7 && hour < 19 && door;
     if (!working) {
       this.model.visible = false;
       return;
@@ -287,7 +289,8 @@ export class VillagersView {
     const d = world.shopDoor;
     this.krysia.position.set(d.x + 1.3, heightAt(d.x + 1.3, d.z), d.z + 0.2);
     scene.add(this.krysia);
-    this.helper = new HelperActor(scene);
+    this.scene = scene;
+    this.helpers = new Map(); // imię → HelperActor (etap 4: kilku pomocników)
     this.time = 0;
   }
 
@@ -307,7 +310,7 @@ export class VillagersView {
   }
 
   get pickables() {
-    return [...this.villagers.filter((v) => v.model.visible).map((v) => v.model), ...this.farmers.filter((f) => f.model.visible).map((f) => f.model), this.krysia, ...(this.helper.model.visible ? [this.helper.model] : [])];
+    return [...this.villagers.filter((v) => v.model.visible).map((v) => v.model), ...this.farmers.filter((f) => f.model.visible).map((f) => f.model), this.krysia, ...[...this.helpers.values()].filter((h) => h.model.visible).map((h) => h.model)];
   }
 
   krysiaHead() {
@@ -321,13 +324,26 @@ export class VillagersView {
     return new THREE.Vector3(x, heightAt(x, z), z);
   }
 
-  update(dt, { hour, speed, marketOpen, stallHasEggs, helper, helperDoor, helperSpots }) {
+  /**
+   * @param helpers [{ name, absentToday, duty, spots }] – pomocnicy gracza; duty = zajęcie z grafiku teraz
+   */
+  update(dt, { hour, speed, marketOpen, stallHasEggs, helpers = [], helperDoor }) {
     this.time += dt;
     const moveDt = dt * Math.min(8, speed);
     const ctx = { hour, marketOpen, marketEntry: this.marketEntry, marketTarget: () => this.marketSpot(), stallHasEggs };
     for (const v of this.villagers) v.update(dt, moveDt, ctx);
     for (const f of this.farmers) f.update(dt, moveDt, ctx);
-    this.helper.update(dt, moveDt, { helper, hour, door: helperDoor, spots: helperSpots ?? [] });
+    const names = new Set(helpers.map((h) => h.name));
+    for (const [name, actor] of this.helpers) {
+      if (!names.has(name)) {
+        this.scene.remove(actor.model);
+        this.helpers.delete(name);
+      }
+    }
+    helpers.forEach((h, i) => {
+      if (!this.helpers.has(h.name)) this.helpers.set(h.name, new HelperActor(this.scene, h.name, i));
+      this.helpers.get(h.name).update(dt, moveDt, { helper: h, hour, door: helperDoor, spots: h.spots ?? [] });
+    });
     // Krysia kiwa się i czasem macha
     const p = this.krysia.userData.parts;
     p.body.rotation.z = Math.sin(this.time * 1.2) * 0.03;

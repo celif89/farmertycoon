@@ -6,11 +6,17 @@ import { zl, ageText, breedName, rarityInfo, ORIGIN_NAMES, animalColor } from '.
 import { chart } from '../charts.js';
 import { categoryRevealed, ranking, calendarOf, findAnimal } from '../../sim/index.js';
 
+const BEAST_REASONS = { sold: 'sprzedane', slaughter: 'do rzeźni', order: 'oddane w zamówieniu', old: 'odeszło ze starości', bankrupt: 'bankructwo', sick: 'choroba' };
 const REASONS = { sold: 'sprzedana', fox: 'porwał ją lis', order: 'oddana w zamówieniu', collector: 'sprzedana kolekcjonerowi', soup: 'na rosół', old: 'odeszła ze starości', bankrupt: 'bankructwo' };
 
 function valueOf(state, farm, def) {
   const v = state.playerStats.counters[def.id] ?? farm.stats[def.id] ?? 0;
   return def.type === 'sum' ? zl(v) : v;
+}
+
+/** replaceChildren bez „null” (replaceChildren zamienia null na tekst „null”). */
+function fill(node, ...children) {
+  node.replaceChildren(...children.filter((c) => c !== null && c !== undefined && c !== false));
 }
 
 function kvTable(rows) {
@@ -55,6 +61,23 @@ export function statsPanel(game, initialTab) {
             el('td', {}, h.eggs), el('td', {}, h.bestWeek), el('td', {}, h.offspring), el('td', {}, h.day),
             el('td', {}, h.endDay !== null ? REASONS[h.endReason] ?? h.endReason : 'w stadzie'));
         })),
+    ];
+  }
+
+  /** Karty krów i świń (jak karty kur). */
+  function herdTable(state) {
+    const cards = Object.values(state.playerStats.herd ?? {}).filter((h) => showGone || h.endDay === null);
+    if (!cards.length) return [el('p', { class: 'note' }, 'Karty zwierząt pojawią się po zakupie krów lub świń.')];
+    return [
+      el('label', { class: 'note' }, el('input', { type: 'checkbox', checked: showGone || null, onchange: (e) => { showGone = e.target.checked; sig = ''; } }), ' pokaż też zwierzęta, których już nie ma'),
+      el('table', { class: 'stats-table' },
+        el('tr', {}, el('th', {}, 'Imię'), el('th', {}, 'Rasa'), el('th', {}, 'Mleko / waga'), el('th', {}, 'Młode'), el('th', {}, 'Od dnia'), el('th', {}, 'Los')),
+        ...cards.slice(0, 120).map((h) => el('tr', { class: `clickable ${h.endDay !== null ? 'gone' : ''}`, onclick: () => game.openBeastCard(h.id) },
+          el('td', {}, `${h.species === 'cow' ? '🐄' : '🐖'} ${h.name}`),
+          el('td', {}, data.livestock.breeds[h.breed]?.name ?? h.breed),
+          el('td', {}, h.species === 'cow' ? `${Math.round(h.milk ?? 0)} l` : `${Math.round(h.weight ?? h.startWeight ?? 0)} kg`),
+          el('td', {}, h.calves ?? 0), el('td', {}, h.day),
+          el('td', {}, h.endDay !== null ? BEAST_REASONS[h.endReason] ?? h.endReason : 'w gospodarstwie')))),
     ];
   }
 
@@ -117,6 +140,13 @@ export function statsPanel(game, initialTab) {
       }
       case 'village':
         return [kvTable(defs.map((d) => [d.name, valueOf(state, farm, d)]))];
+      case 'field':
+        return [
+          kvTable(defs.map((d) => [d.name, valueOf(state, farm, d)])),
+          kvTable([['Zagony', farm.beds.length], ['Łąki', farm.meadows.length], ['W magazynach', ['wheat', 'barley', 'potato', 'cabbage', 'pumpkin', 'silage', 'hay'].filter((i) => farm.inventory[i] >= 1).map((i) => `${data.items[i].icon} ${Math.floor(farm.inventory[i])}`).join('  ') || '–']]),
+        ];
+      case 'barn':
+        return [kvTable(defs.map((d) => [d.name, valueOf(state, farm, d)])), ...herdTable(state)];
       case 'records':
         return [el('table', { class: 'stats-table kv' }, ...defs.map((d) => {
           const r = ps.records[d.id];
@@ -171,7 +201,7 @@ export function henCardPanel(game, animalId) {
         return p ? el('a', { href: '#', onclick: (e) => { e.preventDefault(); game.openHenCard(id); } }, `${p.name} (${breedName(data, p.breed)})`) : 'nieznany';
       };
       const kids = Object.values(state.playerStats.hens).filter((h) => h.motherId === animalId || h.fatherId === animalId);
-      body.replaceChildren(
+      fill(body,
         el('div', { class: 'hen-card-head' },
           el('span', { class: 'hen-dot big', style: `background:${animalColor(data, live ?? card)}` }),
           el('div', {}, el('h3', {}, card.name), el('span', { class: 'rarity-tag', style: `background:${r.color}` }, r.name), ` ${breedName(data, card.breed)}${card.sex === 'rooster' ? ' – kogut' : ''}`)),
@@ -187,6 +217,48 @@ export function henCardPanel(game, animalId) {
         card.awards.length ? el('h4', {}, 'Wyróżnienia') : null,
         ...card.awards.map((a) => el('div', {}, `🏅 ${a.text} (dzień ${a.day})`)),
         live ? el('div', { class: 'row buttons' }, btn('👀 Pokaż na mapie', () => { game.windows.close(); game.view.focusOn(animalId, 14); })) : null,
+      );
+    },
+  };
+}
+
+/** Karta krowy lub świni: pochodzenie, mleko / waga, młode, nagrody. */
+export function beastCardPanel(game, animalId) {
+  const data = game.data;
+  const body = el('div');
+  let sig = '';
+  return {
+    kind: `beast:${animalId}`,
+    title: '🐄 Karta zwierzęcia',
+    className: 'hen-card-window',
+    body,
+    refresh({ state }) {
+      const farm = game.player;
+      const card = state.playerStats.herd?.[animalId];
+      const live = farm.livestock.find((a) => a.id === animalId);
+      const s = JSON.stringify(card) + JSON.stringify(live ?? null);
+      if (s === sig) return;
+      sig = s;
+      if (!card) return body.replaceChildren(el('p', {}, 'Brak karty tego zwierzęcia.'));
+      const br = data.livestock.breeds[card.breed];
+      const r = data.breeds.rarities.find((x) => x.id === br?.rarity);
+      const mother = card.motherId ? state.playerStats.herd?.[card.motherId] : null;
+      const kids = Object.values(state.playerStats.herd ?? {}).filter((h) => h.motherId === animalId);
+      fill(body,
+        el('div', { class: 'hen-card-head' },
+          el('span', { class: 'hen-dot big', style: `background:${br?.colors?.body ?? '#ddd'}` }),
+          el('div', {}, el('h3', {}, `${card.species === 'cow' ? '🐄' : '🐖'} ${card.name}`), r ? el('span', { class: 'rarity-tag', style: `background:${r.color}` }, r.name) : null, ` ${br?.name ?? card.breed}`)),
+        kvTable([
+          ['Pochodzenie', `${card.origin === 'born' ? 'urodzone w gospodarstwie' : 'kupione w miasteczku'}, dzień ${card.day}`],
+          ['Wiek', live ? ageText(live.ageDays, data.balance.time.daysPerSeason) : '–'],
+          card.species === 'cow' ? ['Udojone mleko', `${Math.round((card.milk ?? 0) * 10) / 10} l`] : ['Waga', `${Math.round(live?.weight ?? card.weight ?? card.startWeight ?? 0)} kg`],
+          ['Młode', card.calves ?? 0],
+          ['Los', card.endDay !== null ? `${BEAST_REASONS[card.endReason] ?? card.endReason}, dzień ${card.endDay}${card.soldFor ? ` (${zl(card.soldFor)})` : ''}` : 'w gospodarstwie'],
+        ]),
+        mother ? el('div', {}, 'Matka: ', el('a', { href: '#', onclick: (e) => { e.preventDefault(); game.openBeastCard(mother.id); } }, mother.name)) : null,
+        kids.length ? el('div', { class: 'note' }, `Młode: ${kids.map((k) => k.name).join(', ')}`) : null,
+        ...(card.awards ?? []).map((a) => el('div', {}, `🏅 ${a.text} (dzień ${a.day})`)),
+        live ? el('div', { class: 'row buttons' }, btn('🏠 Otwórz budynek', () => game.openBuilding(live.buildingId))) : null,
       );
     },
   };

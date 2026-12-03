@@ -20,12 +20,19 @@ Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-program
 gotówka, magazyn, kurniki (`coops`), zwierzęta (`animals`: kury, koguty, pisklęta), stragan, reputacja, PD/poziom/umiejętności, statystyki.
 Działki: `src/data/map.json` + `state.land` (właściciele, licytacja; logika `src/sim/land.js`, kurniki stawiane na siatce z obrotem i kolizjami – `canPlace`).
 Rynek: `state.market`, zdarzenia: `state.events`, plotki: `state.gossip`, zamówienia: `state.orders` (`src/sim/orders.js`),
-rasy i Księga kur: `src/sim/breeds.js` + `breeds.json`, pomocnik: `farm.helper`, statystyki i wykresy: `src/sim/stats.js`.
+rasy i Księga kur: `src/sim/breeds.js` + `breeds.json`, pomocnicy: `farm.helpers` (kilku, grafik rano/po południu), statystyki i wykresy: `src/sim/stats.js`.
+Etap 4 (`src/sim/farming/`): zagony `farm.beds` i łąki `farm.meadows` (`fields.js`), kolejka prac `farm.work` (`work.js`, ręcznie albo ciągnikiem),
+pogoda `state.weather` z prognozą na 3 dni (`weather.js`), magazyny i śrutownik (`storage.js`), budynki `farm.buildings` (obora, chlewik, stodoła, spichlerz, piwniczka)
+i zwierzęta `farm.livestock` (`livestock.js`), maszyny `farm.machines` (`machines.js`), miasteczko `state.town` – skup, zaopatrzenie, zlewnia (`town.js`),
+dobowe tyknięcie (`tick.js`), polecenia etapu 4 (`farming/commands.js`). Dane: `crops`, `livestock`, `machines`, `weather`, `town`.
 
 ### Polecenia (commands)
 Każda akcja to obiekt **z `farmId`**, np. `{ type: 'collectEggs', farmId, coopId }`, `{ type: 'sell', farmId, place: 'shop', item: 'egg', qty }`,
 `{ type: 'marketList', farmId, qty, price? }`, `{ type: 'buyHen', farmId }`, `{ type: 'learnSkill', farmId, skillId }`,
 `refillWater`, `cleanCoop`, `acceptOrder`/`fulfillOrder`, `hireHelper`, `buildCoop` (`plotId, pos, rot`), `buyPlot`/`bidPlot`, `collectorBuy`/`collectorSell`, `moveAnimal`.
+Etap 4: `layoutField`, `fieldWork` (`bedIds, action: plow|sow|fertilize|weed|harvest, method: hand|machine`), `cancelWork`, `setMeadow`, `mow`, `rentCombine`, `buyInsurance`,
+`build` (`kind, plotId, x, z, rot`), `upgradeBuilding`, `buyLivestock`, `sellLivestock`, `feedTrough`, `waterBuilding`, `cleanBuilding`, `milk`, `breedAnimal`, `vetLivestock`,
+`moveLivestock`, `setDairyReserve`, `millFeed`, `buyMachine`, `repairTractor`, `buy`/`sell` z `place: 'town'`, `setHelperTasks`, `setHelperWage`, `fireHelper`.
 Pomocnik też wykonuje pracę przez `dispatch`.
 Jedyne wejście: `Simulation.dispatch(command)` → `{ ok, events }` albo `{ ok: false, error: 'kod' }`.
 Gracz i boty (`src/sim/ai/controller.js`) używają tego samego dispatch i tych samych reguł – boty nie mają skrótów do stanu.
@@ -40,7 +47,8 @@ Kody błędów tłumaczy `src/ui/texts.js`. Nowe polecenie = nowy handler w `src
 ### Zdarzenia
 Symulacja emituje zdarzenia (m.in. `eggLaid`, `henToNest`, `henNesting`, `henLeftNest`, `henAte`, `eggsCollected`, `sold`,
 `henBought`, `levelUp`, `eventHappened`, `eventForewarned`, `marketOpened`, `gossip`, `dayStarted`, `goalCompleted`,
-`rareHatched`, `orderNew`, `auctionAnnounced`, `waterEmpty`, `helperHired`…) – zwykle z `farmId`.
+`rareHatched`, `orderNew`, `auctionAnnounced`, `waterEmpty`, `helperHired`, etap 4: `fieldWorkDone`, `cropReady`, `cropLost`, `weatherChanged`, `weatherDamage`,
+`tractorBroken`, `milkCollected`, `calfBorn`, `pigletsBorn`, `buildingBuilt`, `livestockBought`…) – zwykle z `farmId`.
 Ważne zdarzenia (`IMPORTANT` w `main.js`) przerywają „Przewiń do…” i zwalniają grę do ×1. Drobne idą tylko do dymków (historia pod 🔔).
 Widok i UI subskrybują je przez `sim.on(type | '*', fn)`; UI pokazuje okna tylko dla zdarzeń gracza albo całej wsi.
 Kura znosi jajko tylko w gnieździe: symulacja ustala `animal.activity` (out → toNest → nesting → out), widok to odgrywa.
@@ -59,10 +67,13 @@ Każda cena przechodzi przez `getPrice(state, data, villageId, item)` w `src/sim
 Tworzone wyłącznie przez `createModel(name, opts)` z `src/view/models/registry.js`.
 Na razie proceduralne (low-poly, `flatShading`, paleta `src/view/palette.js`). Podmiana na `.glb` = `registerModel(name, fabryka)` w jednym miejscu.
 Statyczne bryły scalaj (`view/merge.js`), dużo powtarzalnych obiektów → `InstancedMesh`.
+Etap 4: modele w `src/view/models/farm.js` (budynki gospodarskie, krowa, świnia, ciągnik, bańki, wóz ze zlewni, miasteczko), widok w `src/view/farmView.js`
+(zagony dopasowane do terenu, rośliny/trawa/siano jako instancje przebudowywane tylko po zmianie „podpisu”, zwierzęta z daleka bez animacji, pogoda).
 
 ### Zapis gry
 `{ version, savedAt, state, ui }`. Zmiana struktury stanu → podbij `SAVE_VERSION` w `src/sim/state.js` i dopisz migrację w `src/sim/save.js`
-(+ test w `tests/save.test.js`). Obecnie wersja 3; migracje 1→2→3 (zapis z etapu 2 dostaje działki, wodę/czystość, rasy, zamówienia).
+(+ test w `tests/save.test.js`). Obecnie wersja 4; migracje 1→2→3→4 (zapis z etapu 2 dostaje działki, wodę/czystość, rasy, zamówienia;
+z etapu 3 – pole, budynki, maszyny, pogodę, miasteczko i listę pomocników; test w `tests/stage4.test.js`).
 
 ## Konwencje
 - Moduły ES, 2 spacje, średniki, pojedyncze cudzysłowy.
@@ -75,7 +86,9 @@ Statyczne bryły scalaj (`view/merge.js`), dużo powtarzalnych obiektów → `In
 1. **Podwórko** ✅ – kamera, teren, wieś, kurnik, kury z animacją, dzień/noc, zbiór jajek, karmienie, sklep, zapis.
 2. **Targ i konkurencja** ✅ – targ z żywą ceną, sklep z limitem, pory roku, kogut/wylęg/starzenie, rozbudowa, zdarzenia losowe, Heniek i Grażyna, reputacja, PD i drzewko umiejętności, poziomy trudności, raport balansu (`docs/BALANS.md`).
 3. **Grywalność, hodowla i większa mapa** ✅ – poprawki błędów (kury w kółko, zawieszanie, mróz wiosną), rok 4×10 dni, ×8 i „Przewiń do…”, woda/czystość, pomocnik, zamówienia, rasy i Księga kur, kolekcjoner, działki i licytacje, budowa na siatce, kompaktowy interfejs, statystyki (I).
-4. Obora i pole – krowy, świnie, uprawy, własna pasza; docelowa oprawa graficzna (.glb).
+4. **Pole i obora** ✅ – zagony i łąki, prace ręczne i ciągnikiem, pogoda z prognozą i ubezpieczeniem, magazyny i śrutownik, obora (dojenie, zlewnia, cielęta), chlewik (tucz, maciory),
+   maszyny i mechanik, miasteczko, kilku pomocników z grafikiem, nowe zdarzenia, boty: Heniek – zboże i świnie, Grażyna – krowy; raport strategii farmer/dairy/mixed w `docs/BALANS.md`.
+   (Docelowa oprawa graficzna .glb – jeszcze nie; modele dalej proceduralne.)
 5. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
 6. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
 7. Multiplayer i wydanie.
@@ -84,7 +97,8 @@ Nie implementuj rzeczy z przyszłych etapów „przy okazji” – ale projektuj
 
 ## Komendy
 - `npm run dev` – gra lokalnie, `npm run build` – wersja produkcyjna (`base: /farmertycoon/`).
-- `npm test` – Vitest, `npm run sim [-- --days N --seed S --runs 50 --difficulty hard --strategy careful|aggressive|breeder|orders]` – symulacja i raport balansu.
-- W grze: F9 – panel testowy (przeskok czasu, pory roku, zdarzenia, rzadki wylęg) – **tylko** w `npm run dev` albo z `?debug=1` w adresie.
+- `npm test` – Vitest, `npm run sim [-- --days N --seed S --runs 50 --difficulty hard --strategy careful|aggressive|breeder|orders|farmer|dairy|mixed|all]` – symulacja i raport balansu.
+- W grze: F9 – panel testowy (przeskok czasu, pory roku, zdarzenia, rzadki wylęg; etap 4: odblokuj pole i oborę, daj ciągnik, wzrost upraw, żniwa, burza/susza/grad,
+  krowa rodzi, „Rozbudowane gospodarstwo” do testu wydajności) – **tylko** w `npm run dev` albo z `?debug=1` w adresie.
   Tam też działa strażnik zawieszeń (log, gdy krok symulacji/widoku trwa > 200 ms).
 - Publikacja: push na `main` → `.github/workflows/deploy.yml` → GitHub Pages.

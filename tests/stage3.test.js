@@ -194,7 +194,7 @@ describe('pomocnik ze wsi', () => {
     farm.cash = 500;
     farm.inventory.feed = 10;
     expect(sim.dispatch({ type: 'hireHelper', farmId: P }).ok).toBe(true);
-    farm.helper.skill = 1; // pewny pomocnik w teście
+    farm.helpers[0].skills.poultry = 1; // pewny pomocnik w teście
     const byHelper = [];
     sim.on('*', (e) => e.byHelper && byHelper.push(e.type));
     const cash = farm.cash;
@@ -210,7 +210,7 @@ describe('pomocnik ze wsi', () => {
     const farm = player(sim);
     farm.level = 6;
     sim.dispatch({ type: 'hireHelper', farmId: P });
-    sim.dispatch({ type: 'setHelperTasks', farmId: P, tasks: { collectEggs: false, water: false, clean: false, feed: false } });
+    sim.dispatch({ type: 'setHelperTasks', farmId: P, morning: 'none', afternoon: 'none' });
     const byHelper = [];
     sim.on('*', (e) => e.byHelper && byHelper.push(e.type));
     sim.advance(2 * DAY);

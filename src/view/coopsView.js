@@ -174,10 +174,10 @@ export class CoopsView {
   }
 
   // ---------- stawianie nowego kurnika ----------
-  /** Włącza podgląd: duch kurnika podąża za kursorem, R obraca, kolor mówi, czy wolno tu stawiać. */
-  startPlacement() {
+  /** Włącza podgląd (kurnik albo budynek etapu 4 – kind): duch podąża za kursorem, R obraca, kolor mówi, czy wolno tu stawiać. */
+  startPlacement(kind = 'coop') {
     this.stopPlacement();
-    const ghost = createModel('coop', { level: 1 });
+    const ghost = createModel(kind, { level: 1 });
     const okMat = new THREE.MeshBasicMaterial({ color: 0x9fe08a, transparent: true, opacity: 0.5, depthWrite: false });
     ghost.traverse((o) => {
       if (o.isMesh) {
@@ -185,14 +185,14 @@ export class CoopsView {
         o.castShadow = false;
       }
     });
-    const fp = this.data.buildings.coop.levels[0].footprint;
+    const fp = this.data.buildings[kind].levels[0].footprint;
     const outline = new THREE.Mesh(new THREE.PlaneGeometry(fp[2] - fp[0], fp[3] - fp[1]), okMat);
     outline.rotation.x = -Math.PI / 2;
     outline.position.set((fp[0] + fp[2]) / 2, 0.08, (fp[1] + fp[3]) / 2);
     ghost.add(outline);
     ghost.visible = false;
     this.scene.add(ghost);
-    this.ghost = { object: ghost, mat: okMat, rot: 0, pos: null, valid: false, plotId: null, reason: '' };
+    this.ghost = { object: ghost, mat: okMat, rot: 0, pos: null, valid: false, plotId: null, reason: '', kind };
     return this.ghost;
   }
 
@@ -220,7 +220,7 @@ export class CoopsView {
       const r = plotDef(this.data, p).rect;
       return x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3];
     }) ?? null;
-    const check = plotId ? canPlace(state, this.data, farm, { plotId, x, z, rot: g.rot, level: 1 }) : { ok: false, reason: 'notYourPlot' };
+    const check = plotId ? canPlace(state, this.data, farm, { plotId, x, z, rot: g.rot, level: 1, kind: g.kind }) : { ok: false, reason: 'notYourPlot' };
     g.pos = { x, z };
     g.plotId = plotId;
     g.valid = check.ok;

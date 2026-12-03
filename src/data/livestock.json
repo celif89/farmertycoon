@@ -1,0 +1,296 @@
+{
+  "_opis": "Krowy i świnie. Paszę liczymy w jednostkach paszowych (JP): kostka siana = 1 JP, porcja kiszonki = 1 JP itd. (feedValues). Rasy jak u kur: rzadkość decyduje o szansach, cenach i konkursach.",
+  "names": {
+    "cow": [
+      "Krasula",
+      "Mućka",
+      "Łaciata",
+      "Bursztyna",
+      "Gwiazdka",
+      "Malina",
+      "Biedronka",
+      "Czarnula",
+      "Dorotka",
+      "Kalina",
+      "Jagoda",
+      "Mleczna",
+      "Złotka",
+      "Basia",
+      "Pestka",
+      "Zośka",
+      "Mela",
+      "Czekolada"
+    ],
+    "bull": [
+      "Bolek",
+      "Byczek Ferdek",
+      "Burek",
+      "Grzmot",
+      "Kazik"
+    ],
+    "pig": [
+      "Chrumcia",
+      "Różyczka",
+      "Pyza",
+      "Kluska",
+      "Balbina",
+      "Skwarka",
+      "Pączek",
+      "Fasolka",
+      "Bułka",
+      "Prosia",
+      "Kiełbaska",
+      "Paprotka"
+    ],
+    "boar": [
+      "Knurek Zenek",
+      "Wiesio",
+      "Gruby Stefan"
+    ]
+  },
+  "cow": {
+    "feedPerDay": 2,
+    "feeds": {
+      "hay": {
+        "value": 1,
+        "quality": 1
+      },
+      "silage": {
+        "value": 1,
+        "quality": 1.1
+      },
+      "barley": {
+        "value": 0.06,
+        "quality": 1.05
+      },
+      "feed": {
+        "value": 2.5,
+        "quality": 1
+      }
+    },
+    "pastureQuality": 1.05,
+    "hungryMilkFactor": 0.4,
+    "noWaterMilkFactor": 0.5,
+    "dirtyMilkFactor": 0.85,
+    "waterUsePerCowDay": 0.12,
+    "dirtPerCowDay": 0.08,
+    "manurePerDay": 0.2,
+    "milkPerDay": 16,
+    "milkings": [
+      {
+        "id": "am",
+        "from": 5,
+        "to": 10,
+        "share": 0.5
+      },
+      {
+        "id": "pm",
+        "from": 16,
+        "to": 21,
+        "share": 0.5
+      }
+    ],
+    "missedMilkingDrop": 0.02,
+    "lactationDecline": 0.012,
+    "minLactation": 0.35,
+    "pregnancyDays": 10,
+    "inseminationCost": 20,
+    "inseminationChance": 0.7,
+    "bullDailyChance": 0.25,
+    "calfAdultDays": 14,
+    "boughtAgeDays": 60,
+    "sickChance": 0.004,
+    "sickDirtyFactor": 2.5,
+    "sickMilkFactor": 0.3,
+    "sickDays": 4,
+    "vetPrice": 25,
+    "calfShare": 0.5,
+    "milkSpoilHours": 24
+  },
+  "pig": {
+    "feedPerDay": 2.5,
+    "feeds": {
+      "potato": {
+        "value": 0.25,
+        "quality": 0.85
+      },
+      "barley": {
+        "value": 1,
+        "quality": 1.05
+      },
+      "wheat": {
+        "value": 1,
+        "quality": 1
+      },
+      "silage": {
+        "value": 1.2,
+        "quality": 0.9
+      },
+      "feed": {
+        "value": 6,
+        "quality": 1.1
+      }
+    },
+    "gainPerDay": 6.5,
+    "hungryLossPerDay": 1,
+    "noWaterGainFactor": 0.4,
+    "dirtyGainFactor": 0.85,
+    "pigletWeight": 20,
+    "newbornWeight": 2,
+    "weanWeight": 14,
+    "weanDays": 5,
+    "targetWeight": 110,
+    "overweight": 135,
+    "overweightPriceFactor": 0.85,
+    "waterUsePerPigDay": 0.08,
+    "dirtPerPigDay": 0.1,
+    "manurePerDay": 0.1,
+    "pregnancyDays": 8,
+    "litter": [
+      6,
+      10
+    ],
+    "boarServiceCost": 12,
+    "serviceChance": 0.75,
+    "sickChance": 0.004,
+    "sickDirtyFactor": 2.5,
+    "sickDays": 3,
+    "sickGainFactor": 0.3
+  },
+  "rarities": "breeds.json",
+  "breeds": {
+    "holstein": {
+      "species": "cow",
+      "name": "Holsztyno-fryzyjska",
+      "rarity": "common",
+      "shop": true,
+      "milk": 1,
+      "milkPrice": 1,
+      "health": 1,
+      "value": 110,
+      "colors": {
+        "body": "#f6f0e6",
+        "spots": "#3f3a40",
+        "nose": "#e9b7a6"
+      }
+    },
+    "polishRed": {
+      "species": "cow",
+      "name": "Polska czerwona",
+      "rarity": "pedigree",
+      "shop": true,
+      "milk": 0.72,
+      "milkPrice": 1.45,
+      "health": 1.3,
+      "value": 160,
+      "contestBonus": 12,
+      "colors": {
+        "body": "#a4492c",
+        "spots": null,
+        "nose": "#e0a890"
+      }
+    },
+    "whiteback": {
+      "species": "cow",
+      "name": "Białogrzbieta",
+      "rarity": "rare",
+      "shop": false,
+      "milk": 0.85,
+      "milkPrice": 1.6,
+      "health": 1.25,
+      "value": 280,
+      "contestBonus": 24,
+      "colors": {
+        "body": "#3f3a40",
+        "spots": null,
+        "back": "#f6f0e6",
+        "nose": "#d8b0a0"
+      }
+    },
+    "honeyCow": {
+      "species": "cow",
+      "name": "Krasula Miodowa",
+      "rarity": "legendary",
+      "shop": false,
+      "milk": 0.9,
+      "milkPrice": 3,
+      "health": 1.4,
+      "value": 800,
+      "contestBonus": 45,
+      "desc": "Podobno daje mleko o smaku miodu. Na festynie ustawia się do niej kolejka.",
+      "colors": {
+        "body": "#e8b44a",
+        "spots": "#f6e2a8",
+        "nose": "#f0c0a8"
+      }
+    },
+    "whitePig": {
+      "species": "pig",
+      "name": "Wielka biała polska",
+      "rarity": "common",
+      "shop": true,
+      "gain": 1,
+      "price": 1,
+      "health": 1,
+      "value": 12,
+      "colors": {
+        "body": "#f2c4b4",
+        "spots": null
+      }
+    },
+    "pulawska": {
+      "species": "pig",
+      "name": "Puławska",
+      "rarity": "pedigree",
+      "shop": true,
+      "gain": 0.95,
+      "price": 1.15,
+      "health": 1.15,
+      "value": 16,
+      "colors": {
+        "body": "#f2c4b4",
+        "spots": "#4a3a3a"
+      }
+    },
+    "zlotnicka": {
+      "species": "pig",
+      "name": "Złotnicka pstra",
+      "rarity": "pedigree",
+      "shop": true,
+      "gain": 0.85,
+      "price": 1.35,
+      "health": 1.2,
+      "value": 20,
+      "contestBonus": 10,
+      "colors": {
+        "body": "#f4d0bc",
+        "spots": "#2f2a30"
+      }
+    }
+  },
+  "shop": {
+    "cow": {
+      "holstein": 120,
+      "polishRed": 180
+    },
+    "bull": 200,
+    "piglet": {
+      "whitePig": 12,
+      "pulawska": 16,
+      "zlotnicka": 20
+    },
+    "sow": {
+      "whitePig": 90,
+      "pulawska": 110,
+      "zlotnicka": 130
+    },
+    "calfSell": 35,
+    "pigletSell": 9,
+    "cowSellFactor": 0.65
+  },
+  "inheritanceUpgrade": [
+    0.05,
+    0.04,
+    0.03
+  ]
+}

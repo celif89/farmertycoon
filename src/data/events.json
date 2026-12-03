@@ -117,7 +117,8 @@
         "happened": "Festyn trwa! Targ czynny od 10:00 do 18:00, a o 16:00 konkurs na najładniejszą kurę. Zgłaszasz swoją?",
         "won": "Wygrała {name} z gospodarstwa {farm}! Nagroda: {prize} i wielki bukiet od koła gospodyń.",
         "lost": "Konkurs wygrała {name} z gospodarstwa {farm}. Twoja kura i tak była piękna!"
-      }
+      },
+      "festival": true
     },
     "frost": {
       "title": "Mroźna noc",
@@ -231,6 +232,176 @@
       },
       "texts": {
         "happened": "Sołtys ogłasza: za tydzień jarmark w sąsiedniej Wólce! Na najbliższym targu po jarmarku przyjadą kupcy z daleka – popyt na jajka będzie większy."
+      }
+    },
+    "cowEscape": {
+      "title": "Krowa w kapuście sąsiada",
+      "icon": "🐄",
+      "scope": "farm",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "chance": 0.03,
+      "minDay": 5,
+      "hour": 7,
+      "expiresHours": 10,
+      "forewarn": false,
+      "requires": "cows",
+      "params": {
+        "fine": 18,
+        "cropItem": "cabbage",
+        "cropQty": 15,
+        "altItem": "potato",
+        "altQty": 30,
+        "rep": -4,
+        "repGood": 1
+      },
+      "texts": {
+        "happened": "{name} przeskoczyła przez płot i pasie się w kapuście sąsiada! Sąsiad stoi przy bramie z widłami. Zapłacisz za szkodę ({fine}), oddasz trochę plonów czy udasz, że to nie twoja krowa?",
+        "happenedAi": "Krowa z {farmGen} narobiła szkód w kapuście sąsiada. Cała wieś się śmieje.",
+        "pay": "Sąsiad przeliczył pieniądze i nawet się uśmiechnął. Krowa wróciła do obory.",
+        "crop": "Sąsiad przyjął plony – „za kapustę kapusta”. Zgoda w sąsiedztwie.",
+        "ignore": "Sąsiad obraził się na całą wieś. Plotki o tobie krążą od sklepu do kościoła.",
+        "expired": "Sąsiad nie doczekał się przeprosin. We wsi mówią, że nie dbasz o swoje krowy."
+      }
+    },
+    "boars": {
+      "title": "Dziki w polu",
+      "icon": "🐗",
+      "scope": "farm",
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "chance": 0.04,
+      "minDay": 5,
+      "hour": 3,
+      "forewarn": true,
+      "requires": "rootCrops",
+      "params": {
+        "fenceFactor": 0.15,
+        "crops": [
+          "potato",
+          "corn",
+          "pumpkin"
+        ]
+      },
+      "texts": {
+        "forewarn": "Gajowy widział stado dzików pod lasem. Mogą przyjść nocą na ziemniaki i kukurydzę – pastuch elektryczny by się przydał.",
+        "happened": "W nocy dziki zryły {count}! Rano zostały tylko doły i ślady racic.",
+        "happenedAi": "Dziki zryły pole {farmGen}.",
+        "fence": "W nocy pastuch elektryczny zatrzeszczał – dziki odbiły się od płotu i poszły do lasu."
+      }
+    },
+    "drought": {
+      "title": "Susza – beczkowóz",
+      "icon": "🚒",
+      "scope": "farm",
+      "seasons": [
+        "summer"
+      ],
+      "chance": 0.7,
+      "minDay": 5,
+      "hour": 10,
+      "expiresHours": 8,
+      "forewarn": false,
+      "requires": "drought",
+      "params": {},
+      "texts": {
+        "happened": "Upał nie odpuszcza, ziemia pęka. Strażacy proponują beczkowóz z wodą: {price} za podlanie {beds}. Zamawiasz?",
+        "tanker": "Beczkowóz podlał pole. Rośliny od razu się wyprostowały.",
+        "wait": "Czekasz na deszcz… oby przyszedł szybko."
+      }
+    },
+    "harvestBreakdown": {
+      "title": "Ciągnik stanął w żniwa",
+      "icon": "🛠️",
+      "scope": "farm",
+      "seasons": [
+        "summer"
+      ],
+      "chance": 0.08,
+      "minDay": 5,
+      "hour": 8,
+      "expiresHours": 10,
+      "forewarn": false,
+      "requires": "harvestTractor",
+      "params": {},
+      "texts": {
+        "happened": "Akurat w żniwa! Ciągnik zakaszlał i stanął w bramie. Mechanik z miasteczka może przyjechać dziś ({fast}), albo po taniości za dwa dni ({slow}). Można też wynająć kombajn od sąsiada.",
+        "mechanic": "Mechanik przyjechał, pogrzebał w silniku i za trzy godziny ciągnik znów pyrka.",
+        "slow": "Mechanik obiecał przyjechać pojutrze. Zboże musi poczekać.",
+        "combine": "Sąsiad przyjedzie jutro rano kombajnem i zbierze wszystkie gotowe zagony zboża."
+      }
+    },
+    "dozynki": {
+      "title": "Dożynki!",
+      "icon": "🌾",
+      "scope": "village",
+      "holiday": "dozynki",
+      "festival": true,
+      "chance": 1,
+      "hour": 6,
+      "expiresHours": 10,
+      "forewarn": "always",
+      "params": {
+        "contestHour": 15,
+        "pumpkinPrize": 40,
+        "cowPrize": 50,
+        "wreathRep": 3,
+        "rep": 6
+      },
+      "texts": {
+        "forewarn": "Jutro dożynki! Wieniec, msza polowa, orkiestra, konkurs na największą dynię i na najpiękniejszą krowę. Na targu będzie tłum.",
+        "happened": "Dożynki trwają! Targ czynny cały dzień, o 15:00 konkursy: największa dynia i najpiękniejsza krowa. Zgłaszasz się?",
+        "pumpkinWon": "Największa dynia dożynek – {kg} kg – należy do gospodarstwa {farm}! Nagroda: {prize}.",
+        "cowWon": "Najpiękniejsza krowa dożynek to {name} z gospodarstwa {farm}! Nagroda: {prize}."
+      }
+    },
+    "dairyBonus": {
+      "title": "Zlewnia płaci więcej",
+      "icon": "🥛",
+      "scope": "village",
+      "minor": true,
+      "seasons": null,
+      "chance": 0.04,
+      "minDay": 10,
+      "hour": 9,
+      "forewarn": false,
+      "requires": "anyCows",
+      "params": {
+        "days": 7
+      },
+      "texts": {
+        "happened": "Mleczarnia w miasteczku ma duże zamówienie na sery – przez tydzień zlewnia płaci o 30% więcej za litr mleka!"
+      }
+    },
+    "flies": {
+      "title": "Muchy w oborze",
+      "icon": "🪰",
+      "scope": "farm",
+      "seasons": [
+        "summer"
+      ],
+      "chance": 0.06,
+      "minDay": 5,
+      "hour": 11,
+      "expiresHours": 24,
+      "forewarn": false,
+      "requires": "cows",
+      "params": {
+        "days": 3,
+        "milkFactor": 0.8,
+        "sprayPrice": 12,
+        "dirtyFactor": 2.5,
+        "ventilationFactor": 0.3
+      },
+      "texts": {
+        "happened": "Upał i muchy! Krowy machają ogonami, zamiast jeść. Dają mniej mleka. Kupić oprysk przeciw muchom ({price})?",
+        "spray": "Oprysk zadziałał – w oborze cisza i spokój.",
+        "wait": "Muchy pobrzęczą jeszcze kilka dni. Sprzątanie obory trochę pomaga."
       }
     }
   },

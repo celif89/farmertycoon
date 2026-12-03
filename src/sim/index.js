@@ -25,3 +25,20 @@ export { helperCandidates, helperWage } from './helpers.js';
 export { categoryRevealed } from './stats.js';
 export { isCoopDirty, isCoopClean, maxBroodEggs } from './animals.js';
 export { roostersIn } from './state.js';
+// ---- etap 4: pole, łąka, pogoda, magazyny, obora, chlewik, maszyny, miasteczko, pomocnicy ----
+export { helperCandidates as helperNames, helperSlots, expectedWage, findHelper, candidateSkills, HELPER_AREAS } from './helpers.js';
+export {
+  cropDef, findBed, bedPhase, isReady, canWorkFields, canSow, estimateReadyDay, expectedYield, meadowArea, findMeadow, canMow, mowYield,
+} from './farming/fields.js';
+export { todayWeather, forecastFor, weatherDef, forecastAccuracy, isRainy } from './farming/weather.js';
+export { storeGroupOf, storeCapacity, storeUsed, storeRoom, hasBuilding, quickSalePrice, millableBags, STORE_ITEMS } from './farming/storage.js';
+export {
+  beastBreed, findBuilding, findBeast, beastsIn, occupancy, hasRoom, buildingDef, isLactating, isBeastSick, troughCapacity, dailyNeed,
+  milkingWindow, beastValue, beastSalePrice,
+} from './farming/livestock.js';
+export { hasTractor, hasTool, tractorReady, tractorDef } from './farming/machines.js';
+export { bedTask, workersNow, machineTool, workDuration, checkBedAction } from './farming/work.js';
+export { isTownOpen, grainPrice, dairyPrice } from './farming/town.js';
+export { isInsured, weatherDamage } from './farming/tick.js';
+export { kindFootprint, occupiedRects } from './land.js';
+export { PRODUCE_ITEMS, canDoService } from './orders.js';

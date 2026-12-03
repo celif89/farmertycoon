@@ -18,6 +18,18 @@
       "name": "Gospodarz",
       "icon": "🔨",
       "color": "#b5683a"
+    },
+    {
+      "id": "field",
+      "name": "Pole",
+      "icon": "🌾",
+      "color": "#c9a23a"
+    },
+    {
+      "id": "barn",
+      "name": "Obora",
+      "icon": "🐄",
+      "color": "#8a6a4a"
     }
   ],
   "nodes": [
@@ -283,6 +295,207 @@
           "param": "rareChance",
           "op": "mul",
           "value": 1.6
+        }
+      ]
+    },
+    {
+      "id": "greenThumb",
+      "branch": "field",
+      "name": "Dobra ziemia",
+      "desc": "Plony z zagonów większe o 12%.",
+      "cost": 1,
+      "requires": [],
+      "row": 0,
+      "col": 1,
+      "effects": [
+        {
+          "param": "cropYield",
+          "op": "mul",
+          "value": 1.12
+        }
+      ]
+    },
+    {
+      "id": "weatherSense",
+      "branch": "field",
+      "name": "Nos do pogody",
+      "desc": "Prognoza pogody trafia o 20 punktów procentowych częściej.",
+      "cost": 1,
+      "requires": [
+        "greenThumb"
+      ],
+      "row": 1,
+      "col": 0,
+      "effects": [
+        {
+          "param": "forecastAccuracy",
+          "op": "add",
+          "value": 0.2
+        }
+      ]
+    },
+    {
+      "id": "quickHands",
+      "branch": "field",
+      "name": "Sprawne ręce",
+      "desc": "Prace polowe ręcznie idą o 30% szybciej.",
+      "cost": 1,
+      "requires": [
+        "greenThumb"
+      ],
+      "row": 1,
+      "col": 2,
+      "effects": [
+        {
+          "param": "handWorkSpeed",
+          "op": "mul",
+          "value": 1.3
+        }
+      ]
+    },
+    {
+      "id": "droughtHardy",
+      "branch": "field",
+      "name": "Odporne odmiany",
+      "desc": "Susza i przymrozek szkodzą uprawom o połowę mniej.",
+      "cost": 1,
+      "requires": [
+        "weatherSense"
+      ],
+      "row": 2,
+      "col": 0,
+      "effects": [
+        {
+          "param": "dryDayLoss",
+          "op": "mul",
+          "value": 0.5
+        },
+        {
+          "param": "frostDamage",
+          "op": "mul",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "fuelSaver",
+      "branch": "field",
+      "name": "Oszczędny traktorzysta",
+      "desc": "Ciągnik pali o 30% mniej i rzadziej się psuje.",
+      "cost": 1,
+      "requires": [
+        "quickHands"
+      ],
+      "row": 2,
+      "col": 2,
+      "effects": [
+        {
+          "param": "fuelUse",
+          "op": "mul",
+          "value": 0.7
+        },
+        {
+          "param": "breakChance",
+          "op": "mul",
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "id": "goodMilkers",
+      "branch": "barn",
+      "name": "Mleczne krowy",
+      "desc": "Krowy dają o 12% więcej mleka.",
+      "cost": 1,
+      "requires": [],
+      "row": 0,
+      "col": 1,
+      "effects": [
+        {
+          "param": "milkYield",
+          "op": "mul",
+          "value": 1.12
+        }
+      ]
+    },
+    {
+      "id": "healthyHerd",
+      "branch": "barn",
+      "name": "Zdrowe stado",
+      "desc": "Krowy i świnie chorują o 40% rzadziej.",
+      "cost": 1,
+      "requires": [
+        "goodMilkers"
+      ],
+      "row": 1,
+      "col": 0,
+      "effects": [
+        {
+          "param": "livestockDisease",
+          "op": "mul",
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "id": "fastFattening",
+      "branch": "barn",
+      "name": "Szybki tucz",
+      "desc": "Świnie przybierają na wadze o 12% szybciej.",
+      "cost": 1,
+      "requires": [
+        "goodMilkers"
+      ],
+      "row": 1,
+      "col": 2,
+      "effects": [
+        {
+          "param": "pigGain",
+          "op": "mul",
+          "value": 1.12
+        }
+      ]
+    },
+    {
+      "id": "calfLuck",
+      "branch": "barn",
+      "name": "Szczęśliwa ręka do cieląt",
+      "desc": "Inseminacja i krycie udają się częściej, a w miocie jest więcej prosiąt.",
+      "cost": 1,
+      "requires": [
+        "healthyHerd"
+      ],
+      "row": 2,
+      "col": 0,
+      "effects": [
+        {
+          "param": "inseminationChance",
+          "op": "add",
+          "value": 0.15
+        },
+        {
+          "param": "litterSize",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "hayWise",
+      "branch": "barn",
+      "name": "Gospodarny paszowo",
+      "desc": "Krowy i świnie zjadają o 12% mniej paszy.",
+      "cost": 1,
+      "requires": [
+        "fastFattening"
+      ],
+      "row": 2,
+      "col": 2,
+      "effects": [
+        {
+          "param": "livestockFeed",
+          "op": "mul",
+          "value": 0.88
         }
       ]
     }

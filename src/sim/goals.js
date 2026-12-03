@@ -6,6 +6,7 @@ import { addXp } from './progression.js';
 const goalChecks = {
   henCount: (state, data, farm, goal) => farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length,
   stat: (state, data, farm, goal) => farm.stats[goal.stat] ?? 0,
+  inventory: (state, data, farm, goal) => Math.floor(farm.inventory[goal.item] ?? 0),
   coopLevel: (state, data, farm) => Math.max(0, ...farm.coops.map((c) => c.level)),
   wealthAbove: (state, data, farm, goal) => {
     const other = findFarm(state, goal.farmId);

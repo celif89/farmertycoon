@@ -8,6 +8,8 @@
 //   land: { owners, auction },   // działki (src/sim/land.js)
 //   orders: { active, nextId },  // zamówienia mieszkańców (src/sim/orders.js)
 //   playerStats: { ... },        // statystyki gracza (src/sim/stats.js)
+//   weather: { today, ahead, ... }, // pogoda i prognoza (src/sim/farming/weather.js)
+//   town: { grain, pigPrice, ... }, // miasteczko: skup zboża i żywca (src/sim/farming/town.js)
 // }
 import { random, pick, seedToUint32, randomInt } from './rng.js';
 import { resolveDifficulty } from './params.js';
@@ -15,8 +17,12 @@ import { createMarketState } from './market.js';
 import { breedDef, recordInBook } from './breeds.js';
 import { createLandState } from './land.js';
 import { createStatsState, registerAnimal, animalGone } from './stats.js';
+import { createWeatherState, ensureWeather } from './farming/weather.js';
+import { createTownState } from './farming/town.js';
+import { createMachinesState } from './farming/machines.js';
+import { createWorkState } from './farming/work.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export function nextId(state, prefix) {
   const id = `${prefix}${state.nextId}`;
@@ -153,6 +159,35 @@ export function createCoop(state, plotId, x, z, rot = 0, level = 1) {
   };
 }
 
+/** Magazyn gospodarstwa: jajka, pasza i (od etapu 4) płody, mleko, nawozy, paliwo. */
+export function emptyInventory() {
+  return {
+    egg: 0, eggPremium: 0, eggGolden: 0, feed: 0,
+    wheat: 0, barley: 0, potato: 0, cabbage: 0, pumpkin: 0, silage: 0, hay: 0, straw: 0,
+    milk: 0, manure: 0, fertilizer: 0, fuel: 0,
+  };
+}
+
+/** Pola etapu 4 (pole, obora, maszyny, pomocnicy) – też dla migracji starych zapisów. */
+export function farmingFields() {
+  return {
+    helpers: [], // pomocnicy ze wsi (src/sim/helpers.js)
+    beds: [], // zagony (src/sim/farming/fields.js)
+    meadows: [], // łąki: { plotId, grass, cuts, year }
+    buildings: [], // obory, chlewiki, stodoły, spichlerze, piwniczki
+    livestock: [], // krowy, byki, cielęta, świnie (src/sim/farming/livestock.js)
+    machines: createMachinesState(),
+    work: createWorkState(), // kolejka prac polowych
+    milk: [], // partie mleka { l, q, at }
+    pumpkins: [], // wagi dyń w magazynie
+    spoilAcc: {},
+    dairyReserve: 0,
+    insurance: null,
+    grazeShare: 0,
+    fliesUntil: 0,
+  };
+}
+
 function emptyStats() {
   return {
     eggsLaid: 0, eggsCollected: 0, eggsSpoiled: 0, eggsSoldShop: 0, eggsSoldMarket: 0, eggsSoldWholesale: 0,
@@ -166,15 +201,15 @@ export function createFarm(state, data, { id, name, owner, ownerShort, ownerType
     id, name, owner, ownerShort: ownerShort ?? owner,
     ownerType, // 'player' | 'ai' (w etapie 6: 'remote')
     profile, color, plotId, cash,
-    inventory: { egg: 0, eggPremium: 0, eggGolden: 0, feed },
+    inventory: { ...emptyInventory(), feed },
     coops: [],
     animals: [],
     upgrades: { candler: false, fenceUpgrade: false, incubator: false },
     vaccinatedUntil: 0,
     incubator: { eggs: [], hatchAt: 0 },
     stall: { egg: 0, price: null },
-    helper: null,
-    book: {}, // Księga kur: breedId → { firstDay, count }
+    book: {}, // Księga zwierząt: breedId → { firstDay, count } (kury, krowy, świnie)
+    ...farmingFields(),
     reputation: data.balance.reputation.start,
     xp: 0, level: 1, skillPoints: 0, skills: [], firsts: [],
     goals: { completed: [] },
@@ -213,6 +248,8 @@ export function createNewGame(data, { seed, difficulty = data.difficulty.default
     land: createLandState(data),
     orders: { active: [], nextId: 1 },
     playerStats: createStatsState(),
+    weather: createWeatherState(),
+    town: createTownState(data),
   };
   const player = createFarm(state, data, {
     id: 'farm1', name: b.start.playerName, owner: 'Ty', ownerShort: 'Ty', ownerType: 'player',
@@ -226,6 +263,7 @@ export function createNewGame(data, { seed, difficulty = data.difficulty.default
     setupStartingCoop(state, data, farm, f.startHens, randomInt(state, 0, 2));
     farm.coops[0].feeder = 10;
   }
+  ensureWeather(state, data);
   return state;
 }
 

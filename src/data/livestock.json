@@ -108,7 +108,7 @@
     "milkSpoilHours": 24
   },
   "pig": {
-    "feedPerDay": 3,
+    "feedPerDay": 2.5,
     "feeds": {
       "potato": {
         "value": 0.25,

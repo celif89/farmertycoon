@@ -133,7 +133,7 @@
       "cashBuffer": 20,
       "shopShare": 1.0,
       "marketShare": 0.8,
-      "marketPriceFactor": 1.12,
+      "marketPriceFactor": 1.08,
       "followPlayer": false,
       "undercutStep": 0.0,
       "minPriceFactor": 0.9,

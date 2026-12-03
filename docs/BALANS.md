@@ -1,4 +1,50 @@
-# Balans – etap 3 (wartości i uzasadnienie)
+# Balans – etapy 3 i 4 (wartości i uzasadnienie)
+
+## Etap 4: pole i obora
+
+Raport: `npm run sim -- --runs 12 --strategy all` (7 strategii gracza-bota × 12 przebiegów, trudność Normalna, 120 dni = 3 lata).
+Nowe strategie: **rolnik** (kury + pole), **oborowy** (krowy, łąka, mleko) i **mieszany** (pole, krowy i świnie w jednym cyklu paszowym).
+
+| Strategia | Majątek gracza po 3 latach (mediana) | 1. miejsce gracz / Heniek / Grażyna | Akcje na dzień w 2. roku |
+| --- | --- | --- | --- |
+| ostrożna | 972 zł | 42% / 8% / 50% | 6,75 |
+| agresywna | 564 zł | 0% / 42% / 58% | 5,32 |
+| hodowca | 1091 zł | 50% / 8% / 42% | 5,25 |
+| zamówieniowiec | 1114 zł | 58% / 0% / 42% | 6,96 |
+| **rolnik** | 935 zł | 42% / 17% / 42% | 6,35 |
+| **oborowy** | 1013 zł | 50% / 0% / 50% | 5,86 |
+| **mieszany** | **1115 zł** | 50% / 8% / 42% | 5,94 |
+
+- Cel „żadna ze strategii rolnik/oborowy/mieszany nie wygrywa > 55% ani < 15%, a mieszana jest lekko najlepsza” – **spełniony**
+  (42–50% wygranych, mieszana ma najwyższy majątek).
+- Odblokowania (mediana dnia): pole (poz. 7) ok. 41. dnia, ciągnik (poz. 8) ok. 52., obora (poz. 9) ok. 64., chlewik (poz. 10) ok. 86.
+  Pole pojawia się więc pod koniec 1. roku, a obora i chlewik w 2. roku – kury dalej są „szkołą” gry.
+- Udział gałęzi w przychodzie w 3. roku: rolnik – pole ok. 30%; oborowy – obora ok. 15–20% (ok. 300 l mleka rocznie z 2 krów);
+  mieszany – obora (mleko + tuczniki) ok. 40%. Reszta to nadal jajka i zamówienia.
+- Plony rolnika w 3. roku (mediana jednego przebiegu, ok. 20 zagonów): pszenica ok. 260 kg, jęczmień ok. 120 kg, ziemniaki ok. 125 kg, kapusta ok. 80 szt.
+- Akcje na dzień w 2. roku: 5,3–7. Boty grają bardzo „oszczędnie” (jedno polecenie obejmuje kilka zagonów naraz), więc człowiek wykona ich więcej.
+  Kilku pomocników nie podnosi liczby akcji w nieskończoność – każdy pomocnik ma płacę i limit zależny od poziomu.
+- Bankructwa: 0 na 12 u wszystkich – po etapie 4 boty mają więcej majątku w budynkach i maszynach.
+
+### Co zmieniono w liczbach w etapie 4 i dlaczego
+
+- Ceny budynków, maszyn i krów przeskalowane do skali gospodarstwa z kurami (ok. 300 zł przychodu na rok w 1. roku):
+  obora 160 zł, chlewik 100 zł, stary ciągnik 380 zł, krowa holsztyńska 120 zł. Inwestycja zwraca się w ok. 1–1,5 pory roku.
+- Tucznik w skupie 0,9 zł/kg, świnia je 2,5 kg paszy dziennie – przy 0,7 zł i 3 kg tucz był na minusie.
+- Ziemniaki 0,16 zł, kapusta 0,2 zł w skupie w miasteczku – warzywa mają sens także bez targu.
+- Chwasty rosną wolniej (0,03 dziennie, +0,015 po deszczu), bo wcześniej zjadały połowę plonu.
+- Boty trzymają ok. 3-dniowy zapas siana dla krów (wcześniej krowy bywały głodne i nie dawały mleka).
+- Grażyna sprzedaje jajka na targu nieco taniej (×1,08 zamiast ×1,12 ceny) – po dojściu obory jej przewaga rosła do 67–83% przebiegów.
+
+### Co warto obserwować w etapie 5
+
+- Przy grze „agresywnej” Grażyna nadal wygrywa 58% – to zamierzone (zbijanie ceny ma się nie opłacać).
+- Pole i obora rozkręcają się dopiero w 2.–3. roku – przy kredycie (etap 5) gracz mógłby zainwestować wcześniej; trzeba wtedy sprawdzić, czy kury nie staną się zbędne.
+- Hodowca nadal awansuje wolniej (poz. 7 ok. 56. dnia) – to zamierzone, jak w etapie 3.
+
+---
+
+# Etap 3
 
 Wszystkie liczby są w `src/data/*.json`. Raport: `npm run sim -- --runs 50 --days 160`
 (4 strategie gracza-bota × 50 przebiegów × 4 lata gry, trudność Normalna; wyniki po 1 i po 3 latach).

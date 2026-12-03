@@ -40,6 +40,11 @@ function careLivestock(state, data, farm, p, exec) {
     if (!SHEDS[b.type] || !beastsIn(farm, b.id).length) continue;
     if (b.water < 0.7) exec({ type: 'waterBuilding', farmId: fid, buildingId: b.id });
     if (b.dirt > 0.4) exec({ type: 'cleanBuilding', farmId: fid, buildingId: b.id });
+    const herdSize = beastsIn(farm, b.id).length;
+    // zapas siana na ok. 3 dni – kupujemy, kiedy miasteczko otwarte, a nie dopiero gdy żłób pusty
+    if (b.type === 'cowshed' && isTownOpen(state, data) && (farm.inventory.hay ?? 0) + (farm.inventory.silage ?? 0) < herdSize * 2) {
+      exec({ type: 'buy', farmId: fid, item: 'hay', qty: herdSize * 6, place: 'town' });
+    }
     let plan = feedPlan(data, farm, b, 1.6);
     if (!plan.length && b.trough < 1) {
       // nie ma własnej paszy – kupujemy (siano dla krów w miasteczku, paszę dla świń w sklepie)
@@ -164,8 +169,9 @@ function invest(state, data, farm, p, exec, free) {
   return 'none';
 }
 
+/** Dokupione działki pod pole (bez działki domowej – ta jest osobnym krokiem 'homeField'). */
 function fieldPlots(state, data, farm) {
-  return [...new Set(farm.beds.map((b) => b.plotId))];
+  return [...new Set(farm.beds.map((b) => b.plotId))].filter((id) => !plotDef(data, id).home);
 }
 
 /** Co posiać na zagonie teraz (wg profilu, z płodozmianem). */

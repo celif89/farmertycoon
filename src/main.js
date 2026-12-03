@@ -7,7 +7,7 @@ import { createAnimal } from './sim/state.js';
 import { GameView } from './view/gameView.js';
 import { Hud } from './ui/hud.js';
 import { Toasts, Tooltip, FlyFx } from './ui/feedback.js';
-import { WindowManager, messagePanel, confirmPanel } from './ui/windows.js';
+import { WindowManager, messagePanel, confirmPanel, btn } from './ui/windows.js';
 import { coopPanel, animalStatus } from './ui/panels/coop.js';
 import { shopPanel } from './ui/panels/shop.js';
 import { marketPanel } from './ui/panels/market.js';
@@ -61,6 +61,12 @@ class Game {
     this.buildMode = false;
 
     this.skip = null;
+    // tablet: klasa „touch” na <body> (większe przyciski, przyciski kamery) – wg ostatniego dotknięcia ekranu
+    const markInput = (touch) => document.body.classList.toggle('touch', touch);
+    markInput(matchMedia('(pointer: coarse)').matches);
+    window.addEventListener('pointerdown', (e) => markInput(e.pointerType === 'touch'), true);
+    // iPad: blokujemy powiększanie całej strony gestem (szczypanie służy do zoomu kamery)
+    for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault());
     this.uiScale = 1;
     try { this.uiScale = Number(localStorage.getItem('kokoszkowo.uiScale')) || 1; } catch { /* brak */ }
     this.setUiScale(this.uiScale);
@@ -92,6 +98,10 @@ class Game {
       onClick: (pick) => this.onWorldClick(pick),
       onHover: (pick) => this.onWorldHover(pick),
     });
+    this.quality = 'auto';
+    try { this.quality = localStorage.getItem('kokoszkowo.quality') || 'auto'; } catch { /* brak */ }
+    this.setQuality(this.quality);
+    this.buildCameraControls();
     this.tutorial = new Tutorial(document.getElementById('tutorial'), {
       screenPos: (a) => this.view.screenPos(a === 'playerCoop' ? this.player.coops[0]?.id : a),
       focus: (a) => this.view.focusOn(a === 'playerCoop' ? this.player.coops[0]?.id : a, 26),
@@ -167,6 +177,40 @@ class Game {
     this.speed = s;
     if (s > 0 && s <= 8) this.lastSpeed = s;
     if (this.skip) this.stopSkip();
+  }
+
+  /** Jakość grafiki (menu): auto = na tablecie „balanced”, na komputerze „high”. */
+  setQuality(q) {
+    this.quality = q;
+    try { localStorage.setItem('kokoszkowo.quality', q); } catch { /* brak */ }
+    this.view.setQuality(q === 'auto' ? (matchMedia('(pointer: coarse)').matches ? 'balanced' : 'high') : q);
+  }
+
+  /** Pełny ekran (tablet: chowa pasek przeglądarki). */
+  toggleFullscreen() {
+    const d = document;
+    const root = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen ?? d.webkitExitFullscreen)?.call(d);
+    else (root.requestFullscreen ?? root.webkitRequestFullscreen)?.call(root)?.catch?.(() => this.toasts.show('Przeglądarka nie pozwala na pełny ekran – dodaj grę do ekranu początkowego.', 'info'));
+  }
+
+  get canFullscreen() {
+    return Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  }
+
+  /** Przyciski kamery dla tabletu (zoom, obrót, „do domu”) i – w trybie testowym – przycisk panelu F9. */
+  buildCameraControls() {
+    const cam = this.view.cameraCtl;
+    const b = (label, title, fn, cls = '') => el('button', { class: `cam-btn ${cls}`, title, onclick: fn }, label);
+    const box = el('div', { class: 'cam-ctl' },
+      b('＋', 'Przybliż', () => cam.zoomBy(0.7), 'touch-only'),
+      b('－', 'Oddal', () => cam.zoomBy(1.4), 'touch-only'),
+      b('↺', 'Obróć w lewo (Q)', () => cam.rotateBy(-1), 'touch-only'),
+      b('↻', 'Obróć w prawo (E)', () => cam.rotateBy(1), 'touch-only'),
+      b('🏠', 'Do mojego gospodarstwa', () => this.view.focusOn(this.player.coops[0]?.id, 46), 'touch-only'),
+      this.canFullscreen ? b('⛶', 'Pełny ekran', () => this.toggleFullscreen(), 'touch-only') : '',
+      DEBUG ? b('🛠️', 'Panel testowy (F9)', () => this.openPanel(debugPanel(this))) : '');
+    document.body.append(box);
   }
 
   setUiScale(v) {
@@ -332,7 +376,16 @@ class Game {
     this.windows.close(true);
     this.view.coops.startPlacement(kind);
     this.buildMode = kind;
-    this.placeHint = el('div', { class: 'place-hint' }, '📐 Wybierz miejsce na swojej działce: ', el('b', {}, 'klik'), ' – postaw, ', el('b', {}, 'R'), ' – obróć, ', el('b', {}, 'Esc'), ' – anuluj');
+    // podpowiedź z przyciskami – na tablecie nie ma klawiszy R i Esc, a podgląd stoi na środku ekranu
+    const touch = this.view.isTouch;
+    this.placeHint = el('div', { class: 'place-hint' },
+      el('div', {}, touch
+        ? ['📐 Przesuń mapę palcem (albo stuknij miejsce), aż podgląd stanie na zielono, i stuknij ', el('b', {}, 'Postaw')]
+        : ['📐 Wybierz miejsce na swojej działce: ', el('b', {}, 'klik'), ' – postaw, ', el('b', {}, 'R'), ' – obróć, ', el('b', {}, 'Esc'), ' – anuluj']),
+      el('div', { class: 'row buttons' },
+        btn('↻ Obróć', () => this.view.coops.rotateGhost(), 'btn-small'),
+        touch ? btn('✔ Postaw', () => this.placeCoop(), 'btn-small btn-primary') : '',
+        btn('✖ Anuluj', () => { this.exitBuildMode(); this.toasts.show('Budowa anulowana.', 'info'); }, 'btn-small')));
     document.getElementById('fx').append(this.placeHint);
     this.view.focusOn(this.player.coops[0]?.id, 46);
   }
@@ -964,7 +1017,15 @@ class Game {
 
   // ---------- świat 3D: klik i podpowiedzi ----------
   onWorldClick(pick) {
-    if (this.buildMode) return this.placeCoop();
+    if (this.buildMode) {
+      // tablet: stuknięcie przenosi podgląd w to miejsce (stawia przycisk „Postaw”)
+      if (this.view.isTouch) {
+        const p = this.view.groundUnderPointer();
+        if (p) this.view.cameraCtl.flyTo(p);
+        return;
+      }
+      return this.placeCoop();
+    }
     if (!pick) return;
     switch (pick.type) {
       case 'coop':

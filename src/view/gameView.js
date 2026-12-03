@@ -32,7 +32,7 @@ export class GameView {
     this.playerFarmId = farmsMeta.find((f) => f.ownerType === 'player')?.id ?? 'farm1';
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // ustawiane potem przez setQuality()
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -92,8 +92,17 @@ export class GameView {
     const dom = renderer.domElement;
     dom.addEventListener('pointermove', (e) => {
       this.setPointer(e);
-      this.pointerInside = true;
+      // dotyk nie ma „najechania” – podpowiedzi tylko dla myszy
+      this.pointerInside = e.pointerType !== 'touch';
       this.hoverDirty = true;
+    });
+    // długie przytrzymanie palcem nie otwiera menu przeglądarki
+    dom.addEventListener('contextmenu', (e) => e.preventDefault());
+    dom.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'touch') {
+        this.pointerInside = false;
+        this.setHover(null);
+      }
     });
     dom.addEventListener('pointerleave', () => {
       this.pointerInside = false;
@@ -106,6 +115,23 @@ export class GameView {
       this.onClick?.(hit?.pick ?? null, { x: e.clientX, y: e.clientY }, hit?.object);
     });
     window.addEventListener('resize', () => this.resize());
+  }
+
+  /**
+   * Jakość grafiki: 'high' – ostro (do 2× pikseli), 'balanced' – tablet (1,5×), 'fast' – słabszy sprzęt
+   * (1× i mniejsza mapa cieni). Nie wpływa na grę, tylko na wygląd i płynność.
+   */
+  setQuality(q) {
+    const ratio = { high: 2, balanced: 1.5, fast: 1 }[q] ?? 2;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, ratio));
+    this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
+    const size = q === 'fast' ? 1024 : 2048;
+    const sh = this.dayNight.sun.shadow;
+    if (sh.mapSize.x !== size) {
+      sh.mapSize.set(size, size);
+      sh.map?.dispose();
+      sh.map = null;
+    }
   }
 
   setPointer(e) {
@@ -209,6 +235,16 @@ export class GameView {
     this.hens.sync(state, { daytime: isDaytimeForHens(state.time.minute, this.data) }, { popIds });
     this.plots.sync(state);
     this.farm.sync(state);
+  }
+
+  /** Czy gracz używa teraz dotyku (tablet) – ostatni dotyk ekranu był palcem. */
+  get isTouch() {
+    return this.cameraCtl.lastPointerType === 'touch';
+  }
+
+  /** Punkt na ziemi na środku ekranu (podgląd budowy na tablecie). */
+  groundAtCenter() {
+    return this.cameraCtl.target.clone().setY(0);
   }
 
   /** Punkt na ziemi pod kursorem (do stawiania budynków). */
@@ -371,7 +407,8 @@ export class GameView {
       this.van.position.set(x, heightAt(x, z), z);
       this.van.rotation.y = -Math.PI / 2;
     }
-    if (this.coops.ghost) this.coops.updateGhost(this.groundUnderPointer(), state, pf);
+    // budowa: myszą podgląd idzie za kursorem; na tablecie stoi na środku ekranu (przesuwasz mapę palcem)
+    if (this.coops.ghost) this.coops.updateGhost(this.isTouch ? this.groundAtCenter() : this.groundUnderPointer(), state, pf);
     this.coops.update(dt, state, data, { daytime, cameraDistance: this.cameraCtl.distance });
     // jajka na straganach i festyn
     for (const farm of state.farms) {

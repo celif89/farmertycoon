@@ -1,6 +1,7 @@
 // Kamera „dioramy”: patrzy z góry pod kątem ok. 40°, wąski kąt widzenia (FOV 30°).
 // Sterowanie: przeciąganie lewym przyciskiem / WASD / strzałki – przesuwanie,
 // kółko myszy – płynny zoom (w stronę kursora), Q/E – obrót o 90°.
+// Tablet: jeden palec – przesuwanie, dwa palce – szczypanie (zoom), przesuwanie i obrót (skręt palców).
 import * as THREE from 'three';
 import { damp, angleDamp, smoothstep, lerp } from './rand.js';
 import { MAP } from './layout.js';
@@ -26,10 +27,16 @@ export class CameraController {
     this.wasDrag = false;
     this.enabled = true;
     this.follow = null; // obiekt, za którym kamera może podążać
+    this.touches = new Map(); // pointerId → { x, y } – palce na ekranie
+    this.pinch = null;
+    // czym gracz ostatnio dotknął ekranu (mysz / palec / rysik) – także przycisków interfejsu
+    this.lastPointerType = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse';
+    window.addEventListener('pointerdown', (e) => (this.lastPointerType = e.pointerType || 'mouse'), true);
 
     dom.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     window.addEventListener('pointermove', (e) => this.onPointerMove(e));
     window.addEventListener('pointerup', (e) => this.onPointerUp(e));
+    window.addEventListener('pointercancel', (e) => this.onPointerUp(e));
     dom.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
@@ -70,14 +77,71 @@ export class CameraController {
 
   onPointerDown(e) {
     if (!this.enabled || e.button !== 0) return;
+    if (e.pointerType === 'touch') {
+      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.touches.size >= 2) {
+        // drugi palec: koniec zwykłego przeciągania, zaczyna się gest dwoma palcami (to nie jest „kliknięcie”)
+        this.drag = null;
+        this.wasDrag = true;
+        this.startPinch();
+        return;
+      }
+    }
     const p = this.groundPoint(e.clientX, e.clientY);
     this.drag = { x: e.clientX, y: e.clientY, ground: p ? p.clone() : null, moved: false };
     this.wasDrag = false;
   }
 
+  /** Stan gestu dwoma palcami: odległość, kąt i środek między palcami. */
+  pinchInfo() {
+    const [a, b] = [...this.touches.values()];
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    return { dist: Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)), angle: Math.atan2(b.y - a.y, b.x - a.x), mx, my };
+  }
+
+  startPinch() {
+    const i = this.pinchInfo();
+    this.pinch = { ...i, distance: this.distance, yaw: this.yaw, ground: this.groundPoint(i.mx, i.my)?.clone() ?? null };
+    this.follow = null;
+    this.dom.classList.add('dragging');
+  }
+
+  movePinch() {
+    const p = this.pinch;
+    const i = this.pinchInfo();
+    // szczypanie: rozsunięcie palców przybliża
+    this.distance = this.distanceGoal = THREE.MathUtils.clamp(p.distance * (p.dist / i.dist), MIN_DIST, MAX_DIST);
+    // skręt palców obraca kamerę
+    let da = i.angle - p.angle;
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    this.yaw = this.yawGoal = p.yaw - da;
+    this.apply();
+    // przesunięcie: punkt ziemi pod środkiem palców zostaje pod palcami
+    if (p.ground) {
+      const now = this.groundPoint(i.mx, i.my);
+      if (now) {
+        const delta = p.ground.clone().sub(now);
+        delta.y = 0;
+        this.target.add(delta);
+        this.clampTarget(this.target);
+        this.targetGoal.copy(this.target);
+        this.apply();
+      }
+    }
+  }
+
   onPointerMove(e) {
+    if (e.pointerType === 'touch' && this.touches.has(e.pointerId)) {
+      this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pinch && this.touches.size >= 2) {
+        this.movePinch();
+        return;
+      }
+    }
     if (!this.drag) return;
-    if (!this.drag.moved && Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) > DRAG_THRESHOLD) {
+    const threshold = e.pointerType === 'touch' ? DRAG_THRESHOLD * 2 : DRAG_THRESHOLD;
+    if (!this.drag.moved && Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) > threshold) {
       this.drag.moved = true;
       this.follow = null;
       this.dom.classList.add('dragging');
@@ -93,10 +157,33 @@ export class CameraController {
     this.apply();
   }
 
-  onPointerUp() {
-    if (this.drag) this.wasDrag = this.drag.moved;
+  onPointerUp(e) {
+    if (e?.pointerType === 'touch') {
+      this.touches.delete(e.pointerId);
+      if (this.pinch) {
+        if (this.touches.size < 2) {
+          this.pinch = null;
+          this.wasDrag = true;
+          // został jeden palec – przesuwamy dalej od miejsca, w którym jest
+          const rest = [...this.touches.values()][0];
+          if (rest) {
+            const p = this.groundPoint(rest.x, rest.y);
+            this.drag = { x: rest.x, y: rest.y, ground: p ? p.clone() : null, moved: true };
+            return;
+          }
+          this.dom.classList.remove('dragging');
+        } else this.startPinch();
+        return;
+      }
+    }
+    if (this.drag) this.wasDrag = this.wasDrag || this.drag.moved;
     this.drag = null;
     this.dom.classList.remove('dragging');
+  }
+
+  /** Obrót kamery o ćwierć obrotu (przyciski na tablecie, Q/E na klawiaturze). */
+  rotateBy(quarters) {
+    this.yawGoal = Math.round(this.yawGoal / (Math.PI / 2)) * (Math.PI / 2) + (quarters * Math.PI) / 2;
   }
 
   /** Czy ostatnie puszczenie przycisku kończyło przeciąganie (wtedy to nie kliknięcie). */
@@ -125,8 +212,8 @@ export class CameraController {
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     const k = e.key.toLowerCase();
     if (down && this.enabled) {
-      if (k === 'q') this.yawGoal -= Math.PI / 2;
-      if (k === 'e') this.yawGoal += Math.PI / 2;
+      if (k === 'q') this.rotateBy(-1);
+      if (k === 'e') this.rotateBy(1);
     }
     const moveKeys = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
     if (moveKeys.includes(k)) {

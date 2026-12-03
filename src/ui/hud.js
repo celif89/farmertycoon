@@ -74,6 +74,16 @@ export class Hud {
         this.auctionLine,
         this.helperLine));
     root.append(bar, this.side);
+    // wysokość paska (na wąskim ekranie / tablecie zawija się w 2 rzędy) → zmienna CSS --hud-h,
+    // żeby panel „Na dziś” i okna zaczynały się pod paskiem, a nie na nim
+    const syncHeight = () => {
+      const scale = Number(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+      const h = bar.getBoundingClientRect().bottom / scale;
+      document.documentElement.style.setProperty('--hud-h', `${Math.round(h)}px`);
+    };
+    if (typeof ResizeObserver === 'function') new ResizeObserver(syncHeight).observe(bar);
+    window.addEventListener('resize', syncHeight);
+    requestAnimationFrame(syncHeight);
     this.last = {};
   }
 

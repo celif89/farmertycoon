@@ -36,6 +36,14 @@ Nowe strategie: **rolnik** (kury + pole), **oborowy** (krowy, łąka, mleko) i *
 - Boty trzymają ok. 3-dniowy zapas siana dla krów (wcześniej krowy bywały głodne i nie dawały mleka).
 - Grażyna sprzedaje jajka na targu nieco taniej (×1,08 zamiast ×1,12 ceny) – po dojściu obory jej przewaga rosła do 67–83% przebiegów.
 
+### Wydajność (F9 → „Rozbudowane gospodarstwo”)
+
+Test: 30–40 kur, 10 krów, 10 świń, 36 zagonów z uprawami, ciągnik w pracy, boty z własnymi polami.
+Cała scena rysuje się w ok. 55–70 wywołaniach rysowania (sama wieś bez pola – ok. 290 przy bliskiej kamerze, bo kury i ludziki są osobno).
+Rośliny, trawa łąk, chwasty i siano to instancje (kilka wywołań na całą wieś), przebudowywane tylko, gdy zmieni się stan zagonu;
+krowa i świnia to po 7 scalonych części; zwierzęta daleko od kamery nie są animowane. Pomiar FPS w kontenerze (grafika programowa) nic nie mówi –
+na zwykłym komputerze warto sprawdzić licznikiem FPS przeglądarki.
+
 ### Co warto obserwować w etapie 5
 
 - Przy grze „agresywnej” Grażyna nadal wygrywa 58% – to zamierzone (zbijanie ceny ma się nie opłacać).

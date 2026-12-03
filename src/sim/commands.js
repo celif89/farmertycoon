@@ -8,7 +8,7 @@ import {
 } from './state.js';
 import { addXp, markFirst, isUnlocked, canLearnSkill, skillNode } from './progression.js';
 import { shopEggRoom, recordShopEggs, isMarketOpen, marketPrice } from './market.js';
-import { feederCapacity, isCoopSick, takeEggsForBrooding, startBrood, isOld, maxBroodEggs } from './animals.js';
+import { feederCapacity, isCoopSick, takeEggsForBrooding, startBrood, isOld, maxBroodEggs, nurseryRoom } from './animals.js';
 import { resolveEvent } from './events/index.js';
 import { resolveDifficulty, param } from './params.js';
 import { eggClassOf, rarityOf, rarityRank } from './breeds.js';
@@ -249,13 +249,15 @@ export const commandHandlers = {
     const coop = findCoop(farm, coopId);
     if (!coop) return fail('unknownCoop');
     if (!coop.nest.length) return fail('nestEmpty');
+    // pisklęta kiedyś dorosną – musi być dla nich miejsce
+    if (nurseryRoom(data, farm, coop) < 1) return fail('noRoomForChicks');
     const h = data.balance.hatching;
     if (target === 'incubator') {
       if (!farm.upgrades.incubator) return fail('noIncubator');
       const inc = farm.incubator;
       const room = h.incubatorCapacity - inc.eggs.length;
       if (room <= 0) return fail('incubatorFull');
-      const eggs = takeEggsForBrooding(coop, room);
+      const eggs = takeEggsForBrooding(coop, Math.min(room, Math.max(1, Math.floor(nurseryRoom(data, farm, coop) * 2))));
       if (!eggs.length) return fail('noFertileEggs');
       if (!inc.eggs.length) inc.hatchAt = state.time.minute + h.days * MPD(data);
       inc.eggs.push(...eggs);
@@ -268,7 +270,7 @@ export const commandHandlers = {
           farm.animals.find((a) => a.coopId === coopId && a.stage === 'adult' && a.sex === 'hen' && !a.brood && a.activity !== 'roof');
       if (!hen || hen.sex !== 'hen' || hen.stage !== 'adult') return fail('noBroodyHen');
       if (hen.brood?.eggs.length) return fail('henBusy');
-      const eggs = takeEggsForBrooding(coop, maxBroodEggs(data, farm));
+      const eggs = takeEggsForBrooding(coop, Math.min(maxBroodEggs(data, farm), Math.max(1, Math.floor(nurseryRoom(data, farm, coop) * 2))));
       if (!eggs.length) return fail('noFertileEggs');
       startBrood(state, data, hen, eggs);
       return { ok: true, events: [{ type: 'eggsToHatch', farmId: farm.id, coopId, target, henId: hen.id, count: eggs.length }] };

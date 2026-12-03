@@ -212,6 +212,14 @@ export function hatchEggs(state, data, farm, eggs, baseRate, coopId, followMothe
   return born;
 }
 
+/** Ile miejsc w kurniku zostało na przyszłe kury (pisklęta się liczą – kiedyś dorosną). */
+export function nurseryRoom(data, farm, coop) {
+  const hens = farm.animals.filter((a) => a.coopId === coop.id && a.sex === 'hen' && a.stage === 'adult').length;
+  const chicks = farm.animals.filter((a) => a.coopId === coop.id && a.stage === 'chick').length;
+  const eggs = farm.animals.filter((a) => a.coopId === coop.id && a.brood).reduce((s, a) => s + a.brood.eggs.length, 0);
+  return coopLevelDef(data, coop).capacity - hens - chicks - eggs * 0.5;
+}
+
 /** Jajka do wylęgu z gniazda (najpierw prześwietlone zapłodnione, potem dowolne). */
 export function takeEggsForBrooding(coop, max, { onlyFertileIfCandled = true } = {}) {
   const candled = coop.nest.filter((e) => e.candled);
@@ -255,6 +263,12 @@ export function farmMidnight(state, data, farm, ctx, events) {
     if (a.stage === 'chick' && a.ageDays >= param(data, farm, 'chickGrowDays', b.chickGrowDays)) {
       const { isNew } = growUpChick(state, data, farm, a);
       a.motherId = null;
+      // młoda kura w przepełnionym kurniku przenosi się tam, gdzie jest miejsce
+      const home = findCoop(farm, a.coopId);
+      if (a.sex === 'hen' && home && coopOccupancy(farm, home.id) > coopLevelDef(data, home).capacity) {
+        const free = farm.coops.find((c) => coopOccupancy(farm, c.id) < coopLevelDef(data, c).capacity);
+        if (free) a.coopId = free.id;
+      }
       updateAnimalCard(state, farm, a);
       addXp(data, farm, 'chickGrown', 1, events);
       events.push({ type: 'chickGrown', farmId: farm.id, animalId: a.id, sex: a.sex, name: a.name, breed: a.breed, newInBook: isNew });
@@ -265,7 +279,7 @@ export function farmMidnight(state, data, farm, ctx, events) {
     }
     if (a.stage === 'adult' && a.sex === 'hen' && !a.brood && a.activity !== 'roof') {
       const nestCoop = findCoop(farm, a.coopId);
-      if (season.broodyChance > 0 && nestCoop.nest.length >= b.broodyMinNestEggs && random(state) < season.broodyChance) {
+      if (season.broodyChance > 0 && nestCoop.nest.length >= b.broodyMinNestEggs && nurseryRoom(data, farm, nestCoop) >= 2 && random(state) < season.broodyChance) {
         const eggs = takeEggsForBrooding(nestCoop, maxBroodEggs(data, farm), { onlyFertileIfCandled: false });
         startBrood(state, data, a, eggs);
         events.push({ type: 'henBroody', farmId: farm.id, henId: a.id, eggs: eggs.length });

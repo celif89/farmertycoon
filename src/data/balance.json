@@ -180,7 +180,7 @@
       "oldHen": 6,
       "rooster": 18,
       "chick": 7,
-      "eggPremium": 2.4,
+      "eggPremium": 2.8,
       "eggGolden": 30
     },
     "sells": {
@@ -194,7 +194,7 @@
       "insulation": 60
     },
     "vetPrice": 25,
-    "premiumEggDailyLimit": 8
+    "premiumEggDailyLimit": 14
   },
   "market": {
     "openWeekdays": [
@@ -413,7 +413,7 @@
     "closeHour": 18
   },
   "orders": {
-    "targetActive": 4,
+    "targetActive": 3,
     "maxTakenPerFarm": 2,
     "urgentHours": 30,
     "urgentBonus": 1.3,

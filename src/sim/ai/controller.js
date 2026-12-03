@@ -6,7 +6,7 @@ import { getPrice, buildPrice } from '../economy.js';
 import { calendarOf, dayOf } from '../time.js';
 import { isUnlocked, canLearnSkill } from '../progression.js';
 import { marketPrice, nextMarketDay, shopEggRoom, isMarketOpen, stallAsk } from '../market.js';
-import { dailyFeedNeed, feederCapacity, hasRooster, isOld, ageLayFactor } from '../animals.js';
+import { dailyFeedNeed, feederCapacity, hasRooster, isOld, ageLayFactor, nurseryRoom } from '../animals.js';
 import { totalCapacity, coopLevelDef, coopOccupancy, playerFarm, roostersIn } from '../state.js';
 import { difficultyParam } from '../params.js';
 import { rarityRank, rarityOf } from '../breeds.js';
@@ -128,21 +128,19 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
     if (farm.skillPoints <= 0) break;
     if (canLearnSkill(data, farm, id).ok) exec({ type: 'learnSkill', farmId: fid, skillId: id });
   }
-  collect();
   care();
 
-  // hodowla: prześwietlanie i wylęg (z kogutem)
+  // hodowla (PRZED zbieraniem – jajka do wylęgu bierzemy prosto z gniazda)
   if (p.breeding) {
     for (const c of farm.coops) {
       if (!c.nest.length || !hasRooster(farm, c.id)) continue;
       if (farm.upgrades.candler) exec({ type: 'candleEggs', farmId: fid, coopId: c.id });
-      const room = coopLevelDef(data, c).capacity - coopOccupancy(farm, c.id) - farm.animals.filter((a) => a.coopId === c.id && a.stage === 'chick').length * 0.5;
-      if (room < 2 && !p.pedigreeFocus) continue;
+      if (nurseryRoom(data, farm, c) < 2) continue;
       if (farm.upgrades.incubator && !farm.incubator.eggs.length) exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'incubator' });
       else if (farm.animals.filter((a) => a.coopId === c.id && a.brood).length < 1 + (p.pedigreeFocus ? 1 : 0) && cal.season.id !== 'winter') exec({ type: 'setForHatching', farmId: fid, coopId: c.id, target: 'broody' });
     }
-    collect();
   }
+  collect();
 
   // pasza
   const fs = feedStatus(data, farm, cal.season);
@@ -173,6 +171,15 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   for (const a of [...farm.animals]) {
     if (p.sellOld && a.sex === 'hen' && isOld(data, a) && ageLayFactor(data, a) < 0.5 && !a.brood && a.activity !== 'roof' && rarityRank(data, a.breed) === 0) exec({ type: 'sellAnimal', farmId: fid, animalId: a.id });
   }
+  // przepełniony kurnik: sprzedajemy najmniej cenne kury (zwykłe, najstarsze)
+  for (const c of farm.coops) {
+    let over = coopOccupancy(farm, c.id) - coopLevelDef(data, c).capacity;
+    const cheap = farm.animals.filter((a) => a.coopId === c.id && a.sex === 'hen' && a.stage === 'adult' && !a.brood && a.activity !== 'roof').sort((x, y) => rarityRank(data, x.breed) - rarityRank(data, y.breed) || y.ageDays - x.ageDays);
+    for (const a of cheap) {
+      if (over-- <= 0) break;
+      exec({ type: 'sellAnimal', farmId: fid, animalId: a.id });
+    }
+  }
   for (const c of farm.coops) {
     const roosters = roostersIn(farm, c.id).sort((x, y) => rarityRank(data, y.breed) - rarityRank(data, x.breed));
     const keep = p.rooster || p.breeding ? 1 : 0;
@@ -200,7 +207,7 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
     wanted -= 1;
   }
   // pomocnik
-  if (p.helper && !farm.helper && isUnlocked(data, farm, 'helper') && helperCandidates(state, data).length && free() > 60 && farm.animals.length >= 10) {
+  if (p.helper && !farm.helper && isUnlocked(data, farm, 'helper') && helperCandidates(state, data).length && free() > 100 && farm.animals.filter((a) => a.stage === 'adult').length >= 18) {
     exec({ type: 'hireHelper', farmId: fid });
   }
   if (farm.helper && farm.cash < helperWage(data, farm.helper) * 2 && farm.cash < 0) exec({ type: 'fireHelper', farmId: fid });
@@ -249,9 +256,9 @@ function doCollector(state, data, farm, p, exec) {
       exec({ type: 'collectorTrade', farmId: fid, eventId: act.id, action: 'sellAnimal', animalId: a.id });
     }
   }
-  if (!p.collectorBuy) return;
+  if (!p.collectorBuy || (p.collectorAfterUpgrade && !farm.coops.some((c) => c.level >= 2))) return;
   for (const o of act.offers) {
-    if (o.sold || farm.cash - o.price < p.cashBuffer + 20) continue;
+    if (o.sold || farm.cash - o.price < p.cashBuffer) continue;
     if (o.sex === 'rooster' && farm.animals.some((a) => a.sex === 'rooster' && a.breed === o.breed)) continue;
     exec({ type: 'collectorTrade', farmId: fid, eventId: act.id, action: 'buy', offerId: o.id });
   }

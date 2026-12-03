@@ -1,7 +1,7 @@
 {
   "_opis": "Doświadczenie (PD), poziomy i odblokowania. Próg na kolejny poziom = base × poziom^exponent.",
   "xpCurve": {
-    "base": 45,
+    "base": 65,
     "exponent": 1.4
   },
   "maxLevel": 12,

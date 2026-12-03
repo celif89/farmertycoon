@@ -87,9 +87,12 @@ describe('kogut, owoskop i wylęg', () => {
   it('bez koguta żadne jajko nie jest zapłodnione', () => {
     const sim = newSim({ seed: 5 });
     coopOf(sim).feeder = 1e6;
+    // każde zniesione jajko sprawdzamy w zdarzeniu (kwoka albo zepsucie mogą opróżnić gniazdo)
+    const laid = [];
+    sim.on('eggLaid', (e) => laid.push(e));
     sim.advance(5 * DAY);
-    expect(coopOf(sim).nest.length).toBeGreaterThan(0);
-    expect(coopOf(sim).nest.every((e) => !e.fertile)).toBe(true);
+    expect(laid.length).toBeGreaterThan(0);
+    expect(laid.every((e) => e.fertile === false)).toBe(true);
   });
 
   it('z kogutem zapłodniona jest część jajek (ok. 70%)', () => {

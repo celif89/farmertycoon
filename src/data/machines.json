@@ -1,0 +1,162 @@
+{
+  "_opis": "Maszyny i prace polowe. Czasy prac w minutach (dzień pracy 6:00–20:00). Ręcznie wolno, ciągnikiem z narzędziem szybko (ale paliwo i awarie).",
+  "workHours": [
+    6,
+    20
+  ],
+  "tractors": {
+    "old": {
+      "name": "Stary ciągnik",
+      "price": 380,
+      "speed": 1,
+      "breakChance": 0.025,
+      "wear": 0.01,
+      "startCondition": 0.6,
+      "value": 0.6,
+      "unlock": "tractor"
+    },
+    "new": {
+      "name": "Nowy ciągnik",
+      "price": 1300,
+      "speed": 1.4,
+      "breakChance": 0.012,
+      "wear": 0.008,
+      "startCondition": 1,
+      "value": 0.7,
+      "unlock": "newTractor"
+    }
+  },
+  "tools": {
+    "plow": {
+      "name": "Pług",
+      "icon": "⛏️",
+      "price": 60,
+      "unlock": "plow"
+    },
+    "seeder": {
+      "name": "Siewnik",
+      "icon": "🌱",
+      "price": 80,
+      "unlock": "seeder"
+    },
+    "trailer": {
+      "name": "Przyczepa z rozrzutnikiem",
+      "icon": "🛒",
+      "price": 70,
+      "unlock": "trailer"
+    },
+    "mower": {
+      "name": "Kosiarka",
+      "icon": "✂️",
+      "price": 70,
+      "unlock": "mower"
+    },
+    "sprayer": {
+      "name": "Opryskiwacz",
+      "icon": "💦",
+      "price": 90,
+      "unlock": "sprayer"
+    },
+    "combine": {
+      "name": "Kombajn",
+      "icon": "🚜",
+      "price": 1400,
+      "unlock": "combine"
+    },
+    "milker": {
+      "name": "Dojarka",
+      "icon": "🥛",
+      "price": 220,
+      "unlock": "milker",
+      "barn": true
+    },
+    "mill": {
+      "name": "Śrutownik",
+      "icon": "⚙️",
+      "price": 50,
+      "unlock": "mill",
+      "barn": true
+    },
+    "electricFence": {
+      "name": "Pastuch elektryczny",
+      "icon": "⚡",
+      "price": 40,
+      "unlock": "field",
+      "barn": true
+    },
+    "ventilation": {
+      "name": "Wentylacja obory",
+      "icon": "🌀",
+      "price": 50,
+      "unlock": "cowshed",
+      "barn": true
+    }
+  },
+  "work": {
+    "plow": {
+      "name": "Orka",
+      "hand": 180,
+      "machine": 35,
+      "tool": "plow",
+      "fuel": 4
+    },
+    "sow": {
+      "name": "Siew",
+      "hand": 100,
+      "machine": 20,
+      "tool": "seeder",
+      "fuel": 2
+    },
+    "fertilize": {
+      "name": "Nawożenie",
+      "hand": 70,
+      "machine": 15,
+      "tool": "trailer",
+      "fuel": 2
+    },
+    "weed": {
+      "name": "Odchwaszczanie",
+      "hand": 110,
+      "machine": 15,
+      "tool": "sprayer",
+      "fuel": 2,
+      "machineCost": 1
+    },
+    "harvest": {
+      "name": "Zbiór",
+      "hand": 170,
+      "machine": 30,
+      "tool": "trailer",
+      "grainTool": "combine",
+      "fuel": 5,
+      "grainHand": 220
+    },
+    "mow": {
+      "name": "Koszenie łąki",
+      "handPerM2": 0.4,
+      "machinePerM2": 0.06,
+      "tool": "mower",
+      "fuelPerM2": 0.006
+    }
+  },
+  "fuelPrice": 0.6,
+  "service": {
+    "price": 30,
+    "condition": 0.9
+  },
+  "repair": {
+    "fast": {
+      "price": 70,
+      "hours": 3
+    },
+    "slow": {
+      "price": 25,
+      "hours": 48
+    }
+  },
+  "combineRental": {
+    "pricePerBed": 9,
+    "hour": 8
+  },
+  "machineSkillToDrive": 0.4
+}

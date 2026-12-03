@@ -14,8 +14,10 @@ import { resolveDifficulty, param } from './params.js';
 import { eggClassOf, rarityOf, rarityRank } from './breeds.js';
 import { recordStat, recordBest } from './stats.js';
 import { canPlace, plotPrice, plotOwner, auctionMinBid, plotDef } from './land.js';
-import { canFulfill, animalsForOrder } from './orders.js';
-import { helperCandidates, createHelper } from './helpers.js';
+import { canFulfill, animalsForOrder, PRODUCE_ITEMS, takeProduce, completeOrder } from './orders.js';
+import { farmingHandlers, sellProduce, buySupplies } from './farming/commands.js';
+import { enqueueTask } from './farming/work.js';
+import { findBed } from './farming/fields.js';
 
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
@@ -106,8 +108,10 @@ export const commandHandlers = {
   },
 
   /** Sprzedaż jajek w sklepie (zwykłe – z limitem, rasowe – osobny limit, złote – bez limitu). */
-  sell(state, data, farm, { place = 'shop', item, qty }) {
-    if (place !== 'shop' || !EGG_ITEMS.includes(item)) return fail('cannotSell');
+  sell(state, data, farm, cmd) {
+    const { place = 'shop', item, qty } = cmd;
+    if (!EGG_ITEMS.includes(item)) return sellProduce(state, data, farm, { place, item, qty });
+    if (place !== 'shop') return fail('cannotSell');
     if (!isPositiveInt(qty)) return fail('badQty');
     if ((farm.inventory[item] ?? 0) < qty) return fail('notEnoughItems');
     let n = qty;
@@ -137,7 +141,9 @@ export const commandHandlers = {
     return { ok: true, events };
   },
 
-  buy(state, data, farm, { item, qty }) {
+  buy(state, data, farm, cmd) {
+    const { item, qty } = cmd;
+    if (item !== 'feed' || cmd.place === 'town') return buySupplies(state, data, farm, cmd);
     if (item !== 'feed') return fail('cannotBuy');
     if (!isPositiveInt(qty)) return fail('badQty');
     const total = roundMoney(getPrice(state, data, 'shop', item, farm.id, 'buy') * qty);
@@ -344,37 +350,20 @@ export const commandHandlers = {
     return { ok: true, events: [{ type: 'bidPlaced', farmId: farm.id, plotId, amount: a.bids[farm.id] }] };
   },
 
-  hireHelper(state, data, farm, { name } = {}) {
-    if (!isUnlocked(data, farm, 'helper')) return fail('locked');
-    if (farm.helper) return fail('alreadyOwned');
-    const free = helperCandidates(state, data);
-    const chosen = name && free.includes(name) ? name : free[0];
-    if (!chosen) return fail('noHelpers');
-    farm.helper = createHelper(state, data, chosen);
-    const events = [{ type: 'helperHired', farmId: farm.id, name: chosen }];
-    markFirst(data, farm, 'helper', events);
-    return { ok: true, events };
-  },
-
-  fireHelper(state, data, farm) {
-    if (!farm.helper) return fail('noHelper');
-    const name = farm.helper.name;
-    farm.helper = null;
-    return { ok: true, events: [{ type: 'helperFired', farmId: farm.id, name }] };
-  },
-
-  setHelperTasks(state, data, farm, { tasks }) {
-    if (!farm.helper) return fail('noHelper');
-    for (const t of data.balance.helper.tasks) if (typeof tasks?.[t.id] === 'boolean') farm.helper.tasks[t.id] = tasks[t.id];
-    return { ok: true, events: [{ type: 'helperTasks', farmId: farm.id }] };
-  },
-
   acceptOrder(state, data, farm, { orderId }) {
     const o = state.orders.active.find((x) => x.id === orderId);
     if (!o) return fail('unknownOrder');
     if (o.notFor === farm.id) return fail('orderNotForYou');
     if (o.takenBy) return fail('orderTaken');
     if (state.orders.active.filter((x) => x.takenBy === farm.id).length >= data.balance.orders.maxTakenPerFarm) return fail('tooManyOrders');
+    if (o.service) {
+      // usługa: zadania trafiają do naszej kolejki prac, ale dotyczą zagonów zleceniodawcy
+      if (!canFulfill(data, farm, o)) return fail('noTool');
+      const owner = findFarm(state, o.serviceFor);
+      for (const bedId of o.bedIds) {
+        enqueueTask(state, data, farm, { action: o.service, method: 'machine', bedId, targetFarmId: o.serviceFor, service: o.id, bed: findBed(owner, bedId) });
+      }
+    }
     o.takenBy = farm.id;
     return { ok: true, events: [{ type: 'orderAccepted', farmId: farm.id, orderId, client: o.client }] };
   },
@@ -385,7 +374,16 @@ export const commandHandlers = {
     if (!o) return fail('unknownOrder');
     if (o.notFor === farm.id) return fail('orderNotForYou');
     if (o.takenBy && o.takenBy !== farm.id) return fail('orderTaken');
+    if (o.subscription || o.service) return fail('orderInProgress');
     if (!canFulfill(data, farm, o)) return fail('notEnoughItems');
+    if (PRODUCE_ITEMS.includes(o.item)) {
+      takeProduce(farm, o.item, o.qty);
+      earn(farm, o.total, 'orders');
+      if (o.item === 'milk') { recordStat(state, data, farm, 'milkSold', o.qty); farm.stats.milkSold = Math.round(((farm.stats.milkSold ?? 0) + o.qty) * 10) / 10; }
+      const events = [];
+      completeOrder(state, data, farm, o, events);
+      return { ok: true, events };
+    }
     if (EGG_ITEMS.includes(o.item)) {
       farm.inventory[o.item] -= o.qty;
       recordStat(state, data, farm, 'soldOrders', o.qty);
@@ -504,6 +502,8 @@ export const commandHandlers = {
     return { ok: true, events: [{ type: 'difficultyChanged', level }] };
   },
 };
+
+Object.assign(commandHandlers, farmingHandlers);
 
 function setStallPrice(state, data, farm, price) {
   if (price === null) {

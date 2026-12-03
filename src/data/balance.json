@@ -105,6 +105,16 @@
         "demandFactor": 1.8
       },
       {
+        "id": "dozynki",
+        "name": "Dożynki",
+        "season": 2,
+        "days": [
+          3
+        ],
+        "eggPriceFactor": 1.1,
+        "demandFactor": 1.6
+      },
+      {
         "id": "christmas",
         "name": "Święta",
         "season": 3,
@@ -181,7 +191,10 @@
       "rooster": 18,
       "chick": 7,
       "eggPremium": 2.8,
-      "eggGolden": 18
+      "eggGolden": 18,
+      "potato": 0.12,
+      "cabbage": 0.15,
+      "pumpkin": 3
     },
     "sells": {
       "feed": 8,
@@ -191,7 +204,9 @@
       "fenceUpgrade": 80,
       "vaccination": 30,
       "incubator": 150,
-      "insulation": 60
+      "insulation": 60,
+      "fuel": 0.7,
+      "fertilizer": 4.5
     },
     "vetPrice": 25,
     "premiumEggDailyLimit": 14
@@ -214,11 +229,50 @@
         "recoveryPerDay": 0.15,
         "maxOverPrice": 1.3,
         "overflowShare": 0.35
+      },
+      "potato": {
+        "basePrice": 0.24,
+        "demand": 140,
+        "dropPerUnit": 0.0015,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "name": "Ziemniaki",
+        "unit": "kg"
+      },
+      "cabbage": {
+        "basePrice": 0.32,
+        "demand": 90,
+        "dropPerUnit": 0.002,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "name": "Kapusta",
+        "unit": "kg"
+      },
+      "pumpkin": {
+        "basePrice": 6,
+        "demand": 8,
+        "dropPerUnit": 0.04,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "name": "Dynie",
+        "unit": "szt."
       }
     },
     "qualityRepWeight": 0.004,
     "dumpThreshold": 0.8,
-    "fairThreshold": 0.95
+    "fairThreshold": 0.95,
+    "produce": [
+      "potato",
+      "cabbage",
+      "pumpkin"
+    ],
+    "_opisProduce": "Warzywa na targu: sprzedaż od razu po cenie rynkowej; każda jednostka ponad dzisiejszy popyt zbija cenę o dropPerUnit."
   },
   "reputation": {
     "start": 50,
@@ -278,12 +332,44 @@
       "message": "Nowy, większy kurnik stoi! Teraz zmieści się tu porządne stado."
     },
     {
+      "id": "firstPotatoes",
+      "type": "stat",
+      "stat": "potatoesHarvested",
+      "target": 1,
+      "title": "Zbierz pierwsze ziemniaki",
+      "message": "Pierwsze własne ziemniaki! Pachną ziemią i latem. Część na targ, część dla świń – a może na placki?"
+    },
+    {
       "id": "beatHeniek",
       "type": "wealthAbove",
       "farmId": "farm2",
       "target": 1,
       "title": "Wyprzedź Heńka w rankingu",
       "message": "Heniek drapie się po głowie – jesteś przed nim na tablicy ogłoszeń! Cała wieś o tym mówi."
+    },
+    {
+      "id": "firstMilk",
+      "type": "stat",
+      "stat": "milkSold",
+      "target": 1,
+      "title": "Sprzedaj pierwszy litr mleka",
+      "message": "Wóz ze zlewni zatrąbił pod twoją bramą. Bańki pełne – obora zaczyna na siebie zarabiać!"
+    },
+    {
+      "id": "hayForWinter",
+      "type": "inventory",
+      "item": "hay",
+      "target": 30,
+      "title": "Napełnij stodołę sianem przed zimą (30 kostek)",
+      "message": "Stodoła pachnie sianem. Krowy mogą spokojnie czekać na wiosnę."
+    },
+    {
+      "id": "pumpkinContest",
+      "type": "stat",
+      "stat": "pumpkinWins",
+      "target": 1,
+      "title": "Wygraj konkurs na największą dynię",
+      "message": "Twoja dynia jest najcięższa na dożynkach! Zdjęcie trafi do gazetki gminnej."
     }
   ],
   "coopCare": {
@@ -301,22 +387,26 @@
     "cleanStrawCost": 1
   },
   "helper": {
-    "_opis": "Pomocnik ze wsi. Zadania to lista – w etapie 4 dojdą inne zwierzęta.",
+    "_opis": "Pomocnicy ze wsi (kilku, limit wg poziomu). Każdy ma umiejętności (drób, obora, pole, maszyny) i grafik: rano / po południu. Za niska dniówka → spada zadowolenie i pomocnik odchodzi.",
     "names": [
       "Staszek",
       "Jurek",
       "Zośka",
       "Bartek",
       "Kasia",
-      "Antek"
+      "Antek",
+      "Wojtek",
+      "Marysia",
+      "Franek"
     ],
     "wageBase": 3,
     "wagePerSkill": 3,
     "startSkill": 0.3,
     "skillPerDay": 0.02,
     "rounds": [
-      8,
-      13,
+      7,
+      10,
+      14,
       18
     ],
     "absentBase": 0.12,
@@ -324,26 +414,61 @@
     "taskSkipBase": 0.25,
     "tasks": [
       {
-        "id": "collectEggs",
-        "name": "Zbieranie jajek"
+        "id": "poultry",
+        "name": "Kury (jajka, pasza, woda, sprzątanie)",
+        "area": "poultry"
       },
       {
-        "id": "feed",
-        "name": "Karmienie (dosypuje paszę)"
+        "id": "barn",
+        "name": "Obora i chlewik (dojenie, karmienie, woda, sprzątanie)",
+        "area": "barn"
       },
       {
-        "id": "buyFeed",
-        "name": "Dokupuje paszę u Krysi"
+        "id": "field",
+        "name": "Pole (prace z kolejki)",
+        "area": "field"
       },
       {
-        "id": "water",
-        "name": "Pojenie"
-      },
-      {
-        "id": "clean",
-        "name": "Sprzątanie kurnika"
+        "id": "none",
+        "name": "Wolne",
+        "area": null
       }
-    ]
+    ],
+    "slots": {
+      "morning": {
+        "name": "Rano",
+        "rounds": [
+          7,
+          10
+        ],
+        "fieldFrom": 7,
+        "fieldTo": 13
+      },
+      "afternoon": {
+        "name": "Po południu",
+        "rounds": [
+          14,
+          18
+        ],
+        "fieldFrom": 13,
+        "fieldTo": 19
+      }
+    },
+    "skillAreas": {
+      "poultry": "Drób",
+      "barn": "Obora",
+      "field": "Pole",
+      "machines": "Maszyny"
+    },
+    "skillPerTask": 0.004,
+    "satisfaction": {
+      "start": 0.7,
+      "lowWage": 0.9,
+      "dropPerDay": 0.12,
+      "riseDaily": 0.04,
+      "quitBelow": 0.15,
+      "expectedPerSkill": 4
+    }
   },
   "land": {
     "_opis": "Działki na sprzedaż: cena = powierzchnia × pricePerM2 × mnożnik terenu × (przy drodze ? roadsideFactor : 1).",
@@ -418,6 +543,7 @@
     "urgentHours": 30,
     "urgentBonus": 1.3,
     "failRep": -2,
-    "generateHour": 7
+    "generateHour": 7,
+    "deliverHour": 8
   }
 }

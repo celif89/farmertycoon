@@ -79,7 +79,49 @@
       "expand": true,
       "collectorBuy": false,
       "pedigreeFocus": false,
-      "skipsPerDay": 0
+      "skipsPerDay": 0,
+      "farming": {
+        "_opis": "Zboże i świnie; zboże sprzedaje zaraz po żniwach; czasem zamawia orkę u gracza.",
+        "crops": {
+          "spring": [
+            "barley",
+            "potato",
+            "barley"
+          ],
+          "summer": [
+            "barley"
+          ],
+          "autumn": [
+            "wheat"
+          ]
+        },
+        "grain": "sellNow",
+        "pigs": 6,
+        "sows": 1,
+        "pigBreed": "whitePig",
+        "cows": 0,
+        "fieldPlots": 1,
+        "meadowPlots": 0,
+        "invest": [
+          "homeField",
+          "tractor",
+          "plow",
+          "pigsty",
+          "fieldPlot",
+          "granary",
+          "seeder",
+          "combine",
+          "mill"
+        ],
+        "buildingCount": {
+          "pigsty": 1
+        },
+        "insure": false,
+        "services": 0,
+        "milkOrders": 0,
+        "marketProduce": false
+      },
+      "maxHelpers": 2
     },
     "grazyna": {
       "label": "Pani Grażyna – mniej kur, dobrze karmione, sprzedaje drożej",
@@ -138,7 +180,49 @@
       "collectorBuy": true,
       "pedigreeFocus": true,
       "skipsPerDay": 0,
-      "collectorAfterUpgrade": true
+      "collectorAfterUpgrade": true,
+      "farming": {
+        "_opis": "Krowy rasowe (polska czerwona) i mleko; łąka; wygrywa konkursy, podbiera zamówienia na mleko.",
+        "crops": {
+          "spring": [
+            "corn",
+            "cabbage",
+            "pumpkin"
+          ],
+          "summer": [
+            "cabbage"
+          ],
+          "autumn": []
+        },
+        "grain": "hold",
+        "grainMinFactor": 1.1,
+        "cows": 5,
+        "cowBreed": "polishRed",
+        "bull": false,
+        "pigs": 0,
+        "fieldPlots": 1,
+        "meadowPlots": 1,
+        "invest": [
+          "cowshed",
+          "meadowPlot",
+          "barn",
+          "homeField",
+          "tractor",
+          "mower",
+          "cellar",
+          "fieldPlot",
+          "milker",
+          "cowshed"
+        ],
+        "buildingCount": {
+          "cowshed": 1
+        },
+        "insure": true,
+        "services": 0,
+        "milkOrders": 0.9,
+        "marketProduce": true
+      },
+      "maxHelpers": 2
     },
     "careful": {
       "label": "Gracz-bot ostrożny – sprzedaje po cenie rynkowej, trzyma zapas gotówki",
@@ -366,6 +450,295 @@
       "collectorBuy": false,
       "pedigreeFocus": false,
       "skipsPerDay": 0
+    },
+    "farmer": {
+      "label": "Gracz-bot rolnik – kury + pole (ziemniaki, zboże, kapusta), sprzedaż na targu i w skupie",
+      "dailyHour": 9,
+      "earlyShop": true,
+      "feedReserveDays": 4,
+      "skipFeedChance": 0.0,
+      "henTargetShare": 1.0,
+      "cashBuffer": 15,
+      "shopShare": 1.0,
+      "marketShare": 1.0,
+      "marketPriceFactor": 1.0,
+      "followPlayer": false,
+      "undercutStep": 0.0,
+      "minPriceFactor": 0.8,
+      "avoidDumpFactor": 0.0,
+      "collectTimes": 2,
+      "vet": true,
+      "vaccinate": true,
+      "breeding": false,
+      "rooster": false,
+      "sellOld": true,
+      "contest": true,
+      "roofRescueChance": 1.0,
+      "upgradePriority": [
+        "coopLevel2",
+        "fenceUpgrade",
+        "secondCoop",
+        "vaccination",
+        "coopLevel3",
+        "insulation"
+      ],
+      "skillPriority": [
+        "goodLayers",
+        "krysiaFriend",
+        "marketWit",
+        "thrifty",
+        "handyman",
+        "healthyHens",
+        "bigFeeder",
+        "gossipEar",
+        "foxProof",
+        "hatchHand",
+        "marketReading",
+        "fastGrowth"
+      ],
+      "feedOnlyWhenEmpty": false,
+      "shopShareBeforeMarket": 0.25,
+      "careChance": 1.0,
+      "helper": true,
+      "orders": 0.6,
+      "landBidFactor": 0.9,
+      "expand": true,
+      "collectorBuy": false,
+      "pedigreeFocus": false,
+      "skipsPerDay": 0,
+      "farming": {
+        "crops": {
+          "spring": [
+            "potato",
+            "barley",
+            "cabbage",
+            "pumpkin"
+          ],
+          "summer": [
+            "barley",
+            "cabbage"
+          ],
+          "autumn": [
+            "wheat"
+          ]
+        },
+        "grain": "hold",
+        "grainMinFactor": 1.05,
+        "cows": 0,
+        "pigs": 0,
+        "fieldPlots": 2,
+        "meadowPlots": 0,
+        "invest": [
+          "homeField",
+          "fieldPlot",
+          "cellar",
+          "granary",
+          "tractor",
+          "plow",
+          "seeder",
+          "trailer",
+          "fieldPlot",
+          "mill",
+          "sprayer"
+        ],
+        "insure": true,
+        "services": 1,
+        "milkOrders": 0,
+        "marketProduce": true
+      },
+      "maxHelpers": 2
+    },
+    "dairy": {
+      "label": "Gracz-bot oborowy – krowy, łąka i siano, mleko do zlewni i na zamówienia",
+      "dailyHour": 9,
+      "earlyShop": true,
+      "feedReserveDays": 4,
+      "skipFeedChance": 0.0,
+      "henTargetShare": 1.0,
+      "cashBuffer": 15,
+      "shopShare": 1.0,
+      "marketShare": 1.0,
+      "marketPriceFactor": 1.0,
+      "followPlayer": false,
+      "undercutStep": 0.0,
+      "minPriceFactor": 0.8,
+      "avoidDumpFactor": 0.0,
+      "collectTimes": 2,
+      "vet": true,
+      "vaccinate": true,
+      "breeding": false,
+      "rooster": false,
+      "sellOld": true,
+      "contest": true,
+      "roofRescueChance": 1.0,
+      "upgradePriority": [
+        "coopLevel2",
+        "fenceUpgrade",
+        "secondCoop",
+        "vaccination",
+        "coopLevel3",
+        "insulation"
+      ],
+      "skillPriority": [
+        "goodLayers",
+        "krysiaFriend",
+        "marketWit",
+        "thrifty",
+        "handyman",
+        "healthyHens",
+        "bigFeeder",
+        "gossipEar",
+        "foxProof",
+        "hatchHand",
+        "marketReading",
+        "fastGrowth"
+      ],
+      "feedOnlyWhenEmpty": false,
+      "shopShareBeforeMarket": 0.25,
+      "careChance": 1.0,
+      "helper": true,
+      "orders": 0.6,
+      "landBidFactor": 0.9,
+      "expand": true,
+      "collectorBuy": false,
+      "pedigreeFocus": false,
+      "skipsPerDay": 0,
+      "farming": {
+        "crops": {
+          "spring": [
+            "corn"
+          ],
+          "summer": [],
+          "autumn": []
+        },
+        "grain": "hold",
+        "cows": 6,
+        "cowBreed": "holstein",
+        "bull": true,
+        "pigs": 0,
+        "fieldPlots": 1,
+        "meadowPlots": 2,
+        "invest": [
+          "cowshed",
+          "homeField",
+          "meadowPlot",
+          "barn",
+          "tractor",
+          "mower",
+          "meadowPlot",
+          "milker",
+          "cowshed"
+        ],
+        "buildingCount": {
+          "cowshed": 1
+        },
+        "insure": false,
+        "services": 0,
+        "milkOrders": 1,
+        "marketProduce": true
+      },
+      "maxHelpers": 2
+    },
+    "mixed": {
+      "label": "Gracz-bot mieszany – cykl paszowy: zboże i ziemniaki dla świń i kur, łąka dla krów, obornik na pole",
+      "dailyHour": 9,
+      "earlyShop": true,
+      "feedReserveDays": 4,
+      "skipFeedChance": 0.0,
+      "henTargetShare": 1.0,
+      "cashBuffer": 15,
+      "shopShare": 1.0,
+      "marketShare": 1.0,
+      "marketPriceFactor": 1.0,
+      "followPlayer": false,
+      "undercutStep": 0.0,
+      "minPriceFactor": 0.8,
+      "avoidDumpFactor": 0.0,
+      "collectTimes": 2,
+      "vet": true,
+      "vaccinate": true,
+      "breeding": false,
+      "rooster": false,
+      "sellOld": true,
+      "contest": true,
+      "roofRescueChance": 1.0,
+      "upgradePriority": [
+        "coopLevel2",
+        "fenceUpgrade",
+        "secondCoop",
+        "vaccination",
+        "coopLevel3",
+        "insulation"
+      ],
+      "skillPriority": [
+        "goodLayers",
+        "krysiaFriend",
+        "marketWit",
+        "thrifty",
+        "handyman",
+        "healthyHens",
+        "bigFeeder",
+        "gossipEar",
+        "foxProof",
+        "hatchHand",
+        "marketReading",
+        "fastGrowth"
+      ],
+      "feedOnlyWhenEmpty": false,
+      "shopShareBeforeMarket": 0.25,
+      "careChance": 1.0,
+      "helper": true,
+      "orders": 0.6,
+      "landBidFactor": 0.9,
+      "expand": true,
+      "collectorBuy": false,
+      "pedigreeFocus": false,
+      "skipsPerDay": 0,
+      "farming": {
+        "crops": {
+          "spring": [
+            "barley",
+            "potato",
+            "corn",
+            "barley"
+          ],
+          "summer": [
+            "barley",
+            "cabbage"
+          ],
+          "autumn": [
+            "wheat"
+          ]
+        },
+        "grain": "hold",
+        "grainMinFactor": 1.05,
+        "cows": 3,
+        "cowBreed": "holstein",
+        "pigs": 5,
+        "pigBreed": "pulawska",
+        "bull": false,
+        "fieldPlots": 1,
+        "meadowPlots": 1,
+        "invest": [
+          "homeField",
+          "cellar",
+          "cowshed",
+          "pigsty",
+          "fieldPlot",
+          "meadowPlot",
+          "granary",
+          "tractor",
+          "plow",
+          "barn",
+          "mill",
+          "mower"
+        ],
+        "insure": true,
+        "services": 1,
+        "milkOrders": 0.7,
+        "marketProduce": true
+      },
+      "maxHelpers": 2
     }
   }
 }

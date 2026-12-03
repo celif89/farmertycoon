@@ -32,6 +32,18 @@
       "reveal": "hatches"
     },
     {
+      "id": "field",
+      "name": "Pole",
+      "icon": "🌾",
+      "reveal": "bedsSown"
+    },
+    {
+      "id": "barn",
+      "name": "Obora i chlewik",
+      "icon": "🐄",
+      "reveal": "livestockBought"
+    },
+    {
       "id": "village",
       "name": "Zamówienia i wieś",
       "icon": "🏘️",
@@ -268,6 +280,181 @@
       "name": "Najdroższe sprzedane zwierzę",
       "unit": "zł",
       "type": "record"
+    },
+    {
+      "id": "bedsSown",
+      "category": "field",
+      "name": "Obsiane zagony",
+      "unit": "zag.",
+      "type": "counter"
+    },
+    {
+      "id": "harvests",
+      "category": "field",
+      "name": "Zbiory z zagonów",
+      "unit": "razy",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_wheat",
+      "category": "field",
+      "name": "Pszenica",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_barley",
+      "category": "field",
+      "name": "Jęczmień",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_potato",
+      "category": "field",
+      "name": "Ziemniaki",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_silage",
+      "category": "field",
+      "name": "Kiszonka z kukurydzy",
+      "unit": "jedn.",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_cabbage",
+      "category": "field",
+      "name": "Kapusta",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_pumpkin",
+      "category": "field",
+      "name": "Dynie",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "hayMown",
+      "category": "field",
+      "name": "Siano z łąk",
+      "unit": "bel",
+      "type": "counter"
+    },
+    {
+      "id": "feedMilled",
+      "category": "field",
+      "name": "Pasza ze śrutownika",
+      "unit": "worków",
+      "type": "counter"
+    },
+    {
+      "id": "cropRevenue",
+      "category": "field",
+      "name": "Sprzedaż płodów",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "livestockBought",
+      "category": "barn",
+      "name": "Kupione zwierzęta gospodarskie",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "milkLiters",
+      "category": "barn",
+      "name": "Udojone mleko",
+      "unit": "l",
+      "type": "counter"
+    },
+    {
+      "id": "milkSold",
+      "category": "barn",
+      "name": "Sprzedane mleko",
+      "unit": "l",
+      "type": "counter"
+    },
+    {
+      "id": "milkRevenue",
+      "category": "barn",
+      "name": "Zlewnia mleka",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "calves",
+      "category": "barn",
+      "name": "Urodzone cielęta",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "piglets",
+      "category": "barn",
+      "name": "Urodzone prosięta",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "pigsSold",
+      "category": "barn",
+      "name": "Sprzedane tuczniki",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "pigKg",
+      "category": "barn",
+      "name": "Żywiec sprzedany",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "bestCowMilk",
+      "category": "records",
+      "name": "Najlepsza krowa (mleko)",
+      "unit": "l",
+      "type": "record"
+    },
+    {
+      "id": "biggestPumpkin",
+      "category": "records",
+      "name": "Największa dynia",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "contestPumpkin",
+      "category": "records",
+      "name": "Dynia z dożynek",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "heaviestPig",
+      "category": "records",
+      "name": "Najcięższy tucznik",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "bestBed_potato",
+      "category": "records",
+      "name": "Najlepszy zagon ziemniaków",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "bestBed_wheat",
+      "category": "records",
+      "name": "Najlepszy zagon pszenicy",
+      "unit": "kg",
+      "type": "record"
     }
   ],
   "financeCategories": {
@@ -276,7 +463,12 @@
       "animals": "Zwierzęta",
       "orders": "Zamówienia",
       "prizes": "Nagrody",
-      "other": "Inne"
+      "other": "Inne",
+      "crops": "Płody rolne",
+      "milk": "Mleko",
+      "livestock": "Krowy i świnie",
+      "services": "Usługi",
+      "insurance": "Odszkodowania"
     },
     "expense": {
       "feed": "Pasza",
@@ -288,7 +480,14 @@
       "land": "Działki",
       "power": "Prąd",
       "care": "Słoma i opieka",
-      "other": "Inne"
+      "other": "Inne",
+      "seeds": "Nasiona i nawozy",
+      "fuel": "Paliwo",
+      "machines": "Maszyny i mechanik",
+      "livestock": "Krowy i świnie",
+      "insurance": "Ubezpieczenie",
+      "crops": "Pole (beczkowóz)",
+      "services": "Usługi"
     }
   },
   "historyDays": 60,

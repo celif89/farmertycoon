@@ -4,7 +4,7 @@
     "base": 65,
     "exponent": 1.4
   },
-  "maxLevel": 12,
+  "maxLevel": 16,
   "xp": {
     "eggCollected": 4,
     "eggSoldShop": 3,
@@ -27,7 +27,18 @@
     "rareHatched": 60,
     "legendaryHatched": 300,
     "collectorTrade": 20,
-    "plotBought": 60
+    "plotBought": 60,
+    "bedSown": 8,
+    "bedHarvested": 14,
+    "hayMown": 20,
+    "milked": 3,
+    "calfBorn": 40,
+    "pigSold": 18,
+    "machineBought": 40,
+    "buildingBuilt": 60,
+    "serviceDone": 30,
+    "fieldWork": 3,
+    "contestWinPumpkin": 80
   },
   "firsts": {
     "collectEggs": "Pierwsze zebrane jajka",
@@ -44,7 +55,18 @@
     "pedigree": "Pierwsza kura rasowa",
     "plot": "Pierwsza kupiona działka",
     "helper": "Pierwszy pomocnik",
-    "clean": "Pierwsze sprzątanie kurnika"
+    "clean": "Pierwsze sprzątanie kurnika",
+    "plowBed": "Pierwsza orka",
+    "sowBed": "Pierwszy siew",
+    "harvest": "Pierwsze żniwa",
+    "mow": "Pierwsze koszenie",
+    "milk": "Pierwsze dojenie",
+    "sellMilk": "Pierwszy litr mleka w zlewni",
+    "pigSold": "Pierwszy tucznik sprzedany",
+    "calf": "Pierwsze cielę",
+    "tractor": "Własny ciągnik",
+    "mill": "Pierwsza pasza z własnego zboża",
+    "fertilize": "Pierwsze nawożenie"
   },
   "unlocks": {
     "2": [
@@ -69,7 +91,48 @@
     ],
     "7": [
       "coopLevel3",
-      "insulation"
+      "insulation",
+      "field",
+      "meadow",
+      "cellar",
+      "granary"
+    ],
+    "8": [
+      "tractor",
+      "plow",
+      "barn",
+      "mill"
+    ],
+    "9": [
+      "cowshed",
+      "dairy",
+      "helper2"
+    ],
+    "10": [
+      "pigsty",
+      "seeder",
+      "trailer"
+    ],
+    "11": [
+      "mower",
+      "sprayer",
+      "sow",
+      "bull",
+      "barn2"
+    ],
+    "12": [
+      "milker",
+      "combine",
+      "cowshed2",
+      "pigsty2"
+    ],
+    "13": [
+      "newTractor",
+      "helper3"
+    ],
+    "14": [
+      "cowshed3",
+      "pigsty3"
     ]
   },
   "unlockNames": {
@@ -84,6 +147,33 @@
     "coopLevel3": "Rozbudowa kurnika do poziomu 3",
     "insulation": "Ocieplenie kurnika",
     "land": "Kupowanie działek i licytacje",
-    "helper": "Pomocnik ze wsi"
+    "helper": "Pomocnik ze wsi",
+    "field": "Pole: zagony, orka i siew ręcznie",
+    "meadow": "Łąka: koszenie siana i pastwisko",
+    "cellar": "Piwniczka na ziemniaki i warzywa",
+    "granary": "Spichlerz na zboże",
+    "tractor": "Stary ciągnik (miasteczko)",
+    "plow": "Pług do ciągnika",
+    "barn": "Stodoła na siano i kiszonkę",
+    "mill": "Śrutownik – pasza z własnego zboża",
+    "cowshed": "Obora i krowy",
+    "dairy": "Zlewnia mleka",
+    "helper2": "Drugi pomocnik",
+    "pigsty": "Chlewik i tucz świń",
+    "seeder": "Siewnik",
+    "trailer": "Przyczepa z rozrzutnikiem",
+    "mower": "Kosiarka",
+    "sprayer": "Opryskiwacz",
+    "sow": "Maciora i prosięta",
+    "bull": "Byk w oborze",
+    "barn2": "Większe magazyny",
+    "milker": "Dojarka",
+    "combine": "Kombajn",
+    "cowshed2": "Rozbudowa obory",
+    "pigsty2": "Rozbudowa chlewika",
+    "newTractor": "Nowy ciągnik",
+    "helper3": "Trzeci pomocnik",
+    "cowshed3": "Duża obora",
+    "pigsty3": "Duży chlewik"
   }
 }

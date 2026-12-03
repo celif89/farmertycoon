@@ -78,5 +78,270 @@
   },
   "market": {
     "name": "Targ we wsi"
+  },
+  "_opisEtap4": "Budynki etapu 4 stawiane na siatce jak kurnik: footprint względem środka (przed obrotem), w metrach. capacity – miejsca dla zwierząt albo pojemność magazynu (store).",
+  "cowshed": {
+    "name": "Obora",
+    "icon": "🐄",
+    "species": "cow",
+    "unlock": "cowshed",
+    "levels": [
+      {
+        "level": 1,
+        "name": "Mała obora",
+        "capacity": 3,
+        "cost": 160,
+        "value": 220,
+        "unlock": "cowshed",
+        "footprint": [
+          -5,
+          -3.5,
+          5,
+          9
+        ],
+        "troughCapacity": 20
+      },
+      {
+        "level": 2,
+        "name": "Obora",
+        "capacity": 6,
+        "cost": 220,
+        "value": 480,
+        "unlock": "cowshed2",
+        "footprint": [
+          -6,
+          -4,
+          6,
+          10.5
+        ],
+        "troughCapacity": 40
+      },
+      {
+        "level": 3,
+        "name": "Duża obora",
+        "capacity": 10,
+        "cost": 380,
+        "value": 900,
+        "unlock": "cowshed3",
+        "footprint": [
+          -7.5,
+          -4.5,
+          7.5,
+          12
+        ],
+        "troughCapacity": 70
+      }
+    ]
+  },
+  "pigsty": {
+    "name": "Chlewik",
+    "icon": "🐖",
+    "species": "pig",
+    "unlock": "pigsty",
+    "levels": [
+      {
+        "level": 1,
+        "name": "Mały chlewik",
+        "capacity": 4,
+        "cost": 100,
+        "value": 140,
+        "unlock": "pigsty",
+        "footprint": [
+          -3.5,
+          -2.5,
+          3.5,
+          6.5
+        ],
+        "troughCapacity": 30
+      },
+      {
+        "level": 2,
+        "name": "Chlewik",
+        "capacity": 8,
+        "cost": 160,
+        "value": 320,
+        "unlock": "pigsty2",
+        "footprint": [
+          -4.5,
+          -3,
+          4.5,
+          7.5
+        ],
+        "troughCapacity": 60
+      },
+      {
+        "level": 3,
+        "name": "Duży chlewik",
+        "capacity": 12,
+        "cost": 260,
+        "value": 600,
+        "unlock": "pigsty3",
+        "footprint": [
+          -5.5,
+          -3,
+          5.5,
+          8.5
+        ],
+        "troughCapacity": 90
+      }
+    ]
+  },
+  "barn": {
+    "name": "Stodoła",
+    "icon": "🛖",
+    "unlock": "barn",
+    "store": [
+      "hay",
+      "straw",
+      "silage"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "name": "Drewniana stodoła",
+        "capacity": 70,
+        "cost": 110,
+        "value": 150,
+        "unlock": "barn",
+        "footprint": [
+          -4.5,
+          -3.5,
+          4.5,
+          3.5
+        ],
+        "dampRot": 0.03
+      },
+      {
+        "level": 2,
+        "name": "Murowana stodoła",
+        "capacity": 180,
+        "cost": 180,
+        "value": 380,
+        "unlock": "barn2",
+        "footprint": [
+          -5.5,
+          -4,
+          5.5,
+          4
+        ],
+        "dampRot": 0.004
+      }
+    ]
+  },
+  "granary": {
+    "name": "Spichlerz",
+    "icon": "🏛️",
+    "unlock": "granary",
+    "store": [
+      "wheat",
+      "barley"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "name": "Mały spichlerz",
+        "capacity": 500,
+        "cost": 90,
+        "value": 130,
+        "unlock": "granary",
+        "footprint": [
+          -2.5,
+          -2.5,
+          2.5,
+          2.5
+        ]
+      },
+      {
+        "level": 2,
+        "name": "Spichlerz",
+        "capacity": 1400,
+        "cost": 160,
+        "value": 330,
+        "unlock": "barn2",
+        "footprint": [
+          -3,
+          -3,
+          3,
+          3
+        ]
+      }
+    ]
+  },
+  "cellar": {
+    "name": "Piwniczka",
+    "icon": "🚪",
+    "unlock": "cellar",
+    "store": [
+      "potato",
+      "cabbage",
+      "pumpkin"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "name": "Piwniczka",
+        "capacity": 600,
+        "cost": 80,
+        "value": 120,
+        "unlock": "cellar",
+        "footprint": [
+          -2,
+          -2,
+          2,
+          2.5
+        ],
+        "spoilFactor": 1
+      },
+      {
+        "level": 2,
+        "name": "Duża piwniczka",
+        "capacity": 1500,
+        "cost": 150,
+        "value": 300,
+        "unlock": "barn2",
+        "footprint": [
+          -2.5,
+          -2.5,
+          2.5,
+          3
+        ],
+        "spoilFactor": 0.7
+      }
+    ]
+  },
+  "storage": {
+    "_opis": "Magazyn domowy bez budynków (spiżarnia, strych) i psucie się zapasów. pumpkinKg – ile miejsca zajmuje jedna dynia. spoilPerDay – część zapasu, która psuje się dziennie (w piwniczce × spoilFactor, poza nią × outsideFactor).",
+    "home": {
+      "hay": 15,
+      "straw": 10,
+      "silage": 0,
+      "wheat": 60,
+      "barley": 60,
+      "potato": 150,
+      "cabbage": 80,
+      "pumpkin": 30
+    },
+    "pumpkinKg": 15,
+    "spoilPerDay": {
+      "potato": 0.006,
+      "cabbage": 0.012,
+      "pumpkin": 0.01,
+      "silage": 0.002,
+      "hay": 0,
+      "straw": 0,
+      "wheat": 0,
+      "barley": 0
+    },
+    "outsideFactor": 4,
+    "millGrainPerBag": 14
+  },
+  "bed": {
+    "name": "Zagon",
+    "footprint": [
+      -4,
+      -4,
+      4,
+      4
+    ]
   }
 }

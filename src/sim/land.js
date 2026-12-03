@@ -60,28 +60,41 @@ export function coopFootprint(data, level, x, z, rot) {
   return rotateRect(data.buildings.coop.levels[level - 1].footprint, x, z, rot);
 }
 
+/** Prostokąt zajmowany przez dowolny obiekt na siatce: kurnik, budynek etapu 4 albo zagon. */
+export function kindFootprint(data, kind, level, x, z, rot) {
+  if (kind === 'bed') return rotateRect(data.buildings.bed.footprint, x, z, rot);
+  const def = data.buildings[kind];
+  return rotateRect(def.levels[Math.min(level, def.levels.length) - 1].footprint, x, z, rot);
+}
+
+/** Wszystkie zajęte prostokąty na działce (kurniki, budynki, zagony wszystkich gospodarstw). */
+export function occupiedRects(state, data, plotId, ignoreId = null) {
+  const out = [];
+  for (const f of state.farms) {
+    for (const c of f.coops) if (c.plotId === plotId && c.id !== ignoreId) out.push({ id: c.id, rect: coopFootprint(data, c.level, c.x, c.z, c.rot) });
+    for (const b of f.buildings ?? []) if (b.plotId === plotId && b.id !== ignoreId) out.push({ id: b.id, rect: kindFootprint(data, b.type, b.level, b.x, b.z, b.rot) });
+    for (const b of f.beds ?? []) if (b.plotId === plotId && b.id !== ignoreId) out.push({ id: b.id, rect: kindFootprint(data, 'bed', 1, b.x, b.z, 0) });
+  }
+  return out;
+}
+
 const overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
 /**
- * Czy można postawić (albo rozbudować) kurnik w danym miejscu.
- * Zwraca { ok, reason, rect }.
+ * Czy można postawić (albo rozbudować) obiekt w danym miejscu: kurnik (kind 'coop'), budynek etapu 4
+ * ('cowshed', 'pigsty', 'barn', 'granary', 'cellar') albo zagon ('bed'). Zwraca { ok, reason, rect }.
  */
-export function canPlace(state, data, farm, { plotId, x, z, rot = 0, level = 1, ignoreCoopId = null }) {
+export function canPlace(state, data, farm, { plotId, x, z, rot = 0, level = 1, ignoreCoopId = null, ignoreId = null, kind = 'coop' }) {
   const plot = plotDef(data, plotId);
   if (!plot) return { ok: false, reason: 'badSlot' };
   if (plotOwner(state, plotId) !== farm.id) return { ok: false, reason: 'notYourPlot' };
   if (![x, z, rot].every(Number.isFinite)) return { ok: false, reason: 'badSlot' };
-  const rect = coopFootprint(data, level, x, z, rot);
+  const rect = kind === 'coop' ? coopFootprint(data, level, x, z, rot) : kindFootprint(data, kind, level, x, z, rot);
   const [px0, pz0, px1, pz1] = plot.rect;
   const m = 0.5;
   if (rect[0] < px0 + m || rect[1] < pz0 + m || rect[2] > px1 - m || rect[3] > pz1 - m) return { ok: false, reason: 'outsidePlot', rect };
   for (const r of plot.reserved ?? []) if (overlap(rect, r)) return { ok: false, reason: 'noSpace', rect };
-  for (const f of state.farms) {
-    for (const c of f.coops) {
-      if (c.id === ignoreCoopId || c.plotId !== plotId) continue;
-      if (overlap(rect, coopFootprint(data, c.level, c.x, c.z, c.rot))) return { ok: false, reason: 'noSpace', rect };
-    }
-  }
+  for (const o of occupiedRects(state, data, plotId, ignoreId ?? ignoreCoopId)) if (overlap(rect, o.rect)) return { ok: false, reason: 'noSpace', rect };
   return { ok: true, rect };
 }
 
@@ -90,21 +103,24 @@ export function canPlace(state, data, farm, { plotId, x, z, rot = 0, level = 1, 
  * Najpierw szukamy miejsca „z zapasem”: nowy kurnik da się kiedyś rozbudować do najwyższego poziomu
  * i nie blokuje rozbudowy kurników, które już stoją. Dopiero gdy takiego nie ma – dowolne wolne.
  */
-export function findFreeSpot(state, data, farm, level = 1) {
+export function findFreeSpot(state, data, farm, level = 1, kind = 'coop', { plots = null } = {}) {
   const step = 2;
-  const maxLevel = data.buildings.coop.levels.length;
+  const maxLevel = (kind === 'coop' ? data.buildings.coop : data.buildings[kind]).levels.length;
   let guard = 0;
   let fallback = null;
-  for (const plotId of farmPlots(state, farm)) {
+  for (const plotId of plots ?? farmPlots(state, farm)) {
     const [x0, z0, x1, z1] = plotDef(data, plotId).rect;
-    const grown = farm.coops.filter((c) => c.plotId === plotId).map((c) => coopFootprint(data, maxLevel, c.x, c.z, c.rot));
+    const grown = [
+      ...farm.coops.filter((c) => c.plotId === plotId).map((c) => coopFootprint(data, data.buildings.coop.levels.length, c.x, c.z, c.rot)),
+      ...(farm.buildings ?? []).filter((b) => b.plotId === plotId).map((b) => kindFootprint(data, b.type, 9, b.x, b.z, b.rot)),
+    ];
     for (let z = z0 + 3; z < z1 - 3; z += step) {
       for (let x = x0 + 5; x < x1 - 5; x += step) {
         if (++guard > 5000) return fallback;
         for (const rot of [0, 2]) {
-          if (!canPlace(state, data, farm, { plotId, x, z, rot, level }).ok) continue;
+          if (!canPlace(state, data, farm, { plotId, x, z, rot, level, kind }).ok) continue;
           fallback ??= { plotId, x, z, rot };
-          const big = canPlace(state, data, farm, { plotId, x, z, rot, level: maxLevel });
+          const big = canPlace(state, data, farm, { plotId, x, z, rot, level: maxLevel, kind });
           if (big.ok && !grown.some((r) => overlap(big.rect, r))) return { plotId, x, z, rot };
         }
       }

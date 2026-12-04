@@ -215,3 +215,53 @@ describe('wyposażenie i boty nowych gałęzi', () => {
     expect(dayOf(sim.state.time.minute, gameData)).toBeGreaterThan(20);
   }, 60000);
 });
+
+describe('zamówienia nowych gałęzi', () => {
+  const tpl = (id) => gameData.orders.templates.find((t) => t.id === id);
+
+  it('każda gałąź ma 5–8 szablonów zamówień', () => {
+    const byUnlock = (keys) => gameData.orders.templates.filter((t) => keys.includes(t.unlock)).length;
+    for (const [branch, keys] of Object.entries({ garden: ['garden'], rabbits: ['rabbits'], pigs: ['pigPen', 'potatoPatch'], apiary: ['bees'], orchard: ['orchard'] })) {
+      const n = byUnlock(keys);
+      expect(n, branch).toBeGreaterThanOrEqual(5);
+      expect(n, branch).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it('króliki na zamówienie: najpierw młode, para rozpłodowa zostaje', async () => {
+    const { createOrder } = await import('../src/sim/orders.js');
+    const sim = Simulation.newGame({ seed: 4, start: 'ogrodek', code: 'MALA22' }, gameData);
+    const f = sim.player;
+    const o = createOrder(sim.state, gameData, { ...tpl('rabbitBreeder'), qty: [2, 2] });
+    expect(canFulfillNow(sim, o)).toBe(false); // tylko para rozpłodowa
+    const { createRabbit } = await import('../src/sim/branches/rabbits.js');
+    const hutch = f.buildings.find((b) => b.type === 'hutch');
+    for (let i = 0; i < 3; i++) createRabbit(sim.state, gameData, f, hutch.id, { breed: 'rabbitGrey', role: 'kit', ageDays: 6 });
+    const cash = f.cash;
+    expect(sim.dispatch({ type: 'fulfillOrder', farmId: P, orderId: o.id }).ok).toBe(true);
+    expect(f.cash).toBeCloseTo(cash + o.total, 2);
+    expect(f.livestock.filter((a) => a.species === 'rabbit' && a.role === 'kit').length).toBe(1);
+    expect(f.livestock.some((a) => a.role === 'doe') && f.livestock.some((a) => a.role === 'buck')).toBe(true);
+  });
+
+  it('tucznik na zamówienie dopiero, gdy podrośnie; miód z magazynu', async () => {
+    const { createOrder } = await import('../src/sim/orders.js');
+    const sim = Simulation.newGame({ seed: 4, start: 'swinka', code: 'MALA22' }, gameData);
+    const f = sim.player;
+    const o = createOrder(sim.state, gameData, tpl('butcherZenek'));
+    expect(sim.dispatch({ type: 'fulfillOrder', farmId: P, orderId: o.id }).error).toBe('notEnoughItems');
+    f.livestock[0].weight = gameData.livestock.pig.targetWeight;
+    expect(sim.dispatch({ type: 'fulfillOrder', farmId: P, orderId: o.id }).ok).toBe(true);
+    expect(f.livestock.filter((a) => a.species === 'pig').length).toBe(0);
+    const h = createOrder(sim.state, gameData, tpl('honeyCafe'));
+    f.inventory.honeyMulti = h.qty;
+    const sold = f.stats.honeyJarsSold ?? 0;
+    expect(sim.dispatch({ type: 'fulfillOrder', farmId: P, orderId: h.id }).ok).toBe(true);
+    expect(f.inventory.honeyMulti).toBe(0);
+    expect(f.stats.honeyJarsSold).toBe(sold + h.qty);
+  });
+});
+
+function canFulfillNow(sim, o) {
+  return sim.dispatch({ type: 'fulfillOrder', farmId: P, orderId: o.id }).ok;
+}

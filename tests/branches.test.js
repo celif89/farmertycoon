@@ -111,11 +111,11 @@ describe('króliki', () => {
     const farm = farmWith(sim, ['rabbits1']);
     const hutch = build(sim, 'hutch');
     for (const sex of ['f', 'm', 'f']) expect(sim.dispatch({ type: 'buyRabbit', farmId: P, breed: 'rabbitGrey', sex }).ok).toBe(true);
-    farm.inventory.hay = 40;
+    farm.inventory.hay = 400;
     sim.on('dayStarted', () => {
       hutch.water = 1;
       hutch.dirt = 0;
-      if (hutch.trough < 2) sim.dispatch({ type: 'feedTrough', farmId: P, buildingId: hutch.id, item: 'hay', qty: 3 });
+      if (hutch.trough < 2) sim.dispatch({ type: 'feedTrough', farmId: P, buildingId: hutch.id, item: 'hay', qty: 12 });
     });
     return { sim, farm, hutch };
   }
@@ -123,7 +123,7 @@ describe('króliki', () => {
   it('szybko się mnożą, młode dorastają; legendarny Złotouch nie jest w sklepie', () => {
     const { sim, farm } = rabbitFarm();
     sim.dispatch({ type: 'feedTrough', farmId: P, buildingId: farm.buildings[0].id, item: 'hay', qty: 3 });
-    sim.advance(DAY * 14);
+    sim.advance(DAY * 10);
     const kits = farm.livestock.filter((a) => a.species === 'rabbit' && a.role === 'kit');
     expect(kits.length).toBeGreaterThan(2);
     expect(sim.dispatch({ type: 'buyRabbit', farmId: P, breed: 'rabbitGolden' }).error).toBe('locked');

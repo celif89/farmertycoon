@@ -14,7 +14,9 @@ import { resolveDifficulty, param } from './params.js';
 import { eggClassOf, rarityOf, rarityRank } from './breeds.js';
 import { recordStat, recordBest } from './stats.js';
 import { canPlace, plotPrice, plotOwner, auctionMinBid, plotDef } from './land.js';
-import { canFulfill, animalsForOrder, PRODUCE_ITEMS, takeProduce, completeOrder } from './orders.js';
+import { canFulfill, animalsForOrder, PRODUCE_ITEMS, LIVESTOCK_ORDER_ITEMS, takeProduce, completeOrder } from './orders.js';
+import { removeRabbit } from './branches/rabbits.js';
+import { removeBeast } from './farming/livestock.js';
 import { farmingHandlers, sellProduce, buySupplies, noteSold } from './farming/commands.js';
 import { branchHandlers } from './branches/commands.js';
 import { enqueueTask } from './farming/work.js';
@@ -395,6 +397,16 @@ export const commandHandlers = {
       recordStat(state, data, farm, 'soldOrders', o.qty);
       recordStat(state, data, farm, 'eggRevenue', o.total);
       earn(farm, o.total, 'orders');
+    } else if (LIVESTOCK_ORDER_ITEMS.includes(o.item)) {
+      // króliki i tuczniki z farm.livestock (etap 5)
+      for (const a of animalsForOrder(data, farm, o).slice(0, o.qty)) {
+        if (a.species === 'rabbit') removeRabbit(state, data, farm, a, 'sold', o.unitPrice);
+        else removeBeast(state, data, farm, a, 'sold', o.unitPrice);
+      }
+      earn(farm, o.total, 'orders');
+      farm.stats.animalsSold += o.qty;
+      if (o.item === 'rabbit') farm.stats.rabbitsSold = (farm.stats.rabbitsSold ?? 0) + o.qty;
+      if (o.item === 'fattener') farm.stats.pigsSold = (farm.stats.pigsSold ?? 0) + o.qty;
     } else {
       const list = animalsForOrder(data, farm, o).slice(0, o.qty);
       for (const a of list) sellAway(state, data, farm, a, o.unitPrice, 'order', 'orders');

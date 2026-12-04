@@ -75,7 +75,10 @@ function dairyFarm(sim, cows = 10) {
 function stepGrazing(sim, minutes) {
   for (let i = 0; i < minutes; i++) {
     sim.step();
-    for (const a of player(sim).livestock) if (a.species === 'cow') a.activity = 'pasture';
+    for (const a of player(sim).livestock) {
+      if (a.species === 'cow') a.activity = 'pasture';
+      a.sickUntil = 0; // test ruchu: chore zwierzę zostaje w budynku, więc wyłączamy choroby
+    }
     for (const m of player(sim).meadows) m.grass = 1;
   }
 }

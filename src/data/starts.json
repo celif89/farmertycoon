@@ -19,7 +19,7 @@
       "freeRungs": [
         "poultry1"
       ],
-      "cashBonus": 60,
+      "cashBonus": 20,
       "setup": {
         "coop": true,
         "hens": 3,
@@ -211,7 +211,7 @@
       "freeRungs": [
         "pigs1"
       ],
-      "cashBonus": -30,
+      "cashBonus": 0,
       "setup": {
         "pigPen": true,
         "piglets": 1,
@@ -309,7 +309,7 @@
       "freeRungs": [
         "apiary1"
       ],
-      "cashBonus": -10,
+      "cashBonus": -40,
       "setup": {
         "hives": 2,
         "colonyStrength": 0.6,

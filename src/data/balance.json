@@ -841,8 +841,9 @@
     "closeHour": 18
   },
   "orders": {
-    "targetActive": 3,
+    "targetActive": 4,
     "maxTakenPerFarm": 2,
+    "fattenerMinWeight": 0.9,
     "urgentHours": 30,
     "urgentBonus": 1.3,
     "failRep": -2,

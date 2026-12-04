@@ -30,10 +30,10 @@
     "miasto": {
       "name": "Z miasta na wieś",
       "icon": "🏙️",
-      "desc": "Rzuciłeś korporację i kupiłeś gospodarstwo. Pieniędzy dużo, ale we wsi nikt ci nie ufa: gorsze ceny i mało kupców przy stoisku, dopóki nie zdobędziesz zaufania. Cel: reputacja 90 i pierwsze miejsce w rankingu w 2 lata.",
+      "desc": "Rzuciłeś korporację i kupiłeś gospodarstwo. Pieniędzy dużo, ale we wsi nikt ci nie ufa: gorsze ceny i mało kupców przy stoisku, dopóki nie zdobędziesz zaufania. Cel: reputacja 90 i pierwsze miejsce w rankingu w półtora roku (60 dni).",
       "start": "kurnik",
       "code": "MASTA2",
-      "days": 80,
+      "days": 60,
       "cash": 1500,
       "reputation": 0,
       "unlocked": true,
@@ -43,7 +43,7 @@
         { "type": "rank", "target": 1, "title": "Pierwsze miejsce w rankingu" }
       ],
       "lose": [{ "type": "timeUp" }, { "type": "bankrupt" }],
-      "stars": [{ "type": "daysLeft", "min": 30, "title": "W mniej niż półtora roku" }, { "type": "cashAtEnd", "min": 1500, "title": "Nie straciłeś oszczędności" }],
+      "stars": [{ "type": "daysLeft", "min": 8, "title": "Ponad tydzień przed czasem" }, { "type": "cashAtEnd", "min": 1500, "title": "Nie straciłeś oszczędności" }],
       "dialogues": {
         "intro": [
           { "who": "Pani Krystyna", "icon": "👵", "text": "O, miastowy. Pewnie myśli, że jajka rosną w lodówce." },
@@ -108,7 +108,7 @@
     "pszczelarz": {
       "name": "Pszczelarz z pasją",
       "icon": "🐝",
-      "desc": "Tylko pasieka i sad. Okolica pełna kwiatów: rzepak, akacje, lipy, gryka i las. Pożytek jest tu dużo bogatszy niż gdzie indziej. Zbierz w Księdze wszystkie 6 rodzajów miodu i sprzedaj 25 słoików w rok. Odbieraj miód zaraz po każdym kwitnieniu!",
+      "desc": "Tylko pasieka i sad. Okolica pełna kwiatów: rzepak, akacje, lipy, gryka i las. Pożytek jest tu dużo bogatszy niż gdzie indziej. Zbierz w Księdze wszystkie 6 rodzajów miodu i sprzedaj 20 słoików w rok. Odbieraj miód zaraz po każdym kwitnieniu!",
       "start": "pasieka",
       "code": "PSZCZA",
       "days": 40,
@@ -119,7 +119,7 @@
       "rules": { "allowedBranches": ["apiary", "orchard"] },
       "goals": [
         { "type": "honeyTypes", "target": 6, "title": "6 rodzajów miodu w Księdze" },
-        { "type": "stat", "stat": "honeyJarsSold", "target": 25, "title": "Sprzedaj 25 słoików miodu" }
+        { "type": "stat", "stat": "honeyJarsSold", "target": 20, "title": "Sprzedaj 20 słoików miodu" }
       ],
       "lose": [{ "type": "timeUp" }, { "type": "bankrupt" }],
       "stars": [{ "type": "daysLeft", "min": 8, "title": "Przed zimą" }, { "type": "hivesAtEnd", "min": 6, "title": "6 rodzin w pasiece" }],
@@ -127,7 +127,7 @@
         "intro": [
           { "who": "Dziadek Józek", "icon": "👴", "text": "Rzepak kwitnie na początku wiosny, akacja pod jej koniec. Lipa na początku lata, gryka później, a spadź z lasu pod koniec lata. Kto odbiera miód w porę, ten ma wszystkie rodzaje." }
         ],
-        "win": [{ "who": "Dziadek Józek", "icon": "👴", "text": "Sześć miodów i dwadzieścia pięć słoików! Jesteś prawdziwym pszczelarzem z pasją." }],
+        "win": [{ "who": "Dziadek Józek", "icon": "👴", "text": "Sześć miodów i dwadzieścia słoików! Jesteś prawdziwym pszczelarzem z pasją." }],
         "lose": [{ "who": "Dziadek Józek", "icon": "👴", "text": "Pszczoły uczą cierpliwości. Za rok pójdzie lepiej." }]
       }
     }

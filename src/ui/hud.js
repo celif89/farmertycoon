@@ -2,7 +2,7 @@
 // cel, targ, zamówienia, pomocnik, licytacja.
 import { el, setText } from './dom.js';
 import { zl } from './texts.js';
-import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen } from '../sim/index.js';
+import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen, isReady, isRipe } from '../sim/index.js';
 
 export class Hud {
   constructor(root, h) {
@@ -41,12 +41,21 @@ export class Hud {
     this.farmBtn = el('button', { class: 'hud-btn', title: 'Gospodarstwo – magazyny, mleko, pogoda, budynki (G)', onclick: () => h.onFarm() }, '🏡');
     this.townBtn = el('button', { class: 'hud-btn', title: 'Miasteczko – skup, paliwo, maszyny (M)', onclick: h.onTown }, '🏘️');
     this.helperBtn = el('button', { class: 'hud-btn', title: 'Pomocnicy', onclick: h.onHelper }, '👨‍🌾');
+    // etap 5: szybkie przyciski gałęzi – widoczne tylko, gdy gracz ma ogródek, króliki, świnkę, ule, sad, stoisko
+    this.branchBtns = [
+      ['garden', '🥕', 'Ogródek – grządki, podlewanie, zbiór'],
+      ['rabbits', '🐇', 'Króliki – klatki, karmienie, sprzedaż'],
+      ['pigPen', '🐷', 'Świnka – zagroda i resztki od sąsiadów'],
+      ['apiary', '🐝', 'Pasieka – ule, miodobranie, rój'],
+      ['orchard', '🍎', 'Sad – drzewa, zbiór owoców, przycinanie'],
+      ['stand', '🧺', 'Stoisko przy drodze'],
+    ].map(([kind, icon, title]) => ({ kind, node: el('button', { class: 'hud-btn branch-btn', title, onclick: () => h.onBranch?.(kind), style: 'display:none' }, icon) }));
     const bar = el('div', { class: 'hud-bar compact' }, this.cash, this.eggs, this.feed, this.hens, this.milk, this.level, this.rep, this.clock, this.weather,
       el('div', { class: 'hud-speed' }, this.speedButtons, this.debugSpeed),
       el('div', { class: 'skip-wrap' }, skipBtn, this.skipMenu),
       el('button', { class: 'hud-btn', title: 'Zamówienia mieszkańców (O)', onclick: h.onOrders }, '📜'),
       this.devBtn = el('button', { class: 'hud-btn', title: 'Rozwój gospodarstwa – gałęzie i szczeble (R)', onclick: () => h.onDevelopment() }, '🌳'),
-      this.fieldBtn, this.farmBtn, this.townBtn, this.helperBtn,
+      this.fieldBtn, this.farmBtn, this.townBtn, this.helperBtn, ...this.branchBtns.map((b) => b.node),
       el('button', { class: 'hud-btn', title: 'Księga zwierząt', onclick: h.onBook }, '📖'),
       el('button', { class: 'hud-btn', title: 'Statystyki (I)', onclick: () => h.onStats() }, '📊'),
       el('button', { class: 'hud-btn', title: 'Budowa (B)', onclick: h.onBuild }, '🔨'),
@@ -113,6 +122,33 @@ export class Hud {
     return { x: r.left + 16, y: r.top + r.height / 2 };
   }
 
+  /** Etap 5: które przyciski gałęzi pokazać i czy coś czeka (kropka jak przy dzwonku). */
+  updateBranches(state, data, farm) {
+    const types = new Set((farm.buildings ?? []).map((b) => b.type));
+    const species = new Set((farm.buildings ?? []).map((b) => data.buildings[b.type]?.species));
+    const garden = (farm.beds ?? []).filter((b) => b.garden);
+    const show = {
+      garden: garden.length > 0 || isUnlocked(data, farm, 'garden'),
+      rabbits: species.has('rabbit'),
+      pigPen: types.has('pigPen'),
+      apiary: (farm.hives ?? []).length > 0 || types.has('hive') || types.has('beePavilion'),
+      orchard: (farm.trees ?? []).length > 0,
+      stand: types.has('roadStand'),
+    };
+    const alert = {
+      garden: garden.some((b) => isReady(b)),
+      rabbits: (farm.livestock ?? []).some((a) => a.species === 'rabbit' && (a.escaped || a.sickUntil > state.time.minute)),
+      pigPen: (farm.scraps?.buckets ?? 0) > 0,
+      apiary: Boolean(farm.swarm) || (farm.beeWater ?? 1) < 0.15,
+      orchard: (farm.trees ?? []).some((t) => isRipe(t)),
+      stand: false,
+    };
+    for (const b of this.branchBtns) {
+      b.node.style.display = show[b.kind] ? '' : 'none';
+      b.node.classList.toggle('has-new', Boolean(show[b.kind] && alert[b.kind]));
+    }
+  }
+
   update(state, data, farm, minute, speed, { holdEggs = 0, holdCash = 0, pendingEvents = 0, unread = 0 } = {}) {
     setText(this.cash.querySelector('.hud-value'), zl(farm.cash - holdCash));
     this.cash.classList.toggle('negative', farm.cash < 0);
@@ -165,6 +201,7 @@ export class Hud {
     this.townBtn.classList.toggle('dim', !isTownOpen(state, data));
     this.helperBtn.style.display = farm.helpers?.length || isUnlocked(data, farm, 'helper') ? '' : 'none';
     this.bellBtn.classList.toggle('has-new', unread > 0);
+    this.updateBranches(state, data, farm);
 
     // ---- panel boczny ----
     const g = goalProgress(state, data, farm);

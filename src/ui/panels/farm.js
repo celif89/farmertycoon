@@ -85,9 +85,19 @@ export function farmPanel(game, initial = 'store') {
       buildings.replaceChildren(...(farm.buildings.length ? farm.buildings.map((b) => {
         const def = buildingDef(data, b);
         const n = beastsIn(farm, b.id).length;
-        return el('div', { class: 'upgrade-row' }, el('div', { class: 'upgrade-text' }, el('b', {}, `${BUILDING_ICONS[b.type]} ${def.name}`), el('div', { class: 'note' }, b.type === 'cowshed' || b.type === 'pigsty' ? `${n}/${def.capacity} zwierząt` : `pojemność ${def.capacity}`)),
+        return el('div', { class: 'upgrade-row' }, el('div', { class: 'upgrade-text' }, el('b', {}, `${BUILDING_ICONS[b.type]} ${def.name}`), el('div', { class: 'note' }, buildingNote(data, farm, b, def, n))),
           el('div', { class: 'col' }, btn('Otwórz', () => game.openBuilding(b.id), 'btn-small btn-primary'), btn('👀', () => { game.windows.close(); game.view.focusOn(b.id, 26); }, 'btn-tiny')));
       }) : [el('div', { class: 'note' }, 'Nie masz jeszcze budynków gospodarskich. Obora, chlewik, stodoła, spichlerz i piwniczka – w oknie Budowa (B).')]));
     },
   };
+}
+
+/** Krótki opis budynku na liście (etap 5: klatki, ule, szklarnia, stoisko nie mają „pojemności”). */
+function buildingNote(data, farm, b, def, n) {
+  const D = data.buildings[b.type];
+  if (D.species) return `${n}/${def.capacity} zwierząt`;
+  if (D.colonies) return `rodzin: ${(farm.hives ?? []).filter((h) => h.buildingId === b.id).length}/${D.colonies}`;
+  if (def.beds) return `${def.beds.length} grządki pod folią`;
+  if (def.slots) return `${def.slots} miejsca na ladzie`;
+  return def.capacity !== undefined ? `pojemność ${def.capacity}` : '';
 }

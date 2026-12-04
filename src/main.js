@@ -28,6 +28,15 @@ import { bookPanel } from './ui/panels/book.js';
 import { statsPanel, henCardPanel, beastCardPanel } from './ui/panels/stats.js';
 import { fieldPanel } from './ui/panels/field.js';
 import { buildingPanel } from './ui/panels/barn.js';
+import { gardenPanel } from './ui/panels/garden.js';
+import { rabbitPanel } from './ui/panels/rabbits.js';
+import { apiaryPanel } from './ui/panels/apiary.js';
+import { orchardPanel } from './ui/panels/orchard.js';
+import { standPanel } from './ui/panels/stand.js';
+import { featurePanel } from './ui/panels/feature.js';
+import { catchSwarm, collectScraps } from './ui/branchActions.js';
+import { branchTooltip, branchEvent } from './ui/branchWorld.js';
+import { featureInfo } from './ui/branchText.js';
 import { townPanel } from './ui/panels/town.js';
 import { farmPanel } from './ui/panels/farm.js';
 import { ACTION_NAMES, itemLabel, qtyText } from './ui/farmText.js';
@@ -98,6 +107,7 @@ class Game {
       onField: () => this.openField(),
       onFarm: (tab) => this.openFarm(tab),
       onTown: () => this.openTown(),
+      onBranch: (kind) => this.openBranch(kind),
     });
     this.view = new GameView(document.getElementById('scene'), data, FARMS_META, {
       onClick: (pick) => this.onWorldClick(pick),
@@ -523,8 +533,8 @@ class Game {
     this.openPanel(fieldPanel(this, opts));
   }
 
-  openBuilding(buildingId) {
-    this.openPanel(buildingPanel(this, buildingId));
+  openBuilding(buildingId, opts = {}) {
+    this.openPanel(buildingPanel(this, buildingId, opts));
   }
 
   openBeastCard(animalId) {
@@ -553,6 +563,83 @@ class Game {
 
   openHenCard(animalId) {
     this.openPanel(henCardPanel(this, animalId));
+  }
+
+  // ---------- etap 5: ogródek, króliki, świnka, pasieka, sad, stoisko ----------
+  openGarden(opts = {}) {
+    if (this.windows.isOpen('garden') && !opts.bedId && !opts.coverId) return this.windows.close();
+    this.openPanel(gardenPanel(this, opts));
+  }
+
+  /** Klatki z królikami (pierwsze albo te, w których siedzi wskazany królik). */
+  openRabbits(opts = {}) {
+    const a = opts.animalId ? this.player.livestock.find((x) => x.id === opts.animalId) : null;
+    const b = a ? findBuilding(this.player, a.buildingId) : this.player.buildings.find((x) => data.buildings[x.type]?.species === 'rabbit');
+    if (b) this.openPanel(rabbitPanel(this, b.id, opts));
+    else this.openBuild();
+  }
+
+  openPigPen() {
+    const b = this.player.buildings.find((x) => x.type === 'pigPen') ?? this.player.buildings.find((x) => data.buildings[x.type]?.species === 'pig');
+    if (b) this.openBuilding(b.id);
+    else this.openBuild();
+  }
+
+  openApiary(opts = {}) {
+    if (this.windows.isOpen('apiary') && !opts.hiveId && !opts.buildingId) return this.windows.close();
+    this.openPanel(apiaryPanel(this, opts));
+  }
+
+  openOrchard(opts = {}) {
+    if (this.windows.isOpen('orchard') && !opts.treeId) return this.windows.close();
+    this.openPanel(orchardPanel(this, opts));
+  }
+
+  openStand() {
+    this.openPanel(standPanel(this));
+  }
+
+  openFeature(featureId) {
+    this.openPanel(featurePanel(this, featureId));
+  }
+
+  /** Księga (kury / króliki / pszczoły / miody) – opcjonalnie od wskazanej zakładki. */
+  openBook(tab) {
+    this.openPanel(bookPanel(this, typeof tab === 'string' ? tab : undefined));
+  }
+
+  /** Szybkie przyciski gałęzi w HUD (🥕 🐇 🐷 🐝 🍎 🧺). */
+  openBranch(kind) {
+    ({ garden: () => this.openGarden(), rabbits: () => this.openRabbits(), pigPen: () => this.openPigPen(), apiary: () => this.openApiary(), orchard: () => this.openOrchard(), stand: () => this.openStand() })[kind]?.();
+  }
+
+  /**
+   * Budowa z menu: budynek z podglądem stawia się jak kurnik; gdy podglądu nie da się pokazać
+   * (np. brak modelu 3D) – budynek staje sam w pierwszym wolnym miejscu na działce.
+   */
+  placeBuilding(kind) {
+    if (data.buildings[kind]?.levels?.[0]?.footprint) {
+      try {
+        return this.enterBuildMode(kind);
+      } catch (err) {
+        console.warn(`[budowa] brak podglądu dla „${kind}” – stawiam automatycznie`, err);
+        this.exitBuildMode();
+      }
+    }
+    const spot = findFreeSpot(this.sim.state, data, this.player, 1, kind);
+    if (!spot) return this.toasts.show(`⚠️ ${ERRORS.noSpace}`, 'error', 3000);
+    const r = this.dispatch({ type: 'build', kind, plotId: spot.plotId, x: spot.x, z: spot.z, rot: spot.rot ?? 0 });
+    if (r.ok) {
+      this.windows.close(true);
+      this.toasts.show(`🏗️ ${data.buildings[kind].name} stoi!`, 'good');
+      try {
+        this.view.syncAll(this.sim.state);
+        this.view.focusOn(r.events.find((e) => e.buildingId)?.buildingId, 30);
+      } catch (err) {
+        console.warn('[budowa] widok nie pokazał nowego budynku', err);
+      }
+    }
+    return r;
   }
 
   debugRareHatch(breed) {
@@ -766,7 +853,7 @@ class Game {
   }
 
   pendingEvents() {
-    return this.sim.state.events.active.filter((a) => (a.farmId === this.playerId || (!a.farmId && !(a.decided ?? []).includes(this.playerId))) && ['disease', 'wholesaler', 'festival', 'roofHen', 'collector', 'cowEscape', 'drought', 'harvestBreakdown', 'flies', 'dozynki'].includes(a.defId));
+    return this.sim.state.events.active.filter((a) => (a.farmId === this.playerId || (!a.farmId && !(a.decided ?? []).includes(this.playerId))) && ['disease', 'wholesaler', 'festival', 'roofHen', 'collector', 'cowEscape', 'drought', 'harvestBreakdown', 'flies', 'dozynki', 'hornets', 'rabbitEscape', 'honeyFestival'].includes(a.defId));
   }
 
   openPendingEvent() {
@@ -783,8 +870,11 @@ class Game {
       harvestBreakdown: 'Ciągnik stoi zepsuty w środku żniw. Co robimy?',
       flies: 'Muchy męczą krowy – mleka coraz mniej.',
       dozynki: 'Dożynki! Zgłaszasz dynię i krowę do konkursów?',
+      hornets: 'Szerszenie wciąż polują przy ulach. Co robimy?',
+      rabbitEscape: 'Królik wciąż siedzi w kapuście sąsiada!',
+      honeyFestival: 'Święto miodu! Zgłaszasz swój miód do konkursu? (wyniki o 15:00)',
     }[act.defId] ?? 'Kury chorują. Wezwać weterynarza?';
-    this.openPanel(eventPanel({ type: 'eventHappened', defId: act.defId, eventId: act.id, title: def.title, icon: def.icon, text, qty: act.qty, price: act.price, vetPrice: data.balance.shop.vetPrice }, this));
+    this.openPanel(eventPanel({ type: 'eventHappened', defId: act.defId, eventId: act.id, title: def.title, icon: def.icon, text, qty: act.qty, price: act.price, fine: act.fine, vetPrice: data.balance.shop.vetPrice }, this));
   }
 
   onSimEvent(e) {
@@ -792,6 +882,7 @@ class Game {
     this.view.handleEvent(e, state);
     this.tutorial.handleEvent(e, this.playerId);
     const mine = this.isMine(e);
+    branchEvent(this, e); // etap 5: rój, pszczoły, króliki, resztki, sad, stoisko, konkurs miodów
     if (mine && IMPORTANT.has(e.type)) this.attention({ levelUp: 'nowy poziom!', rareHatched: 'wykluło się coś rzadkiego!', henBroody: 'kura została kwoką', auctionAnnounced: 'licytacja działki', goalCompleted: 'cel osiągnięty', farmBankrupt: 'bankructwo', tractorBroken: 'ciągnik się zepsuł', calfBorn: 'urodziło się cielę', pigletsBorn: 'urodziły się prosięta', helperQuit: 'pomocnik odchodzi', weatherDamage: 'szkody w uprawach', cropLost: 'uprawa zmarzła' }[e.type]);
     if ((e.type === 'eventHappened' || e.type === 'eventForewarned') && !e.minor && (mine || (e.defId === 'fox' && e.farmId === this.playerId))) this.attention(e.title ?? 'zdarzenie we wsi');
     if (e.type === 'orderNew' && e.urgent && this.skip) this.stopSkip('pilne zamówienie we wsi');
@@ -1173,7 +1264,8 @@ class Game {
         break;
       // etap 4
       case 'bed':
-        if (pick.farmId === this.playerId) this.openField({ plotId: pick.plotId, bedId: pick.id });
+        if (pick.farmId === this.playerId && findBed(this.player, pick.id)?.garden) this.openGarden({ bedId: pick.id });
+        else if (pick.farmId === this.playerId) this.openField({ plotId: pick.plotId, bedId: pick.id });
         else this.toasts.show(`To pole: ${this.sim.farm(pick.farmId).owner}.`, 'info');
         break;
       case 'meadow':
@@ -1184,7 +1276,25 @@ class Game {
         else this.toasts.show(`To ${data.buildings[pick.kind].name.toLowerCase()}: ${this.sim.farm(pick.farmId).owner}.`, 'info');
         break;
       case 'beast':
-        if (pick.farmId === this.playerId) this.openBeastCard(pick.id);
+        if (pick.farmId === this.playerId && this.player.livestock.find((a) => a.id === pick.id)?.species === 'rabbit') this.openRabbits({ animalId: pick.id });
+        else if (pick.farmId === this.playerId) this.openBeastCard(pick.id);
+        break;
+      // etap 5
+      case 'tree':
+        if (pick.farmId === this.playerId) this.openOrchard({ treeId: pick.id });
+        else this.toasts.show(`To drzewo: ${this.sim.farm(pick.farmId).owner}. Cudzych owoców nie zrywamy! 🍎`, 'info');
+        break;
+      case 'feature':
+        if (pick.farmId === this.playerId) this.openFeature(pick.id);
+        else this.toasts.show(`To ${featureInfo(data, pick.kind).name}: ${this.sim.farm(pick.farmId).owner}.`, 'info');
+        break;
+      case 'scraps':
+        if (pick.farmId === this.playerId) collectScraps(this, pick.houseId);
+        else this.toasts.show('Te resztki sąsiedzi wystawili dla innej świnki. 🐷', 'info');
+        break;
+      case 'swarm':
+        if (pick.farmId === this.playerId) catchSwarm(this);
+        else this.toasts.show(`To rój z pasieki: ${this.sim.farm(pick.farmId).owner}. Niech sam go łapie! 🐝`, 'info');
         break;
       case 'tractor':
         if (pick.farmId === this.playerId) this.openField();
@@ -1200,6 +1310,8 @@ class Game {
   }
 
   tooltipFor(pick) {
+    const branch = branchTooltip(this, pick); // etap 5: grządki, ule, klatki, drzewa, cechy działki, resztki, rój
+    if (branch !== undefined) return branch;
     const state = this.sim.state;
     const tip = (t) => `<div class="tip">${t}</div>`;
     switch (pick.type) {

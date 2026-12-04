@@ -2,12 +2,16 @@
 import { el } from './dom.js';
 import { zl } from './texts.js';
 
-export const ACTION_NAMES = { plow: 'Orka', sow: 'Siew', fertilize: 'Nawożenie', weed: 'Pielenie', harvest: 'Zbiór', mow: 'Koszenie' };
-export const ACTION_ICONS = { plow: '🪓', sow: '🌱', fertilize: '💩', weed: '🌿', harvest: '🧺', mow: '🌾' };
+export const ACTION_NAMES = { plow: 'Orka', sow: 'Siew', fertilize: 'Nawożenie', weed: 'Pielenie', harvest: 'Zbiór', mow: 'Koszenie', water: 'Podlewanie' };
+export const ACTION_ICONS = { plow: '🪓', sow: '🌱', fertilize: '💩', weed: '🌿', harvest: '🧺', mow: '🌾', water: '🚿' };
 export const SOIL_NAMES = { grass: 'darń (trzeba zaorać)', plowed: 'zaorany', sown: 'obsiany', stubble: 'ściernisko' };
 export const PHASE_NAMES = ['kiełki', 'młode rośliny', 'dojrzewa', 'gotowe do zbioru!'];
-export const ROLE_NAMES = { cow: 'krowa', bull: 'byk', calf: 'cielę', heifer: 'jałówka', fattener: 'tucznik', sow: 'maciora', piglet: 'warchlak', boar: 'knur' };
-export const BUILDING_ICONS = { cowshed: '🐄', pigsty: '🐖', barn: '🛖', granary: '🏛️', cellar: '🚪' };
+export const ROLE_NAMES = { cow: 'krowa', bull: 'byk', calf: 'cielę', heifer: 'jałówka', fattener: 'tucznik', sow: 'maciora', piglet: 'warchlak', boar: 'knur', doe: 'samica', buck: 'samiec', kit: 'młode' };
+export const BUILDING_ICONS = {
+  cowshed: '🐄', pigsty: '🐖', barn: '🛖', granary: '🏛️', cellar: '🚪',
+  // etap 5
+  hutch: '🐇', pigPen: '🐷', hive: '🐝', beePavilion: '🏠', greenhouse: '🫧', roadStand: '🧺',
+};
 
 /** Nazwa i ikona towaru z items.json. */
 export function itemLabel(data, item) {
@@ -17,7 +21,7 @@ export function itemLabel(data, item) {
 
 /** Jednostka towaru. */
 export function unitOf(item) {
-  return { wheat: 'kg', barley: 'kg', potato: 'kg', milk: 'l', fuel: 'l', hay: 'bel', straw: 'bel', silage: 'kg', cabbage: 'szt.', pumpkin: 'szt.', manure: 'wozów', fertilizer: 'worków', feed: 'worków' }[item] ?? 'szt.';
+  return { wheat: 'kg', barley: 'kg', potato: 'kg', milk: 'l', fuel: 'l', hay: 'bel', straw: 'bel', silage: 'kg', cabbage: 'szt.', pumpkin: 'szt.', manure: 'wozów', fertilizer: 'worków', feed: 'worków', rabbitManure: 'wiader', wax: 'kg', apple: 'kg', pear: 'kg', plum: 'kg', cherry: 'kg', strawberry: 'kg', carrot: 'kg', rapeseed: 'kg', buckwheat: 'kg' }[item] ?? 'szt.';
 }
 
 export function qtyText(item, qty) {

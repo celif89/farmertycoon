@@ -63,6 +63,26 @@ export function makeBadgeSprite() {
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
       ctx.fillText(look[2], 128, 64);
+    } else if (kind === 'scraps') {
+      // dymek nad domem sąsiada: „resztki dla świnki” (etap 5) – różowy, z ryjkiem i liczbą wiader
+      bubble(ctx, 256, 120, '#ffe6ea', '#c0577a');
+      ctx.fillStyle = '#f2a6b4';
+      ctx.strokeStyle = '#c0577a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(58, 64, 30, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c0577a';
+      for (const x of [49, 67]) {
+        ctx.beginPath();
+        ctx.ellipse(x, 64, 5, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.font = 'bold 46px Nunito, "Trebuchet MS", sans-serif';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'center';
+      ctx.fillText(count > 1 ? `Resztki ×${count}` : 'Resztki!', 160, 66, 150);
     } else if (kind === 'feed') {
       bubble(ctx, 256, 120, '#ffe9c8', '#c0573f');
       ctx.fillStyle = '#c0573f';

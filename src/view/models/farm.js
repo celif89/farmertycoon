@@ -10,12 +10,25 @@ import { registerModel } from './registry.js';
 import { makeGlbCow } from './glbAnimals.js';
 import { mergeStatic } from '../merge.js';
 import livestockData from '../../data/livestock.json' with { type: 'json' };
+import './stage5.js'; // modele etapu 5 (króliki, ule, szklarnia, zagroda dla świnki…) rejestrują się razem z budynkami
 
 const hex = (c) => (typeof c === 'string' ? new THREE.Color(c).getHex() : c);
 
 /** Wymiary bryły budynku (szer. × głęb. × wys. ścian) na poziom; wybieg jest od frontu (+Z). */
 // Wymiary brył budynków (szer., głęb., wys.) – z danych, bo z nich liczone są też drzwi i wybiegi w symulacji.
-export const BUILDING_BODY = Object.fromEntries(['cowshed', 'pigsty', 'barn', 'granary', 'cellar'].map((k) => [k, buildingsData[k].levels.map((l) => l.body)]));
+// Etap 5: wszystkie budynki z `body` w danych (ul, pawilon, szklarnia, klatki, zagroda dla świnki, stoisko).
+export const BUILDING_BODY = Object.fromEntries(
+  Object.entries(buildingsData)
+    .filter(([, v]) => v?.levels?.some((l) => l.body))
+    .map(([k, v]) => [k, v.levels.map((l) => l.body ?? { w: 3, d: 3, h: 2 })]),
+);
+
+/** Bryła budynku dla poziomu (bezpiecznie – nieznany typ/poziom dostaje rozsądne wymiary zamiast błędu). */
+export function bodyOf(type, level = 1) {
+  const list = BUILDING_BODY[type];
+  if (!list?.length) return { w: 3, d: 3, h: 2 };
+  return list[Math.min(Math.max(1, level), list.length) - 1];
+}
 
 function barnDoor(g, w, h, z, color = 0x8a4a32) {
   box(g, w, h, 0.12, color, 0, h / 2, z);

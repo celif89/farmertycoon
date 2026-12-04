@@ -12,6 +12,7 @@ import { mergeStatic } from '../merge.js';
 import { makeRandom } from '../rand.js';
 import { box, cyl, gableGeometry, gableRoof, textTexture } from './parts.js';
 import { registerModel } from './registry.js';
+import buildingsData from '../../data/buildings.json' with { type: 'json' };
 
 const hex = (c) => (typeof c === 'string' ? new THREE.Color(c).getHex() : c);
 
@@ -588,31 +589,59 @@ export function makeRoadStand({ roof = 0xb5543d, seed = 1 } = {}) {
   sign.position.set(0, 1.42, D / 2 - 0.02);
   sign.castShadow = true;
   g.add(sign);
+  // towary w osobnych grupach (userData.goods) – widok pokazuje tylko to, co leży na stoisku
+  const goods = {};
+  const group = (name) => {
+    const gg = new THREE.Group();
+    gg.name = `goods-${name}`;
+    g.add(gg);
+    goods[name] = gg;
+    return gg;
+  };
   // słoiki miodu
+  const honey = group('honey');
   for (let i = 0; i < 7; i++) {
     const jar = makeJar({ lid: i % 3 === 0 ? 0x6aa36a : 0xc9573f });
     jar.position.set(-0.85 + (i % 4) * 0.15, 0.88, 0.25 - Math.floor(i / 4) * 0.16);
-    g.add(jar);
+    honey.add(jar);
   }
-  // skrzynka z jabłkami
-  box(g, 0.5, 0.14, 0.36, PALETTE.woodLight, 0.45, 0.95, 0.12);
+  // skrzynka z jabłkami (też śliwki i wiśnie – owoce z sadu)
+  const fruit = group('fruit');
+  box(fruit, 0.5, 0.14, 0.36, PALETTE.woodLight, 0.45, 0.95, 0.12);
   for (let i = 0; i < 8; i++) {
     const red = rnd() < 0.7;
     const a = new THREE.Mesh(new THREE.IcosahedronGeometry(0.045, 0), matPlain(red ? 0xd8473a : 0xb9c94e));
     a.position.set(0.3 + (i % 4) * 0.1, 1.05 + (rnd() - 0.5) * 0.02, 0.04 + Math.floor(i / 4) * 0.14);
     a.castShadow = true;
-    g.add(a);
+    fruit.add(a);
   }
-  // koszyk z gruszkami i tabliczka z ceną
-  cyl(g, 0.16, 0.12, 0.12, 0xc99a6a, 0.0, 0.94, -0.25, 8);
+  // koszyk z gruszkami
+  const pears = group('pear');
+  cyl(pears, 0.16, 0.12, 0.12, 0xc99a6a, 0.0, 0.94, -0.25, 8);
   for (let i = 0; i < 4; i++) {
     const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.04, 0), matPlain(0xc9cf5a));
     p.scale.set(1, 1.3, 1);
     p.position.set(-0.05 + (i % 2) * 0.1, 1.02, -0.3 + Math.floor(i / 2) * 0.1);
-    g.add(p);
+    pears.add(p);
+  }
+  // skrzynka z warzywami (marchew, rzodkiewka, sałata) i jajkami
+  const veg = group('veg');
+  box(veg, 0.42, 0.12, 0.3, PALETTE.woodLight, -0.55, 0.94, -0.28);
+  for (let i = 0; i < 6; i++) {
+    const c = [0xe8913a, 0xd8476a, 0x9ccc6c][i % 3];
+    const v = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 0), matPlain(c));
+    v.scale.set(1, i % 3 === 0 ? 0.6 : 1, i % 3 === 0 ? 2 : 1);
+    v.position.set(-0.68 + (i % 3) * 0.13, 1.02, -0.34 + Math.floor(i / 3) * 0.12);
+    veg.add(v);
   }
   const price = box(g, 0.2, 0.14, 0.02, PALETTE.cream, 0.8, 0.97, 0.38);
   price.rotation.x = -0.3;
+  // każda grupa scalona osobno i nietykana przez mergeStatic całego modelu (keep) – da się ją chować
+  for (const gg of Object.values(goods)) {
+    mergeStatic(gg, { receiveShadow: false });
+    gg.userData.keep = true;
+  }
+  g.userData.goods = goods;
   g.userData.size = { w: W + 0.3, d: D + 0.35, h: 2.05 };
   return g;
 }
@@ -628,14 +657,18 @@ const TREE_KINDS = {
   plum: { trunk: 1.2, crown: 1.25, sy: 0.9, leaf: 0x5d9e48, blossom: 0xf7f1e6, fruit: [0x5e3f78], fr: 0.075, fsy: 1.15 },
   cherry: { trunk: 1.25, crown: 1.4, sy: 0.8, leaf: 0x83bd58, blossom: 0xfbe6ea, fruit: [0xc8333a], fr: 0.065, fsy: 1 },
   lime: { trunk: 1.8, crown: 2.0, sy: 1.15, leaf: 0x6aa84e, blossom: null, fruit: [0xeee6a0], fr: 0.15, fsy: 0.7 },
+  // akacja (robinia): ażurowa, jasna korona, białe grona kwiatów wiosną, bez owoców do zbioru
+  acacia: { trunk: 1.6, crown: 1.6, sy: 0.95, leaf: 0x9cc95e, blossom: 0xf7f1e6, fruit: [0x9a7a4a], fr: 0.07, fsy: 2.2 },
 };
+const UNRIPE = 0x9cbf4a;
 
 /**
  * Drzewo owocowe (jabłoń, grusza, śliwa, wiśnia) albo lipa.
  * @param age 0..1 – młode (0.4 wielkości) → dojrzałe
+ * @param unripe true – owoce jeszcze zielone (widok przebudowuje drzewo, gdy dojrzeją)
  * userData: trunk, leaves (korona), blossom (kwiaty – wiosna), fruit (owoce; u lipy – kwiaty lipy), bare (gałązki bez liści, ukryte).
  */
-export function makeFruitTree({ kind = 'apple', age = 1, seed = 1, leafColor } = {}) {
+export function makeFruitTree({ kind = 'apple', age = 1, seed = 1, leafColor, unripe = false } = {}) {
   const k = TREE_KINDS[kind] ?? TREE_KINDS.apple;
   const rnd = seeded(seed, kind.length);
   const g = new THREE.Group();
@@ -691,9 +724,10 @@ export function makeFruitTree({ kind = 'apple', age = 1, seed = 1, leafColor } =
   let blossom;
   if (k.blossom !== null) {
     const geos = [];
-    for (let i = 0; i < 16; i++) {
-      const p = surface(0.98);
-      geos.push(placed(new THREE.OctahedronGeometry(R * 0.16, 0), { ...p, sy: 0.7, ry: rnd() * Math.PI }));
+    // gęste kępki kwiatów (zabawkowo: korona „obsypana” kwiatami)
+    for (let i = 0; i < 64; i++) {
+      const p = surface(0.99);
+      geos.push(placed(new THREE.OctahedronGeometry(R * (0.065 + rnd() * 0.045), 0), { ...p, sy: 0.75, ry: rnd() * Math.PI, rx: rnd() * 0.6 }));
     }
     blossom = mesh(g, mergeGeometries(geos), swayMat(k.blossom, wind, maxH));
     blossom.castShadow = false;
@@ -705,7 +739,8 @@ export function makeFruitTree({ kind = 'apple', age = 1, seed = 1, leafColor } =
   blossom.userData.keep = true;
 
   // owoce (u lipy – jasnożółte kwiaty)
-  const fruitColor = k.fruit[Math.floor(rnd() * k.fruit.length)];
+  const ripeColor = k.fruit[Math.floor(rnd() * k.fruit.length)];
+  const fruitColor = unripe && kind !== 'lime' ? new THREE.Color(UNRIPE).lerp(new THREE.Color(ripeColor), 0.25).getHex() : ripeColor;
   const fruitGeos = [];
   const count = kind === 'lime' ? 12 : kind === 'cherry' ? 10 : 14;
   for (let i = 0; i < count; i++) {
@@ -746,6 +781,8 @@ export function makeFruitTree({ kind = 'apple', age = 1, seed = 1, leafColor } =
   g.userData.fruit = fruit;
   g.userData.bare = bare;
   g.userData.kind = kind;
+  // środek i promień korony (już w skali drzewa) – np. żeby powiesić rój pod konarem
+  g.userData.crown = { y: cy * s, r: R * s, ry: R * k.sy * s };
   g.userData.size = { w: 2 * R * 1.6 * s, d: 2 * R * 1.6 * s, h: maxH * s };
   return g;
 }
@@ -1107,9 +1144,170 @@ export function makeScrapsBucket({ color = 0xb8bec4 } = {}) {
   return g;
 }
 
+// ---------------------------------------------------------------------------
+// ZAGRODA DLA ŚWINKI
+// ---------------------------------------------------------------------------
+
+/**
+ * Zagroda dla świnki: mała budka z desek (wymiary z buildings.json → pigPen.body) z dachem pulpitowym krytym słomą,
+ * wejście od frontu (+Z). Z opcją pen (domyślnie) – także niski płot z żerdzi, błotko i korytko na wybiegu
+ * (podgląd budowy). W gospodarstwie płot z bramą, koryto i poidło rysuje farmView (pen: false), jak przy chlewiku –
+ * w tych samych punktach, po których chodzi świnka w symulacji (src/sim/nav/sites.js).
+ */
+export function makePigPen({ level = 1, pen = true } = {}) {
+  const levels = buildingsData.pigPen.levels;
+  const def = levels[Math.min(Math.max(1, level), levels.length) - 1];
+  const { w, d, h } = def.body;
+  const g = new THREE.Group();
+  const wall = 0xc99a6a;
+  const base = 0.12;
+  box(g, w + 0.12, base, d + 0.12, PALETTE.stoneDark, 0, base / 2, 0);
+  box(g, w, h, d, wall, 0, base + h / 2, 0);
+  // pionowe deski (listwy) na froncie i bokach
+  for (let x = -w / 2 + 0.2; x < w / 2; x += 0.32) box(g, 0.05, h, d + 0.03, darken(wall, 0.2), x, base + h / 2, 0);
+  for (let z = -d / 2 + 0.2; z < d / 2; z += 0.32) box(g, w + 0.03, h, 0.05, darken(wall, 0.2), 0, base + h / 2, z);
+  for (const [x, z] of [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]) box(g, 0.12, h + 0.05, 0.12, PALETTE.woodDark, x, base + h / 2, z);
+  // tył wyżej: deska pod dachem i trójkąty po bokach (dach pulpitowy opada do przodu)
+  const tilt = 0.24;
+  const rise = Math.tan(tilt) * d;
+  box(g, w, rise, 0.08, wall, 0, base + h + rise / 2, -d / 2 + 0.04);
+  const tri = new THREE.Shape();
+  tri.moveTo(-d / 2, 0);
+  tri.lineTo(d / 2, 0);
+  tri.lineTo(d / 2, rise); // po obrocie wysoki róg ląduje z tyłu (−Z)
+  tri.closePath();
+  const triGeo = new THREE.ExtrudeGeometry(tri, { depth: 0.06, bevelEnabled: false });
+  triGeo.rotateY(Math.PI / 2);
+  for (const s of [-1, 1]) mesh(g, triGeo, mat(wall), (s * w) / 2 - (s > 0 ? 0.06 : 0), base + h, 0);
+  // strzecha: gruba słomiana płyta + ciemniejszy brzeg
+  const roofY = base + h + rise / 2 + 0.1;
+  const roof = box(g, w + 0.5, 0.16, d / Math.cos(tilt) + 0.5, PALETTE.straw, 0, roofY, 0.05);
+  roof.rotation.x = tilt;
+  const eave = box(g, w + 0.52, 0.08, 0.14, 0xc9a24a, 0, roofY - Math.sin(tilt) * (d / 2 + 0.3) - 0.05, d / 2 + 0.33);
+  eave.rotation.x = tilt;
+  // wejście dla świnki + wysypana słoma
+  box(g, 0.85, 0.75, 0.04, 0x4a3426, -w * 0.18, base + 0.38, d / 2 + 0.01);
+  box(g, 0.95, 0.06, 0.08, PALETTE.woodDark, -w * 0.18, base + 0.78, d / 2 + 0.03);
+  box(g, 0.9, 0.04, 0.45, PALETTE.straw, -w * 0.18, 0.04, d / 2 + 0.25);
+  // tabliczka z serduszkiem (zabawkowo)
+  box(g, 0.42, 0.26, 0.04, PALETTE.cream, w * 0.25, base + h * 0.62, d / 2 + 0.03);
+  const heart = box(g, 0.1, 0.1, 0.02, 0xe07a8a, w * 0.25, base + h * 0.62, d / 2 + 0.06);
+  heart.rotation.z = Math.PI / 4;
+  if (pen) {
+    // wybieg jak w symulacji: od frontu budki do końca footprintu
+    const fp = def.footprint;
+    const x0 = fp[0] + 0.4;
+    const x1 = fp[2] - 0.4;
+    const z0 = d / 2 + 0.3;
+    const z1 = fp[3] - 0.4;
+    const post = (x, z) => box(g, 0.1, 0.85, 0.1, PALETTE.woodDark, x, 0.42, z);
+    const rails = (ax, az, bx, bz) => {
+      const len = Math.hypot(bx - ax, bz - az);
+      const n = Math.max(1, Math.round(len / 1.1));
+      for (let k = 0; k <= n; k++) post(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n);
+      for (const y of [0.3, 0.68]) {
+        const r = box(g, len, 0.07, 0.06, PALETTE.woodLight, (ax + bx) / 2, y, (az + bz) / 2);
+        r.rotation.y = -Math.atan2(bz - az, bx - ax);
+      }
+    };
+    rails(x0, z0, x0, z1);
+    rails(x1, z0, x1, z1);
+    rails(x0, z1, -0.9, z1);
+    rails(0.9, z1, x1, z1);
+    rails(x0, z0, -w / 2, z0);
+    rails(w / 2, z0, x1, z0);
+    // błotko
+    const mud = new THREE.Mesh(new THREE.CircleGeometry(1, 12), mat(0x7a5238, {}, { snow: 0.6 }));
+    mud.rotation.x = -Math.PI / 2;
+    mud.scale.set(1.1, 0.75, 1);
+    mud.position.set(0.7, 0.03, (z0 + z1) / 2 + 0.3);
+    mud.receiveShadow = true;
+    g.add(mud);
+    // korytko z paszą
+    box(g, 1.0, 0.22, 0.42, PALETTE.woodDark, x0 + 0.8, 0.11, z0 + 0.5);
+    box(g, 0.9, 0.06, 0.3, PALETTE.feed, x0 + 0.8, 0.2, z0 + 0.5);
+  }
+  g.userData.size = { w, d, h: base + h + rise + 0.2 };
+  g.userData.door = new THREE.Vector3(0, 0, d / 2 + 0.6);
+  return g;
+}
+
+// ---------------------------------------------------------------------------
+// RÓJ NA GAŁĘZI
+// ---------------------------------------------------------------------------
+
+/**
+ * Rój: „winogrono” pszczół zwisające z gałęzi (początek układu = miejsce zaczepienia, rój wisi w dół ok. 0,6 m).
+ * post: true – z suchą tyczką i bocznym konarem (gdy w pobliżu nie ma drzewa); wtedy początek = ziemia.
+ * branch – długość konara w stronę −X (do pnia drzewa), lekko wznoszącego się.
+ * userData.cluster – grupa roju (widok lekko nią kołysze), userData.top – lokalny punkt zaczepienia.
+ */
+export function makeSwarm({ post = false, seed = 5, branch = 0 } = {}) {
+  const g = new THREE.Group();
+  const rnd = seeded(seed, 13);
+  const cluster = new THREE.Group();
+  const dark = [];
+  const amber = [];
+  for (let i = 0; i < 46; i++) {
+    const v = rnd();
+    const y = -0.05 - v * 0.6;
+    // kształt kropli: najszerszy w 1/3 wysokości
+    const r = 0.26 * Math.sin(Math.PI * Math.min(1, v * 1.15 + 0.08)) * (0.75 + rnd() * 0.3);
+    const a = rnd() * Math.PI * 2;
+    const s = 0.05 + rnd() * 0.035;
+    (i % 3 === 0 ? amber : dark).push(placed(new THREE.IcosahedronGeometry(s, 0), { x: Math.cos(a) * r, y, z: Math.sin(a) * r, sy: 0.8, ry: rnd() * 3 }));
+  }
+  mesh(cluster, mergeGeometries(dark), matPlain(0x6a4a24));
+  mesh(cluster, mergeGeometries(amber), matPlain(0xd9a030));
+  const top = new THREE.Vector3(0, 0, 0);
+  if (post) {
+    // sucha tyczka z bocznym konarem; rój wisi na końcu konara
+    const pole = cyl(g, 0.05, 0.08, 2.4, PALETTE.trunk, 0, 1.2, 0, 5);
+    pole.rotation.z = 0.04;
+    const arm = cyl(g, 0.03, 0.05, 0.9, PALETTE.trunk, 0.4, 2.05, 0, 5);
+    arm.rotation.z = Math.PI / 2 - 0.25;
+    const twig = cyl(g, 0.015, 0.025, 0.35, PALETTE.trunk, 0.7, 2.25, 0.05, 4);
+    twig.rotation.z = -0.5;
+    top.set(0.78, 1.98, 0);
+  }
+  // kawałek gałązki, na której wisi rój
+  cyl(cluster, 0.02, 0.03, 0.5, PALETTE.trunk, 0, 0.02, 0, 4).rotation.z = Math.PI / 2;
+  if (branch > 0) {
+    // konar od pnia: opada lekko ku końcowi, na którym wisi rój
+    const len = Math.hypot(branch, branch * 0.25);
+    const limb = cyl(g, 0.035, 0.07, len, PALETTE.trunk, -branch / 2, branch * 0.125 + 0.02, 0, 5);
+    limb.rotation.z = Math.PI / 2 - Math.atan2(branch * 0.25, branch);
+  }
+  cluster.position.copy(top);
+  cluster.userData.keep = true;
+  g.add(cluster);
+  g.userData.cluster = cluster;
+  g.userData.top = top;
+  g.userData.size = { w: 0.6, d: 0.6, h: post ? 2.4 : 0.7 };
+  return g;
+}
+
 registerModel('rabbit', makeRabbit);
 registerModel('hutch', makeHutch);
-registerModel('hive', makeHive);
+// ul: kolor z HIVE_COLORS wg ziarna (id budynku), trochę większy niż w naturze – żeby było go widać z daleka
+registerModel('hive', (o = {}) => {
+  const color = o.color ?? HIVE_COLORS[Math.abs(o.seed ?? 0) % HIVE_COLORS.length];
+  const g = makeHive({ ...o, color });
+  const s = o.scale ?? 1.2;
+  const wrap = new THREE.Group();
+  g.scale.setScalar(s);
+  wrap.add(g);
+  wrap.userData.entrance = g.userData.entrance.clone().multiplyScalar(s);
+  wrap.userData.size = { w: g.userData.size.w * s, d: g.userData.size.d * s, h: g.userData.size.h * s };
+  return wrap;
+});
+registerModel('greenhouse', (o = {}) => {
+  const lv = buildingsData.greenhouse.levels;
+  const body = lv[Math.min(Math.max(1, o.level ?? 1), lv.length) - 1].body;
+  return makePolytunnel({ w: body.w, d: body.d, h: body.h });
+});
+registerModel('pigPen', makePigPen);
+registerModel('swarm', makeSwarm);
 registerModel('beePavilion', makeBeePavilion);
 registerModel('honeyExtractor', makeHoneyExtractor);
 registerModel('roadStand', makeRoadStand);

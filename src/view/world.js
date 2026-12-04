@@ -35,7 +35,7 @@ export function createWorld(scene, farms) {
   village.name = 'village-static';
   scene.add(village);
 
-  const refs = { terrain, chimneys: [], lanterns: [], houseDoors: [], pickables: [], cloths: [], farmDoors: {}, stalls: {}, festival: null };
+  const refs = { terrain, chimneys: [], lanterns: [], houseDoors: [], pickables: [], cloths: [], farmDoors: {}, stalls: {}, festival: null, gardens: {} };
 
   // --- domy sąsiadów ---
   HOUSES.forEach((h, i) => {
@@ -91,19 +91,26 @@ export function createWorld(scene, farms) {
     const sign = placeOnGround(createModel('farmSign', { text: farm.ownerType === 'player' ? 'U Ciebie' : farm.ownerShort === 'Heniek' ? 'U Heńka' : 'U Grażyny', color: farm.color }), plot.gate.x + plot.gate.width / 2 + 0.6, plot.gate.z - 0.6, 0);
     village.add(sign);
     if (plot.garden) {
+      // ozdobny warzywnik przy domu – osobna bryła (keep), bo widok chowa go, gdy w tym miejscu są prawdziwe grządki (etap 5)
+      const deco = new THREE.Group();
+      deco.name = `garden-deco-${farm.id}`;
       for (let r = 0; r < 4; r++) {
         const bed = new THREE.Mesh(new THREE.BoxGeometry(5, 0.18, 0.7), mat(PALETTE.soil));
         placeOnGround(bed, plot.garden.x, plot.garden.z + r * 1.3, 0, -0.05);
         bed.receiveShadow = true;
-        village.add(bed);
+        deco.add(bed);
         for (let k = 0; k < 7; k++) {
           const plant = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), mat(r % 2 ? 0x7fb556 : 0x9ccc6c));
           plant.position.set(plot.garden.x - 2.1 + k * 0.7, bed.position.y + 0.2, bed.position.z);
           plant.scale.y = 0.7;
           plant.castShadow = true;
-          village.add(plant);
+          deco.add(plant);
         }
       }
+      mergeStatic(deco);
+      deco.userData.keep = true;
+      village.add(deco);
+      refs.gardens[farm.id] = deco;
     }
     const hb = new THREE.Mesh(new THREE.BoxGeometry(5, 5, 4.2), new THREE.MeshBasicMaterial({ visible: false }));
     hb.position.set(plot.house.x, heightAt(plot.house.x, plot.house.z) + 2.5, plot.house.z);

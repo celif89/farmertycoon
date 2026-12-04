@@ -5,18 +5,18 @@
     "spadek": {
       "name": "Spadek po dziadku",
       "icon": "👴",
-      "desc": "Dziadek zostawił ci zarośnięte gospodarstwo: stary chlewik ze świnką, trzy ule ze słabymi rodzinami, zrujnowaną stodołę… i dług w banku spółdzielczym. Spłać 2000 zł w ciągu roku – raty co porę roku.",
+      "desc": "Dziadek zostawił ci zarośnięte gospodarstwo: stary chlewik ze świnką, trzy ule ze słabymi rodzinami, zrujnowaną stodołę… i dług w banku spółdzielczym. Spłać 520 zł w ciągu roku w czterech ratach: 100 zł w połowie lata, 150 zł w połowie jesieni, 150 zł na początku zimy i 120 zł na koniec roku. Nadwyżkę możesz wpłacić wcześniej. (o 18:00 bank sam pobiera ratę z konta).",
       "start": "swinka",
       "code": "DZADEK",
       "days": 40,
       "cash": 120,
       "unlocked": true,
-      "setup": { "extraRungs": ["apiary1"], "hives": 3, "colonyStrength": 0.35, "inventory": { "jar": 10, "potato": 20 } },
+      "setup": { "extraRungs": ["apiary1", "orchard1"], "hives": 3, "colonyStrength": 0.35, "upgrades": { "beeSuit": true }, "inventory": { "jar": 10, "potato": 20 } },
       "world": { "features": ["ruinedBarn", "oldOrchard"] },
-      "debt": { "total": 2000, "installments": 4, "firstDueDay": 10, "everyDays": 10, "dueHour": 18 },
-      "goals": [{ "type": "debtPaid", "target": 1, "title": "Spłać dług dziadka (2000 zł)" }],
+      "debt": { "total": 520, "dues": [{ "day": 15, "amount": 100 }, { "day": 25, "amount": 150 }, { "day": 33, "amount": 150 }, { "day": 40, "amount": 120 }], "dueHour": 18 },
+      "goals": [{ "type": "debtPaid", "target": 1, "title": "Spłać dług dziadka (520 zł)" }],
       "lose": [{ "type": "missedInstallment" }, { "type": "timeUp" }],
-      "stars": [{ "type": "cashAtEnd", "min": 400, "title": "Zostało co najmniej 400 zł" }, { "type": "debtPaidBy", "day": 30, "title": "Dług spłacony przed zimą" }],
+      "stars": [{ "type": "cashAtEnd", "min": 150, "title": "Zostało co najmniej 150 zł" }, { "type": "debtPaidBy", "day": 30, "title": "Dług spłacony przed zimą" }],
       "dialogues": {
         "intro": [
           { "who": "Sołtys", "icon": "🎩", "text": "Wnuk Józefa! Kopę lat. Dziadek był porządnym gospodarzem, tylko z bankiem się nie dogadał…" },
@@ -30,16 +30,16 @@
     "miasto": {
       "name": "Z miasta na wieś",
       "icon": "🏙️",
-      "desc": "Rzuciłeś korporację i kupiłeś gospodarstwo. Pieniędzy dużo, ale we wsi nikt ci nie ufa: gorsze ceny i mało kupców przy stoisku, dopóki nie zdobędziesz zaufania. Cel: reputacja 80 i pierwsze miejsce w rankingu w 2 lata.",
+      "desc": "Rzuciłeś korporację i kupiłeś gospodarstwo. Pieniędzy dużo, ale we wsi nikt ci nie ufa: gorsze ceny i mało kupców przy stoisku, dopóki nie zdobędziesz zaufania. Cel: reputacja 90 i pierwsze miejsce w rankingu w 2 lata.",
       "start": "kurnik",
-      "code": "MASTO2",
+      "code": "MASTA2",
       "days": 80,
       "cash": 1500,
       "reputation": 0,
       "unlocked": true,
       "rules": { "trust": { "below": 50, "mods": [{ "param": "marketPrice", "op": "mul", "value": 0.85 }, { "param": "standTraffic", "op": "mul", "value": 0.5 }, { "param": "rabbitPrice", "op": "mul", "value": 0.9 }] } },
       "goals": [
-        { "type": "reputation", "target": 80, "title": "Reputacja 80" },
+        { "type": "reputation", "target": 90, "title": "Reputacja 90" },
         { "type": "rank", "target": 1, "title": "Pierwsze miejsce w rankingu" }
       ],
       "lose": [{ "type": "timeUp" }, { "type": "bankrupt" }],
@@ -61,13 +61,13 @@
       "code": "ZMNA22",
       "startDay": 31,
       "days": 10,
-      "cash": 40,
+      "cash": 20,
       "unlocked": false,
-      "setup": { "hens": 4, "extraRungs": ["rabbits1", "apiary1"], "hutch": true, "rabbits": [{ "sex": "f", "breed": "rabbitGrey" }, { "sex": "m", "breed": "rabbitGrey" }], "hives": 1, "colonyStrength": 0.5, "inventory": { "feed": 1, "hay": 3, "syrup": 1 } },
+      "setup": { "hens": 11, "extraRungs": ["rabbits1", "apiary1"], "hutch": true, "rabbits": [{ "sex": "f", "breed": "rabbitGrey" }, { "sex": "m", "breed": "rabbitGrey" }], "hives": 1, "colonyStrength": 0.25, "inventory": { "feed": 1, "hay": 3, "syrup": 1 } },
       "world": { "year": "frosty" },
       "goals": [{ "type": "survive", "target": 1, "title": "Dotrwaj do wiosny bez strat i bez długów" }],
       "lose": [{ "type": "animalLost" }, { "type": "negativeCash" }],
-      "stars": [{ "type": "cashAtEnd", "min": 80, "title": "Na wiosnę 80 zł w kieszeni" }, { "type": "animalsAtEnd", "min": 8, "title": "Na wiosnę 8 zwierząt lub więcej" }],
+      "stars": [{ "type": "cashAtEnd", "min": 80, "title": "Na wiosnę 80 zł w kieszeni" }, { "type": "animalsAtEnd", "min": 15, "title": "Na wiosnę 15 zwierząt lub więcej (przybyło młodych)" }],
       "dialogues": {
         "intro": [
           { "who": "Listonosz", "icon": "📮", "text": "W radiu mówią, że takiej zimy nie było od stu lat. Pasza drożeje, drogi zawiane…" },
@@ -88,7 +88,7 @@
       "unlocked": false,
       "setup": { "extraRungs": ["garden1", "apiary1"], "hives": 1, "upgrades": { "beeSuit": true }, "inventory": { "jar": 6 } },
       "world": { "surroundings": ["limeAlley", "willows"] },
-      "rules": { "festivals": true },
+      "rules": { "festivals": [{ "event": "festival", "season": "summer", "day": 3 }, { "event": "honeyFestival", "season": "summer", "day": 7 }] },
       "goals": [
         { "type": "stat", "stat": "pumpkinWins", "target": 1, "title": "Największa dynia na dożynkach" },
         { "type": "statSum", "stats": ["cowWins", "henWins"], "target": 1, "title": "Najpiękniejsza krowa albo kura" },
@@ -108,18 +108,18 @@
     "pszczelarz": {
       "name": "Pszczelarz z pasją",
       "icon": "🐝",
-      "desc": "Tylko pasieka i sad. Okolica pełna kwiatów: rzepak, akacje, lipy, gryka i las. Zbierz w Księdze wszystkie 6 rodzajów miodu i sprzedaj 200 słoików w rok. Odbieraj miód zaraz po każdym kwitnieniu!",
+      "desc": "Tylko pasieka i sad. Okolica pełna kwiatów: rzepak, akacje, lipy, gryka i las. Pożytek jest tu dużo bogatszy niż gdzie indziej. Zbierz w Księdze wszystkie 6 rodzajów miodu i sprzedaj 25 słoików w rok. Odbieraj miód zaraz po każdym kwitnieniu!",
       "start": "pasieka",
       "code": "PSZCZA",
       "days": 40,
       "cash": 120,
       "unlocked": false,
-      "setup": { "extraRungs": ["orchard1"], "inventory": { "jar": 30 } },
+      "setup": { "extraRungs": ["orchard1"], "inventory": { "jar": 30 }, "mods": [{ "param": "honeyYield", "op": "mul", "value": 1.6 }] },
       "world": { "features": ["flowerMeadow", "forestEdge"], "surroundings": ["rapeseedFields", "acacias", "limeAlley", "buckwheatFields"] },
       "rules": { "allowedBranches": ["apiary", "orchard"] },
       "goals": [
         { "type": "honeyTypes", "target": 6, "title": "6 rodzajów miodu w Księdze" },
-        { "type": "stat", "stat": "honeyJarsSold", "target": 200, "title": "Sprzedaj 200 słoików miodu" }
+        { "type": "stat", "stat": "honeyJarsSold", "target": 25, "title": "Sprzedaj 25 słoików miodu" }
       ],
       "lose": [{ "type": "timeUp" }, { "type": "bankrupt" }],
       "stars": [{ "type": "daysLeft", "min": 8, "title": "Przed zimą" }, { "type": "hivesAtEnd", "min": 6, "title": "6 rodzin w pasiece" }],
@@ -127,7 +127,7 @@
         "intro": [
           { "who": "Dziadek Józek", "icon": "👴", "text": "Rzepak kwitnie na początku wiosny, akacja pod jej koniec. Lipa na początku lata, gryka później, a spadź z lasu pod koniec lata. Kto odbiera miód w porę, ten ma wszystkie rodzaje." }
         ],
-        "win": [{ "who": "Dziadek Józek", "icon": "👴", "text": "Sześć miodów, dwieście słoików! Jesteś prawdziwym pszczelarzem z pasją." }],
+        "win": [{ "who": "Dziadek Józek", "icon": "👴", "text": "Sześć miodów i dwadzieścia pięć słoików! Jesteś prawdziwym pszczelarzem z pasją." }],
         "lose": [{ "who": "Dziadek Józek", "icon": "👴", "text": "Pszczoły uczą cierpliwości. Za rok pójdzie lepiej." }]
       }
     }

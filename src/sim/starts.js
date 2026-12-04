@@ -173,6 +173,8 @@ export function applyScenarioSetup(state, data, farm, def) {
   for (const id of S.extraRungs ?? []) if (!farm.development.owned.includes(id)) farm.development.owned.push(id);
   for (const [item, q] of Object.entries(S.inventory ?? {})) farm.inventory[item] = (farm.inventory[item] ?? 0) + q;
   Object.assign(farm.upgrades, S.upgrades ?? {});
+  // modyfikatory scenariusza (np. bardzo bogata okolica dla pszczół)
+  if (S.mods) farm.mods = [...(farm.mods ?? []).filter((m) => m.source !== 'scenario'), ...S.mods.map((m) => ({ ...m, source: 'scenario' }))];
   const coop = farm.coops[0];
   if (coop && S.hens) {
     while (farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length < S.hens) {

@@ -15,6 +15,7 @@ import { findFreeSpot, plotsForSale, plotPrice, auctionMinBid, canPlace } from '
 import { helperCandidates, expectedWage as helperWage, helperSlots } from '../helpers.js';
 import { aiFarmingDaily, aiMilking, aiAcceptFarmOrder, farmingActive } from './farming.js';
 import { rungOrder, aiBranchesDaily, aiBranchesSell, aiBranchesNoon } from './branches.js';
+import { debtReserve, nextInstallment } from '../scenarios.js';
 
 export function profileOf(data, farm, override) {
   return data.ai.profiles[override ?? farm.profile] ?? data.ai.profiles.careful;
@@ -35,6 +36,7 @@ export function aiPhasesAt(state, data, farm, mod, profile) {
     if (mod === session.openMinute + 2) phases.push('marketOpen');
     if (mod === session.openMinute + 180) phases.push('marketCheck');
   }
+  if (profile.contest && mod === 11 * 60 && state.events.active.some((a) => a.farmId === null && a.choices?.includes('enter') && !a.entrants?.includes(farm.id))) phases.push('contest');
   // etap 5: rój trzeba złapać w kilka godzin, resztki stoją do wieczora
   if ((mod === 12 * 60 + 30 || mod === 16 * 60) && (farm.swarm || farm.scraps?.buckets)) phases.push('noon');
   if (mod === 9 * 60 + 30 && state.events.active.some((a) => a.defId === 'collector')) phases.push('collector');
@@ -116,6 +118,13 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
     doOrders(state, data, farm, p, exec, roll);
     return;
   }
+  if (phase === 'contest') {
+    // festyn, dożynki, święto miodu: gracz-bot zgłasza się sam (boty-sąsiedzi są zapisywani przy ogłoszeniu)
+    for (const act of state.events.active) {
+      if (act.farmId === null && act.choices?.includes('enter') && !act.entrants?.includes(fid)) exec({ type: 'eventChoice', farmId: fid, eventId: act.id, choice: 'enter' });
+    }
+    return;
+  }
   if (phase === 'noon') {
     aiBranchesNoon(state, data, farm, p, exec);
     return;
@@ -162,11 +171,11 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
 
   // ---------- codzienny obchód ----------
   // etap 5: rozwój gospodarstwa – szczeble w kolejności z profilu (ai.json → development)
-  for (const id of rungOrder(data, farm, p)) {
+  for (const id of rungOrder(state, data, farm, p)) {
     if ((farm.development?.points ?? 0) <= 0) break;
     if (farm.development.owned.includes(id)) continue;
     const r = rungDef(data, id);
-    if (farm.cash - (r?.cash ?? 0) < (p.cashBuffer ?? 0)) break; // czeka na pieniądze, nie przeskakuje kolejki
+    if (farm.cash - (r?.cash ?? 0) < (p.cashBuffer ?? 0) + debtReserve(state, data, farm)) break; // czeka na pieniądze, nie przeskakuje kolejki
     const can = canBuyRung(data, farm, id);
     if (can.ok) exec({ type: 'buyRung', farmId: fid, rungId: id });
     else if (r?.requires || can.reason === 'rungLocked') continue; // warunek (np. siano) albo brak poprzedniego szczebla – dalej w kolejce
@@ -226,7 +235,8 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   }
 
   // inwestycje
-  const reserve = p.cashBuffer + Math.max(0, (p.feedReserveDays * fs.perDay) / perBag) * getPrice(state, data, 'shop', 'feed', fid, 'buy');
+  const reserve = p.cashBuffer + Math.max(0, (p.feedReserveDays * fs.perDay) / perBag) * getPrice(state, data, 'shop', 'feed', fid, 'buy')
+    + debtReserve(state, data, farm); // scenariusz „Spadek”: pieniądze na ratę
   const free = () => farm.cash - reserve;
   if ((p.rooster || p.breeding) && isUnlocked(data, farm, 'rooster')) {
     for (const c of farm.coops) {
@@ -269,6 +279,11 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   const farming = farmingActive(data, farm, p) ? aiFarmingDaily(state, data, farm, p, exec, free) : 'none';
   // etap 5: ogródek, króliki, świnka na resztkach, pasieka, sad, stoisko
   aiBranchesDaily(state, data, farm, p, exec, free);
+  // scenariusz z długiem: nadwyżkę spłacamy od razu (zimą dochody są małe)
+  const debt = farm.ownerType === 'player' ? state.scenario?.debt : null;
+  const spare = free() + debtReserve(state, data, farm); // odłożone na ratę też można wpłacić od razu
+  const soon = debt?.left > 0 && (nextInstallment(state, data)?.day ?? 1e9) - dayOf(state.time.minute, data) <= 10;
+  if (debt?.left > 0 && (spare > 150 || (soon && spare > 25))) exec({ type: 'payDebt', farmId: fid, amount: Math.min(debt.left, Math.floor(spare - (soon ? 10 : 40))) });
   const full = adults >= Math.max(1, Math.min(target, totalCapacity(farm, data) * 0.85));
   for (const item of farming === 'saving' ? [] : p.upgradePriority) {
     const r = tryInvest(state, data, farm, item, free(), exec, full, cal, p);

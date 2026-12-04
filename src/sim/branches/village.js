@@ -23,10 +23,12 @@ function hasPigs(data, farm) {
 export function scrapsMinute(state, data, farm, events) {
   const S = data.livestock.scraps;
   const mod = minuteOfDay(state.time.minute, data);
-  if (mod === S.readyHour * 60) {
+  const today = Math.floor(state.time.minute / MPD(data));
+  // poranne wiadra: od readyHour do obiadu, raz dziennie (gra startuje o 7:00 – pierwszego dnia też są resztki)
+  if (mod >= S.readyHour * 60 && mod < S.lunchHour * 60 && farm.scraps?.day !== today) {
     if (!isUnlocked(data, farm, 'scraps') || !hasPigs(data, farm)) return;
     const n = randomInt(state, S.buckets[0], S.buckets[1]);
-    farm.scraps = { buckets: n, day: Math.floor(state.time.minute / MPD(data)), houses: pickHouses(state, scrapsHouses(state, S), n) };
+    farm.scraps = { buckets: n, day: today, houses: pickHouses(state, scrapsHouses(state, S), n) };
     events.push({ type: 'scrapsReady', farmId: farm.id, buckets: n, houses: farm.scraps.houses });
   } else if (S.lunchHour && mod === S.lunchHour * 60) {
     // resztki z obiadu

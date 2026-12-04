@@ -7,7 +7,9 @@ import { findFreeSpot, findGardenSpot } from '../land.js';
 import { cropDef, canSow } from '../farming/fields.js';
 import { isTownOpen } from '../farming/town.js';
 import { isMarketOpen, marketPrice } from '../market.js';
-import { hiveHoney, maxColonies, freeHiveSlot } from '../branches/apiary.js';
+import { hiveHoney, maxColonies, freeHiveSlot, forageSources } from '../branches/apiary.js';
+import { scenarioForbidsBranch } from '../scenarios.js';
+import { rungDef } from '../progression.js';
 import { allRabbits, rabbitsIn, isRabbitHutch } from '../branches/rabbits.js';
 import { isRipe, treeKind } from '../branches/orchard.js';
 import { gardenBedLimit, gardenBedCount } from '../farming/commands.js';
@@ -16,10 +18,12 @@ import { careLivestock, farmingActive } from './farming.js';
 const HONEY = ['honeyRapeseed', 'honeyLime', 'honeyBuckwheat', 'honeyAcacia', 'honeyMulti', 'honeyDew'];
 
 /** Kolejność kupowania szczebli: start → profil (profil wszechstronny: profil → start). */
-export function rungOrder(data, farm, p) {
+export function rungOrder(state, data, farm, p) {
   const start = data.starts?.starts?.[farm.development?.start];
   const lists = p.developmentFirst ? [p.development, start?.aiRungs] : [start?.aiRungs, p.development];
-  return [...new Set(lists.flatMap((l) => l ?? []))];
+  // scenariusz może zabraniać gałęzi (gracz-bot ich nie próbuje)
+  const forbidden = (id) => farm.ownerType === 'player' && scenarioForbidsBranch(state, data, rungDef(data, id)?.branch?.id);
+  return [...new Set(lists.flatMap((l) => l ?? []))].filter((id) => !forbidden(id));
 }
 
 function gardenCrops(data) {
@@ -66,8 +70,11 @@ function garden(state, data, farm, p, exec, free) {
   if (weedy.length) exec({ type: 'fieldWork', farmId: fid, bedIds: weedy, action: 'weed' });
   const toPlow = by((b) => !b.crop && b.soil !== 'plowed');
   if (toPlow.length) exec({ type: 'fieldWork', farmId: fid, bedIds: toPlow, action: 'plow' });
+  // dynia na dożynkowy konkurs (siana wczesną wiosną, gotowa na dożynki): jedna grządka, gdy bot startuje w konkursach
+  const wantPumpkin = p.contest && !(farm.pumpkins ?? []).length && !(farm.beds ?? []).some((b) => b.crop === 'pumpkin');
   for (const b of (farm.beds ?? []).filter((x) => x.garden && !x.crop && x.soil === 'plowed' && !queued.has(x.id))) {
-    const crop = bestGardenCrop(state, data, farm, b);
+    let crop = bestGardenCrop(state, data, farm, b);
+    if (wantPumpkin && !b.patch && canSow(state, data, 'pumpkin', state.time.minute, b) && !(farm.beds ?? []).some((x) => x.crop === 'pumpkin')) crop = 'pumpkin';
     if (crop && free() > 3) exec({ type: 'fieldWork', farmId: fid, bedIds: [b.id], action: 'sow', crop });
   }
   // ślimaki: granulat po deszczu, jeśli jest sałata/kapusta
@@ -148,7 +155,7 @@ function bees(state, data, farm, p, exec, free) {
       const spot = findFreeSpot(state, data, farm, 1, 'hive');
       if (spot) exec({ type: 'build', farmId: fid, kind: 'hive', ...spot });
     }
-    if (freeHiveSlot(data, farm) && free() > B.prices.colony + hiveCost + 20) exec({ type: 'buyColony', farmId: fid });
+    if (freeHiveSlot(data, farm) && free() > B.prices.colony + 20) exec({ type: 'buyColony', farmId: fid });
   }
   if (!farm.hives.length) return;
   // poidło i przegląd uli (co 2 dni każdy ul, w sezonie rójek częściej – świeży przegląd mniej rójek)
@@ -160,11 +167,21 @@ function bees(state, data, farm, p, exec, free) {
   }
   // miodobranie: gdy w nadstawkach dość miodu (słoiki dokupujemy)
   if (B.harvest.seasons.includes(season) && farm.upgrades.beeSuit) {
-    const kg = farm.hives.reduce((s, h) => s + hiveHoney(h), 0);
-    if (kg >= B.harvest.minKg * farm.hives.length) {
+    // każdy ul osobno: odbieramy, gdy w okolicy zaczyna kwitnąć coś innego niż to, z czego jest miód w nadstawce
+    // (wtedy miód ma czysty rodzaj – rzepakowy, akacjowy, lipowy…), albo gdy nadstawka jest pełna
+    const src = forageSources(state, data, farm, season, calendarOf(state.time.minute, data).dayInSeason);
+    const top = Object.entries(src).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const ready = farm.hives.filter((h) => {
+      const kg = hiveHoney(h);
+      if (kg < B.harvest.minKg) return false;
+      const main = Object.entries(h.honey ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+      return main !== top || kg >= B.harvest.minKg * 4 || season === 'autumn';
+    });
+    if (ready.length) {
+      const kg = ready.reduce((s, h) => s + hiveHoney(h), 0);
       const jars = Math.ceil(kg) - (farm.inventory.jar ?? 0);
       if (jars > 0 && free() > jars * B.prices.jar) exec({ type: 'buy', farmId: fid, item: 'jar', qty: jars });
-      exec({ type: 'harvestHoney', farmId: fid });
+      for (const h of ready) exec({ type: 'harvestHoney', farmId: fid, hiveId: h.id });
     }
   }
   if (B.feeding.seasons.includes(season)) {
@@ -198,7 +215,14 @@ export function aiBranchesSell(state, data, farm, p, exec, atMarket = false) {
   const fid = farm.id;
   const reservedFor = (item) => state.orders.active.filter((o) => o.takenBy === fid && o.item === item).reduce((s, o) => s + o.qty, 0);
   const rabbitFood = new Set(['carrot', 'lettuce', 'parsley', 'radish']);
-  const keep = (item) => reservedFor(item) + (rabbitFood.has(item) && allRabbits(farm).length ? 4 : 0) + (item === 'potato' && farm.livestock.some((a) => a.species === 'pig') ? 30 : 0);
+  const cal = calendarOf(state.time.minute, data);
+  const contestHoney = p.contest && ['spring', 'summer'].includes(cal.season.id) ? HONEY.find((i) => (farm.inventory[i] ?? 0) > 0) : null; // Święto miodu jest latem
+  const beforeDozynki = cal.season.id !== 'winter' && !(cal.season.id === 'autumn' && cal.dayInSeason > 3);
+  const keep = (item) => reservedFor(item)
+    + (rabbitFood.has(item) && allRabbits(farm).length ? 4 : 0)
+    + (item === 'potato' && farm.livestock.some((a) => a.species === 'pig') ? 30 : 0)
+    + (item === 'pumpkin' && p.contest && beforeDozynki ? 1 : 0)
+    + (item === contestHoney ? 1 : 0); // jeden słoik na Święto miodu
   const produce = [...gardenCrops(data).map((id) => cropDef(data, id).item ?? id), ...Object.values(data.orchard.kinds).map((k) => k.item).filter(Boolean), ...HONEY, 'wax', 'pollen'];
   for (const item of [...new Set(produce)]) {
     const qty = Math.floor((farm.inventory[item] ?? 0) - keep(item));

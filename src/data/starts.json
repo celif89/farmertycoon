@@ -19,7 +19,7 @@
       "freeRungs": [
         "poultry1"
       ],
-      "cashBonus": 100,
+      "cashBonus": 60,
       "setup": {
         "coop": true,
         "hens": 3,

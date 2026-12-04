@@ -6,6 +6,7 @@ import { calendarOf, dayOf, minuteOfDay } from './time.js';
 import { goalValue } from './goals.js';
 import { rankOf } from './ranking.js';
 import { spend, canSpend, roundMoney } from './economy.js';
+import { forceEvent } from './events/index.js';
 
 const MPD = (data) => data.balance.time.minutesPerDay;
 
@@ -36,10 +37,13 @@ export function createScenarioState(state, data, id, farm) {
   const startDay = dayOf(state.time.minute, data);
   const debt = def.debt ? {
     total: def.debt.total, left: def.debt.total,
-    dues: Array.from({ length: def.debt.installments }, (_, i) => ({
-      day: startDay + def.debt.firstDueDay - 1 + i * def.debt.everyDays,
-      amount: roundMoney(def.debt.total / def.debt.installments),
-    })),
+    // raty: lista z danych (dues: [{ day, amount }] – dzień scenariusza) albo równe co everyDays
+    dues: def.debt.dues
+      ? def.debt.dues.map((d) => ({ day: startDay + d.day - 1, amount: d.amount }))
+      : Array.from({ length: def.debt.installments }, (_, i) => ({
+        day: startDay + def.debt.firstDueDay - 1 + i * def.debt.everyDays,
+        amount: roundMoney(def.debt.total / def.debt.installments),
+      })),
     paid: 0, paidOffDay: null,
   } : null;
   if (def.reputation !== undefined) farm.reputation = def.reputation;
@@ -91,6 +95,15 @@ export function payDebt(state, data, farm, amount) {
   d.left = roundMoney(d.total - d.paid);
   if (d.left <= 0) d.paidOffDay = dayOf(state.time.minute, data);
   return { paid: pay, left: d.left };
+}
+
+/** Ile gotówki gracz-bot odkłada na najbliższą ratę (pełna kwota na 8 dni przed terminem, wcześniej część). */
+export function debtReserve(state, data, farm) {
+  if (farm.ownerType !== 'player') return 0;
+  const n = nextInstallment(state, data);
+  if (!n) return 0;
+  const days = n.day - dayOf(state.time.minute, data);
+  return days <= 8 ? n.amount : days <= 14 ? n.amount * 0.5 : 0;
 }
 
 /** Wartość celu scenariusza (cele HUD + własne typy scenariuszy). */
@@ -165,6 +178,13 @@ export function scenarioTick(state, data, events) {
         finish(state, data, farm, def, 'lose', 'missedInstallment', events);
         return;
       }
+    }
+  }
+  // scenariusz z konkursami: festyn i święto miodu na pewno w każdym roku (rules.festivals: [{ event, season, day }])
+  if (mod === 6 * 60) {
+    const cal = calendarOf(now, data);
+    for (const f of def.rules?.festivals ?? []) {
+      if (f.season === cal.season.id && f.day === cal.dayInSeason && !state.events.active.some((a) => a.defId === f.event)) events.push(...forceEvent(state, data, f.event));
     }
   }
   if (mod !== 0 && mod !== def.debt?.dueHour * 60 + 1) return; // pełne sprawdzenie raz na dobę (i po racie)

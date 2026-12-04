@@ -80,12 +80,12 @@ function runStart(start, seed, days, profile = strategy) {
 /** Jeden przebieg scenariusza (gracz-bot do końca scenariusza). */
 function runScenario(id, seed) {
   const def = data.scenarios.scenarios[id];
-  const sim = Simulation.newGame({ seed, difficulty, mode: 'scenario', scenario: id, rivals: 'classic' }, data, { autopilot: { farmId: 'farm1', profile: strategy } });
+  const sim = Simulation.newGame({ seed, playSeed: seed, difficulty, mode: 'scenario', scenario: id, rivals: 'classic' }, data, { autopilot: { farmId: 'farm1', profile: strategy } });
   const out = { id, seed, week1: 0, actions: 0, day0: sim.day };
   countActions(sim, out);
   play(sim, def.days + 1, () => !sim.state.scenario.result);
   const s = sim.state.scenario;
-  return { ...out, result: s.result ?? 'none', reason: s.reason, stars: s.stars, day: (s.endedDay ?? sim.day) - s.startDay + 1 };
+  return { ...out, result: s.result ?? 'none', reason: s.reason, stars: s.stars, day: (s.endedDay ?? sim.day) - s.startDay + 1, goalsDone: s.goalsDone ?? [] };
 }
 
 const warnings = [];
@@ -142,8 +142,8 @@ if (startArg) {
 if (scenarioArg) {
   const list = scenarioArg === 'all' ? SCENARIOS : scenarioArg.split(',');
   log(`\n📜 SCENARIUSZE – ${runs} przebieg(ów) na scenariusz, gracz-bot „${strategy}”\n`);
-  log('| Scenariusz | Wygrane | Kłosy (średnio z wygranych) | Dzień końca (mediana) | Najczęstsza porażka |');
-  log('|---|---|---|---|---|');
+  log('| Scenariusz | Wygrane | Kłosy (średnio z wygranych) | Dzień końca (mediana) | Najczęstsza porażka | Niespełnione cele (w przegranych) |');
+  log('|---|---|---|---|---|---|');
   for (const id of list) {
     const rs = [];
     for (let r = 0; r < runs; r++) rs.push(runScenario(id, seed0 + r * 13));
@@ -152,7 +152,10 @@ if (scenarioArg) {
     const reasons = {};
     for (const r of rs.filter((x) => x.result !== 'win')) reasons[r.reason ?? r.result] = (reasons[r.reason ?? r.result] ?? 0) + 1;
     const top = Object.entries(reasons).sort((a, b) => b[1] - a[1])[0];
-    log(`| ${data.scenarios.scenarios[id].name} | ${pct(w)} | ${f1(mean(wins.map((r) => r.stars)))} | ${f0(median(rs.map((r) => r.day)))} | ${top ? `${top[0]} (${top[1]})` : '–'} |`);
+    const missing = {};
+    for (const r of rs.filter((x) => x.result !== 'win')) data.scenarios.scenarios[id].goals.forEach((g, i) => { if (!r.goalsDone[i]) missing[g.title] = (missing[g.title] ?? 0) + 1; });
+    const miss = Object.entries(missing).map(([t, n]) => `${t} (${n})`).join('; ') || '–';
+    log(`| ${data.scenarios.scenarios[id].name} | ${pct(w)} | ${f1(mean(wins.map((r) => r.stars)))} | ${f0(median(rs.map((r) => r.day)))} | ${top ? `${top[0]} (${top[1]})` : '–'} | ${miss} |`);
     const [lo, hi] = id === 'zima' ? [0.25, 0.6] : [0.4, 0.8];
     if (runs >= 5 && (w < lo || w > hi)) warnings.push(`[${id}] gracz-bot wygrywa scenariusz w ${pct(w)} (cel ${pct(lo)}–${pct(hi)}).`);
   }

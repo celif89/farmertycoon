@@ -170,8 +170,11 @@ export function apiaryMidnight(state, data, farm, events, yesterday = null) {
         const toStores = Math.min(kg * 0.3, Math.max(0, C.maxStores - h.stores));
         h.stores = r3(h.stores + toStores);
         const left = kg - toStores;
-        for (const [type, v] of Object.entries(sources)) {
-          h.honey[type] = r3((h.honey[type] ?? 0) + (left * v) / totalForage);
+        // pszczoły wolą masowe kwitnienie (rzepak, akacja, lipa…) – dzikie kwiaty liczą się słabiej w składzie miodu
+        const w = (type) => sources[type] * (type === 'multiflower' ? B.forage.wildPreference ?? 1 : 1);
+        const wSum = Object.keys(sources).reduce((sum, t) => sum + w(t), 0);
+        for (const type of Object.keys(sources)) {
+          h.honey[type] = r3((h.honey[type] ?? 0) + (left * w(type)) / wSum);
         }
       }
     }
@@ -259,7 +262,7 @@ export function harvestHive(state, data, farm, h, { extractor }) {
   const factor = extractor ? H.extractorFactor : H.handFactor;
   const type = dominantHoney(data, h);
   const kg = Math.max(0, total - H.leaveKg) * factor;
-  const jarsWanted = Math.floor(kg / H.jarKg);
+  const jarsWanted = Math.round(kg / H.jarKg); // ostatni słoik może być niepełny
   const jars = Math.min(jarsWanted, Math.floor(farm.inventory.jar ?? 0));
   if (jars <= 0) return { error: jarsWanted > 0 ? 'noJars' : 'noHoney' };
   const item = honeyItem(data, type);

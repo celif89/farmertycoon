@@ -284,7 +284,8 @@ export function createNewGame(data, options = {}) {
   const state = {
     version: SAVE_VERSION,
     seed: realSeed,
-    rng: realSeed,
+    // playSeed: ta sama wieś (kod), ale inny przebieg losowości (np. kolejna próba scenariusza, symulacja)
+    rng: code && opts.playSeed != null ? seedToUint32(`gra:${realSeed}:${opts.playSeed}`) : realSeed,
     time: { minute: b.time.startHour * 60 },
     nextId: 1,
     villageId: 'kokoszkowo',

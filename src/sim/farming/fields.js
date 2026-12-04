@@ -199,8 +199,9 @@ export function harvestBed(state, data, farm, bed) {
   const exp = expectedYield(state, data, farm, bed) * noise;
   const out = { item: c.item, crop: bed.crop, qty: 0 };
   if (c.pumpkin) {
-    const n = Math.max(0, Math.round(exp));
-    const k = exp / Math.max(1, c.yield);
+    // mała grządka w ogródku też da choć jedną dynię (gdy coś urosło); k – jak dobrze urosło względem normy dla tej powierzchni
+    const n = Math.max(exp > 0.02 ? 1 : 0, Math.round(exp));
+    const k = exp / Math.max(0.01, c.yield * bedAreaFactor(data, bed));
     out.weights = [];
     for (let i = 0; i < n; i++) {
       let w = c.pumpkin.minKg + random(state) * (c.pumpkin.maxKg - c.pumpkin.minKg);

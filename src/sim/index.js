@@ -50,3 +50,16 @@ export { isTownOpen, grainPrice, dairyPrice } from './farming/town.js';
 export { isInsured, weatherDamage } from './farming/tick.js';
 export { kindFootprint, occupiedRects } from './land.js';
 export { PRODUCE_ITEMS, canDoService } from './orders.js';
+// ---- etap 5: ogródek, króliki, pasieka, sad, stoisko, cechy działki (dla okien UI) ----
+export { gardenBedCount, gardenBedLimit, incomeCategory } from './farming/commands.js';
+export { seedCostFor, bedSize, bedBlooming } from './farming/fields.js';
+export { findGardenSpot } from './land.js';
+export {
+  allRabbits, rabbitsIn, rabbitBreed, rabbitSalePrice, rabbitKg, rabbitValue, isRabbitHutch, isCrowded, rabbitDailyNeed,
+} from './branches/rabbits.js';
+export {
+  maxColonies, hiveSlots, freeHiveSlot, findHive, hiveHoney, dominantHoney, forageSources, queenDef, honeyItem, pollinationOf,
+} from './branches/apiary.js';
+export { treeKind, findTree, isRipe, isBlooming, treePotential } from './branches/orchard.js';
+export { standPrice } from './branches/village.js';
+export { ruinRepairPrice } from './starts.js';

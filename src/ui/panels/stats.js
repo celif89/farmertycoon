@@ -4,7 +4,7 @@ import { el, setText } from '../dom.js';
 import { tabs, btn } from '../windows.js';
 import { zl, ageText, breedName, rarityInfo, ORIGIN_NAMES, animalColor } from '../texts.js';
 import { chart } from '../charts.js';
-import { categoryRevealed, ranking, calendarOf, findAnimal } from '../../sim/index.js';
+import { categoryRevealed, ranking, calendarOf, findAnimal, hiveHoney, treeKind, isRipe, rabbitsIn, gardenBedCount, gardenBedLimit, isReady, cropDef } from '../../sim/index.js';
 
 const BEAST_REASONS = { sold: 'sprzedane', slaughter: 'do rzeźni', order: 'oddane w zamówieniu', old: 'odeszło ze starości', bankrupt: 'bankructwo', sick: 'choroba' };
 const REASONS = { sold: 'sprzedana', fox: 'porwał ją lis', order: 'oddana w zamówieniu', collector: 'sprzedana kolekcjonerowi', soup: 'na rosół', old: 'odeszła ze starości', bankrupt: 'bankructwo' };
@@ -147,11 +147,79 @@ export function statsPanel(game, initialTab) {
         ];
       case 'barn':
         return [kvTable(defs.map((d) => [d.name, valueOf(state, farm, d)])), ...herdTable(state)];
-      case 'records':
+      case 'records': {
+        // etap 5: „największa rodzina królików” liczona na bieżąco (symulacja nie zapisuje jej jako rekordu)
+        const family = biggestFamily(farm);
         return [el('table', { class: 'stats-table kv' }, ...defs.map((d) => {
           const r = ps.records[d.id];
           return el('tr', {}, el('td', {}, `🏆 ${d.name}`), el('td', {}, r ? `${d.unit === 'zł' ? zl(r.value) : r.value}${r.label ? ` (${r.label})` : ''} – dzień ${r.day}` : '–'));
-        }))];
+        }), family ? el('tr', {}, el('td', {}, '🐇 Największa rodzina królików (teraz)'), el('td', {}, `${family.n} w jednych klatkach`)) : null)];
+      }
+      // ---- etap 5 ----
+      case 'garden': {
+        const garden = farm.beds.filter((b) => b.garden && !b.patch);
+        const growing = garden.filter((b) => b.crop).map((b) => cropDef(data, b.crop)).filter(Boolean);
+        const counts = {};
+        for (const c of growing) counts[`${c.icon} ${c.name}`] = (counts[`${c.icon} ${c.name}`] ?? 0) + 1;
+        const goods = ['radish', 'lettuce', 'carrot', 'parsley', 'strawberry', 'cabbage', 'potato'].filter((i) => farm.inventory[i] >= 1 && data.items[i]);
+        return [
+          kvTable(defs.map((d) => [d.name, `${valueOf(state, farm, d)} ${d.unit}`])),
+          kvTable([
+            ['Grządki', `${gardenBedCount(farm)}/${gardenBedLimit(data, farm)}${garden.some((b) => b.cover) ? ` (pod folią: ${garden.filter((b) => b.cover).length})` : ''}`],
+            ['Gotowe do zbioru', garden.filter((b) => isReady(b)).length],
+            ['Rośnie', Object.entries(counts).map(([k, n]) => `${k} ×${n}`).join(', ') || '–'],
+            ['W magazynie', goods.map((i) => `${data.items[i].icon} ${Math.floor(farm.inventory[i])}`).join('  ') || '–'],
+          ]),
+          el('div', { class: 'row buttons' }, btn('🥕 Otwórz ogródek', () => game.openGarden(), 'btn-small')),
+        ];
+      }
+      case 'rabbits': {
+        const hutches = farm.buildings.filter((b) => data.buildings[b.type]?.species === 'rabbit');
+        const family = biggestFamily(farm);
+        return [
+          kvTable(defs.map((d) => [d.name, valueOf(state, farm, d)])),
+          family ? kvTable([['Największa rodzina (teraz)', `${family.n} królików`]]) : null,
+          hutches.length ? el('table', { class: 'stats-table' },
+            el('tr', {}, el('th', {}, 'Klatki'), el('th', {}, 'Króliki'), el('th', {}, '♀ / ♂ / młode'), el('th', {}, 'Siano')),
+            ...hutches.map((b, i) => {
+              const rs = rabbitsIn(farm, b.id);
+              const lvl = data.buildings[b.type].levels[b.level - 1];
+              const n = (role) => rs.filter((a) => a.role === role).length;
+              return el('tr', { class: 'clickable', onclick: () => game.openBuilding(b.id) },
+                el('td', {}, `${i + 1}. ${lvl.name}`), el('td', {}, `${rs.length}/${lvl.capacity}`), el('td', {}, `${n('doe')} / ${n('buck')} / ${n('kit')}`), el('td', {}, Math.round(b.trough ?? 0)));
+            })) : el('p', { class: 'note' }, 'Nie masz jeszcze klatek dla królików.'),
+        ];
+      }
+      case 'apiary': {
+        const hives = farm.hives ?? [];
+        const now = state.time.minute;
+        const pc = (v) => `${Math.round((v ?? 0) * 100)}%`;
+        return [
+          kvTable(defs.map((d) => [d.name, valueOf(state, farm, d)])),
+          kvTable([['Rodziny pszczele', hives.length], ['Rodzaje miodu w Księdze', `${Object.keys(farm.honeyTypes ?? {}).length}/${Object.keys(data.bees.honeyTypes).length}`]]),
+          hives.length ? el('h4', {}, 'Ule') : null,
+          hives.length ? el('table', { class: 'stats-table hive-table' },
+            el('tr', {}, el('th', {}, 'Ul'), el('th', {}, 'Matka'), el('th', {}, 'Siła'), el('th', {}, 'Nastrój'), el('th', {}, 'Zapas'), el('th', {}, 'Miód w ulu'), el('th', {}, 'Miód razem'), el('th', {}, 'Stan')),
+            ...hives.map((h, i) => el('tr', { class: 'clickable', onclick: () => game.openApiary({ hiveId: h.id }) },
+              el('td', {}, `🐝 ${i + 1}`), el('td', {}, data.breeds.queens?.[h.queen?.breed]?.name ?? '–'), el('td', {}, pc(h.strength)), el('td', {}, pc(h.mood ?? 0.8)),
+              el('td', {}, `${Math.round(h.stores * 10) / 10} kg`), el('td', {}, `${Math.round(hiveHoney(h) * 10) / 10} kg`), el('td', {}, `${Math.round((h.honeyTotal ?? 0) * 10) / 10} kg`),
+              el('td', {}, h.sickUntil > now ? '🤒 chore' : h.swarmAt ? '⚠️ rójka' : 'zdrowe')))) : el('p', { class: 'note' }, 'Nie masz jeszcze uli.'),
+        ];
+      }
+      case 'orchard': {
+        const trees = farm.trees ?? [];
+        return [
+          kvTable(defs.map((d) => [d.name, `${valueOf(state, farm, d)} ${d.unit}`])),
+          trees.length ? el('table', { class: 'stats-table' },
+            el('tr', {}, el('th', {}, 'Drzewo'), el('th', {}, 'Wiek'), el('th', {}, 'Owoce'), el('th', {}, 'Stan')),
+            ...trees.map((t) => {
+              const K = treeKind(data, t.kind);
+              return el('tr', { class: 'clickable', onclick: () => game.openOrchard({ treeId: t.id }) },
+                el('td', {}, `${K?.icon ?? '🌳'} ${K?.name ?? t.kind}${t.old ? ' (stare)' : ''}`), el('td', {}, `${Math.floor(t.age)} dni`),
+                el('td', {}, t.fruit > 0 ? `${Math.round(t.fruit)} kg` : '–'), el('td', {}, isRipe(t) ? '🧺 dojrzałe' : t.fruit > 0 ? `dojrzewa ${Math.round(t.ripe * 100)}%` : t.picked ? 'zebrane' : '–'));
+            })) : el('p', { class: 'note' }, 'Nie masz jeszcze drzew.'),
+        ];
+      }
       default:
         return [];
     }
@@ -165,7 +233,9 @@ export function statsPanel(game, initialTab) {
     select: (id) => t.select(id),
     refresh({ state }) {
       const farm = game.player;
-      for (const c of data.stats.categories) t.setVisible(c.id, categoryRevealed(state, data, c.id));
+      // etap 5: zakładki gałęzi widać też wtedy, gdy gracz już coś ma (np. start z pasieką)
+      const has = { garden: farm.beds.some((b) => b.garden), rabbits: farm.buildings.some((b) => data.buildings[b.type]?.species === 'rabbit'), apiary: (farm.hives ?? []).length > 0, orchard: (farm.trees ?? []).length > 0 };
+      for (const c of data.stats.categories) t.setVisible(c.id, categoryRevealed(state, data, c.id) || Boolean(has[c.id]));
       const id = t.current;
       const ps = state.playerStats;
       const s = `${id}|${ps.daily.length}|${Math.floor(state.time.minute / 30)}|${sortKey}|${showGone}`;
@@ -174,6 +244,16 @@ export function statsPanel(game, initialTab) {
       bodies[id].replaceChildren(...render(state, farm, id).filter(Boolean));
     },
   };
+}
+
+/** Najwięcej królików w jednych klatkach (teraz). */
+function biggestFamily(farm) {
+  let best = null;
+  for (const b of farm.buildings ?? []) {
+    const n = (farm.livestock ?? []).filter((a) => a.species === 'rabbit' && a.buildingId === b.id).length;
+    if (n && (!best || n > best.n)) best = { n, buildingId: b.id };
+  }
+  return best;
 }
 
 /** Karta kury: biografia, rodzice, najlepszy tydzień, nagrody. */

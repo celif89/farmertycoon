@@ -1,4 +1,4 @@
-// Okna budynków gospodarskich (etap 4):
+// Okna budynków gospodarskich (etap 4, etap 5 – zagroda świnki i przekierowanie do okien nowych gałęzi):
 // - obora / chlewik: żłób, woda, czystość, obornik, dojenie, lista zwierząt (karty), zakup zwierząt, rozbudowa;
 // - stodoła / spichlerz / piwniczka: zapasy i pojemność.
 import { el, setText } from '../dom.js';
@@ -9,18 +9,34 @@ import { clockText } from '../farmText.js';
 import {
   findBuilding, buildingDef, beastsIn, occupancy, troughCapacity, dailyNeed, isBeastSick, isLactating, milkingWindow, beastBreed,
   beastSalePrice, isTownOpen, isUnlocked, unlockLevel, unlockHint, buildPrice, storeCapacity, storeUsed, hasTool, calendarOf,
+  gameData,
 } from '../../sim/index.js';
+import { rabbitPanel } from './rabbits.js';
+import { apiaryPanel } from './apiary.js';
+import { gardenPanel } from './garden.js';
+import { standPanel } from './stand.js';
 
-const SPECIES = { cowshed: 'cow', pigsty: 'pig' };
+// gatunek zwierząt budynku – z buildings.json (obora: cow, chlewik i zagroda świnki: pig, klatki: rabbit)
+const SPECIES = Object.fromEntries(Object.entries(gameData.buildings).filter(([, d]) => d?.species).map(([type, d]) => [type, d.species]));
 
-export function buildingPanel(game, buildingId) {
+/**
+ * Okno budynku gracza. Etap 5: klatki królików, ule i pawilon, szklarnia, stoisko mają własne okna;
+ * zagroda świnki korzysta z okna chlewika (plus resztki od sąsiadów).
+ */
+export function buildingPanel(game, buildingId, opts = {}) {
   const b0 = findBuilding(game.player, buildingId);
   if (!b0) return { kind: 'missing', title: 'Budynek', body: el('div', {}, 'Tego budynku już nie ma.') };
-  return SPECIES[b0.type] ? shedPanel(game, buildingId) : storePanel(game, buildingId);
+  if (SPECIES[b0.type] === 'rabbit') return rabbitPanel(game, buildingId, opts);
+  if (game.data.buildings[b0.type]?.colonies) return apiaryPanel(game, { buildingId, ...opts });
+  if (b0.type === 'greenhouse') return gardenPanel(game, { coverId: buildingId });
+  if (b0.type === 'roadStand') return standPanel(game);
+  if (SPECIES[b0.type]) return shedPanel(game, buildingId);
+  if (game.data.buildings[b0.type]?.store) return storePanel(game, buildingId);
+  return { kind: `building:${buildingId}`, title: game.data.buildings[b0.type]?.name ?? 'Budynek', body: el('div', { class: 'note' }, 'Ten budynek nie ma nic do ustawienia.') };
 }
 
-/** Wiersz rozbudowy budynku. */
-function upgradeRow(game, data, farm, b) {
+/** Wiersz rozbudowy budynku (też dla klatek królików i zagrody świnki). */
+export function upgradeRow(game, data, farm, b) {
   const def = data.buildings[b.type];
   const cur = buildingDef(data, b);
   const next = def.levels[b.level];
@@ -51,7 +67,7 @@ function shedPanel(game, buildingId) {
   return {
     kind: `building:${buildingId}`,
     title: `${BUILDING_ICONS[b0.type]} ${game.data.buildings[b0.type].name}`,
-    className: 'barn-window',
+    className: `barn-window ${b0.type === 'pigPen' ? 'branch-window' : ''}`,
     body: t.node,
     refresh({ state, data }) {
       const farm = game.player;
@@ -63,14 +79,15 @@ function shedPanel(game, buildingId) {
       const def = buildingDef(data, b);
       const win = milkingWindow(state, data);
       const s = JSON.stringify([b, list.map((a) => [a.id, a.role, Math.round(a.weight ?? 0), a.milked, a.sickUntil > state.time.minute, a.pregnantDays, a.hungry, a.nurseDays]),
-        farm.inventory, Math.floor(farm.cash), farm.level, win?.id, isTownOpen(state, data), Math.floor(state.time.minute / 60), state.town.pigPrice]);
+        farm.inventory, Math.floor(farm.cash), farm.level, win?.id, isTownOpen(state, data), Math.floor(state.time.minute / 60), state.town.pigPrice, farm.scraps, farm.development?.owned]);
       if (s === sig) return;
       sig = s;
 
       // ---- opieka ----
       const need = dailyNeed(data, farm, b);
       const cap = troughCapacity(data, b);
-      const feedButtons = Object.entries(L.feeds).map(([item, f]) => {
+      // resztki od sąsiadów nie leżą w magazynie – odbiera się je osobnym przyciskiem (niżej)
+      const feedButtons = Object.entries(L.feeds).filter(([item]) => item !== 'scraps').map(([item, f]) => {
         const have = Math.floor(farm.inventory[item] ?? 0);
         const room = Math.max(0, cap - b.trough);
         const want = Math.max(need * 1.5 - b.trough, f.value);
@@ -98,6 +115,7 @@ function shedPanel(game, buildingId) {
           careRow('🧹', `Czystość: ${Math.round((1 - b.dirt) * 100)}%${b.manure >= 1 ? ` · obornik do wywiezienia: ${Math.floor(b.manure)}` : ''}`, 1 - b.dirt, b.dirt > 0.5 ? 'bad' : 'clean', clean)),
         section('Nasyp do żłobu', el('div', { class: 'row buttons' }, ...feedButtons),
           el('div', { class: 'note' }, sp === 'cow' ? 'Krowy jedzą siano i kiszonkę (wiosną–jesienią pasą się też na łące). Lepsza pasza = więcej mleka.' : 'Świnie jedzą zboże, ziemniaki, kiszonkę i paszę. Im lepsza pasza, tym szybciej przybierają.')),
+        sp === 'pig' ? scrapsSection(game, state, data, farm, b) : '',
         sp === 'cow' ? section('Dojenie', el('div', { class: 'row buttons' }, milkBtn),
           el('div', { class: 'note' }, `${hasTool(farm, 'milker') ? '🤖 Dojarka doi sama pół godziny po rozpoczęciu dojenia. ' : ''}Mleko: ${Math.round((farm.inventory.milk ?? 0) * 10) / 10} l w bańkach – wóz ze zlewni zabiera je codziennie o ${clockText(data.town.dairy.truckHour)}. Mleko psuje się po dobie.`)) : '');
 
@@ -111,7 +129,7 @@ function shedPanel(game, buildingId) {
       const S = data.livestock.shop;
       const offers = sp === 'cow'
         ? [...Object.entries(S.cow).map(([breed, price]) => ({ kind: 'cow', breed, price, unlock: 'cowshed' })), { kind: 'bull', breed: 'holstein', price: S.bull, unlock: 'bull' }]
-        : [...Object.entries(S.piglet).map(([breed, price]) => ({ kind: 'piglet', breed, price, unlock: 'pigsty' })), ...Object.entries(S.sow).map(([breed, price]) => ({ kind: 'sow', breed, price, unlock: 'sow' }))];
+        : [...Object.entries(S.piglet).map(([breed, price]) => ({ kind: 'piglet', breed, price, unlock: isUnlocked(data, farm, 'pigsty') ? 'pigsty' : 'pigPen' })), ...Object.entries(S.sow).map(([breed, price]) => ({ kind: 'sow', breed, price, unlock: 'sow' }))];
       const full = occupancy(farm, b.id) >= def.capacity;
       shop.replaceChildren(
         full ? el('div', { class: 'note warn' }, 'Budynek jest pełny – rozbuduj go albo postaw drugi.') : '',
@@ -132,7 +150,34 @@ function shedPanel(game, buildingId) {
   };
 }
 
-function careRow(icon, text, value, cls, button = null) {
+/** Nazwa domu sąsiada (wylosowana wieś: world.village.houses). */
+export function houseName(state, houseId) {
+  return state.world?.village?.houses?.find((h) => h.id === houseId)?.name ?? `dom ${houseId}`;
+}
+
+/** Etap 5: resztki kuchenne od sąsiadów dla świnki – wiadra przy domach, odbiór jednym przyciskiem. */
+function scrapsSection(game, state, data, farm, b) {
+  if (!isUnlocked(data, farm, 'scraps')) return '';
+  const S = data.livestock.scraps;
+  const sc = farm.scraps;
+  const n = sc?.buckets ?? 0;
+  const go = btn(`🪣 Zbierz wszystkie (${n})`, () => {
+    const r = game.dispatch({ type: 'collectScraps', buildingId: b.id });
+    if (r.ok) game.toasts.show(`🪣 Zebrano ${r.events[0].buckets} wiader resztek – świnka ma ucztę!${r.events[0].rep ? ' Sąsiedzi zadowoleni (+reputacja).' : ''}`, 'good');
+  }, 'btn-small btn-primary');
+  go.disabled = !n;
+  const per = {};
+  for (const h of sc?.houses ?? []) per[h] = (per[h] ?? 0) + 1;
+  const who = Object.entries(per).map(([h, k]) => `${houseName(state, h)}${k > 1 ? ` ×${k}` : ''}`).join(', ');
+  return section('🪣 Resztki od sąsiadów',
+    el('div', { class: 'note' }, n
+      ? `Czeka ${n} ${n === 1 ? 'wiadro' : n < 5 ? 'wiadra' : 'wiader'}: ${who}. Darmowa pasza i lepsza reputacja! (Możesz też stuknąć wiadro przy domu na mapie.)`
+      : `Sąsiedzi wystawiają wiadra z resztkami rano (od ${S.readyHour}:00) i po obiedzie (${S.lunchHour}:00). Niezabrane do ${S.goneHour}:00 przepadają.`),
+    el('div', { class: 'row buttons' }, go,
+      farm.beds?.some((x) => x.patch) ? btn('🥔 Zagonek ziemniaków', () => game.openGarden(), 'btn-small') : ''));
+}
+
+export function careRow(icon, text, value, cls, button = null) {
   return el('div', { class: 'care-row' }, el('span', { class: 'care-icon' }, icon), el('div', { class: 'care-mid' }, el('span', { class: 'care-text' }, text), meter(value, cls)), button ?? el('span'));
 }
 
@@ -141,7 +186,7 @@ function beastRow(game, state, data, farm, a, { others, townOpen }) {
   const sick = isBeastSick(state, a);
   const bits = [];
   if (a.species === 'cow' && a.role === 'cow') bits.push(isLactating(a) ? `🥛 ok. ${Math.round(a.yieldToday * 10) / 10} l/dzień` : 'zasuszona');
-  if (a.species === 'pig') bits.push(`⚖️ ${Math.round(a.weight)} kg`);
+  if (a.species === 'pig') bits.push(a.role === 'fattener' ? `⚖️ ${Math.round(a.weight)} / ${data.livestock.pig.targetWeight} kg${a.weight >= data.livestock.pig.targetWeight ? ' – gotowy do sprzedaży!' : ''}` : `⚖️ ${Math.round(a.weight)} kg`);
   if (a.pregnantDays !== null && a.pregnantDays !== undefined) bits.push(`🤰 ${a.species === 'cow' ? 'cielna' : 'prośna'} (${a.pregnantDays} d)`);
   if (a.role === 'piglet' && a.nurseDays > 0) bits.push(`ssie matkę jeszcze ${a.nurseDays} d`);
   if (sick) bits.push('🤒 chora');

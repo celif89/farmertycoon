@@ -83,6 +83,7 @@ export class GameView {
     this.pointer = new THREE.Vector2();
     this.pointerInside = false;
     this.hoverKey = '';
+    this.touchGhost = null; // tablet: punkt na ziemi, gdzie palec postawił podgląd budowy (null = środek ekranu)
     this.time = 0;
     this.speed = 1;
 
@@ -399,7 +400,7 @@ export class GameView {
     // pojazdy na drogach: ciągniki, wóz ze zlewni, busiki kolekcjonera i hurtownika
     this.traffic.update(dt, state, data, { minute, speed, focus: this.cameraCtl.target, cameraDistance: this.cameraCtl.distance, hour });
     // budowa: myszą podgląd idzie za kursorem; na tablecie stoi na środku ekranu (przesuwasz mapę palcem)
-    if (this.coops.ghost) this.coops.updateGhost(this.isTouch ? this.groundAtCenter() : this.groundUnderPointer(), state, pf);
+    if (this.coops.ghost) this.coops.updateGhost(this.isTouch ? (this.touchGhost ?? this.groundAtCenter()) : this.groundUnderPointer(), state, pf);
     this.coops.update(dt, state, data, { daytime, cameraDistance: this.cameraCtl.distance });
     // jajka na straganach i festyn
     for (const farm of state.farms) {

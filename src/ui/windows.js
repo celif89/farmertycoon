@@ -5,23 +5,66 @@
 import { el } from './dom.js';
 
 const positions = new Map();
+const MARGIN = 6; // px – okno zawsze w całości na ekranie, z tym odstępem od krawędzi
 
+/**
+ * Centralny menedżer okien (etap 4.2).
+ * - Naraz jest otwarte JEDNO okno (`current`). Inne czekają w JEDNEJ kolejce (`enqueue`) i otwierają się po kolei.
+ * - Okno zawsze mieści się na ekranie: wysokość ≤ ekran (treść się przewija), przy obrocie tabletu / zmianie
+ *   rozmiaru wraca w granice ekranu, nagłówek z przyciskiem × jest zawsze widoczny.
+ * - Zamykanie: ×, Esc, a na mapie stuknięcie w puste miejsce (main.js → onWorldClick).
+ * - Nie ma licznika „otwartych modali”: blokada wejścia (`blocking`) wynika wprost z otwartego okna.
+ * - `sweep()` co chwilę usuwa osierocone warstwy okien (np. po błędzie w trakcie zamykania).
+ */
 export class WindowManager {
   constructor(root) {
     this.root = root;
     this.current = null;
+    this.queue = []; // { factory, isValid }
     this.onAnyClose = null;
+    this.canShowQueued = () => true; // np. nie w trybie budowy (ustawia main.js)
+    this.onError = null; // (err) → komunikat dla gracza (ustawia main.js)
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.current && !this.current.panel.modal) {
         e.stopImmediatePropagation();
         this.close();
       }
     }, true);
+    window.addEventListener('resize', () => this.fit());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.fit(), 300));
+  }
+
+  /** Blokada wejścia – liczona z faktycznie otwartego okna (tylko okno modalne blokuje resztę gry). */
+  get blocking() {
+    return Boolean(this.current?.panel.modal && this.current.node.isConnected);
+  }
+
+  /** Okno do kolejki: otworzy się, gdy nic innego nie będzie otwarte. isValid() – czy wciąż aktualne. */
+  enqueue(factory, isValid = () => true) {
+    this.queue.push({ factory, isValid });
+    this.showNext();
+  }
+
+  /** Otwiera następne okno z kolejki (jeśli można). true = coś otwarto. */
+  showNext() {
+    if (this.current || !this.canShowQueued()) return false;
+    while (this.queue.length) {
+      const item = this.queue.shift();
+      try {
+        if (!item.isValid()) continue;
+        this.open(item.factory());
+        return true;
+      } catch (err) {
+        // zepsute okno nie może zablokować kolejki – pomijamy je i zgłaszamy błąd
+        this.onError?.(err);
+      }
+    }
+    return false;
   }
 
   open(panel) {
     this.close(true);
-    const closeBtn = panel.modal ? null : el('button', { class: 'window-close', title: 'Zamknij (Esc)', onclick: () => this.close() }, '×');
+    const closeBtn = panel.modal ? null : el('button', { class: 'window-close', title: 'Zamknij (Esc)', 'aria-label': 'Zamknij', onclick: () => this.close() }, '×');
     const header = el('div', { class: 'window-header' }, el('h2', {}, panel.title), closeBtn);
     const win = el('div', { class: `window ${panel.className ?? ''} ${panel.modal ? 'modal' : ''}`, role: 'dialog' },
       el('div', { class: 'window-nails' }),
@@ -29,42 +72,102 @@ export class WindowManager {
       el('div', { class: 'window-paper' }, panel.body),
     );
     const node = el('div', { class: `window-wrap ${panel.modal ? 'modal' : ''}` }, win);
-    // przeciąganie za nagłówek
+    // przeciąganie za nagłówek (myszą i palcem); pointercancel też kończy przeciąganie
     const key = (panel.kind ?? '').split(':')[0];
-    const pos = positions.get(key) ?? { x: 0, y: 0 };
+    const pos = { ...(positions.get(key) ?? { x: 0, y: 0 }) };
+    const entry = { panel, node, win, pos, key };
     win.style.translate = `${pos.x}px ${pos.y}px`;
     header.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button') || panel.modal) return;
       e.preventDefault();
       const sx = e.clientX - pos.x;
       const sy = e.clientY - pos.y;
+      try { header.setPointerCapture(e.pointerId); } catch { /* starsze przeglądarki */ }
       const move = (ev) => {
-        pos.x = Math.max(-innerWidth / 2 + 80, Math.min(innerWidth / 2 - 80, ev.clientX - sx));
-        pos.y = Math.max(-innerHeight / 2 + 40, Math.min(innerHeight / 2 - 60, ev.clientY - sy));
-        win.style.translate = `${pos.x}px ${pos.y}px`;
+        if (ev.pointerId !== e.pointerId) return;
+        pos.x = ev.clientX - sx;
+        pos.y = ev.clientY - sy;
+        this.fit(entry);
       };
-      const up = () => {
-        positions.set(key, pos);
-        window.removeEventListener('pointermove', move);
-        window.removeEventListener('pointerup', up);
+      const up = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        positions.set(key, { ...pos });
+        for (const t of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) header.removeEventListener(t, t === 'pointermove' ? move : up);
       };
-      window.addEventListener('pointermove', move);
-      window.addEventListener('pointerup', up);
+      header.addEventListener('pointermove', move);
+      for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) header.addEventListener(t, up);
     });
     this.root.append(node);
-    requestAnimationFrame(() => node.classList.add('open'));
-    this.current = { panel, node };
+    this.current = entry;
+    requestAnimationFrame(() => {
+      node.classList.add('open');
+      this.fit(entry);
+    });
     panel.onOpen?.();
+  }
+
+  /**
+   * Wpycha okno z powrotem na ekran (po przeciągnięciu, obrocie tabletu, zmianie skali interfejsu).
+   * Liczy na prostokątach z ekranu, więc działa też przy powiększeniu interfejsu (zoom).
+   */
+  fit(entry = this.current) {
+    if (!entry?.node.isConnected) return;
+    const { win, pos } = entry;
+    win.style.translate = `${pos.x}px ${pos.y}px`;
+    // ile pikseli ekranu to 1 px okna (powiększenie interfejsu przez CSS zoom) – mierzymy, nie zgadujemy
+    const zoomOf = () => {
+      const r = win.getBoundingClientRect();
+      return win.offsetWidth ? r.width / win.offsetWidth : 1;
+    };
+    // za duże okno (np. powiększony interfejs) – zwężamy/skracamy, treść i tak się przewija
+    let r = win.getBoundingClientRect();
+    if (!r.width) return;
+    if (r.width > innerWidth - 2 * MARGIN || r.height > innerHeight - 2 * MARGIN) {
+      const z = Math.max(0.1, zoomOf() || 1);
+      if (r.width > innerWidth - 2 * MARGIN) win.style.maxWidth = `${Math.floor((innerWidth - 2 * MARGIN) / z)}px`;
+      if (r.height > innerHeight - 2 * MARGIN) win.style.maxHeight = `${Math.floor((innerHeight - 2 * MARGIN) / z)}px`;
+    }
+    for (let i = 0; i < 3; i++) {
+      r = win.getBoundingClientRect();
+      let dx = 0;
+      let dy = 0;
+      if (r.right > innerWidth - MARGIN) dx = innerWidth - MARGIN - r.right;
+      if (r.left + dx < MARGIN) dx = MARGIN - r.left;
+      if (r.bottom > innerHeight - MARGIN) dy = innerHeight - MARGIN - r.bottom;
+      if (r.top + dy < MARGIN) dy = MARGIN - r.top; // nagłówek (z ×) nigdy nad krawędzią ekranu
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) break;
+      const z = Math.max(0.1, zoomOf() || 1); // przesunięcie (translate) też jest powiększane
+      pos.x += dx / z;
+      pos.y += dy / z;
+      win.style.translate = `${pos.x}px ${pos.y}px`;
+    }
   }
 
   close(replacing = false) {
     if (!this.current) return;
     const { node, panel } = this.current;
     node.classList.remove('open');
+    node.classList.add('closing');
+    node.dataset.closedAt = String(performance.now());
     setTimeout(() => node.remove(), 200);
     this.current = null;
-    panel.onClose?.();
+    try {
+      panel.onClose?.();
+    } catch (err) {
+      this.onError?.(err);
+    }
     if (!replacing) this.onAnyClose?.();
+  }
+
+  /** Sprzątanie: usuwa warstwy okien, które nie są bieżącym oknem (osierocone albo „zamykane” zbyt długo). */
+  sweep() {
+    const now = performance.now();
+    for (const node of [...this.root.children]) {
+      if (node === this.current?.node) continue;
+      const closedAt = Number(node.dataset.closedAt ?? 0);
+      if (!node.classList.contains('closing') || now - closedAt > 1000) node.remove();
+    }
+    this.fit(); // treść okna mogła urosnąć (odświeżenie) – dalej musi się mieścić na ekranie
   }
 
   isOpen(kind) {

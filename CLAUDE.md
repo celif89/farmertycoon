@@ -90,10 +90,23 @@ z etapu 3 – pole, budynki, maszyny, pogodę, miasteczko i listę pomocników; 
 z etapu 4 – miejsce zwierząt `place`/`trip`, pozycję ciągnika i czas dojazdu; test w `tests/save.test.js`).
 
 ### Tablet
-Gra działa na tablecie (dotyk): `cameraController.js` – jeden palec przesuwa, dwa palce: szczypanie (zoom), przesuwanie, skręt (obrót);
-`lastPointerType` mówi, czy gracz używa palca. Klasa `body.touch` (większe przyciski, przyciski kamery `.touch-only` w lewym dolnym rogu).
-Budowa na dotyku: podgląd na środku ekranu + przyciski Obróć / Postaw / Anuluj. Menu: jakość grafiki (`setQuality`) i pełny ekran;
-`public/manifest.webmanifest` + ikony – „Dodaj do ekranu początkowego”. Każda funkcja dostępna klawiszem musi mieć też przycisk.
+Gra działa na tablecie (dotyk): `cameraController.js` – jeden palec przesuwa (próg 12 px – krótsze dotknięcie to stuknięcie), dwa palce: szczypanie (zoom),
+przesuwanie, skręt (obrót); przytrzymanie palca (`LONG_PRESS_MS`) = podpowiedź (`onLongPress` → `Game.showPressTip`); `dragHook` – palcem po podglądzie budowy
+przesuwa się budynek, nie mapa. **Palce na liście `touches` nie mogą „wisieć”** (błąd z etapu 4.2: brak `pointerup` po geście systemowym → każde stuknięcie
+było szczypaniem i nic nie dało się kliknąć): pierwszy palec nowego dotyku (`isPrimary`) oraz `visibilitychange`/`blur`/`pagehide` wołają `resetGestures()`.
+`lastPointerType` mówi, czy gracz używa palca. Klasa `body.touch` (przyciski ok. 44 px, przyciski kamery `.touch-only` w lewym dolnym rogu).
+Budowa na dotyku: stuknięcie stawia podgląd pod palcem (`view.touchGhost`), przeciąganie go przesuwa, przyciski Obróć / Postaw / Anuluj (`.place-hint` w `<body>`).
+Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS zoom) i pełny ekran; zapis przy `visibilitychange` i `pagehide`;
+`public/manifest.webmanifest` + ikony – „Dodaj do ekranu początkowego”. Każda funkcja dostępna klawiszem musi mieć też przycisk (I 📊, K ⭐, B 🔨, P 🌾, G 🏡, M 🏘️, O 📜).
+
+### Okna, warstwy efektów i błędy (etap 4.2)
+- `src/ui/windows.js` – **jeden** menedżer okien: jedno okno naraz (`current`), jedna kolejka (`enqueue(factory, isValid)` / `showNext()`; `Game.queueEvent` tylko ją woła).
+  Okno zawsze w całości na ekranie (`fit()` po otwarciu, przeciągnięciu, obrocie i co 0,2 s w `sweep()`), × zawsze widoczny, przewija się tylko treść.
+  Zamykanie: ×, Esc, stuknięcie w puste miejsce mapy. Żadnych liczników „otwartych modali” – blokada (`blocking`) wynika z otwartego okna; `sweep()` usuwa osierocone warstwy.
+- Warstwy efektów (`#fx`, `#toasts`, `#tooltip`: piórka, monety, dymki, toasty) mają zawsze `pointer-events: none` – nie wkładaj tam niczego klikalnego.
+- Globalna obsługa błędów (`Game.reportError`): wyjątek w UI/pętli → zapis gry + toast „Coś poszło nie tak – zapisano grę”, reset gestów, sprzątanie okien.
+  Pętla gry zamawia następną klatkę na początku (`frame` → `frameBody`), więc wyjątek jej nie zatrzyma. Zepsute okno (`openPanel`/`refresh`) jest zamykane.
+- Test dotyku: `npm run e2e` (`scripts/tablet-e2e.cjs`, Playwright, iPad i Galaxy Tab w pionie i poziomie) – awanse 2–10 i stukanie po każdym.
 
 ## Konwencje
 - Moduły ES, 2 spacje, średniki, pojedyncze cudzysłowy.
@@ -111,6 +124,8 @@ Budowa na dotyku: podgląd na środku ekranu + przyciski Obróć / Postaw / Anul
    (Docelowa oprawa graficzna .glb – jeszcze nie; modele dalej proceduralne.)
    **4.1 poprawki** ✅ – krowy i świnie chodzą ścieżkami (drzwi, wybieg, brama, łąka), sieć dróg i pojazdy po drogach, balans na 50 przebiegach,
    40 kur w F9, licznik FPS (`?debug=1`), szron na dachu kurnika, lista `docs/TESTY_GRACZA.md`.
+   **4.2 tablet** ✅ – naprawa „nic nie da się kliknąć” (zawieszony palec w kamerze), menedżer okien z kolejką, warstwy efektów bez dotyku,
+   globalna obsługa błędów, przytrzymanie = podpowiedź, budowa pod palcem, przyciski 44 px, test `npm run e2e`.
 5. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
 6. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
 7. Multiplayer i wydanie.
@@ -119,6 +134,7 @@ Nie implementuj rzeczy z przyszłych etapów „przy okazji” – ale projektuj
 
 ## Komendy
 - `npm run dev` – gra lokalnie, `npm run build` – wersja produkcyjna (`base: /farmertycoon/`).
+- `npm run e2e` – test dotyku w Playwright (tablety; sam startuje serwer Vite; nie jest w CI).
 - `npm test` – Vitest, `npm run sim [-- --days N --seed S --runs 50 --difficulty hard --strategy careful|aggressive|breeder|orders|farmer|dairy|mixed|all]` – symulacja i raport balansu.
 - W grze: F9 – panel testowy (przeskok czasu, pory roku, zdarzenia, rzadki wylęg; etap 4: odblokuj pole i oborę, daj ciągnik, wzrost upraw, żniwa, burza/susza/grad,
   krowa rodzi, „Rozbudowane gospodarstwo” do testu wydajności) – **tylko** w `npm run dev` albo z `?debug=1` w adresie.

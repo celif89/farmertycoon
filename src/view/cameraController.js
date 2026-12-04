@@ -9,6 +9,7 @@ import { MAP } from './layout.js';
 const MIN_DIST = 4.5;
 const MAX_DIST = 300;
 const DRAG_THRESHOLD = 6; // px – mniejszy ruch to kliknięcie, nie przeciąganie
+const LONG_PRESS_MS = 550; // przytrzymanie palca dłużej = podpowiedź (zamiast najechania myszą)
 
 export class CameraController {
   constructor(camera, dom, { target = new THREE.Vector3(18, 0, 18), distance = 48 } = {}) {
@@ -29,6 +30,9 @@ export class CameraController {
     this.follow = null; // obiekt, za którym kamera może podążać
     this.touches = new Map(); // pointerId → { x, y } – palce na ekranie
     this.pinch = null;
+    this.onLongPress = null; // (x, y) → podpowiedź po przytrzymaniu palca (ustawia gra)
+    this.dragHook = null; // { start(x, y) → bool, move(x, y), end() } – np. przeciąganie podglądu budowy palcem
+    this.longPress = null;
     // czym gracz ostatnio dotknął ekranu (mysz / palec / rysik) – także przycisków interfejsu
     this.lastPointerType = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse';
     window.addEventListener('pointerdown', (e) => (this.lastPointerType = e.pointerType || 'mouse'), true);
@@ -40,7 +44,14 @@ export class CameraController {
     dom.addEventListener('wheel', (e) => this.onWheel(e), { passive: false });
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
-    window.addEventListener('blur', () => this.keys.clear());
+    window.addEventListener('blur', () => {
+      this.keys.clear();
+      this.resetGestures();
+    });
+    // karta w tle / gest systemowy (pasek Docka, przełączanie aplikacji): przeglądarka potrafi nie wysłać
+    // pointerup ani pointercancel – zapominamy wtedy wszystkie palce, żeby żaden „nie wisiał”
+    document.addEventListener('visibilitychange', () => document.hidden && this.resetGestures());
+    window.addEventListener('pagehide', () => this.resetGestures());
     this.apply();
   }
 
@@ -75,20 +86,54 @@ export class CameraController {
     return v;
   }
 
+  /**
+   * Zapomina wszystkie palce i przerwane gesty. BŁĄD Z TABLETU (etap 4.2): gdy przeglądarka nie wysłała
+   * pointerup/pointercancel dla jednego palca, zostawał on na liście `touches` na zawsze – każde następne
+   * stuknięcie było liczone jako gest DWOMA palcami (szczypanie), więc nie dało się kliknąć niczego na mapie.
+   */
+  resetGestures() {
+    this.touches.clear();
+    this.pinch = null;
+    if (this.drag?.hook) this.dragHook?.end?.();
+    this.drag = null;
+    this.cancelLongPress();
+    this.dom.classList.remove('dragging');
+  }
+
+  cancelLongPress() {
+    if (this.longPress) clearTimeout(this.longPress.timer);
+    this.longPress = null;
+  }
+
   onPointerDown(e) {
     if (!this.enabled || e.button !== 0) return;
     if (e.pointerType === 'touch') {
+      // pierwszy palec nowego dotyku (isPrimary) – na ekranie nie ma innych palców, więc stare wpisy to „duchy”
+      if (e.isPrimary && this.touches.size) this.resetGestures();
       this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (this.touches.size >= 2) {
         // drugi palec: koniec zwykłego przeciągania, zaczyna się gest dwoma palcami (to nie jest „kliknięcie”)
+        if (this.drag?.hook) this.dragHook?.end?.();
         this.drag = null;
         this.wasDrag = true;
+        this.cancelLongPress();
         this.startPinch();
         return;
       }
+      // przytrzymanie palca bez ruchu = podpowiedź; puszczenie potem nie jest kliknięciem
+      this.cancelLongPress();
+      const lp = { x: e.clientX, y: e.clientY, fired: false };
+      lp.timer = setTimeout(() => {
+        if (this.longPress !== lp || this.touches.size !== 1) return;
+        lp.fired = true;
+        this.onLongPress?.(lp.x, lp.y);
+      }, LONG_PRESS_MS);
+      this.longPress = lp;
     }
     const p = this.groundPoint(e.clientX, e.clientY);
-    this.drag = { x: e.clientX, y: e.clientY, ground: p ? p.clone() : null, moved: false };
+    // palcem po podglądzie budowy: przesuwamy budynek, a nie mapę
+    const hook = e.pointerType === 'touch' && this.dragHook?.start(e.clientX, e.clientY);
+    this.drag = { x: e.clientX, y: e.clientY, ground: p ? p.clone() : null, moved: false, hook: !!hook };
     this.wasDrag = false;
   }
 
@@ -143,8 +188,13 @@ export class CameraController {
     const threshold = e.pointerType === 'touch' ? DRAG_THRESHOLD * 2 : DRAG_THRESHOLD;
     if (!this.drag.moved && Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y) > threshold) {
       this.drag.moved = true;
-      this.follow = null;
+      this.cancelLongPress();
+      if (!this.drag.hook) this.follow = null;
       this.dom.classList.add('dragging');
+    }
+    if (this.drag.hook) {
+      if (this.drag.moved) this.dragHook?.move(e.clientX, e.clientY);
+      return;
     }
     if (!this.drag.moved || !this.drag.ground) return;
     const p = this.groundPoint(e.clientX, e.clientY);
@@ -159,6 +209,8 @@ export class CameraController {
 
   onPointerUp(e) {
     if (e?.pointerType === 'touch') {
+      if (this.longPress?.fired) this.wasDrag = true; // po podpowiedzi puszczenie palca nie klika
+      this.cancelLongPress();
       this.touches.delete(e.pointerId);
       if (this.pinch) {
         if (this.touches.size < 2) {
@@ -177,6 +229,7 @@ export class CameraController {
       }
     }
     if (this.drag) this.wasDrag = this.wasDrag || this.drag.moved;
+    if (this.drag?.hook) this.dragHook?.end?.();
     this.drag = null;
     this.dom.classList.remove('dragging');
   }

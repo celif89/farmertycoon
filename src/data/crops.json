@@ -349,7 +349,7 @@
     "grazePerCowM2": 22,
     "startGrass": 0.4
   },
-  "_opisEtap5": "Etap 5: grządki w ogródku (garden) – zagony 2×2 m: plon = yield × (2/8)² × garden.yieldFactor, nasiona = seedCost × garden.seedFactor, praca ręczna × garden.workFactor. Szklarnia (cover) – grządki pod folią rosną też zimą, nie łapie ich mróz ani grad, ale deszcz ich nie podlewa. fieldOnly – tylko na polu (zboża, rzepak, gryka). perennial – po zbiorze roślina zostaje (truskawki: regrow = wzrost po zbiorze). blooms – kwitnienie dla pszczół (honey = rodzaj miodu, od–do wzrostu). pollinated – pszczoły w pobliżu podnoszą plon. slugs – lubią je ślimaki po deszczu.",
+  "_opisEtap5": "Etap 5: grządki w ogródku (garden) – zagony 2×2 m: plon = yield × (2/8)² × garden.yieldFactor, nasiona = seedCost × garden.seedFactor, praca ręczna × garden.workFactor (podlewanie bez konewki × noCanWaterFactor). Szklarnia (cover) – grządki pod folią rosną też zimą, nie łapie ich mróz ani grad, ale deszcz ich nie podlewa. fieldOnly – tylko na polu (zboża, rzepak, gryka). perennial – po zbiorze roślina zostaje (truskawki: regrow = wzrost po zbiorze). blooms – kwitnienie dla pszczół (honey = rodzaj miodu, od–do wzrostu). pollinated – pszczoły w pobliżu podnoszą plon. slugs – lubią je ślimaki po deszczu.",
   "garden": {
     "size": 2,
     "markCost": 1,
@@ -358,6 +358,7 @@
     "minSeedCost": 0.2,
     "workFactor": 0.12,
     "dryPerDay": 0.06,
+    "noCanWaterFactor": 2,
     "maxBeds": {
       "garden": 6,
       "garden2": 12,

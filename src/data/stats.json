@@ -598,6 +598,20 @@
       "name": "Największy miot królików",
       "unit": "szt.",
       "type": "record"
+    },
+    {
+      "id": "honeySeason",
+      "category": "records",
+      "name": "Najwięcej miodu w jednej porze roku",
+      "unit": "słoików",
+      "type": "record"
+    },
+    {
+      "id": "rabbitFamily",
+      "category": "records",
+      "name": "Największa rodzina królików",
+      "unit": "szt.",
+      "type": "record"
     }
   ],
   "financeCategories": {

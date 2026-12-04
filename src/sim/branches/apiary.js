@@ -270,6 +270,12 @@ export function harvestHive(state, data, farm, h, { extractor }) {
   farm.inventory[item] = (farm.inventory[item] ?? 0) + jars;
   const wax = r3(kg * H.waxPerKg);
   farm.inventory.wax = r3((farm.inventory.wax ?? 0) + wax);
+  // pyłek zebrany przez silną rodzinę wiosną i latem – przy miodobraniu trafia do magazynu
+  const pollen = r3(h.pollen ?? 0);
+  if (pollen > 0) {
+    farm.inventory.pollen = r3((farm.inventory.pollen ?? 0) + pollen);
+    h.pollen = 0;
+  }
   // co nie poszło do słoików, zostaje w ulu (proporcjonalnie)
   const keep = Math.max(0, total - (jars * H.jarKg) / factor);
   for (const t of Object.keys(h.honey)) h.honey[t] = r3((h.honey[t] / total) * keep);
@@ -281,7 +287,16 @@ export function harvestHive(state, data, farm, h, { extractor }) {
   farm.stats.honeyJars = (farm.stats.honeyJars ?? 0) + jars;
   recordStat(state, data, farm, 'honeyJars', jars);
   recordBest(state, data, farm, 'bestHive', h.honeyTotal, `ul ${h.id}`);
-  return { jars, item, type, wax, isNew };
+  // rekord: najwięcej słoików w jednej porze roku
+  const cal = calendarOf(state.time.minute, data);
+  const key = `${cal.year}:${cal.season.id}`;
+  if (farm.stats.honeySeasonKey !== key) {
+    farm.stats.honeySeasonKey = key;
+    farm.stats.honeySeasonJars = 0;
+  }
+  farm.stats.honeySeasonJars += jars;
+  recordBest(state, data, farm, 'honeySeason', farm.stats.honeySeasonJars, `${cal.season.name ?? cal.season.id}, rok ${cal.year}`);
+  return { jars, item, type, wax, isNew, pollen };
 }
 
 export { random, pick };

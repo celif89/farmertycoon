@@ -193,7 +193,11 @@ export function branchMinute(state, data, act, events, log) {
   addXp(data, best, 'contestWin', 1, events);
   const text = fill(def.texts.winner, { owner: best.ownerType === 'player' ? 'Ty' : best.owner ?? best.name, prize: `${P.prize} zł` });
   log(state, data, { defId: 'honeyFestival', farmId: best.id, text });
-  events.push({ type: 'contestResult', defId: 'honeyFestival', farmId: best.id, winnerId: best.id, prize: P.prize, text });
+  const player = state.farms.find((f) => f.ownerType === 'player');
+  events.push({
+    type: 'contestResult', defId: 'honeyFestival', farmId: best.id, winnerId: best.id, winnerFarmId: best.id, prize: P.prize, text,
+    title: 'Konkurs miodów', icon: '🍯', playerEntered: Boolean(player && act.entrants.includes(player.id)),
+  });
 }
 
 /** Wygaśnięcie zdarzenia bez decyzji. Zwraca true, gdy obsłużone. */

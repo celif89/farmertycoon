@@ -127,6 +127,7 @@ export function rabbitSalePrice(state, data, farm, a, place) {
 export function rabbitsMidnight(state, data, farm, events) {
   const hutches = (farm.buildings ?? []).filter((b) => isRabbitHutch(data, b));
   if (!hutches.length) return;
+  recordBest(state, data, farm, 'rabbitFamily', allRabbits(farm).length, 'wszystkie króliki naraz');
   const R = data.rabbits;
   const now = state.time.minute;
   const MPD = data.balance.time.minutesPerDay;

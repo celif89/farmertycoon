@@ -265,3 +265,30 @@ describe('zamówienia nowych gałęzi', () => {
 function canFulfillNow(sim, o) {
   return sim.dispatch({ type: 'fulfillOrder', farmId: P, orderId: o.id }).ok;
 }
+
+describe('drobne poprawki etapu 5', () => {
+  it('konewka: podlewanie grządki bez niej trwa dłużej', async () => {
+    const { workDuration } = await import('../src/sim/farming/work.js');
+    const sim = Simulation.newGame({ seed: 4, start: 'ogrodek', code: 'MALA22' }, gameData);
+    const f = sim.player;
+    const bed = f.beds.find((b) => b.garden);
+    const withCan = workDuration(sim.state, gameData, f, 'water', 'hand', { bed });
+    f.upgrades.wateringCan = false;
+    expect(workDuration(sim.state, gameData, f, 'water', 'hand', { bed })).toBeGreaterThan(withCan);
+  });
+
+  it('miodobranie zabiera pyłek do magazynu i liczy rekord pory roku', async () => {
+    const { harvestHive } = await import('../src/sim/branches/apiary.js');
+    const sim = Simulation.newGame({ seed: 5, start: 'pasieka', code: 'MALA22' }, gameData);
+    const f = sim.player;
+    const h = f.hives[0];
+    h.honey = { multiflower: 6 };
+    h.pollen = 0.4;
+    f.inventory.jar = 20;
+    const r = harvestHive(sim.state, gameData, f, h, { extractor: false });
+    expect(r.jars).toBeGreaterThan(0);
+    expect(f.inventory.pollen).toBeCloseTo(0.4, 3);
+    expect(h.pollen).toBe(0);
+    expect(sim.state.playerStats.records.honeySeason.value).toBe(r.jars);
+  });
+});

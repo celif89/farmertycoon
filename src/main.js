@@ -39,7 +39,7 @@ import { branchTooltip, branchEvent } from './ui/branchWorld.js';
 import { featureInfo } from './ui/branchText.js';
 import { townPanel } from './ui/panels/town.js';
 import { farmPanel } from './ui/panels/farm.js';
-import { ACTION_NAMES, itemLabel, qtyText } from './ui/farmText.js';
+import { ACTION_NAMES, itemLabel, qtyText, speciesIcon } from './ui/farmText.js';
 import { Tutorial } from './ui/tutorial.js';
 import { el } from './ui/dom.js';
 import { saveToLocal, loadFromLocal, exportFile, importFile, clearLocal } from './ui/storage.js';
@@ -1177,7 +1177,7 @@ class Game {
         if (mine) this.toasts.show(`🤒 ${e.name} choruje – wezwij weterynarza (okno budynku).`, 'warn', 5000);
         break;
       case 'livestockBought':
-        if (mine) this.toasts.show(`${e.kind === 'cow' || e.kind === 'bull' ? '🐄' : '🐖'} Nowe zwierzę: ${e.name} (${beastBreed(data, e.breed).name}).`, 'good', 3500);
+        if (mine) this.toasts.show(`${speciesIcon(e.species ?? e.kind)} Nowe zwierzę: ${e.name} (${beastBreed(data, e.breed).name}).`, 'good', 3500);
         break;
       case 'livestockSold':
         if (mine) this.toasts.show(`💰 Sprzedano: ${e.name}${e.weight ? ` (${Math.round(e.weight)} kg)` : ''} za ${zl(e.price)}.`, 'good', 3500);
@@ -1402,7 +1402,7 @@ class Game {
         if (!a) return null;
         const br = beastBreed(data, a.breed);
         const info = a.species === 'pig' ? `${Math.round(a.weight)} kg` : a.role === 'cow' ? `${Math.round(a.yieldToday * 10) / 10} l mleka dziennie` : '';
-        return `<b>${a.species === 'cow' ? '🐄' : '🐖'} ${a.name}</b> <span class="tip">(${br.name}${farm.id === this.playerId ? '' : ` · ${farm.owner}`})</span><br>${info}${a.sickUntil > state.time.minute ? '<br>🤒 chora' : ''}${farm.id === this.playerId ? tip('Kliknij – karta zwierzęcia') : ''}`;
+        return `<b>${speciesIcon(a.species)} ${a.name}</b> <span class="tip">(${br.name}${farm.id === this.playerId ? '' : ` · ${farm.owner}`})</span><br>${info}${a.sickUntil > state.time.minute ? '<br>🤒 chora' : ''}${farm.id === this.playerId ? tip('Kliknij – karta zwierzęcia') : ''}`;
       }
       case 'tractor': {
         const farm = this.sim.farm(pick.farmId);

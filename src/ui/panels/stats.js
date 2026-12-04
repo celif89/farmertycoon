@@ -1,5 +1,6 @@
 // Statystyki gospodarstwa (klawisz I): zakładki odkrywają się razem z postępem gry.
 // Dane liczy symulacja (src/sim/stats.js) – tu tylko je pokazujemy: tabele, wykresy SVG, karta kury.
+import { speciesIcon } from '../farmText.js';
 import { el, setText } from '../dom.js';
 import { tabs, btn } from '../windows.js';
 import { zl, ageText, breedName, rarityInfo, ORIGIN_NAMES, animalColor } from '../texts.js';
@@ -73,7 +74,7 @@ export function statsPanel(game, initialTab) {
       el('table', { class: 'stats-table' },
         el('tr', {}, el('th', {}, 'Imię'), el('th', {}, 'Rasa'), el('th', {}, 'Mleko / waga'), el('th', {}, 'Młode'), el('th', {}, 'Od dnia'), el('th', {}, 'Los')),
         ...cards.slice(0, 120).map((h) => el('tr', { class: `clickable ${h.endDay !== null ? 'gone' : ''}`, onclick: () => game.openBeastCard(h.id) },
-          el('td', {}, `${h.species === 'cow' ? '🐄' : '🐖'} ${h.name}`),
+          el('td', {}, `${speciesIcon(h.species)} ${h.name}`),
           el('td', {}, data.livestock.breeds[h.breed]?.name ?? h.breed),
           el('td', {}, h.species === 'cow' ? `${Math.round(h.milk ?? 0)} l` : `${Math.round(h.weight ?? h.startWeight ?? 0)} kg`),
           el('td', {}, h.calves ?? 0), el('td', {}, h.day),
@@ -327,7 +328,7 @@ export function beastCardPanel(game, animalId) {
       fill(body,
         el('div', { class: 'hen-card-head' },
           el('span', { class: 'hen-dot big', style: `background:${br?.colors?.body ?? '#ddd'}` }),
-          el('div', {}, el('h3', {}, `${card.species === 'cow' ? '🐄' : '🐖'} ${card.name}`), r ? el('span', { class: 'rarity-tag', style: `background:${r.color}` }, r.name) : null, ` ${br?.name ?? card.breed}`)),
+          el('div', {}, el('h3', {}, `${speciesIcon(card.species)} ${card.name}`), r ? el('span', { class: 'rarity-tag', style: `background:${r.color}` }, r.name) : null, ` ${br?.name ?? card.breed}`)),
         kvTable([
           ['Pochodzenie', `${card.origin === 'born' ? 'urodzone w gospodarstwie' : 'kupione w miasteczku'}, dzień ${card.day}`],
           ['Wiek', live ? ageText(live.ageDays, data.balance.time.daysPerSeason) : '–'],

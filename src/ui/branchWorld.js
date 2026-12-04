@@ -1,6 +1,5 @@
 // Etap 5 w świecie 3D: podpowiedzi (dymki po najechaniu/przytrzymaniu) i reakcje UI na zdarzenia symulacji
 // z nowych gałęzi (ogródek, króliki, świnka, pasieka, sad, stoisko). main.js woła tylko branchTooltip i branchEvent.
-import { messagePanel } from './windows.js';
 import { zl, ERRORS } from './texts.js';
 import { itemLabel } from './farmText.js';
 import { featureInfo } from './branchText.js';
@@ -83,13 +82,7 @@ export function branchEvent(game, e) {
   const mine = e.farmId === game.playerId;
   const data = game.data;
   const T = game.toasts;
-  if (e.type === 'contestResult' && e.defId === 'honeyFestival') {
-    // konkurs miodów: wynik dla całej wsi; zwycięzca-gracz dostaje okienko
-    if (e.winnerId === game.playerId) {
-      game.queueEvent(() => messagePanel('🍯 Wygrałeś konkurs miodów!', `${e.text} Słoik twojego miodu stoi teraz na honorowym miejscu w sklepie u Krysi.`, 'Hura!').bind(game.windows));
-    } else T.show(`🍯 ${e.text}`, 'info', 5000);
-    return;
-  }
+  // wynik konkursu miodów obsługuje main.js (ten sam kształt co inne konkursy: title, icon, winnerFarmId, playerEntered)
   if (!mine) return;
   switch (e.type) {
     case 'swarm':

@@ -4,7 +4,11 @@ import { btn } from '../windows.js';
 import { zl } from '../texts.js';
 import { canFulfill, animalsForOrder } from '../../sim/index.js';
 
-const ITEM_NAMES = { egg: 'jajka', eggPremium: 'jajka rasowe', eggGolden: 'złote jajka', chick: 'pisklęta', rooster: 'kogut', hen: 'kura', oldHen: 'kura na rosół' };
+const ITEM_NAMES = {
+  egg: 'jajka', eggPremium: 'jajka rasowe', eggGolden: 'złote jajka', chick: 'pisklęta', rooster: 'kogut', hen: 'kura', oldHen: 'kura na rosół',
+  rabbit: 'króliki (najpierw podrośnięte młode)', fattener: 'tucznik (min. 90% docelowej wagi)',
+};
+const orderItemName = (data, item) => ITEM_NAMES[item] ?? data.items[item]?.name?.toLowerCase() ?? item;
 
 function have(data, farm, o) {
   if (o.item in farm.inventory) return farm.inventory[o.item];
@@ -48,7 +52,7 @@ export function ordersPanel(game, focusId) {
           el('div', { class: 'order-icon' }, o.icon),
           el('div', { class: 'order-text' },
             el('b', {}, o.client), ` ${o.text}`,
-            el('div', { class: 'note' }, `${o.qty}× ${ITEM_NAMES[o.item] ?? o.item}${o.breed ? ` (${data.breeds.breeds[o.breed]?.name})` : ''} · ${zl(o.unitPrice)}/szt. = ${zl(o.total)} · +${o.xp} PD · termin: ${o.deadlineText} (${hours > 48 ? `${Math.round(hours / 24)} dni` : `${hours} h`})${o.urgent ? ' · ⚡ pilne' : ''}`),
+            el('div', { class: 'note' }, `${o.qty}× ${orderItemName(data, o.item)}${o.breed ? ` (${data.breeds.breeds[o.breed]?.name})` : ''} · ${zl(o.unitPrice)}/szt. = ${zl(o.total)} · +${o.xp} PD · termin: ${o.deadlineText} (${hours > 48 ? `${Math.round(hours / 24)} dni` : `${hours} h`})${o.urgent ? ' · ⚡ pilne' : ''}`),
             el('div', { class: `note ${h >= o.qty ? 'good' : ''}` }, other ? `Przyjął: ${other.owner}` : `Masz: ${h}/${o.qty}`)),
           el('div', { class: 'col' }, ...buttons));
       }) : [el('p', {}, 'Na razie nikt nic nie zamawia. Nowe zamówienia pojawiają się rano.')]));

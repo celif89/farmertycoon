@@ -37,7 +37,11 @@ export function workDuration(state, data, farm, action, method, target) {
   }
   if (method === 'machine') return w.machine;
   // grządka 2×2 w ogródku: ułamek czasu pracy na zagonie
-  if (target.bed?.garden) return Math.max(4, Math.round(w.hand * data.crops.garden.workFactor));
+  if (target.bed?.garden) {
+    // bez konewki podlewa się wiadrem – wolniej (crops.json → garden.noCanWaterFactor)
+    const can = action === 'water' && !farm?.upgrades?.wateringCan ? data.crops.garden.noCanWaterFactor ?? 1 : 1;
+    return Math.max(4, Math.round(w.hand * data.crops.garden.workFactor * can));
+  }
   if (action === 'harvest' && target.bed?.crop && cropDef(data, target.bed.crop)?.grain) return w.grainHand;
   return w.hand;
 }

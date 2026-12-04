@@ -51,6 +51,7 @@ function garden(state, data, farm, p, exec, free) {
   const fid = farm.id;
   const beds = (farm.beds ?? []).filter((b) => b.garden);
   if (!beds.length && !isUnlocked(data, farm, 'garden')) return;
+  if (beds.length && !farm.upgrades.wateringCan && free() > data.balance.shop.sells.wateringCan + 20) exec({ type: 'buyUpgrade', farmId: fid, item: 'wateringCan' });
   // nowe grządki, póki jest miejsce i pieniądze
   if (isUnlocked(data, farm, 'garden') && gardenBedCount(farm) < gardenBedLimit(data, farm) && free() > 25) {
     const spot = findGardenSpot(state, data, farm);

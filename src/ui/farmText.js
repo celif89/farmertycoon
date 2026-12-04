@@ -60,3 +60,10 @@ export function clockText(hour) {
   const m = Math.round((hour - h) * 60);
   return `${h}:${String(m).padStart(2, '0')}`;
 }
+
+/** Ikona gatunku zwierzęcia z farm.livestock (krowa, świnia, królik). */
+export function speciesIcon(species) {
+  if (species === 'cow' || species === 'bull' || species === 'calf') return '🐄';
+  if (species === 'rabbit') return '🐇';
+  return '🐖';
+}

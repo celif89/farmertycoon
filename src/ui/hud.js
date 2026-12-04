@@ -246,6 +246,11 @@ export class Hud {
 const TASK_SHORT = { poultry: 'kury', barn: 'obora', field: 'pole', none: 'wolne' };
 
 export function itemShort(o) {
-  return { egg: 'jaj.', eggPremium: 'jaj. rasowych', eggGolden: 'złotych jaj', chick: 'piskl.', rooster: 'kogut', hen: 'kura', oldHen: 'kura na rosół', milk: 'l mleka', potato: 'kg ziemn.', cabbage: 'kapust', pumpkin: 'dyń', hay: 'bel siana', wheat: 'kg pszen.', barley: 'kg jęczm.', 'service:plow': 'orka' }[o.item] ?? o.item;
+  return { egg: 'jaj.', eggPremium: 'jaj. rasowych', eggGolden: 'złotych jaj', chick: 'piskl.', rooster: 'kogut', hen: 'kura', oldHen: 'kura na rosół', milk: 'l mleka', potato: 'kg ziemn.', cabbage: 'kapust', pumpkin: 'dyń', hay: 'bel siana', wheat: 'kg pszen.', barley: 'kg jęczm.', 'service:plow': 'orka',
+    // etap 5
+    radish: 'pęcz. rzodkiewki', carrot: 'kg marchwi', lettuce: 'sałat', parsley: 'pęcz. pietruszki', strawberry: 'kg truskawek',
+    apple: 'kg jabłek', pear: 'kg gruszek', plum: 'kg śliwek', cherry: 'kg wiśni', wax: 'kg wosku', rabbitManure: 'wiad. obornika',
+    rabbit: 'królik', fattener: 'tucznik', honeyRapeseed: 'sł. miodu rzepak.', honeyLime: 'sł. miodu lipowego', honeyBuckwheat: 'sł. miodu gryczan.',
+    honeyAcacia: 'sł. miodu akacj.', honeyMulti: 'sł. miodu wielokw.', honeyDew: 'sł. miodu spadz.' }[o.item] ?? o.item;
 }
 

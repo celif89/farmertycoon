@@ -77,6 +77,11 @@ async function runDevice(browser, url, name) {
     }
     return bad;
   });
+  // okno otwiera się z animacją (skala 0,9 → 1) – mierzymy × dopiero, gdy stoi w miejscu
+  const settled = () => page.waitForFunction(() => {
+    const w = document.querySelector('.window-wrap:not(.closing) .window');
+    return !w || getComputedStyle(w).transform === 'none';
+  }, null, { timeout: 3000 }).catch(() => {});
   const tapCoop = async () => {
     await page.evaluate(() => window.game.view.focusOn(window.game.player.coops[0].id, 40));
     await page.waitForTimeout(1100);
@@ -93,6 +98,7 @@ async function runDevice(browser, url, name) {
     await page.waitForTimeout(250); // piórka jeszcze lecą
     const fx = await effectHits();
     await page.waitForTimeout(450);
+    await settled();
     const win = await rectOf('.window-wrap:not(.closing) .window');
     const close = await rectOf('.window-wrap:not(.closing) .window-close');
     const sup = await page.evaluate(() => {
@@ -105,6 +111,7 @@ async function runDevice(browser, url, name) {
     if (sup) await tap(sup);
     const afterSuper = await kind();
     const coop = await tapCoop();
+    await settled();
     const x = await rectOf('.window-wrap:not(.closing) .window-close');
     if (x) await tap(x);
     // po × okno kurnika znika (może od razu wskoczyć następne okno z kolejki, np. nowy cel – to w porządku)
@@ -129,6 +136,12 @@ async function runDevice(browser, url, name) {
     await page.evaluate(() => window.game.windows.close());
     await page.waitForTimeout(300);
   }
+  // etap 5: pole odblokowuje szczebel „garden3” drzewka rozwoju, nie sam poziom
+  await page.evaluate(() => {
+    const own = window.game.player.development.owned;
+    for (const r of ['garden1', 'garden2', 'garden3']) if (!own.includes(r)) own.push(r);
+  });
+  await page.waitForTimeout(400);
   const fieldBtn = await rectOf('.hud-btn[title^="Pole"]');
   if (fieldBtn) await tap(fieldBtn);
   check((await kind()) === 'field', 'ikona 🌾 (P) otwiera pole');

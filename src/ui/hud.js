@@ -203,6 +203,10 @@ export class Hud {
     const chicks = farm.animals.filter((a) => a.stage === 'chick').length;
     setText(this.hens.querySelector('.hud-value'), `${adults}/${totalCapacity(farm, data)}`);
     setText(this.hens.querySelector('.hud-unit'), chicks ? `+${chicks}🐥` : '');
+    // starty bez kurnika (ogródek, świnka, pasieka): jajka i kury pojawiają się dopiero z pierwszym kurnikiem
+    const poultry = farm.coops.length > 0 || farm.animals.length > 0 || eggs > 0;
+    this.eggs.style.display = poultry ? '' : 'none';
+    this.hens.style.display = poultry ? '' : 'none';
     const lp = levelProgress(data, farm);
     setText(this.level.querySelector('.hud-value'), lp.level);
     this.xpBar.style.width = `${Math.max(0, Math.min(100, (100 * lp.into) / lp.need))}%`;

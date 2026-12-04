@@ -30,16 +30,16 @@
     "miasto": {
       "name": "Z miasta na wieś",
       "icon": "🏙️",
-      "desc": "Rzuciłeś korporację i kupiłeś gospodarstwo. Pieniędzy dużo, ale we wsi nikt ci nie ufa: gorsze ceny i mało kupców przy stoisku, dopóki nie zdobędziesz zaufania. Cel: reputacja 90 i pierwsze miejsce w rankingu w półtora roku (60 dni).",
+      "desc": "Rzuciłeś korporację i kupiłeś gospodarstwo. Pieniędzy dużo, ale we wsi nikt ci nie ufa: gorsze ceny i mało kupców przy stoisku, dopóki nie zdobędziesz zaufania. Cel: reputacja 80 i pierwsze miejsce w rankingu w niecałe dwa lata (70 dni).",
       "start": "kurnik",
       "code": "MASTA2",
-      "days": 60,
+      "days": 70,
       "cash": 1500,
       "reputation": 0,
       "unlocked": true,
       "rules": { "trust": { "below": 50, "mods": [{ "param": "marketPrice", "op": "mul", "value": 0.85 }, { "param": "standTraffic", "op": "mul", "value": 0.5 }, { "param": "rabbitPrice", "op": "mul", "value": 0.9 }] } },
       "goals": [
-        { "type": "reputation", "target": 90, "title": "Reputacja 90" },
+        { "type": "reputation", "target": 80, "title": "Reputacja 80" },
         { "type": "rank", "target": 1, "title": "Pierwsze miejsce w rankingu" }
       ],
       "lose": [{ "type": "timeUp" }, { "type": "bankrupt" }],
@@ -86,7 +86,7 @@
       "days": 80,
       "cash": 250,
       "unlocked": false,
-      "setup": { "extraRungs": ["garden1", "apiary1"], "hives": 1, "upgrades": { "beeSuit": true }, "inventory": { "jar": 6 } },
+      "setup": { "extraRungs": ["garden1", "apiary1"], "hives": 2, "upgrades": { "beeSuit": true }, "inventory": { "jar": 6 } },
       "world": { "surroundings": ["limeAlley", "willows"] },
       "rules": { "festivals": [{ "event": "festival", "season": "summer", "day": 3 }, { "event": "honeyFestival", "season": "summer", "day": 7 }] },
       "goals": [

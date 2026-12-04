@@ -53,11 +53,13 @@ function garden(state, data, farm, p, exec, free) {
   if (!beds.length && !isUnlocked(data, farm, 'garden')) return;
   if (beds.length && !farm.upgrades.wateringCan && free() > data.balance.shop.sells.wateringCan + 20) exec({ type: 'buyUpgrade', farmId: fid, item: 'wateringCan' });
   // nowe grządki, póki jest miejsce i pieniądze
-  if (isUnlocked(data, farm, 'garden') && gardenBedCount(farm) < gardenBedLimit(data, farm) && free() > 25) {
+  // profil może ograniczyć ogródek (ai.json → gardenBedsMax), żeby pieniądze szły w pole albo oborę
+  const maxBeds = Math.min(gardenBedLimit(data, farm), p.gardenBedsMax ?? Infinity);
+  if (isUnlocked(data, farm, 'garden') && gardenBedCount(farm) < maxBeds && free() > 25) {
     const spot = findGardenSpot(state, data, farm);
     if (spot) exec({ type: 'buildBed', farmId: fid, ...spot, garden: true });
   }
-  if (isUnlocked(data, farm, 'greenhouse') && !farm.buildings.some((b) => b.type === 'greenhouse') && free() > data.buildings.greenhouse.levels[0].cost + 40) {
+  if (maxBeds > 0 && isUnlocked(data, farm, 'greenhouse') && !farm.buildings.some((b) => b.type === 'greenhouse') && free() > data.buildings.greenhouse.levels[0].cost + 40) {
     const spot = findFreeSpot(state, data, farm, 1, 'greenhouse');
     if (spot) exec({ type: 'build', farmId: fid, kind: 'greenhouse', ...spot });
   }

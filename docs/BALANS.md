@@ -1,4 +1,62 @@
-# Balans – etapy 3, 4 i 4.1 (wartości i uzasadnienie)
+# Balans – etapy 3, 4, 4.1 i 5 (wartości i uzasadnienie)
+
+## Etap 5: starty i scenariusze (50 przebiegów)
+
+Polecenie: `npm run sim -- --start all --scenario all --runs 50` (starty: 40 dni, gracz-bot z profilem startu przeciw Heńkowi i Grażynie).
+
+### Starty
+
+| Start | Majątek (mediana) | Średni | Poziom 5 (dzień) | Poziom na koniec | Akcje/dzień w 1. tyg. | Wygrane z botami | Udział miodu | Bankructwa |
+|---|---|---|---|---|---|---|---|---|
+| Kurnik | 490 zł | 483 zł | 9 | 8 | 6,1 | 32% | 0% | 0 |
+| Ogródek i króliki | 519 zł | 524 zł | 9 | 7 | 6,6 | 56% | 0% | 0 |
+| Świnka | 538 zł | 547 zł | 16 | 6 | 6,0 | 52% | 0% | 0 |
+| Pasieka | 491 zł | 496 zł | 16 | 6 | 6,0 | 34% | 73% | 0 |
+
+- Średni majątek wszystkich startów 513 zł – każdy start mieści się w ±25% (384–641 zł). ✅
+- Każdy start ma co najmniej 4 akcje dziennie w pierwszym tygodniu (6,0–6,6). ✅
+- Wygrane z botami 32–56% (cel 25–60%). ✅
+- Gracz wszechstronny (start Kurnik, profil `allround`, 120 dni): miód to 4% przychodów (cel < 40%) – miód nie „zjada” gry.
+  Pasieka ma 73% przychodu z miodu, ale to jej specjalność i raport jej z tego celu nie rozlicza.
+- `--worlds 200` (200 kodów wsi × 4 starty): 0 z 800 przebiegów bez poziomu 5 w pierwszym roku. ✅
+
+### Scenariusze
+
+| Scenariusz | Wygrane | Kłosy (średnio z wygranych) | Dzień końca (mediana) | Najczęstsza porażka |
+|---|---|---|---|---|
+| Spadek po dziadku | 58% | 1,8 | 31 | nie zapłacona rata (21) |
+| Z miasta na wieś | 70% | 1,8 | 62 | koniec czasu – reputacja < 80 (15) |
+| Zima stulecia | 52% | 1,3 | 11 | strata zwierzęcia (24) |
+| Królowa dożynek | 54% | 1,7 | 64 | koniec czasu – dynia lub miód (23) |
+| Pszczelarz z pasją | 68% | 2,0 | 25 | koniec czasu – 6 miodów w Księdze (16) |
+
+Cel 40–80% (Zima 25–60%) – wszystkie scenariusze w normie. ✅
+
+### Co się zmieniło w liczbach i dlaczego
+
+- **Premia gotówki startu** (`starts.json → cashBonus`): Kurnik +20 zł, Ogródek +210 zł, Świnka 0, Pasieka −40 zł.
+  Ogródek bez premii był najbiedniejszy (grządki dają plon dopiero po kilku dniach), Pasieka z pełną gotówką wygrywała ~70%.
+  Uwaga: boty z tym samym startem (Heniek – Świnka/Kurnik, Grażyna – Kurnik/Pasieka) też dostają tę premię.
+- **Boty mocniejsze** (`ai.json → startCash`: Heniek 70 zł, Grażyna 90 zł): Świnka wygrywała z nimi w 94% przebiegów.
+- **Zamówienia gałęzi** (28 nowych wzorów w `orders.json`, `targetActive` 4): każda gałąź ma 5–8 zamówień;
+  żywe króliki i tuczniki (`fattenerMinWeight` 0,9 wagi docelowej) – inaczej ogródek, króliki i sad nie miały komu sprzedać nadwyżek.
+- **Konewka** (`crops.json → garden.noCanWaterFactor` 2): podlewanie bez konewki trwa dwa razy dłużej – boty i gracz ją kupują, ale nie jest wymagana.
+- **Scenariusze**: Miasto – 70 dni i reputacja 80 (było 90 – przy 90 wygrywało 44%); Pszczelarz – 20 słoików;
+  Dożynki – 2 ule na start (bez nich konkurs miodu był prawie nie do wygrania); kod Miasta `MASTA2` (litera O jest w kodach zamieniana).
+- **Generator świata**: lipa w lecie waga 0,9 – wsie bez lipy i akacji nie dawały 6 rodzajów miodu w Pszczelarzu.
+
+### Odstępstwa i uproszczenia
+
+- Raport startów trwa 40 dni (jeden rok), scenariusze – do swojego końca; Pasieka nie jest liczona do limitu udziału miodu.
+- **Stary raport strategii z etapu 4** (`npm run sim -- --runs 20 --strategy all`, 3 lata, start Kurnik, stare boty „legacy”) nie spełnia już celów etapu 4.1:
+  Heniek wygrywa z graczem-botem rolnikiem, oborowym i mieszanym w 80–85% przebiegów (majątek Heńka ok. 1300 zł, gracza 500–630 zł),
+  a gracz „ostrożny” wygrywa w ok. 75%. Powód: drzewko rozwoju zastąpiło drabinę poziomów – pole (`garden3`) i obora (`dairy1`) kosztują teraz
+  szczeble i złotówki (razem ok. 240–340 zł), więc obora staje dopiero w 3. roku, a Heniek od początku ma świnkę i resztki od sąsiadów (`pigs1` za 0 zł).
+  W etapie 5 poprawiono przy okazji błędy botów, które to pogłębiały: prace polowe nie dotykają już grządek ogródka, grządki i szklarnia nie zajmują
+  miejsca przeznaczonego na oborę (`gardenBedsMax`), zagony na podwórku czekają na budynki z kolejki profilu, a szczeble drzewka czekają, gdy bot
+  odkłada na inwestycję (`rungsAfterInvest`). Pełne wyrównanie strategii „pole i obora” do drzewka – w etapie 6 (razem z kredytem, który pozwoli zainwestować wcześniej).
+- Domyślne `npm run sim` (1 przebieg, ziarno 1) ostrzega, że gracz „ostrożny” ma poziom 7 już w 23. dniu – na 20 przebiegach mediana to dzień 27–42 (w normie), więc to przypadek jednego ziarna.
+- Zima stulecia jest krótka: zaczyna się zimą i kończy z nadejściem wiosny (mediana 11. dnia). Przegrane to głównie utrata zwierzęcia w mrozy.
 
 ## Etap 4.1: 50 przebiegów na strategię
 

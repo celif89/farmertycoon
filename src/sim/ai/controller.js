@@ -13,7 +13,7 @@ import { rarityRank, rarityOf } from '../breeds.js';
 import { canFulfill, animalsForOrder } from '../orders.js';
 import { findFreeSpot, plotsForSale, plotPrice, auctionMinBid, canPlace } from '../land.js';
 import { helperCandidates, expectedWage as helperWage, helperSlots } from '../helpers.js';
-import { aiFarmingDaily, aiMilking, aiAcceptFarmOrder, farmingActive } from './farming.js';
+import { aiFarmingDaily, aiMilking, aiAcceptFarmOrder, farmingActive, investSaving } from './farming.js';
 import { rungOrder, aiBranchesDaily, aiBranchesSell, aiBranchesNoon } from './branches.js';
 import { debtReserve, nextInstallment } from '../scenarios.js';
 
@@ -171,7 +171,8 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
 
   // ---------- codzienny obchód ----------
   // etap 5: rozwój gospodarstwa – szczeble w kolejności z profilu (ai.json → development)
-  for (const id of rungOrder(state, data, farm, p)) {
+  const savingForInvest = p.rungsAfterInvest && (farm.development?.points ?? 0) > 0 && investSaving(state, data, farm, p);
+  for (const id of savingForInvest ? [] : rungOrder(state, data, farm, p)) {
     if ((farm.development?.points ?? 0) <= 0) break;
     if (farm.development.owned.includes(id)) continue;
     const r = rungDef(data, id);

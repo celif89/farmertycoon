@@ -458,6 +458,9 @@
       "development": ["poultry2", "poultry3", "poultry4", "poultry5", "garden1", "garden2", "rabbits1", "garden3"]
     },
     "farmer": {
+      "developmentFirst": true,
+      "gardenBedsMax": 4,
+      "rungsAfterInvest": true,
       "label": "Gracz-bot rolnik – kury + pole (ziemniaki, zboże, kapusta), sprzedaż na targu i w skupie",
       "dailyHour": 9,
       "earlyShop": true,
@@ -556,6 +559,9 @@
       "development": ["garden1", "garden2", "garden3", "garden4", "poultry2", "garden5", "poultry3", "poultry4"]
     },
     "dairy": {
+      "developmentFirst": true,
+      "gardenBedsMax": 0,
+      "rungsAfterInvest": true,
       "label": "Gracz-bot oborowy – krowy, łąka i siano, mleko do zlewni i na zamówienia",
       "dailyHour": 9,
       "earlyShop": true,
@@ -645,9 +651,12 @@
         "marketProduce": true
       },
       "maxHelpers": 2,
-      "development": ["garden1", "garden2", "garden3", "dairy1", "garden4", "dairy2", "dairy3", "poultry2", "dairy4", "garden5"]
+      "development": ["garden1", "garden2", "garden3", "dairy1", "poultry2", "garden4", "dairy2", "dairy3", "dairy4", "garden5"]
     },
     "mixed": {
+      "developmentFirst": true,
+      "gardenBedsMax": 0,
+      "rungsAfterInvest": true,
       "label": "Gracz-bot mieszany – cykl paszowy: zboże i ziemniaki dla świń i kur, łąka dla krów, obornik na pole",
       "dailyHour": 9,
       "earlyShop": true,

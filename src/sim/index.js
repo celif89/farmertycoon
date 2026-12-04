@@ -50,3 +50,9 @@ export { isTownOpen, grainPrice, dairyPrice } from './farming/town.js';
 export { isInsured, weatherDamage } from './farming/tick.js';
 export { kindFootprint, occupiedRects } from './land.js';
 export { PRODUCE_ITEMS, canDoService } from './orders.js';
+// etap 5: starty, świat z kodu wsi, scenariusze, pomocnicze funkcje panelu testowego (F9)
+export { startDef } from './starts.js';
+export { normalizeCode, codeFromNumber, generateWorld, describeWorld } from './worldgen.js';
+export { scenarioDef, scenarioStatus, unlockedScenarios, forceScenarioEnd, debtDue, nextInstallment } from './scenarios.js';
+export { debugSwarm } from './branches/apiary.js';
+export { debugKits } from './branches/rabbits.js';

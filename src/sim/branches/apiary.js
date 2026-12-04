@@ -241,6 +241,25 @@ export function startSwarm(state, data, farm, h, events) {
   events.push({ type: 'swarm', farmId: farm.id, hiveId: h.id, until: farm.swarm.until });
 }
 
+/**
+ * Panel testowy F9: rójka od razu – najsilniejsza rodzina wypuszcza rój, który siada na drzewie teraz
+ * (do złapania przez catchHours godzin). Zwraca zdarzenia (pusta lista, gdy nie ma uli albo rój już siedzi).
+ */
+export function debugSwarm(state, data, farm) {
+  const hives = farm.hives ?? [];
+  if (!hives.length || farm.swarm) return [];
+  const h = hives.reduce((a, b) => (b.strength > a.strength ? b : a));
+  h.strength = Math.max(h.strength, data.bees.swarm.minStrength);
+  const events = [];
+  startSwarm(state, data, farm, h, events);
+  const now = state.time.minute;
+  h.swarmAt = now;
+  farm.swarm.at = now;
+  farm.swarm.until = now + data.bees.swarm.catchHours * 60;
+  events[events.length - 1].until = farm.swarm.until;
+  return events;
+}
+
 /** Co minutę: rój ucieka, gdy nikt go nie złapał. */
 export function apiaryMinute(state, data, farm, events) {
   const s = farm.swarm;

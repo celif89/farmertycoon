@@ -1,6 +1,7 @@
 // Punkt startowy gry: łączy symulację (src/sim), grafikę (src/view) i interfejs (src/ui).
 import './ui/styles.css';
 import { Simulation, gameData, isHenSad, findCoop, playerFarm, shopEggRoom, isMarketOpen, nextMarketDay, dayStartMinute, plotDef, plotOwner, plotPrice, plotArea, breedDef, findBed, cropDef, weatherDamage, findFreeSpot, plotsForSale, bedPhase, isReady, findBuilding, buildingDef, beastsIn, beastBreed, isTownOpen, findMeadow, todayWeather, herdCounts } from './sim/index.js';
+import { codeFromNumber, currentGoal, scenarioDef, unlockedScenarios, forceScenarioEnd, debugSwarm, debugKits } from './sim/index.js';
 import { addXpRaw, setLegacyLevel } from './sim/progression.js';
 import { startBrood } from './sim/animals.js';
 import { createAnimal } from './sim/state.js';
@@ -31,9 +32,10 @@ import { buildingPanel } from './ui/panels/barn.js';
 import { townPanel } from './ui/panels/town.js';
 import { farmPanel } from './ui/panels/farm.js';
 import { ACTION_NAMES, itemLabel, qtyText } from './ui/farmText.js';
-import { Tutorial } from './ui/tutorial.js';
+import { scenarioIntroPanel, scenarioPanel, scenarioEndPanel } from './ui/panels/scenario.js';
+import { Tutorial, TUTORIAL_STEPS } from './ui/tutorial.js';
 import { el } from './ui/dom.js';
-import { saveToLocal, loadFromLocal, exportFile, importFile, clearLocal } from './ui/storage.js';
+import { saveToLocal, loadFromLocal, exportFile, importFile, clearLocal, lastSlot, loadScenarioProgress, saveScenarioProgress } from './ui/storage.js';
 import { ERRORS, FLAVOR, HOUSE_NAMES, VILLAGER_NAMES, HEN_CLUCKS, nEggs, zl, ageText, animalKind, breedName, rarityInfo } from './ui/texts.js';
 
 const data = gameData;
@@ -44,7 +46,7 @@ const SKIP_STEPS_PER_FRAME = 180;
 // Panel testowy F9 tylko w trybie deweloperskim albo z ?debug=1 w adresie.
 const DEBUG = import.meta.env.DEV || new URLSearchParams(location.search).get('debug') === '1';
 // Zdarzenia, przy których gra sama zwalnia do ×1 i przerywa przewijanie.
-const IMPORTANT = new Set(['levelUp', 'rareHatched', 'henBroody', 'auctionAnnounced', 'goalCompleted', 'farmBankrupt', 'tractorBroken', 'calfBorn', 'pigletsBorn', 'helperQuit', 'weatherDamage', 'cropLost']);
+const IMPORTANT = new Set(['levelUp', 'rareHatched', 'henBroody', 'auctionAnnounced', 'goalCompleted', 'farmBankrupt', 'tractorBroken', 'calfBorn', 'pigletsBorn', 'helperQuit', 'weatherDamage', 'cropLost', 'scenarioEnded']);
 
 // Gospodarstwa do zbudowania działek (świat powstaje raz, przed wczytaniem gry).
 const FARMS_META = [
@@ -98,6 +100,7 @@ class Game {
       onField: () => this.openField(),
       onFarm: (tab) => this.openFarm(tab),
       onTown: () => this.openTown(),
+      onScenario: () => this.openScenario(),
     });
     this.view = new GameView(document.getElementById('scene'), data, FARMS_META, {
       onClick: (pick) => this.onWorldClick(pick),
@@ -109,18 +112,22 @@ class Game {
     this.buildCameraControls();
     this.bindTouch();
     this.tutorial = new Tutorial(document.getElementById('tutorial'), {
-      screenPos: (a) => this.view.screenPos(a === 'playerCoop' ? this.player.coops[0]?.id : a),
-      focus: (a) => this.view.focusOn(a === 'playerCoop' ? this.player.coops[0]?.id : a, 26),
-      onFinish: () => this.toasts.show('🎓 Samouczek ukończony! Cel: 6 kur. Potem czeka targ, kogut, zamówienia i sąsiedzi do wyprzedzenia.', 'good', 5000),
+      screenPos: (a) => this.view.screenPos(this.resolveAnchor(a)),
+      focus: (a) => this.view.focusOn(this.resolveAnchor(a), 26),
+      onFinish: () => this.onTutorialFinished(),
     });
 
-    const saved = loadFromLocal();
+    // etap 5: dwa sloty zapisu – zwykła gra (stary klucz) i piaskownica; wczytujemy ostatnio graną
+    const first = lastSlot();
     let started = false;
-    if (saved) {
+    for (const slot of [first, first === 'main' ? 'sandbox' : 'main']) {
+      const saved = loadFromLocal(slot);
+      if (!saved || started) continue;
       try {
         const loaded = Simulation.fromSave(saved, data);
         this.startFrom(loaded);
-        this.toasts.show(loaded.save.migratedFrom ? '📂 Wczytano starszy zapis. Kokoszkowo urosło: są zamówienia, rasy kur i działki na sprzedaż!' : '📂 Wczytano zapisaną grę. Witaj z powrotem!', 'good', 5000);
+        this.started = true;
+        this.toasts.show(loaded.save.migratedFrom ? '📂 Wczytano starszy zapis. Kokoszkowo urosło: nowe gałęzie gospodarstwa w Rozwoju (🌳), króliki, pasieka i sad!' : `📂 Wczytano zapisaną grę${this.slot === 'sandbox' ? ' (piaskownica)' : ''}. Witaj z powrotem!`, 'good', 5000);
         started = true;
       } catch (err) {
         console.warn('Zapis uszkodzony – zaczynamy od nowa.', err);
@@ -159,18 +166,176 @@ class Game {
     this.exitBuildMode();
     this.sim.on('*', (e) => this.onSimEvent(e));
     this.view.reset(sim.state);
+    // etap 5: slot zapisu wg trybu (piaskownica ma osobny), samouczek wg startu
+    this.slot = sim.state.mode?.type === 'sandbox' ? 'sandbox' : 'main';
+    this.tutorial.setSteps(this.tutorialSteps());
     this.tutorial.setStep(save?.ui?.tutorialStep ?? 0);
     this.seenEvents = new Set(save?.ui?.seenEvents ?? []);
     this.windows.close(true);
   }
 
-  startNewGame(level, custom) {
-    clearLocal();
+  /** Tryb bieżącej gry: 'free' | 'scenario' | 'sandbox'. */
+  get mode() {
+    return this.sim.state.mode?.type ?? 'free';
+  }
+
+  /** Kroki samouczka dla startu bieżącej gry (starts.json → tutorial); zapasowo – kurnik. */
+  tutorialSteps() {
+    const start = this.player.development?.start ?? data.starts.default;
+    return data.starts.starts[start]?.tutorial ?? TUTORIAL_STEPS;
+  }
+
+  onTutorialFinished() {
+    const start = this.player.development?.start ?? data.starts.default;
+    const g = currentGoal(this.player, data);
+    if (start === 'kurnik') return this.toasts.show('🎓 Samouczek ukończony! Cel: 6 kur. Potem czeka targ, kogut, zamówienia i sąsiedzi do wyprzedzenia.', 'good', 5000);
+    this.toasts.show(`🎓 Samouczek ukończony!${g && this.mode === 'free' ? ` Następny cel: ${g.title}.` : ''} Cele i sprawy na dziś są w panelu „Na dziś”.`, 'good', 5000);
+  }
+
+  /**
+   * Kotwica dymka samouczka → to, co rozumie widok (id obiektu albo nazwa miejsca).
+   * 'playerCoop', 'playerGarden', 'playerPatch', 'playerHutch', 'playerPigPen', 'playerHives',
+   * 'player<Rodzaj budynku>' (pierwszy taki budynek gracza), a 'shop', 'market', 'scraps' itd. – bez zmian.
+   */
+  resolveAnchor(a) {
+    const p = this.player;
+    const firstOf = (...types) => p.buildings?.find((b) => types.includes(b.type))?.id;
+    switch (a) {
+      case 'playerCoop': return p.coops[0]?.id ?? this.homeAnchor();
+      case 'playerGarden': return p.beds.find((b) => b.garden && !b.patch)?.id ?? p.beds[0]?.id ?? this.homeAnchor();
+      case 'playerPatch': return p.beds.find((b) => b.patch)?.id ?? p.beds[0]?.id ?? this.homeAnchor();
+      case 'playerHutch': return firstOf('hutch') ?? this.homeAnchor();
+      case 'playerPigPen': return firstOf('pigPen', 'pigsty') ?? this.homeAnchor();
+      case 'playerHives': return firstOf('hive', 'beePavilion') ?? 'hive';
+      default:
+        if (typeof a === 'string' && /^player[A-Z]/.test(a)) {
+          const kind = a.slice(6, 7).toLowerCase() + a.slice(7);
+          return firstOf(kind) ?? this.homeAnchor();
+        }
+        return a;
+    }
+  }
+
+  /** „Do mojego gospodarstwa”: kurnik, a bez kurnika – pierwszy budynek albo środek działki. */
+  homeAnchor() {
+    const p = this.player;
+    return p.coops[0]?.id ?? p.buildings?.[0]?.id ?? `plot:${p.plotId}`;
+  }
+
+  /**
+   * Nowa gra (etap 5). opts: { mode: 'free'|'scenario'|'sandbox', start, code, difficulty, customDifficulty,
+   * rivals: 'classic'|'random', scenario, sandboxCash }. Stary sposób (level, custom) też działa.
+   * Swobodna gra i scenariusz zapisują się w slocie 'main', piaskownica w 'sandbox' (nie nadpisują się nawzajem).
+   */
+  startNewGame(opts = {}, custom = null) {
+    if (typeof opts === 'string' || opts === null) opts = { difficulty: opts ?? undefined, customDifficulty: custom };
+    const mode = opts.scenario ? 'scenario' : opts.mode ?? 'free';
+    const slot = mode === 'sandbox' ? 'sandbox' : 'main';
+    // przejście do drugiego slotu: bieżąca gra zostaje zapisana w swoim
+    if (this.sim && this.slot !== slot && this.started) this.saveGame(false);
+    clearLocal(slot);
     const seed = Date.now() % 1000000007;
-    this.startFrom({ sim: Simulation.newGame({ seed, difficulty: level, customDifficulty: custom }, data), save: null });
+    const options = { seed, rivals: 'classic', ...opts, mode, code: opts.code || codeFromNumber(data, seed) };
+    // każda próba scenariusza: ta sama wieś (kod ze scenariusza), ale inny los
+    if (mode === 'scenario') options.playSeed = opts.playSeed ?? seed;
+    this.startFrom({ sim: Simulation.newGame(options, data), save: null });
+    this.started = true;
     this.setSpeed(1);
+    const start = data.starts.starts[this.player.development?.start] ?? data.starts.starts[data.starts.default];
+    if (mode === 'scenario') {
+      // scenariusz: zamiast samouczka – rozmowa na początek i okno celów (samouczek startu można włączyć w menu)
+      this.tutorial.skip();
+      const progress = loadScenarioProgress();
+      const cur = progress[opts.scenario] ?? { stars: 0, wins: 0, tries: 0 };
+      progress[opts.scenario] = { ...cur, tries: (cur.tries ?? 0) + 1 };
+      saveScenarioProgress(progress);
+      this.saveGame(false);
+      this.openScenarioIntro();
+      return;
+    }
+    if (mode === 'sandbox') this.tutorial.skip();
     this.saveGame(false);
-    this.toasts.show('🐣 Nowa gra! Dwie kury już czekają.', 'good');
+    this.toasts.show(mode === 'sandbox'
+      ? '🏖️ Piaskownica! Wszystko odblokowane – buduj dla przyjemności (🔨 B, 🌳 R).'
+      : `${start.icon} Nowa gra: ${start.name}! Na początek: ${start.summary}.`, 'good', 5000);
+  }
+
+  // ---------- etap 5: scenariusze ----------
+  /** Rozmowa na początek scenariusza (gra stoi, dopóki gracz nie przeczyta). */
+  openScenarioIntro() {
+    if (!this.sim.state.scenario) return;
+    this.setSpeed(0);
+    this.openPanel(scenarioIntroPanel(this, { onDone: () => { this.setSpeed(1); this.focusHome(); } }));
+  }
+
+  focusHome() {
+    this.view.focusOn(this.homeAnchor(), 46);
+  }
+
+  /** Okno celów scenariusza (żeton w HUD). */
+  openScenario() {
+    if (!this.sim.state.scenario) return;
+    if (this.windows.isOpen('scenario')) return this.windows.close();
+    this.openPanel(scenarioPanel(this));
+  }
+
+  /** Ekran końca scenariusza (też z okna scenariusza – „Podsumowanie”). */
+  openScenarioEnd() {
+    const s = this.sim.state.scenario;
+    if (!s?.result) return;
+    const progress = loadScenarioProgress();
+    const nextId = this.nextScenarioId(s.id, progress);
+    this.openPanel(scenarioEndPanel(this, { newBest: false, nextId }));
+  }
+
+  /** Następny scenariusz w kolejności – jeśli jest odblokowany. */
+  nextScenarioId(id, progress) {
+    const order = data.scenarios.order;
+    const next = order[order.indexOf(id) + 1];
+    return next && unlockedScenarios(data, progress).includes(next) ? next : null;
+  }
+
+  /** Koniec scenariusza: zapis postępu (najlepsze kłosy – osobno od gry) i ekran końca. */
+  onScenarioEnded(e) {
+    const progress = loadScenarioProgress();
+    const cur = progress[e.scenarioId] ?? { stars: 0, wins: 0, tries: 1 };
+    const win = e.result === 'win';
+    const newBest = win && e.stars > (cur.stars ?? 0);
+    progress[e.scenarioId] = { ...cur, stars: Math.max(cur.stars ?? 0, win ? e.stars : 0), wins: (cur.wins ?? 0) + (win ? 1 : 0) };
+    saveScenarioProgress(progress);
+    this.saveGame(false);
+    const nextId = this.nextScenarioId(e.scenarioId, progress);
+    const unlockedNow = win && nextId && !(cur.wins > 0);
+    this.queueEvent(() => scenarioEndPanel(this, { newBest, nextId }), `scen:${e.scenarioId}:${e.result}`, () => true);
+    if (unlockedNow) this.toasts.show(`🔓 Odblokowano scenariusz: ${scenarioDef(data, nextId).name}!`, 'good', 5000);
+  }
+
+  /** Przełączenie na grę z drugiego slotu (zwykła gra ⇄ piaskownica) – bieżąca zostaje zapisana. */
+  switchSlot(slot) {
+    if (slot === this.slot) return this.windows.close();
+    const text = loadFromLocal(slot);
+    if (!text) return this.toasts.show('Brak takiej zapisanej gry.', 'warn');
+    this.saveGame(false);
+    try {
+      this.startFrom(Simulation.fromSave(text, data));
+      this.started = true;
+      this.saveGame(false);
+      this.toasts.show(slot === 'sandbox' ? '🏖️ Wracasz do piaskownicy.' : '🌻 Wracasz do swojej gry.', 'good');
+    } catch (err) {
+      this.toasts.show(`⚠️ ${err.message}`, 'error');
+    }
+  }
+
+  /** Krótki opis gry do menu i zapisu: tryb, start, kod wsi, dzień. */
+  gameInfo() {
+    const st = this.sim.state;
+    return {
+      mode: this.mode,
+      start: this.player.development?.start ?? null,
+      scenario: st.scenario?.id ?? null,
+      code: st.world?.code ?? null,
+      day: this.sim.calendar.day,
+    };
   }
 
   /** Polecenie gracza – zawsze z farmId gracza. */
@@ -281,7 +446,7 @@ class Game {
       b('－', 'Oddal', () => cam.zoomBy(1.4), 'touch-only'),
       b('↺', 'Obróć w lewo (Q)', () => cam.rotateBy(-1), 'touch-only'),
       b('↻', 'Obróć w prawo (E)', () => cam.rotateBy(1), 'touch-only'),
-      b('🏠', 'Do mojego gospodarstwa', () => this.view.focusOn(this.player.coops[0]?.id, 46), 'touch-only'),
+      b('🏠', 'Do mojego gospodarstwa', () => this.focusHome(), 'touch-only'),
       this.canFullscreen ? b('⛶', 'Pełny ekran', () => this.toggleFullscreen(), 'touch-only') : '',
       DEBUG ? b('🛠️', 'Panel testowy (F9)', () => this.openPanel(debugPanel(this))) : '');
     document.body.append(box);
@@ -352,25 +517,28 @@ class Game {
   }
 
   saveGame(notify) {
-    if (!this.sim) return false;
-    const ok = saveToLocal(this.saveText());
+    // pierwsze uruchomienie: zanim gracz wybierze grę na ekranie nowej gry, nie ma czego zapisywać
+    if (!this.sim || !this.started) return false;
+    const ok = saveToLocal(this.saveText(), this.slot, this.gameInfo());
     if (notify) this.toasts.show(ok ? '💾 Gra zapisana.' : '⚠️ Nie udało się zapisać gry w przeglądarce.', ok ? 'good' : 'error');
     return ok;
   }
 
   loadGame() {
-    const text = loadFromLocal();
+    const text = loadFromLocal(this.slot);
     if (!text) return this.toasts.show('Brak zapisanej gry w tej przeglądarce.', 'warn');
     try {
       this.startFrom(Simulation.fromSave(text, data));
+      this.started = true;
       this.toasts.show('📂 Gra wczytana.', 'good');
     } catch (err) {
       this.toasts.show(`⚠️ ${err.message}`, 'error');
     }
   }
 
-  openNewGame() {
-    this.windows.open(newGamePanel(this));
+  /** Ekran nowej gry; opts.mode – otwórz od razu na trybie (np. 'scenario' z ekranu końca scenariusza). */
+  openNewGame(opts = {}) {
+    this.windows.open(newGamePanel(this, opts));
   }
 
   exportSave() {
@@ -383,6 +551,7 @@ class Game {
       const text = await importFile();
       if (!text) return;
       this.startFrom(Simulation.fromSave(text, data));
+      this.started = true;
       this.saveGame(false);
       this.toasts.show('⬆️ Zapis zaimportowany.', 'good');
     } catch (err) {
@@ -399,6 +568,10 @@ class Game {
     try {
       this.windows.open(panel);
       this.windows.refresh(this.frameCtx());
+      // samouczek: krok „otwórz okno …” (starts.json → doneOn: 'panelOpened', doneIf: { panel })
+      const [base, id] = String(panel.kind ?? '').split(':');
+      const type = base === 'building' ? this.player.buildings?.find((b) => b.id === id)?.type : null; // okno budynku → jego rodzaj (np. 'hive')
+      this.tutorial.handleEvent({ type: 'panelOpened', panel: type ?? base }, this.playerId);
     } catch (err) {
       // zepsute okno nie może zostawić gry bez reakcji – zamykamy je i zgłaszamy błąd
       this.windows.close(true);
@@ -474,7 +647,7 @@ class Game {
         btn('✖ Anuluj', () => { this.exitBuildMode(); this.toasts.show('Budowa anulowana.', 'info'); }, 'btn-small')));
     document.body.append(this.placeHint); // nie do #fx – warstwa efektów nigdy nie łapie dotyku
     this.view.touchGhost = null;
-    this.view.focusOn(this.player.coops[0]?.id, 46);
+    this.focusHome();
   }
 
   exitBuildMode() {
@@ -595,6 +768,43 @@ class Game {
     const p = this.player;
     p.development.owned = data.development.branches.flatMap((b) => b.rungs.map((r) => r.id));
     this.toasts.show('🌳 Całe drzewko rozwoju odblokowane.', 'good', 3000);
+  }
+
+  // ---------- F9: etap 5 ----------
+  /** Przewiń do dnia `dayInSeason` pory roku o indeksie `seasonIdx` (rano, 7:00). */
+  debugSkipToSeasonDay(seasonIdx, dayInSeason = 1) {
+    const MPD = data.balance.time.minutesPerDay;
+    const per = data.balance.time.daysPerSeason;
+    const perYear = per * data.balance.time.seasons.length;
+    const cal = this.sim.calendar;
+    const nowIdx = cal.seasonIndex * per + (cal.dayInSeason - 1);
+    let days = seasonIdx * per + (dayInSeason - 1) - nowIdx;
+    if (days <= 0) days += perYear;
+    this.windows.close();
+    this.skipTime(days * MPD - (this.sim.state.time.minute % MPD) + 7 * 60);
+  }
+
+  debugSwarmNow() {
+    const events = debugSwarm(this.sim.state, data, this.player);
+    if (!events.length) return this.toasts.show(this.player.swarm ? 'Rój już siedzi na drzewie – złap go!' : 'Nie masz uli z pszczołami.', 'warn');
+    this.sim.emit(events);
+    this.toasts.show('🐝 Rójka! Rój siedzi na drzewie – złap go do pustego ula, zanim odleci.', 'good', 5000);
+  }
+
+  debugKitsNow() {
+    const events = debugKits(this.sim.state, data, this.player);
+    if (!events.length) return this.toasts.show('Brak samicy królika w klatce.', 'warn');
+    this.sim.emit(events);
+    this.view.syncAll(this.sim.state);
+    this.toasts.show(`🐇 Króliczki! ${events.find((e) => e.type === 'kitsBorn')?.count ?? 0} młodych w klatce.`, 'good', 4000);
+  }
+
+  debugScenarioEnd(result) {
+    if (!this.sim.state.scenario) return this.toasts.show('To nie jest scenariusz – zacznij go z ekranu nowej gry.', 'warn');
+    const events = forceScenarioEnd(this.sim.state, data, result);
+    if (!events.length) return this.toasts.show('Scenariusz już się skończył.', 'warn');
+    this.windows.close();
+    this.sim.emit(events);
   }
 
   debugUnlockFarm() {
@@ -792,7 +1002,7 @@ class Game {
     this.view.handleEvent(e, state);
     this.tutorial.handleEvent(e, this.playerId);
     const mine = this.isMine(e);
-    if (mine && IMPORTANT.has(e.type)) this.attention({ levelUp: 'nowy poziom!', rareHatched: 'wykluło się coś rzadkiego!', henBroody: 'kura została kwoką', auctionAnnounced: 'licytacja działki', goalCompleted: 'cel osiągnięty', farmBankrupt: 'bankructwo', tractorBroken: 'ciągnik się zepsuł', calfBorn: 'urodziło się cielę', pigletsBorn: 'urodziły się prosięta', helperQuit: 'pomocnik odchodzi', weatherDamage: 'szkody w uprawach', cropLost: 'uprawa zmarzła' }[e.type]);
+    if (mine && IMPORTANT.has(e.type)) this.attention({ levelUp: 'nowy poziom!', rareHatched: 'wykluło się coś rzadkiego!', henBroody: 'kura została kwoką', auctionAnnounced: 'licytacja działki', goalCompleted: 'cel osiągnięty', farmBankrupt: 'bankructwo', tractorBroken: 'ciągnik się zepsuł', calfBorn: 'urodziło się cielę', pigletsBorn: 'urodziły się prosięta', helperQuit: 'pomocnik odchodzi', weatherDamage: 'szkody w uprawach', cropLost: 'uprawa zmarzła', scenarioEnded: 'koniec scenariusza' }[e.type]);
     if ((e.type === 'eventHappened' || e.type === 'eventForewarned') && !e.minor && (mine || (e.defId === 'fox' && e.farmId === this.playerId))) this.attention(e.title ?? 'zdarzenie we wsi');
     if (e.type === 'orderNew' && e.urgent && this.skip) this.stopSkip('pilne zamówienie we wsi');
     if (this.skip && e.type === 'broodHatched' && mine && this.skip.kind !== 'hatch') this.stopSkip('pisklęta się wykluły');
@@ -1010,7 +1220,9 @@ class Game {
         if (e.playerEntered || e.winnerFarmId === this.playerId) this.queueEvent(() => messagePanel(`${e.icon} ${e.title}`, e.text, e.winnerFarmId === this.playerId ? 'Hura!' : 'Następnym razem!').bind(this.windows));
         break;
       case 'farmBankrupt':
-        if (mine) this.queueEvent(() => bankruptPanel(this));
+        // w scenariuszu bankructwo kończy scenariusz – pokaże to ekran końca, nie okno bankructwa
+        if (mine && this.mode !== 'scenario') this.queueEvent(() => bankruptPanel(this));
+        else if (mine) break;
         else {
           const f = this.sim.farm(e.farmId);
           this.toasts.show(`📉 Gospodarstwo ${f.name} zbankrutowało! Wieś aż huczy od plotek.`, 'warn', 6000);
@@ -1112,6 +1324,13 @@ class Game {
       case 'marketOpened':
         if (this.player.level >= 2) this.toasts.show(e.festival ? '🎪 Festynowy targ otwarty!' : '🧺 Targ otwarty! Kliknij plac przy kościele, żeby wystawić jajka.', 'info', 3500);
         if (this.skip?.kind === 'market') this.stopSkip();
+        break;
+      // ---------- etap 5: scenariusze ----------
+      case 'scenarioEnded':
+        if (mine) this.onScenarioEnded(e);
+        break;
+      case 'debtInstallment':
+        if (mine) this.toasts.show(`🏦 Bank pobrał ratę: ${zl(e.amount)}. ${e.left > 0 ? `Do spłaty zostało ${zl(e.left)}.` : 'Dług spłacony!'}`, 'info', 5000);
         break;
       default:
     }

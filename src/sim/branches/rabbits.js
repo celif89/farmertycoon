@@ -225,6 +225,20 @@ function giveBirth(state, data, farm, b, mother, events) {
   events.push({ type: 'kitsBorn', farmId: farm.id, motherId: mother.id, motherName: mother.name, count: n, ids, buildingId: b.id, rare, isNew });
 }
 
+/** Panel testowy F9: dorosła samica w klatce rodzi młode od razu. Zwraca zdarzenia (pusta lista – brak samicy). */
+export function debugKits(state, data, farm) {
+  const hutches = (farm.buildings ?? []).filter((b) => isRabbitHutch(data, b));
+  for (const b of hutches) {
+    const doe = rabbitsIn(farm, b.id).find((a) => a.role === 'doe');
+    if (!doe) continue;
+    const events = [];
+    if (!doe.sireBreed) doe.sireBreed = rabbitsIn(farm, b.id).find((a) => a.role === 'buck')?.breed ?? doe.breed;
+    giveBirth(state, data, farm, b, doe, events);
+    return events;
+  }
+  return [];
+}
+
 /** Klatka z wolnym miejscem (albo pierwsza – ścisk). */
 export function hutchFor(data, farm) {
   const hs = (farm.buildings ?? []).filter((b) => isRabbitHutch(data, b));

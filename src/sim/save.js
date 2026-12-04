@@ -1,10 +1,10 @@
 // Zapis i wczytanie gry (czysty JSON – o miejsce zapisu dba UI).
 // Każda zmiana struktury stanu = nowa wersja + migracja poniżej.
-import { SAVE_VERSION, createNewGame, emptyInventory, farmingFields } from './state.js';
+import { SAVE_VERSION, createNewGame, emptyInventory, farmingFields, stage5FarmFields, stage5StateFields } from './state.js';
 import { createWeatherState, ensureWeather } from './farming/weather.js';
 import { createTownState } from './farming/town.js';
 import { expectedWage } from './helpers.js';
-import { addXpRaw } from './progression.js';
+import { addXpRaw, legacyRungs } from './progression.js';
 import { createLandState } from './land.js';
 import { createStatsState, registerAnimal } from './stats.js';
 
@@ -30,6 +30,7 @@ export function deserializeSave(text, data) {
   if (save.version === 2) save = migrateV2toV3(save, data);
   if (save.version === 3) save = migrateV3toV4(save, data);
   if (save.version === 4) save = migrateV4toV5(save, data);
+  if (save.version === 5) save = migrateV5toV6(save, data);
   const s = save.state;
   if (!Array.isArray(s.farms) || !s.time || !s.market) throw new Error('Zapis jest niekompletny.');
   return save;
@@ -201,4 +202,22 @@ export function migrateV4toV5(save) {
     }
   }
   return { ...save, version: 5, state: s, migratedFrom: save.migratedFrom ?? 4 };
+}
+
+/**
+ * Etap 4.x → etap 5: drabina poziomów zamienia się w drzewko rozwoju. Stara gra = start „Kurnik”;
+ * gospodarz dostaje te szczeble, których funkcje miał już odblokowane na swoim poziomie
+ * (wg starej drabiny progression.json → legacyUnlocks), razem z poprzednimi szczeblami tej gałęzi.
+ */
+export function migrateV5toV6(save, data) {
+  const s = save.state;
+  s.version = 6;
+  for (const farm of s.farms) {
+    const owned = legacyRungs(data, farm.level);
+    farm.development = { start: 'kurnik', points: 0, owned };
+    farm.mods = farm.mods ?? [];
+    Object.assign(farm, { ...stage5FarmFields(), ...farm });
+  }
+  Object.assign(s, { ...stage5StateFields(), ...s });
+  return { ...save, version: 6, state: s, migratedFrom: save.migratedFrom ?? 5 };
 }

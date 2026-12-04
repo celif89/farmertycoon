@@ -42,6 +42,7 @@ export function debugPanel(game) {
       btn('+1000 PD', () => game.debugXp(1000)))),
     section('🌾 Pole i obora (etap 4)', el('div', { class: 'row buttons' },
       btn('🔓 Odblokuj pole i oborę', () => game.debugUnlockFarm()),
+      btn('🌳 Odblokuj całe drzewko', () => game.debugUnlockTree()),
       btn('🚜 Daj ciągnik', () => game.debugGiveTractor()),
       btn('🌱 Przyspiesz wzrost upraw', () => game.debugGrow(0.35)),
       btn('🧺 Żniwa teraz', () => game.debugGrow(1)),

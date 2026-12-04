@@ -4,7 +4,7 @@
 import { random } from '../rng.js';
 import { getPrice, buildPrice } from '../economy.js';
 import { calendarOf, dayOf } from '../time.js';
-import { isUnlocked, canLearnSkill } from '../progression.js';
+import { isUnlocked, canLearnSkill, canBuyRung, rungDef } from '../progression.js';
 import { marketPrice, nextMarketDay, shopEggRoom, isMarketOpen, stallAsk } from '../market.js';
 import { dailyFeedNeed, feederCapacity, hasRooster, isOld, ageLayFactor, nurseryRoom } from '../animals.js';
 import { totalCapacity, coopLevelDef, coopOccupancy, playerFarm, roostersIn } from '../state.js';
@@ -153,6 +153,16 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   }
 
   // ---------- codzienny obchód ----------
+  // etap 5: rozwój gospodarstwa – szczeble w kolejności z profilu (ai.json → development)
+  for (const id of p.development ?? []) {
+    if ((farm.development?.points ?? 0) <= 0) break;
+    if (farm.development.owned.includes(id)) continue;
+    const r = rungDef(data, id);
+    if (farm.cash - (r?.cash ?? 0) < (p.cashBuffer ?? 0)) break; // czeka na pieniądze, nie przeskakuje kolejki
+    if (canBuyRung(data, farm, id).ok) exec({ type: 'buyRung', farmId: fid, rungId: id });
+    else if (r?.requires) continue; // warunek (np. siano) – może później
+    else break;
+  }
   for (const id of p.skillPriority) {
     if (farm.skillPoints <= 0) break;
     if (canLearnSkill(data, farm, id).ok) exec({ type: 'learnSkill', farmId: fid, skillId: id });

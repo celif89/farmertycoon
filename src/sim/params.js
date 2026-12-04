@@ -12,6 +12,15 @@ function skillEffects(data, farm, name) {
     if (!node) continue;
     for (const e of node.effects) if (e.param === name) out.push(e);
   }
+  // etap 5: szczeble drzewka rozwoju też mogą mieć efekty (np. „Tucz na skalę” – szybszy przyrost)
+  for (const id of farm.development?.owned ?? []) {
+    for (const br of data.development?.branches ?? []) {
+      const r = br.rungs.find((x) => x.id === id);
+      if (r?.effects) for (const e of r.effects) if (e.param === name) out.push(e);
+    }
+  }
+  // modyfikatory gospodarstwa: start, scenariusz, gleba (zwykła lista { param, op, value } w stanie)
+  for (const e of farm.mods ?? []) if (e.param === name) out.push(e);
   return out;
 }
 

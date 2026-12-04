@@ -121,7 +121,8 @@
         "milkOrders": 0,
         "marketProduce": false
       },
-      "maxHelpers": 2
+      "maxHelpers": 2,
+      "development": ["poultry2", "garden1", "garden2", "garden3", "pigs1", "pigs2", "garden4", "poultry3", "pigs3", "pigs4", "garden5", "poultry4"]
     },
     "grazyna": {
       "label": "Pani Grażyna – mniej kur, dobrze karmione, sprzedaje drożej",
@@ -222,7 +223,8 @@
         "milkOrders": 0.9,
         "marketProduce": true
       },
-      "maxHelpers": 2
+      "maxHelpers": 2,
+      "development": ["poultry2", "garden1", "garden2", "garden3", "dairy1", "poultry3", "dairy2", "dairy3", "poultry4", "dairy4", "poultry5"]
     },
     "careful": {
       "label": "Gracz-bot ostrożny – sprzedaje po cenie rynkowej, trzyma zapas gotówki",
@@ -278,7 +280,8 @@
       "expand": true,
       "collectorBuy": false,
       "pedigreeFocus": false,
-      "skipsPerDay": 0
+      "skipsPerDay": 0,
+      "development": ["poultry2", "poultry3", "poultry4", "poultry5", "garden1", "garden2", "rabbits1", "garden3"]
     },
     "aggressive": {
       "label": "Gracz-bot agresywny cenowo – zbija cenę, żeby sprzedać wszystko",
@@ -332,7 +335,8 @@
       "expand": true,
       "collectorBuy": false,
       "pedigreeFocus": false,
-      "skipsPerDay": 0
+      "skipsPerDay": 0,
+      "development": ["poultry2", "poultry3", "poultry4", "poultry5", "garden1", "garden2", "rabbits1", "garden3"]
     },
     "breeder": {
       "label": "Gracz-bot hodowca – kury jak ostrożny, ale z kogutem, owoskopem i wylęgiem ras",
@@ -393,7 +397,8 @@
       "collectorBuy": true,
       "pedigreeFocus": true,
       "skipsPerDay": 0,
-      "collectorAfterUpgrade": true
+      "collectorAfterUpgrade": true,
+      "development": ["poultry2", "poultry3", "poultry4", "poultry5", "garden1", "garden2", "garden3"]
     },
     "orders": {
       "label": "Gracz-bot „zamówieniowiec” – trzyma jajka na zamówienia mieszkańców",
@@ -449,7 +454,8 @@
       "expand": true,
       "collectorBuy": false,
       "pedigreeFocus": false,
-      "skipsPerDay": 0
+      "skipsPerDay": 0,
+      "development": ["poultry2", "poultry3", "poultry4", "poultry5", "garden1", "garden2", "rabbits1", "garden3"]
     },
     "farmer": {
       "label": "Gracz-bot rolnik – kury + pole (ziemniaki, zboże, kapusta), sprzedaż na targu i w skupie",
@@ -546,7 +552,8 @@
         "milkOrders": 0,
         "marketProduce": true
       },
-      "maxHelpers": 2
+      "maxHelpers": 2,
+      "development": ["garden1", "garden2", "garden3", "garden4", "poultry2", "garden5", "poultry3", "poultry4"]
     },
     "dairy": {
       "label": "Gracz-bot oborowy – krowy, łąka i siano, mleko do zlewni i na zamówienia",
@@ -637,7 +644,8 @@
         "milkOrders": 1,
         "marketProduce": true
       },
-      "maxHelpers": 2
+      "maxHelpers": 2,
+      "development": ["garden1", "garden2", "garden3", "dairy1", "garden4", "dairy2", "dairy3", "poultry2", "dairy4", "garden5"]
     },
     "mixed": {
       "label": "Gracz-bot mieszany – cykl paszowy: zboże i ziemniaki dla świń i kur, łąka dla krów, obornik na pole",
@@ -738,7 +746,9 @@
         "milkOrders": 0.7,
         "marketProduce": true
       },
-      "maxHelpers": 2
+      "maxHelpers": 2,
+      "development": ["garden1", "garden2", "garden3", "pigs1", "pigs2", "dairy1", "garden4", "poultry2", "pigs3", "dairy2", "garden5", "dairy3"]
     }
-  }
+  },
+  "_opisDevelopment": "development – kolejność kupowania szczebli drzewka rozwoju (src/data/development.json); bot kupuje pierwszy możliwy, gdy ma punkt i zapas gotówki."
 }

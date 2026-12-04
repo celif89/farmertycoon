@@ -1,4 +1,5 @@
 import { Simulation, gameData, cloneData } from '../src/sim/index.js';
+import { setLegacyLevel } from '../src/sim/progression.js';
 
 export const DAY = gameData.balance.time.minutesPerDay;
 export const P = 'farm1';
@@ -35,3 +36,8 @@ export function advanceTo(sim, hour) {
 }
 
 export { gameData, cloneData };
+
+/** Ustawia poziom gospodarstwa razem ze szczeblami drzewka rozwoju, które odpowiadały mu na starej drabinie. */
+export function setLevel(farm, level) {
+  setLegacyLevel(gameData, farm, level);
+}

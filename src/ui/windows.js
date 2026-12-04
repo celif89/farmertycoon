@@ -223,8 +223,10 @@ export function btn(label, onclick, cls = '') {
 }
 
 /** Kłódka „od poziomu X”. */
-export function lockNote(level) {
-  return el('span', { class: 'lock' }, `🔒 od poziomu ${level}`);
+/** Kłódka z podpowiedzią: liczba = „od poziomu N”, tekst = gotowa podpowiedź (np. z unlockHint – „w Rozwoju: …”). */
+export function lockNote(hint) {
+  if (hint === null || hint === undefined || hint === '') return el('span', { class: 'lock' }, '🔒');
+  return el('span', { class: 'lock' }, `🔒 ${typeof hint === 'number' ? `od poziomu ${hint}` : hint}`);
 }
 
 /** Prosty komunikat z jednym przyciskiem. */

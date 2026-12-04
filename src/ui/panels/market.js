@@ -4,7 +4,7 @@ import { el, setText } from '../dom.js';
 import { section, btn, lockNote } from '../windows.js';
 import { zl, nEggs } from '../texts.js';
 import { itemLabel, unitOf, qtyButton } from '../farmText.js';
-import { marketPrice, isMarketOpen, nextMarketDay, forecastPrice, stallAsk, isUnlocked, unlockLevel, calendarOf, param, getPrice } from '../../sim/index.js';
+import { marketPrice, isMarketOpen, nextMarketDay, forecastPrice, stallAsk, isUnlocked, unlockLevel, unlockHint, calendarOf, param, getPrice } from '../../sim/index.js';
 
 function drawChart(canvas, history, today, forecast) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -133,7 +133,7 @@ export function marketPanel(game) {
     refresh({ state, data, minute }) {
       const farm = game.player;
       const unlocked = isUnlocked(data, farm, 'market');
-      lockedNote.replaceChildren(unlocked ? '' : el('span', {}, 'Na targu możesz handlować ', lockNote(unlockLevel(data, 'market')), '. Na razie możesz tylko popatrzeć.'));
+      lockedNote.replaceChildren(unlocked ? '' : el('span', {}, 'Na targu możesz handlować ', lockNote(unlockHint(data, 'market')), '. Na razie możesz tylko popatrzeć.'));
       lockedNote.style.display = unlocked ? 'none' : '';
       const open = isMarketOpen(state);
       const cal = calendarOf(minute, data);

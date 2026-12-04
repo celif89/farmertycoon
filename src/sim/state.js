@@ -22,7 +22,7 @@ import { createTownState } from './farming/town.js';
 import { createMachinesState } from './farming/machines.js';
 import { createWorkState } from './farming/work.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export function nextId(state, prefix) {
   const id = `${prefix}${state.nextId}`;
@@ -188,6 +188,16 @@ export function farmingFields() {
   };
 }
 
+/** Pola gospodarstwa z etapu 5 (ogródek, króliki, pasieka, sad) – też dla migracji starych zapisów. */
+export function stage5FarmFields() {
+  return {};
+}
+
+/** Pola całej gry z etapu 5 (świat z ziarna, tryb, scenariusz). */
+export function stage5StateFields() {
+  return {};
+}
+
 function emptyStats() {
   return {
     eggsLaid: 0, eggsCollected: 0, eggsSpoiled: 0, eggsSoldShop: 0, eggsSoldMarket: 0, eggsSoldWholesale: 0,
@@ -210,8 +220,12 @@ export function createFarm(state, data, { id, name, owner, ownerShort, ownerType
     stall: { egg: 0, price: null },
     book: {}, // Księga zwierząt: breedId → { firstDay, count } (kury, krowy, świnie)
     ...farmingFields(),
+    ...stage5FarmFields(),
     reputation: data.balance.reputation.start,
     xp: 0, level: 1, skillPoints: 0, skills: [], firsts: [],
+    // etap 5: drzewko rozwoju (src/data/development.json) – start, punkty rozwoju i kupione szczeble
+    development: { start: 'kurnik', points: 0, owned: ['poultry1'] },
+    mods: [], // modyfikatory parametrów ze startu, scenariusza i świata: { param, op, value }
     goals: { completed: [] },
     negativeDays: 0,
     bankrupt: false,

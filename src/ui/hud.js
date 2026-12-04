@@ -45,6 +45,7 @@ export class Hud {
       el('div', { class: 'hud-speed' }, this.speedButtons, this.debugSpeed),
       el('div', { class: 'skip-wrap' }, skipBtn, this.skipMenu),
       el('button', { class: 'hud-btn', title: 'Zamówienia mieszkańców (O)', onclick: h.onOrders }, '📜'),
+      this.devBtn = el('button', { class: 'hud-btn', title: 'Rozwój gospodarstwa – gałęzie i szczeble (R)', onclick: () => h.onDevelopment() }, '🌳'),
       this.fieldBtn, this.farmBtn, this.townBtn, this.helperBtn,
       el('button', { class: 'hud-btn', title: 'Księga zwierząt', onclick: h.onBook }, '📖'),
       el('button', { class: 'hud-btn', title: 'Statystyki (I)', onclick: () => h.onStats() }, '📊'),
@@ -128,6 +129,8 @@ export class Hud {
     this.xpBar.style.width = `${Math.max(0, Math.min(100, (100 * lp.into) / lp.need))}%`;
     this.level.title = `Poziom ${lp.level}: ${lp.into}/${lp.need} PD${farm.skillPoints ? ` · ${farm.skillPoints} pkt umiejętności do wydania (K)` : ''}`;
     this.level.classList.toggle('glow', farm.skillPoints > 0);
+    this.devBtn.classList.toggle('glow', (farm.development?.points ?? 0) > 0);
+    this.devBtn.title = `Rozwój gospodarstwa (R)${farm.development?.points ? ` · ${farm.development.points} pkt rozwoju do wydania` : ''}`;
     setText(this.rep.querySelector('.hud-value'), Math.round(farm.reputation));
     const cal = calendarOf(minute, data);
     const night = cal.hour < cal.season.sunrise || cal.hour >= cal.season.sunset + 0.5;

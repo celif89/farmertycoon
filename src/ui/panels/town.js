@@ -4,7 +4,7 @@ import { el, setText } from '../dom.js';
 import { section, btn, lockNote, tabs } from '../windows.js';
 import { zl } from '../texts.js';
 import { itemLabel, qtyText, unitOf, qtyButton } from '../farmText.js';
-import { isTownOpen, grainPrice, dairyPrice, isUnlocked, unlockLevel, hasTool, calendarOf } from '../../sim/index.js';
+import { isTownOpen, grainPrice, dairyPrice, isUnlocked, unlockLevel, unlockHint, hasTool, calendarOf } from '../../sim/index.js';
 
 export function townPanel(game) {
   const status = el('div', { class: 'note' });
@@ -67,14 +67,14 @@ export function townPanel(game) {
         const b = btn(owned ? 'Masz' : `Kup (${zl(price)})`, () => game.dispatch({ type: 'buyMachine', item }), 'btn-small btn-primary');
         b.disabled = owned || !ok || !open || farm.cash < price || (model === 'old' && !!tr);
         return el('div', { class: 'upgrade-row' }, el('div', { class: 'upgrade-text' }, el('b', {}, `🚜 ${def.name}`),
-          el('div', { class: 'note' }, `szybkość ×${def.speed}, awaryjność ${Math.round(def.breakChance * 1000) / 10}%${model === 'new' && tr?.model === 'old' ? ' · stary ciągnik w rozliczeniu' : ''}`), ok ? '' : lockNote(unlockLevel(data, def.unlock))), b);
+          el('div', { class: 'note' }, `szybkość ×${def.speed}, awaryjność ${Math.round(def.breakChance * 1000) / 10}%${model === 'new' && tr?.model === 'old' ? ' · stary ciągnik w rozliczeniu' : ''}`), ok ? '' : lockNote(unlockHint(data, def.unlock))), b);
       });
       const toolRows = Object.entries(M.tools).map(([id, def]) => {
         const ok = isUnlocked(data, farm, def.unlock);
         const owned = hasTool(farm, id);
         const b = btn(owned ? 'Masz' : `Kup (${zl(def.price)})`, () => game.dispatch({ type: 'buyMachine', item: id }), 'btn-small');
         b.disabled = owned || !ok || !open || farm.cash < def.price;
-        return el('div', { class: 'upgrade-row' }, el('div', { class: 'upgrade-text' }, el('b', {}, def.name), el('div', { class: 'note' }, def.desc ?? ''), ok ? '' : lockNote(unlockLevel(data, def.unlock))), b);
+        return el('div', { class: 'upgrade-row' }, el('div', { class: 'upgrade-text' }, el('b', {}, def.name), el('div', { class: 'note' }, def.desc ?? ''), ok ? '' : lockNote(unlockHint(data, def.unlock))), b);
       });
       const mech = [];
       if (tr) {

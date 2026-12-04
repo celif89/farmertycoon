@@ -42,12 +42,15 @@ export function newGamePanel(game, { first = false } = {}) {
 export function levelUpPanel(game, e) {
   const list = e.unlocks.length
     ? el('ul', { class: 'unlocks' }, ...e.unlocks.map((u) => el('li', {}, '🔓 ', u.name)))
-    : el('p', { class: 'note' }, 'Tym razem bez nowych rzeczy – ale masz punkt umiejętności!');
+    : null;
   const body = el('div', { class: 'levelup' },
     el('div', { class: 'levelup-badge' }, e.level),
-    el('p', {}, 'Gospodarz rośnie w siłę! Dostajesz 1 punkt umiejętności.'),
+    el('p', {}, `Gospodarz rośnie w siłę! Dostajesz punkt rozwoju gospodarstwa${e.devPoints > 1 ? ` (×${e.devPoints})` : ''} i punkt umiejętności.`),
     list,
-    el('div', { class: 'row buttons center' }, btn('🌳 Wydaj punkt', () => { game.windows.close(); game.openSkills(); }, 'btn-primary'), btn('Super!', () => game.windows.close())));
+    el('div', { class: 'row buttons center' },
+      btn('🌳 Rozwój gospodarstwa', () => { game.windows.close(); game.openDevelopment(); }, 'btn-primary'),
+      btn('⭐ Umiejętność', () => { game.windows.close(); game.openSkills(); }),
+      btn('Super!', () => game.windows.close())));
   return { kind: 'levelup', title: `🎉 Awans na poziom ${e.level}!`, className: 'levelup-window', body };
 }
 

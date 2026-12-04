@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Simulation, SAVE_VERSION } from '../src/sim/index.js';
-import { newSim, gameData, DAY, P } from './helpers.js';
+import { Simulation, SAVE_VERSION, isUnlocked } from '../src/sim/index.js';
+import { newSim, gameData, DAY, P, setLevel } from './helpers.js';
 
 // Prawdziwy kształt zapisu z etapu 1 (wersja 1).
 const V1_SAVE = {
@@ -92,7 +92,7 @@ describe('zapis etapu 4 → 4.1', () => {
   it('zapis z etapu 4 (wersja 4: krowy bez miejsca, ciągnik bez pozycji) wczytuje się i zwierzęta rano wychodzą', () => {
     const a = newSim({ seed: 5 });
     const farm = a.farm(P);
-    farm.level = 14;
+    setLevel(farm, 14);
     farm.cash = 9000;
     a.state.land.owners.p_n2 = P;
     const spot = { plotId: 'p_n2', x: 34, z: -66, rot: 0 };
@@ -129,5 +129,32 @@ describe('zapis etapu 4 → 4.1', () => {
       const c = b.farm(P).livestock[0];
       expect(c.trip?.to ?? c.place).not.toBe('inside');
     }
+  });
+});
+
+describe('zapis etapu 4.x → 5 (drzewko rozwoju)', () => {
+  it('stara gra = start „Kurnik” ze szczeblami odpowiadającymi poziomowi', () => {
+    const a = newSim({ seed: 7 });
+    const farm = a.farm(P);
+    farm.level = 9;
+    const save = JSON.parse(a.toSave());
+    save.version = 5;
+    save.state.version = 5;
+    for (const f of save.state.farms) {
+      delete f.development;
+      delete f.mods;
+    }
+    const { sim: b } = Simulation.fromSave(JSON.stringify(save), a.data);
+    expect(b.state.version).toBe(SAVE_VERSION);
+    const p = b.farm(P);
+    expect(p.development.start).toBe('kurnik');
+    expect(p.development.points).toBe(0);
+    const has = (f) => isUnlocked(gameData, p, f);
+    // na poziomie 9 stara drabina dawała: inkubator (6), pole (7), ciągnik (8), oborę (9)
+    expect(['coop', 'incubator', 'field', 'tractor', 'cowshed'].every(has)).toBe(true);
+    // a jeszcze nie: chlewika (10), kombajnu (12), nowych gałęzi
+    expect(['pigsty', 'combine', 'rabbits', 'bees'].some(has)).toBe(false);
+    // boty na poziomie 1 mają tylko kurnik
+    expect(b.farm('farm2').development.owned).toEqual(['poultry1']);
   });
 });

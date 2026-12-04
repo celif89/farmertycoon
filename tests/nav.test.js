@@ -1,6 +1,6 @@
 // Etap 4.1: ścieżki zwierząt i pojazdów – sieć dróg, bramy, drzwi, gęsiego, dojazd ciągnika.
 import { describe, it, expect } from 'vitest';
-import { newSim, player, advanceTo, DAY, P } from './helpers.js';
+import { newSim, player, advanceTo, DAY, P, setLevel } from './helpers.js';
 import { findFreeSpot, plotOwner } from '../src/sim/land.js';
 import { roadGraph, roadPath, nearestRoad, roadWidth } from '../src/sim/nav/roads.js';
 import { shedSite, plotFence, parkSpot, plotGate } from '../src/sim/nav/sites.js';
@@ -13,7 +13,7 @@ import { minuteOfDay } from '../src/sim/time.js';
 
 function richFarm(sim, level = 14) {
   const farm = player(sim);
-  farm.level = level;
+  setLevel(farm, level);
   farm.cash = 50000;
   return farm;
 }

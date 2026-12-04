@@ -8,7 +8,7 @@ import { ROLE_NAMES, BUILDING_ICONS, meter, itemLabel, qtyText } from '../farmTe
 import { clockText } from '../farmText.js';
 import {
   findBuilding, buildingDef, beastsIn, occupancy, troughCapacity, dailyNeed, isBeastSick, isLactating, milkingWindow, beastBreed,
-  beastSalePrice, isTownOpen, isUnlocked, unlockLevel, buildPrice, storeCapacity, storeUsed, hasTool, calendarOf,
+  beastSalePrice, isTownOpen, isUnlocked, unlockLevel, unlockHint, buildPrice, storeCapacity, storeUsed, hasTool, calendarOf,
 } from '../../sim/index.js';
 
 const SPECIES = { cowshed: 'cow', pigsty: 'pig' };
@@ -31,7 +31,7 @@ function upgradeRow(game, data, farm, b) {
   return el('div', { class: 'upgrade-row' },
     el('div', { class: 'upgrade-text' }, el('b', {}, `${cur.name} (poziom ${b.level})`),
       el('div', { class: 'note' }, next ? `Następny poziom: ${next.capacity}${SPECIES[b.type] ? ' miejsc' : ' jednostek miejsca'}.` : ''),
-      next && !ok ? lockNote(unlockLevel(data, next.unlock)) : null),
+      next && !ok ? lockNote(unlockHint(data, next.unlock)) : null),
     up);
 }
 
@@ -122,7 +122,7 @@ function shedPanel(game, buildingId) {
           bt.disabled = !ok || full || farm.cash < o.price;
           const what = { cow: 'Krowa mleczna', bull: 'Byk (krowy cielą się bez inseminacji)', piglet: 'Warchlak do tuczu', sow: 'Maciora (prosięta)' }[o.kind];
           const extra = sp === 'cow' && o.kind === 'cow' ? `mleko ×${br.milk}, cena mleka ×${br.milkPrice}` : sp === 'pig' ? `przyrost ×${br.gain}, cena ×${br.price}` : '';
-          return el('div', { class: 'upgrade-row' }, el('div', { class: 'upgrade-text' }, el('b', {}, `${what}: ${o.kind === 'bull' ? 'byk' : br.name}`), el('div', { class: 'note' }, extra), ok ? '' : lockNote(unlockLevel(data, o.unlock))), bt);
+          return el('div', { class: 'upgrade-row' }, el('div', { class: 'upgrade-text' }, el('b', {}, `${what}: ${o.kind === 'bull' ? 'byk' : br.name}`), el('div', { class: 'note' }, extra), ok ? '' : lockNote(unlockHint(data, o.unlock))), bt);
         }),
         el('p', { class: 'note' }, 'Rzadkie rasy (Białogrzbieta, Krasula Miodowa) rodzą się czasem z cieląt rasowych krów – jak u kur.'));
 

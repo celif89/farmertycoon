@@ -13,7 +13,10 @@ export { serializeSave, deserializeSave } from './save.js';
 export {
   marketPrice, isMarketDay, marketHours, isMarketOpen, nextMarketDay, forecastPrice, shopEggRoom, shopFarmLimit, stallAsk,
 } from './market.js';
-export { xpForNextLevel, totalXpForLevel, levelProgress, isUnlocked, unlockLevel, unlocksAt, canLearnSkill, skillNode } from './progression.js';
+export {
+  xpForNextLevel, totalXpForLevel, levelProgress, isUnlocked, unlockLevel, unlocksAt, canLearnSkill, skillNode,
+  unlockHint, rungDef, rungsFor, ownsRung, canBuyRung, rungUnlockNames, setLegacyLevel,
+} from './progression.js';
 export { farmWealth, ranking, rankOf } from './ranking.js';
 export { param, resolveDifficulty } from './params.js';
 export { gossipCandidates } from './gossip.js';

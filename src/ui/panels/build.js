@@ -2,7 +2,7 @@
 import { el, setText } from '../dom.js';
 import { section, btn, lockNote, tabs } from '../windows.js';
 import { zl } from '../texts.js';
-import { coopLevelDef, buildPrice, isUnlocked, unlockLevel, coopOccupancy, farmPlots, plotDef, plotArea, plotsForSale, plotPrice } from '../../sim/index.js';
+import { coopLevelDef, buildPrice, isUnlocked, unlockLevel, unlockHint, coopOccupancy, farmPlots, plotDef, plotArea, plotsForSale, plotPrice } from '../../sim/index.js';
 
 const FARM_KINDS = ['cowshed', 'pigsty', 'barn', 'granary', 'cellar'];
 
@@ -36,12 +36,12 @@ export function buildPanel(game) {
         const up = btn(next ? `Rozbuduj (${zl(price)})` : 'Maks. poziom', () => game.dispatch({ type: 'upgradeCoop', coopId: c.id }), 'btn-small btn-primary');
         up.disabled = !ok || farm.cash < price;
         return el('div', { class: 'upgrade-row' },
-          el('div', { class: 'upgrade-text' }, el('b', {}, `Kurnik ${i + 1}: ${lvl.name}`), el('div', { class: 'note' }, `${coopOccupancy(farm, c.id)}/${lvl.capacity} kur${c.insulated ? ' · ocieplony' : ''}`), next && !ok ? lockNote(unlockLevel(data, next.unlock)) : null),
+          el('div', { class: 'upgrade-text' }, el('b', {}, `Kurnik ${i + 1}: ${lvl.name}`), el('div', { class: 'note' }, `${coopOccupancy(farm, c.id)}/${lvl.capacity} kur${c.insulated ? ' · ocieplony' : ''}`), next && !ok ? lockNote(unlockHint(data, next.unlock)) : null),
           el('div', { class: 'col' }, up, btn('👀 Pokaż', () => { game.windows.close(); game.view.focusOn(c.id, 22); }, 'btn-small')));
       }));
       const price = buildPrice(data, farm, data.buildings.coop.buildCost);
       const ok = isUnlocked(data, farm, data.buildings.coop.unlock);
-      newInfo.replaceChildren(el('span', {}, `Mały kurnik: ${zl(price)}. Wybierasz miejsce na swojej działce – zielony podgląd = można stawiać, R obraca, Esc anuluje. `), ok ? '' : lockNote(unlockLevel(data, data.buildings.coop.unlock)));
+      newInfo.replaceChildren(el('span', {}, `Mały kurnik: ${zl(price)}. Wybierasz miejsce na swojej działce – zielony podgląd = można stawiać, R obraca, Esc anuluje. `), ok ? '' : lockNote(unlockHint(data, data.buildings.coop.unlock)));
       newBtn.disabled = !ok || farm.cash < price;
 
       // etap 4: obora, chlewik, stodoła, spichlerz, piwniczka – stawiane na siatce jak kurnik
@@ -57,7 +57,7 @@ export function buildPanel(game) {
           b.disabled = !ok || farm.cash < price;
           const what = kind === 'cowshed' || kind === 'pigsty' ? `${lvl.capacity} miejsc` : `pojemność ${lvl.capacity}`;
           return el('div', { class: 'upgrade-row' },
-            el('div', { class: 'upgrade-text' }, el('b', {}, `${def.icon} ${def.name}`), el('div', { class: 'note' }, `${lvl.name}: ${what}${own.length ? ` · masz: ${own.length}` : ''}`), ok ? '' : lockNote(unlockLevel(data, lvl.unlock))),
+            el('div', { class: 'upgrade-text' }, el('b', {}, `${def.icon} ${def.name}`), el('div', { class: 'note' }, `${lvl.name}: ${what}${own.length ? ` · masz: ${own.length}` : ''}`), ok ? '' : lockNote(unlockHint(data, lvl.unlock))),
             el('div', { class: 'col' }, b, ...own.map((x) => btn('Otwórz', () => game.openBuilding(x.id), 'btn-tiny'))));
         }));
 
@@ -69,7 +69,7 @@ export function buildPanel(game) {
       const landOk = isUnlocked(data, farm, 'land');
       const sale = plotsForSale(state, data);
       saleList.replaceChildren(
-        landOk ? null : lockNote(unlockLevel(data, 'land')),
+        landOk ? null : lockNote(unlockHint(data, 'land')),
         ...(sale.length ? sale.map((id) => {
           const p = plotDef(data, id);
           const auction = state.land.auction?.plotId === id;

@@ -3,7 +3,12 @@
 export const ERRORS = {
   nestEmpty: 'W gnieździe nie ma jajek.',
   shopLimit: 'Krysia ma już dość jajek na dziś. Spróbuj jutro albo na targu!',
-  locked: 'To jeszcze zablokowane – zdobądź wyższy poziom.',
+  locked: 'To jeszcze zablokowane – odblokuj w Rozwoju gospodarstwa (🌳) albo zdobądź wyższy poziom.',
+  unknownRung: 'Nie ma takiego szczebla rozwoju.',
+  rungOwned: 'Ten szczebel już masz.',
+  rungLocked: 'Najpierw kup poprzedni szczebel tej gałęzi.',
+  rungRequires: 'Nie spełniasz warunku tego szczebla (zobacz opis).',
+  noDevPoints: 'Brak punktów rozwoju – każdy nowy poziom daje jeden.',
   marketClosed: 'Targ jest teraz zamknięty (środa i sobota, 6:00–13:00).',
   stallEmpty: 'Na straganie nic nie leży.',
   badPrice: 'Nieprawidłowa cena.',

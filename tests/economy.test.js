@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getPrice, marketPrice, shopEggRoom, isMarketOpen, forecastPrice } from '../src/sim/index.js';
 import { marketTick } from '../src/sim/market.js';
-import { newSim, player, advanceTo, gameData, DAY, P } from './helpers.js';
+import { newSim, player, advanceTo, gameData, DAY, P, setLevel } from './helpers.js';
 
 describe('getPrice: sklep i targ', () => {
   it('sklep: różne ceny kupna i sprzedaży z danych JSON', () => {
@@ -70,15 +70,13 @@ describe('targ: model ceny', () => {
     while (!isMarketOpen(sim.state)) sim.step();
   }
 
-  it('targ działa w środy i soboty 6:00–13:00, a przed poziomem 2 jest zablokowany', () => {
+  it('targ działa w środy i soboty 6:00–13:00 i jest dostępny od początku (etap 5)', () => {
     const sim = newSim();
     const farm = player(sim);
     farm.inventory.egg = 5;
     openMarket(sim);
     expect(sim.calendar.weekdayName).toBe('Środa');
     expect(sim.hour).toBeCloseTo(6, 1);
-    expect(sim.dispatch({ type: 'marketList', farmId: P, qty: 5 }).error).toBe('locked');
-    farm.level = 2;
     expect(sim.dispatch({ type: 'marketList', farmId: P, qty: 5 }).ok).toBe(true);
     advanceTo(sim, 13.5);
     expect(isMarketOpen(sim.state)).toBe(false);
@@ -88,7 +86,7 @@ describe('targ: model ceny', () => {
     const sim = newSim();
     const def = gameData.balance.market.items.egg;
     const farm = player(sim);
-    farm.level = 5;
+    setLevel(farm, 5);
     openMarket(sim);
     const before = marketPrice(sim.state, sim.data, 'egg');
     farm.inventory.egg = 1000;
@@ -108,7 +106,7 @@ describe('targ: model ceny', () => {
     const sim = newSim();
     const a = player(sim);
     const b = sim.farm('farm2');
-    a.level = b.level = 3;
+    setLevel(a, 3); setLevel(b, 3);
     openMarket(sim);
     const P0 = marketPrice(sim.state, sim.data, 'egg');
     a.inventory.egg = 10;

@@ -261,7 +261,7 @@ button { font-family: inherit; }
 .event-text { font-size: 16px; line-height: 1.5; }
 .event-buttons { flex-wrap: wrap; }
 .skills-points { font-size: 15px; }
-.skill-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.skill-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
 .skill-col h3 { text-align: center; margin: 4px 0 8px; }
 .skill-wrap { position: relative; }
 .skill-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -584,3 +584,23 @@ body.touch .btn-tiny { min-height: 36px; min-width: 36px; }
 body.touch .tab { min-height: 40px; }
 body.touch .cam-btn { width: 48px; height: 48px; }
 body.touch .place-hint .btn { min-height: 44px; min-width: 88px; font-size: 15px; }
+
+/* ---------- etap 5: rozwój gospodarstwa (drzewko gałęzi) ---------- */
+.development-window { width: min(1180px, calc(100vw - 24px)); }
+.dev-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-items: start; }
+.dev-col { border-radius: 14px; padding: 6px; background: #fbf4e4; border-top: 6px solid var(--branch); display: flex; flex-direction: column; gap: 6px; }
+.dev-col.focus { box-shadow: 0 0 0 3px var(--branch); }
+.dev-col h3 { margin: 2px 0; text-align: center; font-size: 15px; }
+.rung { border: 3px solid #d8c39c; background: #f6ecd6; border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; position: relative; }
+.rung + .rung::before { content: ''; position: absolute; top: -9px; left: 50%; width: 4px; height: 9px; margin-left: -2px; background: #d8c39c; }
+.rung-head { display: flex; gap: 6px; align-items: center; }
+.rung-step { width: 20px; height: 20px; border-radius: 50%; background: var(--branch); color: #fffaf0; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; flex: none; }
+.rung-state { margin-left: auto; color: var(--green); font-weight: 900; }
+.rung-desc { color: var(--ink-soft); line-height: 1.25; }
+.rung-unlocks, .rung-req { font-size: 11px; }
+.rung.owned { background: #dff0d0; border-color: var(--green); }
+.rung.owned + .rung::before { background: var(--green); }
+.rung.available { background: #fff3c8; border-color: var(--gold); animation: glow 1.4s ease-in-out infinite; }
+.rung.locked { opacity: 0.5; filter: grayscale(0.5); }
+.rung .btn { align-self: stretch; }
+.hud-btn.glow { box-shadow: 0 0 0 3px var(--gold); animation: glow 1.4s ease-in-out infinite; }

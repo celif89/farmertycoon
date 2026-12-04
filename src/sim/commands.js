@@ -6,7 +6,7 @@ import { getPrice, canSpend, spend, earn, roundMoney, buildPrice } from './econo
 import {
   findFarm, findCoop, findAnimal, coopHasRoom, createAnimal, createCoop, removeAnimal, roostersIn,
 } from './state.js';
-import { addXp, markFirst, isUnlocked, canLearnSkill, skillNode } from './progression.js';
+import { addXp, markFirst, isUnlocked, canLearnSkill, skillNode, canBuyRung, rungDef } from './progression.js';
 import { shopEggRoom, recordShopEggs, isMarketOpen, marketPrice } from './market.js';
 import { feederCapacity, isCoopSick, takeEggsForBrooding, startBrood, isOld, maxBroodEggs, nurseryRoom } from './animals.js';
 import { resolveEvent } from './events/index.js';
@@ -305,7 +305,8 @@ export const commandHandlers = {
   /** Nowy kurnik na siatce: działka, środek (x, z), obrót rot (0–3). */
   buildCoop(state, data, farm, { plotId, x, z, rot = 0 }) {
     const b = data.buildings.coop;
-    if (!isUnlocked(data, farm, b.unlock)) return fail('locked');
+    // pierwszy kurnik daje szczebel „Drób: Kurnik”, kolejne – „Drób: Wylęg” (etap 5)
+    if (!isUnlocked(data, farm, farm.coops.length ? b.unlock : 'coop')) return fail('locked');
     const grid = data.balance.land.grid;
     const sx = Math.round(x / grid) * grid;
     const sz = Math.round(z / grid) * grid;
@@ -481,6 +482,17 @@ export const commandHandlers = {
     farm.skillPoints -= node.cost;
     farm.skills.push(skillId);
     return { ok: true, events: [{ type: 'skillLearned', farmId: farm.id, skillId, name: node.name }] };
+  },
+
+  /** Etap 5: kupno szczebla drzewka rozwoju (punkty rozwoju + złotówki). */
+  buyRung(state, data, farm, { rungId }) {
+    const check = canBuyRung(data, farm, rungId);
+    if (!check.ok) return fail(check.reason);
+    const r = rungDef(data, rungId);
+    if (r.cash) spend(farm, r.cash, 'build');
+    farm.development.points -= r.points ?? 1;
+    farm.development.owned.push(rungId);
+    return { ok: true, events: [{ type: 'rungBought', farmId: farm.id, rungId, branch: r.branch.id, name: r.name, unlocks: [...(r.unlocks ?? [])] }] };
   },
 
   eventChoice(state, data, farm, { eventId, choice }) {

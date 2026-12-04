@@ -1,7 +1,7 @@
 // Punkt startowy gry: łączy symulację (src/sim), grafikę (src/view) i interfejs (src/ui).
 import './ui/styles.css';
 import { Simulation, gameData, isHenSad, findCoop, playerFarm, shopEggRoom, isMarketOpen, nextMarketDay, dayStartMinute, plotDef, plotOwner, plotPrice, plotArea, breedDef, findBed, cropDef, weatherDamage, findFreeSpot, plotsForSale, bedPhase, isReady, findBuilding, buildingDef, beastsIn, beastBreed, isTownOpen, findMeadow, todayWeather, herdCounts } from './sim/index.js';
-import { addXpRaw } from './sim/progression.js';
+import { addXpRaw, setLegacyLevel } from './sim/progression.js';
 import { startBrood } from './sim/animals.js';
 import { createAnimal } from './sim/state.js';
 import { GameView } from './view/gameView.js';
@@ -16,6 +16,7 @@ import { boardPanel } from './ui/panels/board.js';
 import { eventPanel } from './ui/panels/events.js';
 import { buildPanel } from './ui/panels/build.js';
 import { skillsPanel } from './ui/panels/skills.js';
+import { developmentPanel } from './ui/panels/development.js';
 import { newGamePanel, levelUpPanel, bankruptPanel } from './ui/panels/newgame.js';
 import { debugPanel } from './ui/panels/debug.js';
 import { menuPanel } from './ui/panels/menu.js';
@@ -83,6 +84,7 @@ class Game {
       onSpeed: (s) => this.setSpeed(s),
       onMenu: () => this.windows.open(menuPanel(this)),
       onSkills: () => this.openSkills(),
+      onDevelopment: () => this.openDevelopment(),
       onBuild: () => this.openBuild(),
       onBoard: () => this.openPanel(boardPanel(this)),
       onEvents: () => this.openPendingEvent(),
@@ -408,6 +410,11 @@ class Game {
     this.openPanel(skillsPanel(this));
   }
 
+  /** Etap 5: drzewko rozwoju gospodarstwa (R / 🌳). */
+  openDevelopment(branch = null) {
+    this.openPanel(developmentPanel(this, { branch }));
+  }
+
   openBuild() {
     this.openPanel(buildPanel(this));
   }
@@ -579,7 +586,15 @@ class Game {
     const events = [];
     const p = this.player;
     while (p.level < level) addXpRaw(data, p, 200, 'debug', events);
+    setLegacyLevel(data, p, p.level); // etap 5: szczeble drzewka odpowiadające poziomowi
     this.sim.emit(events);
+  }
+
+  /** F9 (etap 5): cały rozwój gospodarstwa od razu. */
+  debugUnlockTree() {
+    const p = this.player;
+    p.development.owned = data.development.branches.flatMap((b) => b.rungs.map((r) => r.id));
+    this.toasts.show('🌳 Całe drzewko rozwoju odblokowane.', 'good', 3000);
   }
 
   debugUnlockFarm() {
@@ -1327,6 +1342,7 @@ class Game {
       else if (e.key === 'i' || e.key === 'I') this.openStats();
       else if (e.key === 'o' || e.key === 'O') this.windows.isOpen('orders') ? this.windows.close() : this.openPanel(ordersPanel(this));
       else if (e.key === 'k' || e.key === 'K') this.windows.isOpen('skills') ? this.windows.close() : this.openSkills();
+      else if (e.key === 'r' && !this.buildMode) this.windows.isOpen('development') ? this.windows.close() : this.openDevelopment();
       else if (e.key === 'b' || e.key === 'B') this.windows.isOpen('build') ? this.windows.close() : this.openBuild();
       else if (e.key === 'p' || e.key === 'P') this.openField();
       else if (e.key === 'g' || e.key === 'G') this.openFarm();

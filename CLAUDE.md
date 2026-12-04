@@ -31,6 +31,24 @@ punkty zagrody: drzwi, wybieg, brama, postój ciągnika, wjazd na zagon (`sites.
 (`geom.js`, `routes.js`), trasy zwierząt (`animals.js`). Krowy i świnie: `farming/herd.js` – `a.place` (inside | pen | meadow) i `a.trip`
 (start/koniec z długości trasy, gęsiego przez drzwi co `livestock.movement.passGapMin` minut). Ciągnik: `tractor.at`, `tractor.trip`
 (powrót do bazy), zadanie maszynowe ma czas dojazdu `travelLeft` (`work.js`). Widok tylko odgrywa te trasy (`farmView.js`, `trafficView.js`).
+Etap 5 – starty, nowe gałęzie, scenariusze:
+- **Drzewko rozwoju** (`development.json`, logika w `progression.js`: `canBuyRung`, `rungDef`, `isUnlocked`): 7 gałęzi (drób, ogród, króliki, świnie, krowy, pasieka, sad),
+  szczeble kupowane punktami rozwoju (`farm.development.owned/points`); odblokowania = `unlocks` szczebla. Piaskownica: `farm.unlockAll`.
+- **Starty** (`starts.json`, `src/sim/starts.js`): kurnik / ogrodek / swinka / pasieka – `setup` (budynki, zwierzęta, grządki, ule), `tutorial`, `goals`, `cashBonus`,
+  `aiRungs` (kolejność szczebli dla gracza-bota i botów z tym startem). Opcje `Simulation.newGame`: `start`, `code` (kod wsi), `rivals: classic | random`
+  (`legacy` = stare boty z kurnikiem, tylko testy), `mode: free | scenario | sandbox`, `scenario`, `playSeed` (ta sama wieś, inna losowość), `sandboxCash`.
+- **Generator świata** (`worldgen.js` + `worldgen.json`): kod wsi → `state.world` (gleba, teren, położenie, cechy działki `farm.features`: staw, łąka kwietna,
+  stary sad, ruina; otoczenie – pożytki dla pszczół `world.forage`; wieś `world.village.houses` z charakterami i `scrapsHouses`; charakter roku). `describeWorld` – opis dla UI.
+- **Gałęzie** (`src/sim/branches/`): `rabbits.js` (króliki w `farm.livestock`, species `rabbit`, role doe/buck/kit, klatka `hutch`), `apiary.js` (ule `farm.hives`
+  w budynkach hive/beePavilion, matki, rójki `farm.swarm`, 6 miodów `farm.honeyTypes` z pożytków, poidło `farm.beeWater`, przegląd `calmUntil`),
+  `orchard.js` (drzewa `farm.trees`), `village.js` (resztki od sąsiadów `farm.scraps` dom po domu, stoisko `farm.stand`, ślimaki), `commands.js` (polecenia gałęzi).
+  Ogródek to grządki 2×2 m w `farm.beds` z `garden: true` (`crops.json → garden`, szklarnia `cover`). Dane: `rabbits.json`, `bees.json`, `orchard.json`.
+- **Scenariusze** (`scenarios.json`, `src/sim/scenarios.js`): `state.scenario` (cele, kłosy, dług z ratami `debt.dues`, reguły: `allowedBranches`, `trust`,
+  `festivals` – wymuszone święta), `scenarioTick`, `scenarioStatus`, `unlockedScenarios`, `forceScenarioEnd` (F9); zdarzenie `scenarioEnded {result, reason, stars}`.
+- **Boty**: `src/sim/ai/branches.js` (ogródek, króliki, świnka, pasieka, sad, stoisko, konkursy) + `rungOrder` (szczeble ze startu, potem z profilu).
+  Profil `allround` (ai.json) – gracz wszechstronny do raportu udziału miodu.
+- Zamówienia gałęzi: `PRODUCE_ITEMS` (warzywa, owoce, miody, wosk, obornik króliczy) i `LIVESTOCK_ORDER_ITEMS` (`rabbit`, `fattener`) w `orders.js`.
+- Symulacja startów i scenariuszy: `scripts/sim-starts.js` (`npm run sim -- --start all --scenario all --runs 50`, `--worlds 200`).
 
 ### Polecenia (commands)
 Każda akcja to obiekt **z `farmId`**, np. `{ type: 'collectEggs', farmId, coopId }`, `{ type: 'sell', farmId, place: 'shop', item: 'egg', qty }`,
@@ -85,9 +103,10 @@ jako `registerModel('cow', (o) => makeGlbCow(o) ?? makeCow(o))` – brak pliku =
 
 ### Zapis gry
 `{ version, savedAt, state, ui }`. Zmiana struktury stanu → podbij `SAVE_VERSION` w `src/sim/state.js` i dopisz migrację w `src/sim/save.js`
-(+ test w `tests/save.test.js`). Obecnie wersja 5; migracje 1→2→3→4→5 (zapis z etapu 2 dostaje działki, wodę/czystość, rasy, zamówienia;
+(+ test w `tests/save.test.js`). Obecnie wersja 6; migracje 1→2→3→4→5→6 (zapis z etapu 2 dostaje działki, wodę/czystość, rasy, zamówienia;
 z etapu 3 – pole, budynki, maszyny, pogodę, miasteczko i listę pomocników; test w `tests/stage4.test.js`;
-z etapu 4 – miejsce zwierząt `place`/`trip`, pozycję ciągnika i czas dojazdu; test w `tests/save.test.js`).
+z etapu 4 – miejsce zwierząt `place`/`trip`, pozycję ciągnika i czas dojazdu; test w `tests/save.test.js`;
+z etapu 4.2 – drzewko rozwoju zamiast drabiny poziomów i pola etapu 5).
 
 ### Tablet
 Gra działa na tablecie (dotyk): `cameraController.js` – jeden palec przesuwa (próg 12 px – krótsze dotknięcie to stuknięcie), dwa palce: szczypanie (zoom),

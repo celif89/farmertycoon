@@ -121,6 +121,11 @@ Wskazówki:
 | 4.2 | Duże gospodarstwo (pod koniec roku) | Płynny obraz; jeśli zacina – Menu → jakość grafiki „niska” | | |
 | 4.3 | Tablet: przyciski, budowa (Obróć / Postaw / Anuluj), pełny ekran | Wszystko da się zrobić palcem | | |
 | 4.4 | Licznik klatek | Dopisz do adresu gry `?debug=1` (np. `…/farmertycoon/?debug=1`) – na dole ekranu pojawi się mały licznik FPS. Zapisz typowy wynik: ____ FPS | | |
+| 4.5 | Tablet: awans na poziom 7–8, potem stuknij kurnik, sklep, pole | Okno awansu mieści się na ekranie, po „Super!” wszystko da się stuknąć | | |
+| 4.6 | Tablet: przytrzymaj palec na kurze, krowie, kurniku | Po pół sekundy pojawia się podpowiedź (jak najechanie myszą) | | |
+| 4.7 | Tablet: budowa – stuknij miejsce, przeciągnij budynek palcem, Obróć, Postaw | Podgląd stoi tam, gdzie palec; „Postaw” stawia budynek | | |
+| 4.8 | Tablet: przesuń palcem od dolnej krawędzi (Dock) albo przełącz aplikację w trakcie przeciągania mapy, wróć do gry | Stuknięcie w kurnik dalej otwiera okno | | |
+| 4.9 | Tablet w pionie i w poziomie, Menu → wielkość interfejsu 140% | Okna mieszczą się na ekranie, × zawsze widoczny | | |
 
 ---
 

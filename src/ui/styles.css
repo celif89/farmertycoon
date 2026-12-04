@@ -563,3 +563,24 @@ body.touch .toast { font-size: 13px; padding: 7px 11px; }
 /* licznik FPS (tylko tryb testowy) – mały, na dole ekranu */
 #fps { position: fixed; left: 50%; bottom: 2px; transform: translateX(-50%); z-index: 60; pointer-events: none; font: 600 11px/1.3 ui-monospace, monospace; color: #fff8e8; background: rgba(74, 52, 34, 0.7); padding: 1px 7px; border-radius: 6px; }
 #fps.slow { background: rgba(160, 60, 40, 0.85); }
+
+/* =================== ETAP 4.2: tablet i bezpieczne warstwy =================== */
+/* Warstwy efektów (piórka, monety, dymki, toasty, podpowiedź, owoskop, miotła) NIGDY nie łapią dotyku ani kliknięć.
+   Toasty znikają same, a ich historia jest pod 🔔. */
+#fx, #fx *, #toasts, #toasts *, #tooltip, #tooltip *, .broom-fx, .candling, #fps { pointer-events: none !important; }
+/* nagłówek okna z × zawsze na wierzchu okna; przewija się tylko treść */
+.window { overflow: hidden; }
+.window-header { flex: none; }
+.window-paper { flex: 1 1 auto; min-height: 0; }
+/* podpowiedź budowy leży teraz bezpośrednio w <body> (nie w warstwie efektów) */
+.place-hint { z-index: 32; zoom: var(--ui-scale); }
+/* cele pod palec ok. 44 px */
+body.touch .hud-btn, body.touch .hud-bar.compact .speed-btn { min-width: 44px; min-height: 44px; }
+body.touch .hud-bar.compact .hud-item { min-height: 40px; }
+body.touch .window-close { width: 44px; height: 44px; font-size: 24px; }
+body.touch .btn { min-height: 40px; }
+body.touch .btn-small { min-height: 40px; }
+body.touch .btn-tiny { min-height: 36px; min-width: 36px; }
+body.touch .tab { min-height: 40px; }
+body.touch .cam-btn { width: 48px; height: 48px; }
+body.touch .place-hint .btn { min-height: 44px; min-width: 88px; font-size: 15px; }

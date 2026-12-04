@@ -58,7 +58,6 @@ class Game {
     this.lastSpeed = 1;
     this.acc = 0;
     this.hold = { eggs: 0, cash: 0 };
-    this.eventQueue = [];
     this.buildMode = false;
 
     this.skip = null;
@@ -77,6 +76,9 @@ class Game {
     this.fly = new FlyFx(document.getElementById('fx'));
     this.windows = new WindowManager(document.getElementById('windows'));
     this.windows.onAnyClose = () => setTimeout(() => this.showNextEvent(), 250);
+    this.windows.canShowQueued = () => !this.buildMode;
+    this.windows.onError = (err) => this.reportError(err);
+    this.installErrorHandler();
     this.hud = new Hud(document.getElementById('hud'), {
       onSpeed: (s) => this.setSpeed(s),
       onMenu: () => this.windows.open(menuPanel(this)),
@@ -103,6 +105,7 @@ class Game {
     try { this.quality = localStorage.getItem('kokoszkowo.quality') || 'auto'; } catch { /* brak */ }
     this.setQuality(this.quality);
     this.buildCameraControls();
+    this.bindTouch();
     this.tutorial = new Tutorial(document.getElementById('tutorial'), {
       screenPos: (a) => this.view.screenPos(a === 'playerCoop' ? this.player.coops[0]?.id : a),
       focus: (a) => this.view.focusOn(a === 'playerCoop' ? this.player.coops[0]?.id : a, 26),
@@ -129,7 +132,9 @@ class Game {
 
     this.bindKeys();
     window.addEventListener('beforeunload', () => this.saveGame(false));
+    // tablet: przeglądarka często zamyka kartę w tle bez ostrzeżenia – zapisujemy przy każdym zejściu w tło
     document.addEventListener('visibilitychange', () => document.hidden && this.saveGame(false));
+    window.addEventListener('pagehide', () => this.saveGame(false));
     this.lastTime = performance.now();
     requestAnimationFrame((t) => this.frame(t));
     setTimeout(() => document.getElementById('loading').classList.add('hidden'), 300);
@@ -148,7 +153,7 @@ class Game {
     this.sim = sim;
     this.acc = 0;
     this.hold = { eggs: 0, cash: 0 };
-    this.eventQueue = [];
+    this.windows.queue = [];
     this.exitBuildMode();
     this.sim.on('*', (e) => this.onSimEvent(e));
     this.view.reset(sim.state);
@@ -193,6 +198,72 @@ class Game {
     const root = d.documentElement;
     if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen ?? d.webkitExitFullscreen)?.call(d);
     else (root.requestFullscreen ?? root.webkitRequestFullscreen)?.call(root)?.catch?.(() => this.toasts.show('Przeglądarka nie pozwala na pełny ekran – dodaj grę do ekranu początkowego.', 'info'));
+  }
+
+  // ---------- błędy i dotyk (etap 4.2) ----------
+  /** Globalna obsługa błędów: wyjątek w interfejsie nie może zablokować gry. */
+  installErrorHandler() {
+    window.addEventListener('error', (e) => {
+      const msg = String(e.message ?? '');
+      if (msg.includes('ResizeObserver')) return; // nieszkodliwe ostrzeżenie przeglądarki
+      this.reportError(e.error ?? msg);
+    });
+    window.addEventListener('unhandledrejection', (e) => this.reportError(e.reason));
+  }
+
+  /**
+   * Wyjątek: zapisz grę, pokaż mały komunikat (nie częściej niż co kilka sekund), odblokuj wejście
+   * (zapomnij przerwane gesty, usuń osierocone okna). Gra działa dalej.
+   */
+  reportError(err) {
+    console.error('[gra] Błąd:', err);
+    const now = performance.now();
+    if (now - (this.lastErrorAt ?? -1e9) < 5000) return;
+    this.lastErrorAt = now;
+    try { this.view?.cameraCtl.resetGestures(); } catch { /* nic */ }
+    try { this.windows?.sweep(); } catch { /* nic */ }
+    let saved = false;
+    try { saved = this.saveGame(false) !== false; } catch { /* nic */ }
+    try { this.toasts?.show(saved ? '⚠️ Coś poszło nie tak – zapisano grę.' : '⚠️ Coś poszło nie tak.', 'error', 4000); } catch { /* nic */ }
+  }
+
+  /** Tablet: przytrzymanie palca = podpowiedź; palcem po podglądzie budowy = przesuwanie budynku. */
+  bindTouch() {
+    const cam = this.view.cameraCtl;
+    cam.onLongPress = (x, y) => this.showPressTip(x, y);
+    cam.dragHook = {
+      start: (x, y) => {
+        const g = this.buildMode && this.view.coops.ghost;
+        if (!g?.pos) return false;
+        const p = cam.groundPoint(x, y);
+        if (!p || Math.hypot(p.x - g.pos.x, p.z - g.pos.z) > 7) return false;
+        this.view.touchGhost = p;
+        return true;
+      },
+      move: (x, y) => {
+        const p = cam.groundPoint(x, y);
+        if (p) this.view.touchGhost = p;
+      },
+      end: () => {},
+    };
+    // nowy dotyk chowa podpowiedź z przytrzymania
+    window.addEventListener('pointerdown', () => {
+      if (!this.pressTipUntil) return;
+      this.pressTipUntil = 0;
+      this.tooltip.hide(true);
+    }, true);
+  }
+
+  showPressTip(x, y) {
+    this.view.setPointer({ clientX: x, clientY: y });
+    const hit = this.view.pick();
+    const html = hit?.pick ? this.tooltipFor(hit.pick) : null;
+    if (!html) return;
+    this.pressTipUntil = performance.now() + 3500;
+    this.tooltip.mouse.x = x;
+    this.tooltip.mouse.y = y - 60; // nad palcem, żeby go nie zasłaniał
+    this.tooltip.show(html);
+    navigator.vibrate?.(12);
   }
 
   get canFullscreen() {
@@ -279,9 +350,10 @@ class Game {
   }
 
   saveGame(notify) {
-    if (!this.sim) return;
+    if (!this.sim) return false;
     const ok = saveToLocal(this.saveText());
     if (notify) this.toasts.show(ok ? '💾 Gra zapisana.' : '⚠️ Nie udało się zapisać gry w przeglądarce.', ok ? 'good' : 'error');
+    return ok;
   }
 
   loadGame() {
@@ -322,8 +394,14 @@ class Game {
   }
 
   openPanel(panel) {
-    this.windows.open(panel);
-    this.windows.refresh(this.frameCtx());
+    try {
+      this.windows.open(panel);
+      this.windows.refresh(this.frameCtx());
+    } catch (err) {
+      // zepsute okno nie może zostawić gry bez reakcji – zamykamy je i zgłaszamy błąd
+      this.windows.close(true);
+      this.reportError(err);
+    }
   }
 
   openSkills() {
@@ -381,13 +459,14 @@ class Game {
     const touch = this.view.isTouch;
     this.placeHint = el('div', { class: 'place-hint' },
       el('div', {}, touch
-        ? ['📐 Przesuń mapę palcem (albo stuknij miejsce), aż podgląd stanie na zielono, i stuknij ', el('b', {}, 'Postaw')]
+        ? ['📐 Stuknij miejsce albo przeciągnij budynek palcem, aż będzie zielony, i stuknij ', el('b', {}, 'Postaw')]
         : ['📐 Wybierz miejsce na swojej działce: ', el('b', {}, 'klik'), ' – postaw, ', el('b', {}, 'R'), ' – obróć, ', el('b', {}, 'Esc'), ' – anuluj']),
       el('div', { class: 'row buttons' },
         btn('↻ Obróć', () => this.view.coops.rotateGhost(), 'btn-small'),
         touch ? btn('✔ Postaw', () => this.placeCoop(), 'btn-small btn-primary') : '',
         btn('✖ Anuluj', () => { this.exitBuildMode(); this.toasts.show('Budowa anulowana.', 'info'); }, 'btn-small')));
-    document.getElementById('fx').append(this.placeHint);
+    document.body.append(this.placeHint); // nie do #fx – warstwa efektów nigdy nie łapie dotyku
+    this.view.touchGhost = null;
     this.view.focusOn(this.player.coops[0]?.id, 46);
   }
 
@@ -396,6 +475,7 @@ class Game {
     this.view?.coops.stopPlacement();
     this.placeHint?.remove();
     this.placeHint = null;
+    if (this.view) this.view.touchGhost = null;
   }
 
   placeCoop() {
@@ -662,18 +742,12 @@ class Game {
     if (key && this.seenEvents.has(key)) return;
     if (key) this.seenEvents.add(key);
     const born = this.sim.state.time.minute;
-    this.eventQueue.push({ panelFactory, isValid: isValid ?? (() => this.sim.state.time.minute - born < 720) });
-    this.showNextEvent();
+    this.windows.enqueue(panelFactory, isValid ?? (() => this.sim.state.time.minute - born < 720));
   }
 
+  /** Następne okno z kolejki (jedna kolejka w menedżerze okien; nie w trybie budowy). */
   showNextEvent() {
-    if (this.windows.current || this.buildMode) return;
-    while (this.eventQueue.length) {
-      const item = this.eventQueue.shift();
-      if (!item.isValid()) continue;
-      this.openPanel(item.panelFactory());
-      return;
-    }
+    this.windows.showNext();
   }
 
   pendingEvents() {
@@ -1033,13 +1107,18 @@ class Game {
     if (this.buildMode) {
       // tablet: stuknięcie przenosi podgląd w to miejsce (stawia przycisk „Postaw”)
       if (this.view.isTouch) {
+        // tablet: podgląd budynku staje tam, gdzie stuknął palec (potem można go przeciągnąć palcem)
         const p = this.view.groundUnderPointer();
-        if (p) this.view.cameraCtl.flyTo(p);
+        if (p) this.view.touchGhost = p;
         return;
       }
       return this.placeCoop();
     }
-    if (!pick) return;
+    if (!pick) {
+      // stuknięcie w puste miejsce na mapie zamyka okno („dotknięcie tła”)
+      if (this.windows.current && !this.windows.current.panel.modal) this.windows.close();
+      return;
+    }
     switch (pick.type) {
       case 'coop':
         if (pick.farmId === this.playerId) this.openPanel(coopPanel(pick.id, this));
@@ -1218,6 +1297,8 @@ class Game {
   }
 
   updateTooltip() {
+    if (this.pressTipUntil > performance.now()) return; // podpowiedź z przytrzymania palca
+    this.pressTipUntil = 0;
     if (this.windows.current || !this.hoverPick) return this.tooltip.hide(!this.hoverPick ? false : true);
     this.tooltip.show(this.tooltipFor(this.hoverPick));
   }
@@ -1266,6 +1347,16 @@ class Game {
   }
 
   frame(now) {
+    // następna klatka zamówiona NA POCZĄTKU: wyjątek w tej klatce nie zatrzyma gry
+    requestAnimationFrame((t) => this.frame(t));
+    try {
+      this.frameBody(now);
+    } catch (err) {
+      this.reportError(err);
+    }
+  }
+
+  frameBody(now) {
     const dt = Math.min(0.1, (now - this.lastTime) / 1000);
     this.lastTime = now;
     // Stały krok symulacji: 1 minuta gry; liczba kroków zależy od czasu i prędkości.
@@ -1310,12 +1401,18 @@ class Game {
     this.uiTimer = (this.uiTimer ?? 0) - dt;
     if (this.uiTimer <= 0) {
       this.uiTimer = 0.2;
-      this.windows.refresh(ctx);
+      this.windows.sweep();
+      try {
+        this.windows.refresh(ctx);
+      } catch (err) {
+        // okno, które nie umie się odświeżyć, zamykamy – zamiast zostawiać zepsute na ekranie
+        this.windows.close(true);
+        this.reportError(err);
+      }
       this.updateTooltip();
       this.showNextEvent();
     }
     if (DEBUG) this.updateFps(now, simMs);
-    requestAnimationFrame((t) => this.frame(t));
   }
 
   /** Mały licznik FPS na dole ekranu (tylko w trybie testowym: npm run dev albo ?debug=1). */

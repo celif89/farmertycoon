@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "sim": "node scripts/simulate.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "e2e": "node scripts/tablet-e2e.cjs"
   },
   "engines": {
     "node": ">=20.19"

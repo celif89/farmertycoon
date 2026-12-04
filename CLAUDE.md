@@ -118,6 +118,23 @@ Budowa na dotyku: stuknięcie stawia podgląd pod palcem (`view.touchGhost`), pr
 Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS zoom) i pełny ekran; zapis przy `visibilitychange` i `pagehide`;
 `public/manifest.webmanifest` + ikony – „Dodaj do ekranu początkowego”. Każda funkcja dostępna klawiszem musi mieć też przycisk (I 📊, K ⭐, B 🔨, P 🌾, G 🏡, M 🏘️, O 📜).
 
+### Interfejs etapu 5
+- **Ekran nowej gry** `src/ui/panels/newgame.js` → `Game.startNewGame({ mode, start, code, difficulty, customDifficulty, rivals, scenario, sandboxCash })`
+  (stara sygnatura `(level, custom)` też działa). Kod wsi: `normalizeCode`, opis świata `describeWorld`, „Losuj” i „Kopiuj”.
+- **Samouczek** (`src/ui/tutorial.js`) – kroki ze `starts.json → starts[start].tutorial`; kotwice rozwiązuje `Game.resolveAnchor`
+  (`playerCoop`, `playerHives`, `player<Kind>` → id budynku; widok zna też id drzew/grządek, `'scraps'`, `'hive'`, `'swarm'`). W scenariuszu i piaskownicy pominięty.
+- **Scenariusze** `src/ui/panels/scenario.js`: rozmowa na start (`scenarioIntroPanel`), żeton w HUD (dni, cele, rata) → okno celów (`openScenario`, spłata `payDebt`),
+  ekran końca z kłosami (`scenarioEndPanel`, zdarzenie `scenarioEnded` jest w `IMPORTANT`), „Spróbuj jeszcze raz” = nowy `playSeed`.
+- **Zapisy** (`src/ui/storage.js`): `kokoszkowo.save.v1` – zwykła gra i scenariusz (stary klucz, stare zapisy działają), `kokoszkowo.save.sandbox` – piaskownica,
+  `kokoszkowo.saveinfo.<slot>`, `kokoszkowo.slot` (ostatni slot), postęp scenariuszy osobno: `kokoszkowo.scenarios` (`{ [id]: { stars, wins, tries } }`).
+- **Okna gałęzi**: `src/ui/panels/{garden,rabbits,apiary,orchard,stand,feature}.js`, akcje w `src/ui/branchActions.js`, dymki i podpowiedzi w `src/ui/branchWorld.js`;
+  zagroda świnki – `barn.js`. Szybkie przyciski HUD 🥕 🐇 🐷 🐝 🍎 🧺 pokazują się, gdy gracz ma daną gałąź; budowa – zakładka „🌱 Zagroda i ogród” w `build.js`.
+  Statystyki: zakładki Ogród / Króliki / Pasieka / Sad (`stats.json`), Księga: Króliki, Pszczoły (matki), Miody. `tests/uiTexts.test.js` pilnuje tekstów błędów.
+- **Widok gałęzi** `src/view/branchesView.js` (króliki z animacją, drzewa wg pory roku, cechy działki, resztki przy domach, rój, pszczoły jako jedne cząsteczki na wieś);
+  budynki i grządki w `farmView.js`. Wybór obiektu (`userData.pick`): `building`, `bed`, `tree`, `feature`, `scraps {houseId}`, `swarm`, `beast`.
+- **F9** (etap 5): nowa gra z każdym startem, przewiń do wiosny / rójki / miodobrania, rójka teraz (`debugSwarm`), szerszenie, młode króliki (`debugKits`),
+  odblokuj całe drzewko, pokaż kod i ziarno świata, wygraj / przegraj scenariusz (`debugScenarioEnd`).
+
 ### Okna, warstwy efektów i błędy (etap 4.2)
 - `src/ui/windows.js` – **jeden** menedżer okien: jedno okno naraz (`current`), jedna kolejka (`enqueue(factory, isValid)` / `showNext()`; `Game.queueEvent` tylko ją woła).
   Okno zawsze w całości na ekranie (`fit()` po otwarciu, przeciągnięciu, obrocie i co 0,2 s w `sweep()`), × zawsze widoczny, przewija się tylko treść.
@@ -145,9 +162,12 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
    40 kur w F9, licznik FPS (`?debug=1`), szron na dachu kurnika, lista `docs/TESTY_GRACZA.md`.
    **4.2 tablet** ✅ – naprawa „nic nie da się kliknąć” (zawieszony palec w kamerze), menedżer okien z kolejką, warstwy efektów bez dotyku,
    globalna obsługa błędów, przytrzymanie = podpowiedź, budowa pod palcem, przyciski 44 px, test `npm run e2e`.
-5. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
-6. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
-7. Multiplayer i wydanie.
+5. **Starty, króliki, pasieka, scenariusze** ✅ – drzewko rozwoju (7 gałęzi) zamiast drabiny, ekran nowej gry (tryb, 4 starty, kod wsi, trudność, konkurenci),
+   ogródek i króliki, start ze świnką (resztki od sąsiadów), pasieka (6 miodów, rójki, matki, przegląd, poidło), sad, stoisko, generator świata z kodu wsi,
+   5 scenariuszy z kłosami i piaskownica, boty w nowych gałęziach, zamówienia gałęzi, raport `--start/--scenario/--worlds` w `docs/BALANS.md`.
+6. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
+7. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
+8. Multiplayer i wydanie.
 
 Nie implementuj rzeczy z przyszłych etapów „przy okazji” – ale projektuj tak, by łatwo je dodać.
 
@@ -155,6 +175,7 @@ Nie implementuj rzeczy z przyszłych etapów „przy okazji” – ale projektuj
 - `npm run dev` – gra lokalnie, `npm run build` – wersja produkcyjna (`base: /farmertycoon/`).
 - `npm run e2e` – test dotyku w Playwright (tablety; sam startuje serwer Vite; nie jest w CI).
 - `npm test` – Vitest, `npm run sim [-- --days N --seed S --runs 50 --difficulty hard --strategy careful|aggressive|breeder|orders|farmer|dairy|mixed|all]` – symulacja i raport balansu.
+- `npm run sim -- --start all --scenario all --runs 50` – starty i scenariusze etapu 5; `--worlds 200` – 200 wsi × 4 starty (poziom 5 w pierwszym roku).
 - W grze: F9 – panel testowy (przeskok czasu, pory roku, zdarzenia, rzadki wylęg; etap 4: odblokuj pole i oborę, daj ciągnik, wzrost upraw, żniwa, burza/susza/grad,
   krowa rodzi, „Rozbudowane gospodarstwo” do testu wydajności) – **tylko** w `npm run dev` albo z `?debug=1` w adresie.
   Tam też działa strażnik zawieszeń (log, gdy krok symulacji/widoku trwa > 200 ms) i licznik FPS na dole ekranu.

@@ -78,7 +78,7 @@ Wskazówki:
 | 3.4 | Licytacja działki (sołtys ogłasza) | Można podbić cenę; po wygranej działka jest Twoja | | |
 | 3.5 | Sprzedaj rzadką kurę kolekcjonerowi | Kolekcjoner przyjeżdża busikiem i płaci więcej | | |
 
-### Pole (od poziomu 7)
+### Pole (drzewko rozwoju 🌳 → Ogród, 3. szczebel)
 | # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
 |---|---|---|---|---|
 | 3.6 | Wytycz pole na działce, zaoraj, zasiej (ręcznie) | Zagony zmieniają wygląd po każdej pracy; praca ręczna trwa długo | | |
@@ -86,7 +86,7 @@ Wskazówki:
 | 3.8 | Zbierz plon i sprzedaj w skupie w miasteczku | Ziarno trafia do magazynu, skup płaci wg ceny dnia | | |
 | 3.9 | Ustaw łąkę, skoś trawę, zrób siano | Siano w stodole; łąka odrasta | | |
 
-### Maszyny (od poziomu 8)
+### Maszyny (drzewko rozwoju → Ogród, 4. szczebel)
 | # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
 |---|---|---|---|---|
 | 3.10 | Kup ciągnik i pług, zleć oranie ciągnikiem | Ciągnik wyjeżdża bramą, jedzie **drogą** prawą stroną, wjeżdża na zagon, orze „wężykiem” i wraca drogą na podwórko | | |
@@ -94,7 +94,7 @@ Wskazówki:
 | 3.12 | Przyczepa jedzie za ciągnikiem | Przyczepa skręca za ciągnikiem, nie „ślizga się” bokiem | | |
 | 3.13 | Ciągnik się psuje | Wezwanie mechanika naprawia; zepsuty ciągnik nie pracuje | | |
 
-### Obora (od poziomu 9) i chlewik (od poziomu 10)
+### Obora (drzewko → Krowy) i chlewik (drzewko → Świnie, 2. szczebel)
 | # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
 |---|---|---|---|---|
 | 3.14 | Postaw oborę, kup 2–3 krowy | Krowy rano wychodzą **gęsiego** drzwiami na wybieg, potem bramą na łąkę; brama się otwiera | | |
@@ -112,6 +112,31 @@ Wskazówki:
 | 3.22 | Otwórz statystyki 📊 | Wykresy gotówki, jajek, mleka; porównanie z Heńkiem i Grażyną | | |
 | 3.23 | Kto prowadzi po roku? | Sąsiedzi rosną, ale da się ich dogonić | | |
 | 3.24 | Ogólne wrażenie po roku | Czy chce się grać dalej? Co było najfajniejsze, co najnudniejsze? | | |
+
+## 5. Etap 5: starty, gałęzie, scenariusze
+
+Każdy start zacznij od Menu ☰ → Nowa gra → „Swobodna gra”, wybierz kartę startu, zostaw wylosowany kod wsi.
+
+| # | Co zrobić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 5.1 | Ekran nowej gry: przełącz tryby, karty startów, „🎲 Losuj” i „📋 Kopiuj” przy kodzie wsi | Pod kodem zmienia się opis wsi (gleba, staw, lipy…); skopiowany kod da się wkleić np. w notatki | | |
+| 5.2 | Wpisz ten sam kod wsi drugi raz (nowa gra) | Ta sama wieś: te same cechy działki i sąsiedzi | | |
+| 5.3 | **Kurnik** – samouczek i pierwsze cele | Jak dotąd: jajka, karmnik, sklep, nowa kura | | |
+| 5.4 | **Ogródek i króliki** – podlej grządkę (konewką), zbierz rzodkiewkę, nakarm króliki | Grządki rosną w fazach, sucha ziemia jaśnieje; króliki kicają w klatce; po kilku dniach rodzą się młode | | |
+| 5.5 | **Świnka** – rano stuknij wiadra z resztkami przy domach sąsiadów (różowe dymki) | Resztki trafiają do koryta, reputacja rośnie; po 14:00 dochodzą wiadra z obiadu | | |
+| 5.6 | **Pasieka** – przegląd ula, dolej wody pszczołom, miodobranie latem | Przy ulach latają pszczoły (nie w nocy, nie zimą, nie w deszcz); słoiki trafiają do magazynu; nowe miody w Księdze → Miody | | |
+| 5.7 | Wiosną nie przeglądaj ula kilka dni | Może wylecieć rój i usiąść na drzewie – stuknij go, żeby złapać | | |
+| 5.8 | Sad (drzewko rozwoju → Sad) – posadź drzewko, obserwuj pory roku | Wiosną kwiaty, latem owoce, zimą gołe gałęzie; zbiór i przycinanie w oknie drzewa | | |
+| 5.9 | Statystyki 📊 i Księga 📖 | Zakładki Ogród / Króliki / Pasieka / Sad; karty uli; rekordy; Księga: Króliki, Pszczoły, Miody | | |
+| 5.10 | Zamówienia 📜 | Pojawiają się zamówienia na warzywa, miody, owoce, króliki, tucznika – z zabawnymi opisami | | |
+| 5.11 | **Scenariusz „Spadek po dziadku”** | Rozmowa z sołtysem na start; żeton w pasku: dni, cele, najbliższa rata; „Spłać wcześniej” działa; o 18:00 w dniu raty bank sam pobiera pieniądze | | |
+| 5.12 | **Scenariusz „Z miasta na wieś”** | Na początku gorsze ceny (brak zaufania); po zdobyciu reputacji znika kara | | |
+| 5.13 | Ukończ (albo przegraj) scenariusz | Ekran końca z kłosami 🌾 (1–3), „Spróbuj jeszcze raz”, „Następny”; po wygranej odblokowuje się kolejny scenariusz (pierwsze dwa są od razu) | | |
+| 5.14 | **Piaskownica** | Wszystko odblokowane, gotówka z suwaka, brak celów i rankingu; zapis osobny – zwykła gra nadal czeka w Menu | | |
+| 5.15 | Wczytanie starej gry (sprzed etapu 5) | Gra wczytuje się jako „Klasyczne Kokoszkowo”, z drzewkiem rozwoju zamiast poziomów pola/obory | | |
+
+Szybkie sprawdzanie z F9 (adres z `?debug=1`): „Nowa gra: …” dla każdego startu, „Przewiń do wiosny / rójki / miodobrania”, „Rójka teraz”, „Szerszenie”,
+„Króliki: młode teraz”, „Odblokuj całe drzewko”, „Pokaż kod świata”, „Wygraj / Przegraj scenariusz”.
 
 ## 4. Wygoda i wydajność
 

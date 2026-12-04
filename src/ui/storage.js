@@ -1,9 +1,20 @@
 // Zapis w przeglądarce (localStorage) oraz eksport/import pliku zapisu.
-const KEY = 'kokoszkowo.save.v1';
+// Etap 5: dwa miejsca zapisu (sloty), żeby piaskownica nie nadpisywała zwykłej gry:
+//   'main'    – swobodna gra i scenariusz (stary klucz – stare zapisy wczytują się jak dawniej),
+//   'sandbox' – piaskownica.
+// Do tego: który slot był ostatnio grany, krótki opis zapisu (do menu) i – osobno od gry – postęp scenariuszy.
+const KEYS = { main: 'kokoszkowo.save.v1', sandbox: 'kokoszkowo.save.sandbox' };
+const INFO_KEY = (slot) => `kokoszkowo.saveinfo.${slot}`;
+const SLOT_KEY = 'kokoszkowo.slot';
+const SCENARIOS_KEY = 'kokoszkowo.scenarios';
 
-export function saveToLocal(text) {
+const keyOf = (slot) => KEYS[slot] ?? KEYS.main;
+
+export function saveToLocal(text, slot = 'main', info = null) {
   try {
-    localStorage.setItem(KEY, text);
+    localStorage.setItem(keyOf(slot), text);
+    if (info) localStorage.setItem(INFO_KEY(slot), JSON.stringify(info));
+    localStorage.setItem(SLOT_KEY, slot);
     return true;
   } catch (err) {
     console.warn('Nie udało się zapisać gry w przeglądarce:', err);
@@ -11,19 +22,63 @@ export function saveToLocal(text) {
   }
 }
 
-export function loadFromLocal() {
+export function loadFromLocal(slot = 'main') {
   try {
-    return localStorage.getItem(KEY);
+    return localStorage.getItem(keyOf(slot));
   } catch {
     return null;
   }
 }
 
-export function clearLocal() {
+export function clearLocal(slot = 'main') {
   try {
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(keyOf(slot));
+    localStorage.removeItem(INFO_KEY(slot));
   } catch {
     /* brak dostępu – trudno */
+  }
+}
+
+/** Slot ostatnio granej gry ('main' albo 'sandbox'). */
+export function lastSlot() {
+  try {
+    const s = localStorage.getItem(SLOT_KEY);
+    return KEYS[s] ? s : 'main';
+  } catch {
+    return 'main';
+  }
+}
+
+export function hasSave(slot) {
+  return Boolean(loadFromLocal(slot));
+}
+
+/** Krótki opis zapisu w slocie (tryb, start, kod wsi, dzień) – do menu; null, gdy brak. */
+export function saveInfo(slot) {
+  try {
+    if (!localStorage.getItem(keyOf(slot))) return null;
+    return JSON.parse(localStorage.getItem(INFO_KEY(slot)) ?? 'null') ?? {};
+  } catch {
+    return null;
+  }
+}
+
+/** Postęp scenariuszy: { [id]: { stars, wins, tries } } – osobno od zapisu gry. */
+export function loadScenarioProgress() {
+  try {
+    const p = JSON.parse(localStorage.getItem(SCENARIOS_KEY) ?? '{}');
+    return p && typeof p === 'object' ? p : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveScenarioProgress(progress) {
+  try {
+    localStorage.setItem(SCENARIOS_KEY, JSON.stringify(progress));
+    return true;
+  } catch {
+    return false;
   }
 }
 

@@ -8,8 +8,11 @@ export function boardPanel(game) {
   const table = el('table', { class: 'ranking' });
   const news = el('ul', { class: 'news' });
   const gossip = el('div', { class: 'gossip' });
+  const rankBox = section('🏆 Ranking gospodarstw', table, el('p', { class: 'note' }, 'Majątek = gotówka + zwierzęta + budynki + zapasy. Udział w targu liczony od poniedziałku.'));
+  // piaskownica (etap 5): bez rankingu – tylko plotki i wieści
+  if (game.sim.state.mode?.type === 'sandbox') rankBox.style.display = 'none';
   const body = el('div', {},
-    section('🏆 Ranking gospodarstw', table, el('p', { class: 'note' }, 'Majątek = gotówka + zwierzęta + budynki + zapasy. Udział w targu liczony od poniedziałku.')),
+    rankBox,
     section('🗣️ Plotki od Krysi', gossip),
     section('📰 Co słychać we wsi', news));
   let sig = '';

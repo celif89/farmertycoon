@@ -2,7 +2,7 @@
 // cel, targ, zamówienia, pomocnik, licytacja.
 import { el, setText } from './dom.js';
 import { zl } from './texts.js';
-import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen, isReady, isRipe } from '../sim/index.js';
+import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen, isReady, isRipe, scenarioStatus, dayOf } from '../sim/index.js';
 
 export class Hud {
   constructor(root, h) {
@@ -50,7 +50,10 @@ export class Hud {
       ['orchard', '🍎', 'Sad – drzewa, zbiór owoców, przycinanie'],
       ['stand', '🧺', 'Stoisko przy drodze'],
     ].map(([kind, icon, title]) => ({ kind, node: el('button', { class: 'hud-btn branch-btn', title, onclick: () => h.onBranch?.(kind), style: 'display:none' }, icon) }));
-    const bar = el('div', { class: 'hud-bar compact' }, this.cash, this.eggs, this.feed, this.hens, this.milk, this.level, this.rep, this.clock, this.weather,
+    // etap 5: żeton trybu – scenariusz (dni, cele, rata; stuknij – okno celów) albo „Piaskownica”
+    this.modeChip = el('button', { class: 'hud-btn mode-chip', title: 'Scenariusz – cele i postęp', onclick: () => h.onScenario?.() });
+    this.modeChip.style.display = 'none';
+    const bar = el('div', { class: 'hud-bar compact' }, this.modeChip, this.cash, this.eggs, this.feed, this.hens, this.milk, this.level, this.rep, this.clock, this.weather,
       el('div', { class: 'hud-speed' }, this.speedButtons, this.debugSpeed),
       el('div', { class: 'skip-wrap' }, skipBtn, this.skipMenu),
       el('button', { class: 'hud-btn', title: 'Zamówienia mieszkańców (O)', onclick: h.onOrders }, '📜'),
@@ -59,7 +62,7 @@ export class Hud {
       el('button', { class: 'hud-btn', title: 'Księga zwierząt', onclick: h.onBook }, '📖'),
       el('button', { class: 'hud-btn', title: 'Statystyki (I)', onclick: () => h.onStats() }, '📊'),
       el('button', { class: 'hud-btn', title: 'Budowa (B)', onclick: h.onBuild }, '🔨'),
-      el('button', { class: 'hud-btn', title: 'Tablica ogłoszeń – ranking', onclick: h.onBoard }, '📋'),
+      this.boardBtn = el('button', { class: 'hud-btn', title: 'Tablica ogłoszeń – ranking', onclick: h.onBoard }, '📋'),
       this.bellBtn,
       el('button', { class: 'hud-btn', title: 'Menu (Esc)', onclick: h.onMenu }, '☰'));
 
@@ -77,7 +80,7 @@ export class Hud {
     this.side = el('div', { class: `side-panel ${collapsed ? 'collapsed' : ''}` },
       el('div', { class: 'side-head', onclick: () => this.toggleSide() }, el('span', {}, '📌 Na dziś'), this.sideToggle),
       el('div', { class: 'side-body' },
-        el('div', { class: 'side-block side-goal' }, el('h5', {}, 'Cel'), this.goalTitle, el('div', { class: 'goal-bar' }, this.goalFill)),
+        this.goalBlock = el('div', { class: 'side-block side-goal' }, this.goalHead = el('h5', {}, 'Cel'), this.goalTitle, el('div', { class: 'goal-bar' }, this.goalFill)),
         this.eventsLine,
         el('div', { class: 'side-block' }, el('h5', {}, 'Targ'), this.marketLine),
         el('div', { class: 'side-block' }, el('h5', {}, 'Zamówienia'), this.ordersList),
@@ -95,6 +98,46 @@ export class Hud {
     window.addEventListener('resize', syncHeight);
     requestAnimationFrame(syncHeight);
     this.last = {};
+  }
+
+  /**
+   * Etap 5: żeton trybu w pasku i cel w panelu „Na dziś”. Scenariusz: dni do końca, cele, najbliższa rata
+   * (liczone najwyżej co 0,4 s – ranking jest kosztowny). Piaskownica: plakietka, bez celu i bez rankingu.
+   */
+  updateMode(state, data, mode) {
+    if (this.last.mode !== mode) {
+      this.last.mode = mode;
+      this.modeChip.style.display = mode === 'free' ? 'none' : '';
+      this.modeChip.classList.toggle('sandbox', mode === 'sandbox');
+      this.goalBlock.style.display = mode === 'sandbox' ? 'none' : '';
+      this.goalBlock.style.cursor = mode === 'scenario' ? 'pointer' : '';
+      this.goalBlock.onclick = mode === 'scenario' ? () => this.h.onScenario?.() : null;
+      this.boardBtn.title = mode === 'sandbox' ? 'Tablica ogłoszeń – plotki i wieści' : 'Tablica ogłoszeń – ranking';
+      if (mode === 'sandbox') {
+        setText(this.modeChip, '🏖️ Piaskownica');
+        this.modeChip.title = 'Piaskownica: wszystko odblokowane, bez rankingu i celów. Osobny zapis.';
+      }
+    }
+    if (mode !== 'scenario' || !state.scenario) return;
+    const now = performance.now();
+    if (now - (this.last.scenAt ?? 0) < 400) return;
+    this.last.scenAt = now;
+    const st = scenarioStatus(state, data);
+    const done = st.goals.filter((g) => g.value >= g.target).length;
+    let text = `${st.icon} ${st.result ? (st.result === 'win' ? '🏆' : '❌') : `⏳${st.daysLeft} d`} · 🎯${done}/${st.goals.length}`;
+    let title = `${st.name}: zostało ${st.daysLeft} dni, cele ${done}/${st.goals.length}. Stuknij – szczegóły.`;
+    if (st.debt?.next) {
+      const inDays = st.debt.next.day - dayOf(state.time.minute, data);
+      text += ` · 💳${zl(st.debt.next.amount)} ${inDays <= 0 ? 'dziś' : `${inDays} d`}`;
+      title += ` Najbliższa rata: ${zl(st.debt.next.amount)} ${inDays <= 0 ? 'dziś o 18:00' : `za ${inDays} dni`}.`;
+    }
+    setText(this.modeChip, text);
+    this.modeChip.title = title;
+    this.modeChip.classList.toggle('urgent', Boolean(st.debt?.next && st.debt.next.day - dayOf(state.time.minute, data) <= 2) || (!st.result && st.daysLeft <= 3));
+    const g = st.goals.find((x) => x.value < x.target) ?? st.goals[0];
+    setText(this.goalHead, `${st.icon} Scenariusz – ${st.daysLeft} dni`);
+    setText(this.goalTitle, st.result ? (st.result === 'win' ? '🏆 Scenariusz wygrany!' : '❌ Scenariusz przegrany') : `${g.title}${g.target > 1 ? ` – ${g.value}/${g.target}` : ''}`);
+    this.goalFill.style.width = `${st.result ? 100 : (100 * g.value) / g.target}%`;
   }
 
   skip(kind) {
@@ -203,10 +246,17 @@ export class Hud {
     this.bellBtn.classList.toggle('has-new', unread > 0);
     this.updateBranches(state, data, farm);
 
+    // ---- tryb gry (etap 5): scenariusz / piaskownica ----
+    const mode = state.mode?.type ?? 'free';
+    this.updateMode(state, data, mode);
+
     // ---- panel boczny ----
-    const g = goalProgress(state, data, farm);
-    setText(this.goalTitle, g ? `${g.goal.title}${g.target > 1 ? ` – ${g.value}/${g.target}` : ''}` : 'Wszystkie cele osiągnięte! 🎉');
-    this.goalFill.style.width = `${g ? (100 * g.value) / g.target : 100}%`;
+    if (mode === 'free') {
+      const g = goalProgress(state, data, farm);
+      setText(this.goalHead, 'Cel');
+      setText(this.goalTitle, g ? `${g.goal.title}${g.target > 1 ? ` – ${g.value}/${g.target}` : ''}` : 'Wszystkie cele osiągnięte! 🎉');
+      this.goalFill.style.width = `${g ? (100 * g.value) / g.target : 100}%`;
+    }
     let mk;
     if (isMarketOpen(state)) mk = state.market.session.festival ? '🎪 Festyn – targ czynny!' : `🧺 Targ czynny do ${String(Math.floor(state.market.session.closeMinute / 60)).padStart(2, '0')}:00`;
     else {

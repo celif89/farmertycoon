@@ -7,7 +7,7 @@
 import { random, pick } from '../rng.js';
 import { calendarOf, dayOf } from '../time.js';
 import { param } from '../params.js';
-import { nextId } from '../state.js';
+import { nextId, countLoss } from '../state.js';
 import { isUnlocked } from '../progression.js';
 import { bedBlooming, bedAreaFactor } from '../farming/fields.js';
 import { todayWeather } from '../farming/weather.js';
@@ -95,7 +95,13 @@ export function dominantHoney(data, h) {
  * Pożytek w okolicy gospodarstwa w danej porze roku: { rodzaj: siła }. Suma ograniczona do forage.max.
  * Źródła: dzikie kwiaty, kwitnące zagony i grządki, drzewa w sadzie, cechy działki (farm.features), wieś (state.world.forage).
  */
-export function forageSources(state, data, farm, season = calendarOf(state.time.minute, data).season.id) {
+/** Wartość pożytku: liczba albo [siła, od dnia, do dnia] (okno kwitnienia w porze roku). */
+export function bloomValue(v, dayInSeason) {
+  if (!Array.isArray(v)) return v ?? 0;
+  return dayInSeason == null || (dayInSeason >= v[1] && dayInSeason <= v[2]) ? v[0] : 0;
+}
+
+export function forageSources(state, data, farm, season = calendarOf(state.time.minute, data).season.id, dayInSeason = calendarOf(state.time.minute - 1, data).dayInSeason) {
   const F = data.bees.forage;
   const out = { multiflower: F.wild[season] ?? 0 };
   const add = (type, v) => { if (v > 0) out[type] = (out[type] ?? 0) + v; };
@@ -108,9 +114,9 @@ export function forageSources(state, data, farm, season = calendarOf(state.time.
     add(F.treeHoney[tree.kind], F.perTree[tree.kind] ?? 0);
   }
   for (const f of farm.features ?? []) {
-    for (const [type, bySeason] of Object.entries(F.features[f.type] ?? {})) add(type, bySeason[season] ?? 0);
+    for (const [type, bySeason] of Object.entries(F.features[f.type] ?? {})) add(type, bloomValue(bySeason[season], dayInSeason));
   }
-  for (const [type, bySeason] of Object.entries(state.world?.forage ?? {})) add(type, bySeason[season] ?? 0);
+  for (const [type, bySeason] of Object.entries(state.world?.forage ?? {})) add(type, bloomValue(bySeason[season], dayInSeason));
   const total = Object.values(out).reduce((s, v) => s + v, 0);
   if (total > F.max) for (const k of Object.keys(out)) out[k] = r3((out[k] * F.max) / total);
   return out;
@@ -140,8 +146,17 @@ export function apiaryMidnight(state, data, farm, events, yesterday = null) {
   const need = Math.max(B.forage.minNeed, B.forage.perColonyNeed * farm.hives.length);
   const share = Math.min(1, totalForage / need);
   const pavilion = (b) => data.buildings[b?.type]?.levels?.[0]?.winterLoss ?? 1;
+  // poidło: w ciepłe pory pszczoły piją; puste = mniej miodu i nerwowe rodziny
+  const Wt = B.water;
+  let dry = false;
+  if (Wt && Wt.seasons.includes(season)) {
+    farm.beeWater = Math.max(0, r3((farm.beeWater ?? 1) - param(data, farm, 'waterUse', Wt.perDay)));
+    dry = farm.beeWater <= 0;
+    if (dry) events.push({ type: 'beeWaterEmpty', farmId: farm.id });
+  }
   for (const h of [...farm.hives]) {
     const q = queenDef(data, h.queen.breed);
+    if (dry) h.mood = clamp(r3((h.mood ?? 0.8) - Wt.dryMood), 0, 1);
     h.queen.ageDays += 1;
     const old = h.queen.ageDays > B.queen.weakAfterDays ? B.queen.weakFactor : 1;
     // rozwój albo słabnięcie rodziny
@@ -150,7 +165,7 @@ export function apiaryMidnight(state, data, farm, events, yesterday = null) {
     h.strength = clamp(r3(h.strength + g), 0, 1);
     // zbiór nektaru → miód w nadstawkach (część idzie na zapasy, gdy są małe)
     if (totalForage > 0) {
-      const kg = C.honeyPerDay * h.strength * share * fly * q.honey * old * (h.mood ?? 1) * param(data, farm, 'honeyYield', 1);
+      const kg = C.honeyPerDay * h.strength * share * fly * q.honey * old * (h.mood ?? 1) * (dry ? Wt.dryHoney : 1) * param(data, farm, 'honeyYield', 1);
       if (kg > 0 && totalForage > 0) {
         const toStores = Math.min(kg * 0.3, Math.max(0, C.maxStores - h.stores));
         h.stores = r3(h.stores + toStores);
@@ -189,13 +204,15 @@ export function apiaryMidnight(state, data, farm, events, yesterday = null) {
     }
     // rójka: silna rodzina wiosną/latem
     if (B.swarm.seasons.includes(season) && h.strength >= B.swarm.minStrength && !h.swarmAt) {
-      const chance = param(data, farm, 'swarmChance', B.swarm.chance) * q.swarm;
+      const calm = (h.calmUntil ?? 0) > now ? B.inspect?.swarmFactor ?? 1 : 1; // świeży przegląd ula
+      const chance = param(data, farm, 'swarmChance', B.swarm.chance) * q.swarm * calm;
       if (random(state) < chance) startSwarm(state, data, farm, h, events);
     }
     // rodzina wymarła
     if (h.strength < B.winter.deadBelow) {
       farm.hives = farm.hives.filter((x) => x !== h);
       recordStat(state, data, farm, 'coloniesLost');
+      countLoss(farm, season === 'winter' ? 'winter' : 'weak');
       events.push({ type: 'colonyDied', farmId: farm.id, hiveId: h.id, reason: season === 'winter' ? 'winter' : 'weak' });
     }
   }

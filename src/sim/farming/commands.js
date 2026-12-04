@@ -563,6 +563,11 @@ export const farmingHandlers = {
 };
 
 /** Kategoria przychodu w statystykach (etap 5: ogródek, sad, pasieka osobno). */
+/** Licznik sprzedanych słoików miodu (scenariusz „Pszczelarz z pasją”, statystyki). */
+export function noteSold(data, farm, item, qty) {
+  if (incomeCategory(data, item) === 'honey' && item.startsWith('honey')) farm.stats.honeyJarsSold = (farm.stats.honeyJarsSold ?? 0) + qty;
+}
+
 export function incomeCategory(data, item) {
   if (data.bees && (Object.values(data.bees.honeyTypes).some((t) => t.item === item) || item === 'wax' || item === 'pollen')) return 'honey';
   if (data.orchard && Object.values(data.orchard.kinds).some((k) => k.item === item)) return 'fruit';
@@ -599,6 +604,7 @@ export function sellProduce(state, data, farm, { place, item, qty }) {
   } else return fail('cannotSell');
   takeItem(farm, item, qty);
   earn(farm, total, incomeCategory(data, item));
+  noteSold(data, farm, item, qty);
   recordStat(state, data, farm, 'cropRevenue', total);
   recordBest(state, data, farm, 'biggestSale', total, data.items[item]?.name ?? item);
   return { ok: true, events: [{ type: 'sold', farmId: farm.id, place, item, qty, total }] };

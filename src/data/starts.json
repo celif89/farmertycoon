@@ -1,5 +1,5 @@
 {
-  "_opis": "Starty nowej gry (etap 5). freeRungs – szczeble drzewka rozwoju za darmo; setup – z czym zaczynasz (czyta src/sim/starts.js); tutorial – 3–5 dymków (anchor = obiekt w świecie, doneOn = zdarzenie symulacji kończące krok, doneIf – dodatkowe pola zdarzenia); goals – własne pierwsze cele w HUD, then – wspólne cele z balance.json → goals dopisane po nich. cashBonus wyrównuje siłę startów (balans: docs/BALANS.md). Boty wybierają start wg charakteru: ai.json → profiles.*.starts.",
+  "_opis": "Starty nowej gry (etap 5). freeRungs – szczeble drzewka rozwoju za darmo; setup – z czym zaczynasz (czyta src/sim/starts.js); tutorial – 3–5 dymków (anchor = obiekt w świecie, doneOn = zdarzenie symulacji kończące krok, doneIf – dodatkowe pola zdarzenia); goals – własne pierwsze cele w HUD, then – wspólne cele z balance.json → goals dopisane po nich. aiRungs – kolejność kupowania szczebli przez bota z tym startem (przed listą z profilu ai.json); cashBonus wyrównuje siłę startów (balans: docs/BALANS.md). Boty wybierają start wg charakteru: ai.json → profiles.*.starts.",
   "order": [
     "kurnik",
     "ogrodek",
@@ -15,13 +15,14 @@
       "difficulty": 1,
       "summary": "2 kury i mały kurnik",
       "rhythm": "Codzienny drobny dochód, dużo małych decyzji, targ od pierwszego dnia.",
+      "aiRungs": ["poultry2", "garden1", "poultry3", "garden2", "rabbits1", "poultry4"],
       "freeRungs": [
         "poultry1"
       ],
-      "cashBonus": 0,
+      "cashBonus": 100,
       "setup": {
         "coop": true,
-        "hens": 2,
+        "hens": 3,
         "eggsInNest": 2,
         "inventory": {
           "feed": 3
@@ -75,11 +76,12 @@
       "difficulty": 2,
       "summary": "4 grządki 2×2 m z marchewką i rzodkiewką, 2 króliki w klatce, konewka",
       "rhythm": "Sezonowo: pogoda, podlewanie, zbiory. Marchew sprzedać czy dać królikom? Króliki szybko się mnożą.",
+      "aiRungs": ["garden2", "rabbits2", "poultry1", "rabbits3", "garden3", "poultry2", "apiary1", "orchard1"],
       "freeRungs": [
         "garden1",
         "rabbits1"
       ],
-      "cashBonus": 10,
+      "cashBonus": 100,
       "setup": {
         "gardenBeds": [
           {
@@ -205,14 +207,15 @@
       "difficulty": 1,
       "summary": "1 warchlak w małej zagrodzie i zagonek ziemniaków",
       "rhythm": "Mało decyzji, ale duże: cierpliwy tucz i jednorazowy duży zarobek. Codziennie resztki od sąsiadów.",
+      "aiRungs": ["garden1", "pigs2", "poultry1", "garden2", "pigs3", "poultry2", "pigs4", "garden3"],
       "freeRungs": [
         "pigs1"
       ],
-      "cashBonus": 20,
+      "cashBonus": -30,
       "setup": {
         "pigPen": true,
         "piglets": 1,
-        "pigletWeight": 22,
+        "pigletWeight": 15,
         "potatoPatch": [
           {
             "crop": "potato",
@@ -302,10 +305,11 @@
       "difficulty": 3,
       "summary": "2 ule z pszczołami, kombinezon, podkurzacz i łąka z kwiatami",
       "rhythm": "Spokojnie, ale z wyczuciem pory roku: miodobranie, rójki, zimowanie. Miód jest drogi i długo się trzyma.",
+      "aiRungs": ["garden1", "apiary2", "orchard1", "apiary3", "poultry1", "orchard2", "apiary4", "apiary5", "garden2"],
       "freeRungs": [
         "apiary1"
       ],
-      "cashBonus": 30,
+      "cashBonus": -10,
       "setup": {
         "hives": 2,
         "colonyStrength": 0.6,
@@ -315,7 +319,8 @@
         },
         "inventory": {
           "jar": 12,
-          "syrup": 1
+          "syrup": 1,
+          "honeyMulti": 4
         },
         "feature": "flowerMeadow",
         "hens": 0

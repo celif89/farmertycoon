@@ -5,6 +5,8 @@ import { farmPlots, plotPrice } from './land.js';
 import { beastValue } from './farming/livestock.js';
 import { machinesValue } from './farming/machines.js';
 import { quickSalePrice, STORE_ITEMS } from './farming/storage.js';
+import { rabbitValue } from './branches/rabbits.js';
+import { rungDef } from './progression.js';
 
 export function animalValue(data, animal) {
   const shop = data.balance.shop;
@@ -28,10 +30,10 @@ export function farmWealth(data, farm, state = null) {
     if (c.insulated) v += shop.sells.insulation * 0.5;
   }
   for (const [k, owned] of Object.entries(farm.upgrades)) if (owned) v += (shop.sells[k] ?? 0) * 0.5;
-  v += (farm.inventory.egg + farm.stall.egg) * data.balance.market.items.egg.basePrice * 0.7;
-  v += farm.inventory.feed * shop.sells.feed * 0.8;
+  v += ((farm.inventory.egg ?? 0) + (farm.stall?.egg ?? 0)) * data.balance.market.items.egg.basePrice * 0.7;
+  v += (farm.inventory.feed ?? 0) * shop.sells.feed * 0.8;
   // etap 4: krowy i świnie, budynki gospodarskie, maszyny, zapasy w magazynach, zagony
-  for (const a of farm.livestock ?? []) v += beastValue(data, a, state);
+  for (const a of farm.livestock ?? []) v += a.species === 'rabbit' ? rabbitValue(data, a) : beastValue(data, a, state);
   for (const b of farm.buildings ?? []) {
     const levels = data.buildings[b.type].levels;
     for (let i = 0; i < b.level; i++) v += (levels[i].cost ?? 0) * 0.6;
@@ -39,6 +41,14 @@ export function farmWealth(data, farm, state = null) {
   v += machinesValue(data, farm);
   if (state?.town) for (const item of STORE_ITEMS) v += (farm.inventory[item] ?? 0) * quickSalePrice(state, data, item);
   v += (farm.beds ?? []).length * data.crops.bed.markCost;
+  // etap 5: rozwój gospodarstwa – szczeble drzewka (narzędzia i wiedza) liczą się za połowę ceny
+  for (const id of farm.development?.owned ?? []) v += (rungDef(data, id)?.cash ?? 0) * 0.5;
+  // etap 5: rodziny pszczele, drzewa w sadzie i płody na sprzedaż (miód, warzywa, owoce) po cenie skupu sklepu
+  v += (farm.hives ?? []).reduce((s, h) => s + data.bees.prices.colony * 0.6 * Math.min(1, h.strength / data.bees.colony.startStrength), 0);
+  v += (farm.trees ?? []).reduce((s, t) => s + (data.orchard.kinds[t.kind]?.sapling ?? 0) * (t.old ? 1 : 1 + Math.min(2, t.age / 40)), 0);
+  for (const [item, q] of Object.entries(farm.inventory)) {
+    if (q > 0 && !['egg', 'eggPremium', 'eggGolden', 'feed', 'oldHen', 'rooster', 'chick'].includes(item) && !STORE_ITEMS.includes(item) && shop.buys[item]) v += q * shop.buys[item] * 0.7;
+  }
   return Math.round(v * 100) / 100;
 }
 

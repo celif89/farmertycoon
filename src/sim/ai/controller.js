@@ -14,6 +14,7 @@ import { canFulfill, animalsForOrder } from '../orders.js';
 import { findFreeSpot, plotsForSale, plotPrice, auctionMinBid, canPlace } from '../land.js';
 import { helperCandidates, expectedWage as helperWage, helperSlots } from '../helpers.js';
 import { aiFarmingDaily, aiMilking, aiAcceptFarmOrder, farmingActive } from './farming.js';
+import { rungOrder, aiBranchesDaily, aiBranchesSell, aiBranchesNoon } from './branches.js';
 
 export function profileOf(data, farm, override) {
   return data.ai.profiles[override ?? farm.profile] ?? data.ai.profiles.careful;
@@ -34,6 +35,8 @@ export function aiPhasesAt(state, data, farm, mod, profile) {
     if (mod === session.openMinute + 2) phases.push('marketOpen');
     if (mod === session.openMinute + 180) phases.push('marketCheck');
   }
+  // etap 5: rój trzeba złapać w kilka godzin, resztki stoją do wieczora
+  if ((mod === 12 * 60 + 30 || mod === 16 * 60) && (farm.swarm || farm.scraps?.buckets)) phases.push('noon');
   if (mod === 9 * 60 + 30 && state.events.active.some((a) => a.defId === 'collector')) phases.push('collector');
   const a = state.land.auction;
   if (a && mod === Math.round(data.balance.land.auctionHour * 60) - 30 && dayOf(a.endsAt, data) === today) phases.push('auction');
@@ -113,8 +116,13 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
     doOrders(state, data, farm, p, exec, roll);
     return;
   }
+  if (phase === 'noon') {
+    aiBranchesNoon(state, data, farm, p, exec);
+    return;
+  }
   if (phase === 'marketOpen' || phase === 'marketCheck') {
     if (!isUnlocked(data, farm, 'market') || !isMarketOpen(state)) return;
+    if (phase === 'marketOpen') aiBranchesSell(state, data, farm, p, exec, true);
     const P = marketPrice(state, data, 'egg');
     const depressed = p.avoidDumpFactor > 0 && state.market.items.egg.factor < p.avoidDumpFactor;
     if (phase === 'marketOpen') {
@@ -154,13 +162,14 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
 
   // ---------- codzienny obchód ----------
   // etap 5: rozwój gospodarstwa – szczeble w kolejności z profilu (ai.json → development)
-  for (const id of p.development ?? []) {
+  for (const id of rungOrder(data, farm, p)) {
     if ((farm.development?.points ?? 0) <= 0) break;
     if (farm.development.owned.includes(id)) continue;
     const r = rungDef(data, id);
     if (farm.cash - (r?.cash ?? 0) < (p.cashBuffer ?? 0)) break; // czeka na pieniądze, nie przeskakuje kolejki
-    if (canBuyRung(data, farm, id).ok) exec({ type: 'buyRung', farmId: fid, rungId: id });
-    else if (r?.requires) continue; // warunek (np. siano) – może później
+    const can = canBuyRung(data, farm, id);
+    if (can.ok) exec({ type: 'buyRung', farmId: fid, rungId: id });
+    else if (r?.requires || can.reason === 'rungLocked') continue; // warunek (np. siano) albo brak poprzedniego szczebla – dalej w kolejce
     else break;
   }
   for (const id of p.skillPriority) {
@@ -258,6 +267,8 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
 
   // etap 4: najpierw pole i obora – gdy bot odkłada na budynek albo maszynę, kurniki czekają
   const farming = farmingActive(data, farm, p) ? aiFarmingDaily(state, data, farm, p, exec, free) : 'none';
+  // etap 5: ogródek, króliki, świnka na resztkach, pasieka, sad, stoisko
+  aiBranchesDaily(state, data, farm, p, exec, free);
   const full = adults >= Math.max(1, Math.min(target, totalCapacity(farm, data) * 0.85));
   for (const item of farming === 'saving' ? [] : p.upgradePriority) {
     const r = tryInvest(state, data, farm, item, free(), exec, full, cal, p);

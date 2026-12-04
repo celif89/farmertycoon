@@ -57,7 +57,7 @@ describe('generator świata', () => {
       if (start === 'pasieka') expect(p.hives.length).toBe(2);
       if (start === 'swinka') expect(p.livestock.filter((a) => a.species === 'pig').length).toBe(1);
       if (start === 'ogrodek') expect(p.beds.filter((b) => b.garden).length).toBe(4);
-      if (start === 'kurnik') expect(p.animals.length).toBe(2);
+      if (start === 'kurnik') expect(p.animals.length).toBe(gameData.starts.starts.kurnik.setup.hens);
       for (const bot of sim.state.farms.filter((f) => f.ownerType === 'ai')) expect(STARTS).toContain(bot.development.start);
       sim.advance(gameData.balance.time.minutesPerDay);
     }

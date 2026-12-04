@@ -422,6 +422,7 @@ function runContest(state, data, act, events) {
     if (!best || score > best.score) best = { f, score, hen };
   }
   if (!best) return;
+  best.f.stats.henWins = (best.f.stats.henWins ?? 0) + 1;
   earn(best.f, def.params.prize, 'prizes');
   best.f.reputation = Math.min(100, best.f.reputation + def.params.rep);
   recordStat(state, data, best.f, 'contestsWon');

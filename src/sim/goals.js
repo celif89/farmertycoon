@@ -32,9 +32,14 @@ export function currentGoal(farm, data) {
   return goalList(data, farm).find((g) => !farm.goals.completed.includes(g.id)) ?? null;
 }
 
+/** Wartość dowolnego celu (też dla scenariuszy). */
+export function goalValue(state, data, farm, goal) {
+  return goalChecks[goal.type]?.(state, data, farm, goal) ?? 0;
+}
+
 export function goalProgress(state, data, farm, goal = currentGoal(farm, data)) {
   if (!goal) return null;
-  const value = goalChecks[goal.type](state, data, farm, goal);
+  const value = goalValue(state, data, farm, goal);
   return { goal, value: Math.min(value, goal.target), target: goal.target, done: value >= goal.target };
 }
 
@@ -42,7 +47,7 @@ export function goalProgress(state, data, farm, goal = currentGoal(farm, data)) 
 export function updateGoals(state, data) {
   const events = [];
   for (const farm of state.farms) {
-    if (farm.ownerType !== 'player') continue;
+    if (farm.ownerType !== 'player' || state.mode?.type !== 'free' && state.mode) continue; // scenariusz i piaskownica mają własne cele
     let g = currentGoal(farm, data);
     while (g && goalProgress(state, data, farm, g).done) {
       farm.goals.completed.push(g.id);

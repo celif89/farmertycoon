@@ -10,7 +10,7 @@ import { findFreeSpot, plotsForSale, plotPrice, plotDef, farmPlots } from '../la
 import { cropDef, findMeadow, canMow, canSow, isReady, estimateReadyDay } from '../farming/fields.js';
 import { bedTask, machineTool } from '../farming/work.js';
 import { hasTool, hasTractor } from '../farming/machines.js';
-import { beastsIn, isLactating, milkingWindow, occupancy, buildingDef } from '../farming/livestock.js';
+import { beastsIn, isLactating, milkingWindow, occupancy, buildingDef, dailyNeed } from '../farming/livestock.js';
 import { isTownOpen, grainPrice } from '../farming/town.js';
 import { storeRoom } from '../farming/storage.js';
 import { isMarketOpen, marketPrice } from '../market.js';
@@ -34,7 +34,7 @@ export function aiMilking(state, data, farm, exec) {
 }
 
 /** Codzienna obsługa zwierząt gospodarskich: woda, sprzątanie, karmienie, zakupy paszy. */
-function careLivestock(state, data, farm, p, exec) {
+export function careLivestock(state, data, farm, p, exec) {
   const fid = farm.id;
   for (const b of farm.buildings) {
     if (!data.buildings[b.type]?.species || !beastsIn(farm, b.id).length) continue;
@@ -46,7 +46,8 @@ function careLivestock(state, data, farm, p, exec) {
       exec({ type: 'buy', farmId: fid, item: 'hay', qty: herdSize * 6, place: 'town' });
     }
     let plan = feedPlan(data, farm, b, 1.6);
-    if (!plan.length && b.trough < 1) {
+    // brak własnej paszy, a koryto na mniej niż dzień (np. same resztki od sąsiadów) – dokupujemy
+    if (!plan.length && b.trough < Math.max(1, dailyNeed(data, farm, b) * 0.9)) {
       // nie ma własnej paszy – kupujemy (siano dla krów w miasteczku, paszę dla świń w sklepie)
       if (b.type === 'cowshed' && isTownOpen(state, data)) exec({ type: 'buy', farmId: fid, item: 'hay', qty: Math.max(2, beastsIn(farm, b.id).length * 3), place: 'town' });
       if (data.buildings[b.type].species === 'pig') exec({ type: 'buy', farmId: fid, item: 'feed', qty: Math.max(1, Math.ceil(beastsIn(farm, b.id).length / 2)) });

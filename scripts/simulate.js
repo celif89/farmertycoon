@@ -4,7 +4,13 @@
 //   npm run sim -- --days 28 --seed 7 --difficulty hard --strategy aggressive
 //   --strategy all                                – każda strategia gracza po --runs przebiegów
 //   --strategy farmer,dairy,mixed                 – wybrane strategie (etap 4: rolnik, oborowy, mieszany)
+//   --start all|kurnik,pasieka  --scenario all|spadek  --worlds 200  – etap 5: starty, scenariusze, generator świata (scripts/sim-starts.js)
 import { Simulation, gameData, ranking, daysPerYear, calendarOf, totalCapacity } from '../src/sim/index.js';
+
+if (['--start', '--scenario', '--worlds'].some((a) => process.argv.includes(a))) {
+  await import('./sim-starts.js');
+  process.exit(0);
+}
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => {

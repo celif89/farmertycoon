@@ -4,7 +4,7 @@ import { canSpend, spend, earn, roundMoney } from '../economy.js';
 import { addXp, markFirst, isUnlocked } from '../progression.js';
 import { recordStat, recordBest } from '../stats.js';
 import { canPlace } from '../land.js';
-import { calendarOf } from '../time.js';
+import { calendarOf, dayOf } from '../time.js';
 import { isMarketOpen } from '../market.js';
 import { isTownOpen } from '../farming/town.js';
 import { findBuilding, findBeast, addToTrough, troughCapacity, shedFor } from '../farming/livestock.js';
@@ -107,12 +107,20 @@ export const branchHandlers = {
     if (!s?.buckets) return fail('noScraps');
     const b = cmd.buildingId ? findBuilding(farm, cmd.buildingId) : (farm.buildings ?? []).find((x) => data.buildings[x.type]?.species === 'pig');
     if (!b || data.buildings[b.type]?.species !== 'pig') return fail('noPigsty');
+    // houseId: wiadra spod jednego domu (stuknięcie w dymek nad domem); bez – wszystkie naraz
+    const houses = s.houses ?? [];
+    const here = cmd.houseId ? houses.filter((h) => h === cmd.houseId).length : s.buckets;
+    if (cmd.houseId && !here) return fail('noScraps');
     const room = troughCapacity(data, b) - b.trough;
     const per = data.livestock.pig.feeds.scraps.value;
-    const n = Math.max(0, Math.min(s.buckets, Math.floor(room / per)));
+    const n = Math.max(0, Math.min(here, Math.floor(room / per)));
     if (n <= 0) return fail('troughFull');
     addToTrough(data, b, 'pig', 'scraps', n);
     s.buckets -= n;
+    for (let i = 0; i < n; i++) {
+      const k = cmd.houseId ? houses.indexOf(cmd.houseId) : 0;
+      if (k >= 0) houses.splice(k, 1);
+    }
     const S = data.livestock.scraps;
     const rep = Math.min(S.maxRepPerDay - (s.rep ?? 0), S.rep * n);
     if (rep > 0) {
@@ -121,7 +129,7 @@ export const branchHandlers = {
     }
     farm.stats.scrapsCollected = (farm.stats.scrapsCollected ?? 0) + n;
     recordStat(state, data, farm, 'scraps', n);
-    const events = [{ type: 'scrapsCollected', farmId: farm.id, buckets: n, buildingId: b.id, rep }];
+    const events = [{ type: 'scrapsCollected', farmId: farm.id, buckets: n, buildingId: b.id, rep, houseId: cmd.houseId ?? null }];
     addXp(data, farm, 'careTask', 1, events);
     markFirst(data, farm, 'scraps', events);
     return { ok: true, events };
@@ -208,6 +216,40 @@ export const branchHandlers = {
     if (!hives.length) return fail('noHives');
     for (const h of hives) h.entranceReduced = Boolean(reduced);
     return { ok: true, events: [{ type: 'entranceSet', farmId: farm.id, reduced: Boolean(reduced), count: hives.length }] };
+  },
+
+  /** Przegląd ula: raz dziennie na ul; na kilka dni mniej rójek, widać miód, siłę i choroby. */
+  inspectHive(state, data, farm, { hiveId }) {
+    const I = data.bees.inspect;
+    if (!farm.upgrades?.beeSuit) return fail('noBeeSuit');
+    const h = findHive(farm, hiveId);
+    if (!h) return fail('unknownHive');
+    if (!I.seasons.includes(calendarOf(state.time.minute, data).season.id)) return fail('notInspectSeason');
+    const today = dayOf(state.time.minute, data);
+    if (h.inspectedDay === today) return fail('alreadyInspected');
+    h.inspectedDay = today;
+    h.calmUntil = state.time.minute + I.days * data.balance.time.minutesPerDay;
+    h.mood = Math.max(0, Math.round(((h.mood ?? 0.8) - I.moodDrop * (farm.upgrades?.smoker ? 0.5 : 1)) * 1000) / 1000);
+    farm.stats.careTasks += 1;
+    const events = [{
+      type: 'hiveInspected', farmId: farm.id, hiveId: h.id, honeyKg: Math.round(hiveHoney(h) * 10) / 10,
+      strength: h.strength, stores: h.stores, sick: h.sickUntil > state.time.minute, swarmRisk: h.strength >= data.bees.swarm.minStrength,
+    }];
+    addXp(data, farm, 'hiveInspected', 1, events);
+    markFirst(data, farm, 'inspect', events);
+    return { ok: true, events };
+  },
+
+  /** Poidło dla pszczół – dolewanie wody. */
+  waterBees(state, data, farm) {
+    if (!(farm.hives ?? []).length) return fail('noHives');
+    if ((farm.beeWater ?? 1) >= 0.95) return fail('beeWaterFull');
+    farm.beeWater = 1;
+    farm.stats.careTasks += 1;
+    const events = [{ type: 'beesWatered', farmId: farm.id }];
+    addXp(data, farm, 'careTask', 1, events);
+    markFirst(data, farm, 'beeWater', events);
+    return { ok: true, events };
   },
 
   /** Łapanie roju: do wolnego ula (albo rój ucieka). */

@@ -329,12 +329,17 @@
     "checkEveryMin": 5
   },
   "scraps": {
-    "_opis": "Resztki od sąsiadów (start Świnka): co rano kilka wiader czeka przy domach sąsiadów (dymki nad domami). Odebrane trafiają do koryta świnki (darmowa pasza) i podnoszą reputację. Niezabrane do wieczora – przepadają.",
+    "_opis": "Resztki od sąsiadów (start Świnka): co rano kilka wiader czeka przy domach sąsiadów (dymki nad domami). Odebrane trafiają do koryta świnki (darmowa pasza) i podnoszą reputację. Po obiedzie (lunchHour) dochodzi jeszcze 1–2 wiadra. Niezabrane do wieczora – przepadają. Domy z resztkami: ze świata (world.village.scrapsHouses), bez świata – houses.",
     "buckets": [
       2,
       4
     ],
     "readyHour": 7,
+    "lunchHour": 14,
+    "lunchBuckets": [
+      1,
+      2
+    ],
     "goneHour": 19,
     "rep": 0.25,
     "maxRepPerDay": 0.5,

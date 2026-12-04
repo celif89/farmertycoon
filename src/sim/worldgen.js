@@ -99,7 +99,7 @@ function rollWorld(data, code, attempt, start) {
   for (const s of surroundings) {
     for (const [type, bySeason] of Object.entries(G.surroundings.defs[s].forage)) {
       forage[type] = forage[type] ?? {};
-      for (const [season, v] of Object.entries(bySeason)) forage[type][season] = (forage[type][season] ?? 0) + v;
+      for (const [season, v] of Object.entries(bySeason)) forage[type][season] = v; // okno kwitnienia [siła, od, do]
     }
   }
   return {
@@ -113,9 +113,10 @@ function rollWorld(data, code, attempt, start) {
 /** Pożytek z okolicy i cech działki w danej porze (bez upraw gracza) – do odrzucania światów. */
 export function worldForage(data, world, season) {
   const F = data.bees.forage;
+  const v = (x) => (Array.isArray(x) ? x[0] * ((x[2] - x[1] + 1) / data.balance.time.daysPerSeason) : x ?? 0); // średnio w porze roku
   let sum = F.wild[season] ?? 0;
-  for (const f of world.features) for (const bySeason of Object.values(F.features[f] ?? {})) sum += bySeason[season] ?? 0;
-  for (const bySeason of Object.values(world.forage)) sum += bySeason[season] ?? 0;
+  for (const f of world.features) for (const bySeason of Object.values(F.features[f] ?? {})) sum += v(bySeason[season]);
+  for (const bySeason of Object.values(world.forage)) sum += v(bySeason[season]);
   return sum;
 }
 

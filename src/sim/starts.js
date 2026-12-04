@@ -165,3 +165,33 @@ export function ruinRepairPrice(data, feature) {
   const b = data.buildings[def.building];
   return Math.round(b.levels[0].cost * def.repairFactor);
 }
+
+/** Dodatki scenariusza do startu: gotówka, szczeble, kury, króliki, ule, zapasy (scenarios.json → setup). */
+export function applyScenarioSetup(state, data, farm, def) {
+  const S = def.setup ?? {};
+  if (def.cash !== undefined) farm.cash = def.cash;
+  for (const id of S.extraRungs ?? []) if (!farm.development.owned.includes(id)) farm.development.owned.push(id);
+  for (const [item, q] of Object.entries(S.inventory ?? {})) farm.inventory[item] = (farm.inventory[item] ?? 0) + q;
+  Object.assign(farm.upgrades, S.upgrades ?? {});
+  const coop = farm.coops[0];
+  if (coop && S.hens) {
+    while (farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length < S.hens) {
+      createAnimal(state, data, farm, coop.id, { ageDays: data.balance.hens.boughtAgeDays + randomInt(state, 0, 10), origin: 'start' });
+    }
+  }
+  if (S.hutch) {
+    const h = placeStartBuilding(state, data, farm, 'hutch');
+    if (h) {
+      for (const r of S.rabbits ?? []) createRabbit(state, data, farm, h.id, { breed: r.breed ?? 'rabbitGrey', role: r.sex === 'm' ? 'buck' : 'doe', origin: 'start' });
+      h.trough = 1;
+    }
+  }
+  // ule startu (np. Pasieka) dostają siłę ze scenariusza, a brakujące ule dostawiamy
+  for (const h of farm.hives) if (S.colonyStrength) h.strength = S.colonyStrength;
+  while (farm.hives.length < (S.hives ?? 0)) {
+    const hive = placeStartBuilding(state, data, farm, 'hive');
+    if (!hive) break;
+    const slot = freeHiveSlot(data, farm);
+    if (slot) createColony(state, data, farm, slot, { queen: 'carnica', strength: S.colonyStrength ?? data.bees.colony.startStrength, origin: 'start' });
+  }
+}

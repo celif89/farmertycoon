@@ -63,7 +63,7 @@ export function ownsRung(farm, id) {
  * pozostałe – od poziomu gospodarza (progression.json → unlocks).
  */
 export function isUnlocked(data, farm, feature) {
-  if (!feature) return true;
+  if (!feature || farm.unlockAll) return true; // piaskownica: wszystko odblokowane
   const rungs = rungsFor(data, feature);
   if (rungs.length) return rungs.some((id) => ownsRung(farm, id));
   const lvl = unlockLevel(data, feature);

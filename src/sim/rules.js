@@ -5,6 +5,7 @@ import { calendarOf, minuteOfDay, isDaytimeForHens } from './time.js';
 import { farmMinute, farmMidnight, isCoopSick, isHenSad, hasRooster } from './animals.js';
 import { marketClock, marketMidnight, marketPrice } from './market.js';
 import { eventsMidnight, eventsMinute } from './events/index.js';
+import { scenarioTick } from './scenarios.js';
 import { updateGossip } from './gossip.js';
 import { addXp, markFirst } from './progression.js';
 import { earn, spend, roundMoney } from './economy.js';
@@ -94,6 +95,7 @@ export function stepMinute(state, data, aiDecide) {
   marketClock(state, data, events, { onSale: onMarketSale(state, data, events) });
   eventsMinute(state, data, events, aiDecide);
   farmingMinute(state, data, events, mod);
+  scenarioTick(state, data, events);
   ordersTick(state, data, events, mod);
   landMinute(state, data, events, (farm, amount) => spend(farm, amount, 'land'));
 

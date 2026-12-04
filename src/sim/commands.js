@@ -15,10 +15,11 @@ import { eggClassOf, rarityOf, rarityRank } from './breeds.js';
 import { recordStat, recordBest } from './stats.js';
 import { canPlace, plotPrice, plotOwner, auctionMinBid, plotDef } from './land.js';
 import { canFulfill, animalsForOrder, PRODUCE_ITEMS, takeProduce, completeOrder } from './orders.js';
-import { farmingHandlers, sellProduce, buySupplies } from './farming/commands.js';
+import { farmingHandlers, sellProduce, buySupplies, noteSold } from './farming/commands.js';
 import { branchHandlers } from './branches/commands.js';
 import { enqueueTask } from './farming/work.js';
 import { findBed } from './farming/fields.js';
+import { scenarioForbidsBranch, payDebt as payScenarioDebt } from './scenarios.js';
 
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
@@ -144,6 +145,8 @@ export const commandHandlers = {
 
   buy(state, data, farm, cmd) {
     const { item, qty } = cmd;
+    // wyposażenie (kombinezon, konewka, podkurzacz…) to nie towar do magazynu
+    if (data.items[item]?.kind === 'farmUpgrade') return commandHandlers.buyUpgrade(state, data, farm, cmd);
     if (item !== 'feed' || cmd.place === 'town') return buySupplies(state, data, farm, cmd);
     if (item !== 'feed') return fail('cannotBuy');
     if (!isPositiveInt(qty)) return fail('badQty');
@@ -381,6 +384,7 @@ export const commandHandlers = {
     if (PRODUCE_ITEMS.includes(o.item)) {
       takeProduce(farm, o.item, o.qty);
       earn(farm, o.total, 'orders');
+      noteSold(data, farm, o.item, o.qty);
       if (o.item === 'milk') { recordStat(state, data, farm, 'milkSold', o.qty); farm.stats.milkSold = Math.round(((farm.stats.milkSold ?? 0) + o.qty) * 10) / 10; }
       const events = [];
       completeOrder(state, data, farm, o, events);
@@ -490,10 +494,18 @@ export const commandHandlers = {
     const check = canBuyRung(data, farm, rungId);
     if (!check.ok) return fail(check.reason);
     const r = rungDef(data, rungId);
+    if (scenarioForbidsBranch(state, data, r.branch.id)) return fail('scenarioRule');
     if (r.cash) spend(farm, r.cash, 'build');
     farm.development.points -= r.points ?? 1;
     farm.development.owned.push(rungId);
     return { ok: true, events: [{ type: 'rungBought', farmId: farm.id, rungId, branch: r.branch.id, name: r.name, unlocks: [...(r.unlocks ?? [])] }] };
+  },
+
+  /** Spłata długu w scenariuszu (wcześniej niż rata). */
+  payDebt(state, data, farm, { amount }) {
+    const r = payScenarioDebt(state, data, farm, amount);
+    if (r.error) return fail(r.error);
+    return { ok: true, events: [{ type: 'debtPaid', farmId: farm.id, amount: r.paid, left: r.left }] };
   },
 
   eventChoice(state, data, farm, { eventId, choice }) {

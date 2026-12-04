@@ -49,7 +49,7 @@
       "desc": "Prawie czarny, leśny. Tylko gdy pasieka stoi przy lesie, późnym latem."
     }
   },
-  "dominantShare": 0.55,
+  "dominantShare": 0.45,
   "forage": {
     "wild": {
       "spring": 0.35,
@@ -91,7 +91,16 @@
       },
       "forestEdge": {
         "honeydew": {
-          "summer": 0.45
+          "summer": [
+            0.8,
+            7,
+            10
+          ],
+          "autumn": [
+            0.6,
+            1,
+            4
+          ]
         }
       },
       "oldOrchard": {
@@ -112,7 +121,7 @@
       "autumn": -0.012,
       "winter": -0.006
     },
-    "honeyPerDay": 0.95,
+    "honeyPerDay": 0.85,
     "eatPerDay": {
       "spring": 0.05,
       "summer": 0.05,
@@ -122,6 +131,20 @@
     "rainFly": 0.25,
     "moodRecover": 0.1,
     "maxStores": 20
+  },
+  "inspect": {
+    "_opis": "Przegląd ula (polecenie inspectHive): raz dziennie na ul, od wiosny do jesieni. Na kilka dni zmniejsza szansę rójki (swarmFactor), pokazuje miód, siłę i choroby. Pszczoły trochę się denerwują (moodDrop; podkurzacz o połowę mniej).",
+    "seasons": ["spring", "summer", "autumn"],
+    "days": 3,
+    "swarmFactor": 0.4,
+    "moodDrop": 0.12
+  },
+  "water": {
+    "_opis": "Poidło dla pszczół (polecenie waterBees). W ciepłe pory spada o perDay dziennie (staw na działce – param waterUse – wolniej). Puste poidło: miód × dryHoney i gorszy nastrój.",
+    "seasons": ["spring", "summer", "autumn"],
+    "perDay": 0.5,
+    "dryHoney": 0.8,
+    "dryMood": 0.1
   },
   "swarm": {
     "seasons": [
@@ -137,7 +160,8 @@
   "harvest": {
     "seasons": [
       "spring",
-      "summer"
+      "summer",
+      "autumn"
     ],
     "minKg": 2,
     "handFactor": 0.6,

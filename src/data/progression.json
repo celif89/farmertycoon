@@ -45,7 +45,7 @@
     "swarmCaught": 40,
     "treePlanted": 15,
     "fruitPicked": 2,
-    "scrapsCollected": 3,
+    "scrapsCollected": 3, "hiveInspected": 5,
     "standSale": 1
   },
   "firsts": {
@@ -83,7 +83,7 @@
     "scraps": "Pierwsze resztki od sąsiadów",
     "colony": "Pierwsza rodzina pszczela",
     "honey": "Pierwszy miód",
-    "swarm": "Pierwszy złapany rój",
+    "swarm": "Pierwszy złapany rój", "inspect": "Pierwszy przegląd ula", "beeWater": "Pierwsze poidło dla pszczół",
     "tree": "Pierwsze posadzone drzewo",
     "fruit": "Pierwsze owoce z sadu"
   },

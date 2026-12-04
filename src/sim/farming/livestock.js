@@ -4,7 +4,7 @@
 import { random, randomInt, pick } from '../rng.js';
 import { calendarOf, dayOf, minuteOfDay } from '../time.js';
 import { param } from '../params.js';
-import { nextId } from '../state.js';
+import { nextId, countLoss } from '../state.js';
 import { grazeMeadows } from './fields.js';
 import { registerBeast, beastGone } from './records.js';
 import { recordStat, recordBest } from '../stats.js';
@@ -114,6 +114,7 @@ export function recordBeastInBook(state, data, farm, breed) {
 }
 
 export function removeBeast(state, data, farm, a, reason, price = 0) {
+  countLoss(farm, reason);
   farm.livestock = farm.livestock.filter((x) => x !== a);
   beastGone(state, data, farm, a, reason, price);
 }

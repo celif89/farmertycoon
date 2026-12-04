@@ -10,6 +10,7 @@ import { earn, roundMoney } from '../economy.js';
 import { cropDef, damageBeds } from '../farming/fields.js';
 import { isRainy } from '../farming/weather.js';
 import { recordStat } from '../stats.js';
+import { noteSold, incomeCategory } from '../farming/commands.js';
 
 const MPD = (data) => data.balance.time.minutesPerDay;
 
@@ -25,12 +26,27 @@ export function scrapsMinute(state, data, farm, events) {
   if (mod === S.readyHour * 60) {
     if (!isUnlocked(data, farm, 'scraps') || !hasPigs(data, farm)) return;
     const n = randomInt(state, S.buckets[0], S.buckets[1]);
-    farm.scraps = { buckets: n, day: Math.floor(state.time.minute / MPD(data)), houses: pickHouses(state, S.houses, n) };
+    farm.scraps = { buckets: n, day: Math.floor(state.time.minute / MPD(data)), houses: pickHouses(state, scrapsHouses(state, S), n) };
     events.push({ type: 'scrapsReady', farmId: farm.id, buckets: n, houses: farm.scraps.houses });
+  } else if (S.lunchHour && mod === S.lunchHour * 60) {
+    // resztki z obiadu
+    if (!isUnlocked(data, farm, 'scraps') || !hasPigs(data, farm)) return;
+    const n = randomInt(state, S.lunchBuckets[0], S.lunchBuckets[1]);
+    const s = farm.scraps ?? { buckets: 0, day: Math.floor(state.time.minute / MPD(data)), houses: [] };
+    s.buckets += n;
+    s.houses = [...s.houses, ...pickHouses(state, scrapsHouses(state, S), n)]; // jedno wiadro = jeden wpis (dom może się powtórzyć)
+    farm.scraps = s;
+    events.push({ type: 'scrapsReady', farmId: farm.id, buckets: s.buckets, houses: s.houses, lunch: true });
   } else if (mod === S.goneHour * 60 && farm.scraps?.buckets) {
     events.push({ type: 'scrapsGone', farmId: farm.id, buckets: farm.scraps.buckets });
     farm.scraps = null;
   }
+}
+
+/** Domy, które oddają resztki: z wylosowanej wsi albo stała lista z danych. */
+function scrapsHouses(state, S) {
+  const list = state.world?.village?.scrapsHouses;
+  return list?.length ? list : S.houses;
 }
 
 function pickHouses(state, houses, n) {
@@ -62,8 +78,9 @@ export function standMinute(state, data, farm, events) {
   const n = Math.min(qty, 1 + Math.floor(random(state) * St.maxPerVisit));
   const total = roundMoney(n * standPrice(state, data, farm, item));
   farm.stand.items[item] -= n;
-  earn(farm, total, item.startsWith('honey') || item === 'wax' || item === 'pollen' ? 'honey' : 'crops');
+  earn(farm, total, incomeCategory(data, item));
   farm.stand.earned = roundMoney((farm.stand.earned ?? 0) + total);
+  noteSold(data, farm, item, n);
   recordStat(state, data, farm, 'standRevenue', total);
   events.push({ type: 'standSale', farmId: farm.id, item, qty: n, total });
 }

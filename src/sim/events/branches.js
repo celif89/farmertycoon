@@ -187,6 +187,7 @@ export function branchMinute(state, data, act, events, log) {
   }
   const best = entrants.map((f) => ({ f, s: score(f) })).sort((a, b) => b.s - a.s)[0].f;
   earn(best, P.prize, 'prizes');
+  best.stats.honeyWins = (best.stats.honeyWins ?? 0) + 1;
   best.reputation = clampRep(best.reputation + P.rep);
   recordStat(state, data, best, 'contestsWon');
   addXp(data, best, 'contestWin', 1, events);

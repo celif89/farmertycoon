@@ -23,6 +23,8 @@ import { createMachinesState } from './farming/machines.js';
 import { createWorkState } from './farming/work.js';
 import { applyStart, applyWorldToFarm } from './starts.js';
 import { generateWorld, codeToSeed } from './worldgen.js';
+import { applyScenarioWorld, createScenarioState } from './scenarios.js';
+import { applyScenarioSetup } from './starts.js';
 
 export const SAVE_VERSION = 6;
 
@@ -126,7 +128,15 @@ export function createAnimal(state, data, farm, coopId, { sex = 'hen', stage = '
 }
 
 /** Usuwa zwierzę ze stada (sprzedaż, lis, zamówienie...) i porządkuje odwołania. */
+const LOSS_REASONS = ['fox', 'marten', 'disease', 'hunger', 'age', 'escaped', 'died', 'cold', 'old', 'sick', 'winter', 'weak'];
+
+/** Licznik strat zwierząt (scenariusz „Zima stulecia”, statystyki): sprzedaż się nie liczy. */
+export function countLoss(farm, reason) {
+  if (LOSS_REASONS.includes(reason)) farm.stats.animalsLost = (farm.stats.animalsLost ?? 0) + 1;
+}
+
 export function removeAnimal(state, data, farm, animal, reason, price = 0) {
+  countLoss(farm, reason);
   farm.animals = farm.animals.filter((x) => x !== animal);
   for (const x of farm.animals) if (x.motherId === animal.id) x.motherId = null;
   animalGone(state, data, farm, animal, reason, price);
@@ -208,6 +218,7 @@ export function stage5FarmFields() {
 /** Pola całej gry z etapu 5 (świat z ziarna, tryb, scenariusz). */
 export function stage5StateFields() {
   return {
+    scenario: null, // scenariusz (src/sim/scenarios.js) albo null
     world: null, // świat z kodu wsi (src/sim/worldgen.js); null = klasyczne Kokoszkowo (stare zapisy, testy)
     mode: { type: 'free', scenario: null }, // free | scenario | sandbox
   };
@@ -263,7 +274,10 @@ export function scheduleLayTime(state, data, hen, season) {
  * bez kodu klasyczne Kokoszkowo bez cech działki), rivals: 'legacy' (boty z kurnikiem – testy), 'classic'
  * (Heniek i Grażyna ze startem wg charakteru) albo 'random' (losowi sąsiedzi z puli starts.json → rivals.pool).
  */
-export function createNewGame(data, { seed, difficulty = data.difficulty.default, customDifficulty = null, start = data.starts.default, code = null, rivals = 'legacy', mode = 'free' } = {}) {
+export function createNewGame(data, options = {}) {
+  const scen = options.scenario ? data.scenarios.scenarios[options.scenario] : null;
+  const opts = scen ? { ...options, start: scen.start, code: scen.code, rivals: options.rivals ?? 'classic', mode: 'scenario' } : options;
+  const { seed, difficulty = data.difficulty.default, customDifficulty = null, start = data.starts.default, code = null, rivals = 'legacy', mode = 'free', sandboxCash = null } = opts;
   const b = data.balance;
   const realSeed = code ? codeToSeed(data, code) : seedToUint32(seed ?? b.start.seed);
   const diff = resolveDifficulty(data, difficulty, customDifficulty);
@@ -286,16 +300,25 @@ export function createNewGame(data, { seed, difficulty = data.difficulty.default
     town: createTownState(data),
     ...stage5StateFields(),
   };
-  state.mode = { type: mode, scenario: null };
+  state.mode = { type: mode, scenario: scen ? options.scenario : null };
+  if (scen?.startDay) state.time.minute = (scen.startDay - 1) * b.time.minutesPerDay + b.time.startHour * 60;
   if (code) state.world = generateWorld(data, code, { start });
+  if (scen && state.world) applyScenarioWorld(data, state.world, scen);
   const player = createFarm(state, data, {
     id: 'farm1', name: b.start.playerName, owner: 'Ty', ownerShort: 'Ty', ownerType: 'player',
     color: b.start.playerColor, plotId: b.start.playerPlotId, cash: diff.params.startCash, feed: b.start.inventory.feed,
   });
   state.land.owners[player.plotId] = player.id;
   if (start === 'kurnik' && !code) setupStartingCoop(state, data, player, b.start.hens, b.start.eggsInNest);
-  else applyStart(state, data, player, start, { hens: b.start.hens, eggsInNest: b.start.eggsInNest });
+  else applyStart(state, data, player, start, { eggsInNest: b.start.eggsInNest });
+  if (scen) applyScenarioSetup(state, data, player, scen);
   if (state.world) applyWorldToFarm(state, data, player, state.world);
+  if (scen) state.scenario = createScenarioState(state, data, options.scenario, player);
+  if (mode === 'sandbox') {
+    player.unlockAll = true;
+    player.development.owned = data.development.branches.flatMap((br) => br.rungs.map((r) => r.id));
+    player.cash = sandboxCash ?? data.scenarios.sandbox.cash.default;
+  }
   const pool = rivals === 'random' ? shuffledPool(state, data) : null;
   data.ai.farms.forEach((f, i) => {
     const who = pool ? { ...f, ...pool[i] } : f;

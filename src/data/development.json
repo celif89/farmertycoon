@@ -33,7 +33,7 @@
     {
       "id": "pigs", "name": "Świnie", "icon": "🐖", "color": "#e39a9a",
       "rungs": [
-        { "id": "pigs1", "name": "Świnka", "desc": "Mała zagroda na 2 świnki. Codzienne resztki od sąsiadów to darmowa pasza i lepsza reputacja.", "points": 1, "cash": 0, "unlocks": ["pigPen", "scraps"] },
+        { "id": "pigs1", "name": "Świnka", "desc": "Mała zagroda na 2 świnki. Codzienne resztki od sąsiadów to darmowa pasza i lepsza reputacja. Zagon ziemniaków przy chlewiku.", "points": 1, "cash": 0, "unlocks": ["pigPen", "scraps", "potatoPatch"] },
         { "id": "pigs2", "name": "Chlewik", "desc": "Chlewik na 6 tuczników.", "points": 1, "cash": 60, "unlocks": ["pigsty"] },
         { "id": "pigs3", "name": "Maciora", "desc": "Maciora i prosięta, rozbudowa chlewika.", "points": 1, "cash": 100, "unlocks": ["sow", "pigsty2"] },
         { "id": "pigs4", "name": "Tucz na skalę", "desc": "Duży chlewik; tuczniki przybierają szybciej.", "points": 1, "cash": 160, "unlocks": ["pigsty3"], "effects": [{ "param": "pigGain", "op": "mul", "value": 1.1 }] }

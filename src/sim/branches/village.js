@@ -1,0 +1,91 @@
+// Drobne mechaniki etapu 5 związane z wsią i ogródkiem:
+// - resztki od sąsiadów dla świnki (rano wiadra przy domach, odbiór = darmowa pasza + reputacja),
+// - stoisko przy drodze (przechodnie kupują wystawione towary),
+// - ślimaki po deszczu na grządkach (granulat chroni przez kilka dni).
+import { random, randomInt } from '../rng.js';
+import { calendarOf, minuteOfDay } from '../time.js';
+import { param } from '../params.js';
+import { isUnlocked } from '../progression.js';
+import { earn, roundMoney } from '../economy.js';
+import { cropDef, damageBeds } from '../farming/fields.js';
+import { isRainy } from '../farming/weather.js';
+import { recordStat } from '../stats.js';
+
+const MPD = (data) => data.balance.time.minutesPerDay;
+
+/** Czy gospodarstwo ma świnie w jakimś budynku dla świń. */
+function hasPigs(data, farm) {
+  return (farm.livestock ?? []).some((a) => a.species === 'pig');
+}
+
+// ---------- resztki ----------
+export function scrapsMinute(state, data, farm, events) {
+  const S = data.livestock.scraps;
+  const mod = minuteOfDay(state.time.minute, data);
+  if (mod === S.readyHour * 60) {
+    if (!isUnlocked(data, farm, 'scraps') || !hasPigs(data, farm)) return;
+    const n = randomInt(state, S.buckets[0], S.buckets[1]);
+    farm.scraps = { buckets: n, day: Math.floor(state.time.minute / MPD(data)), houses: pickHouses(state, S.houses, n) };
+    events.push({ type: 'scrapsReady', farmId: farm.id, buckets: n, houses: farm.scraps.houses });
+  } else if (mod === S.goneHour * 60 && farm.scraps?.buckets) {
+    events.push({ type: 'scrapsGone', farmId: farm.id, buckets: farm.scraps.buckets });
+    farm.scraps = null;
+  }
+}
+
+function pickHouses(state, houses, n) {
+  const list = [...houses];
+  const out = [];
+  while (out.length < n && list.length) out.push(list.splice(Math.floor(random(state) * list.length), 1)[0]);
+  return out;
+}
+
+// ---------- stoisko przy drodze ----------
+export function standPrice(state, data, farm, item) {
+  const def = data.balance.market.items[item];
+  const base = def?.basePrice ?? data.balance.shop.buys[item] ?? 0;
+  return roundMoney(base * data.balance.stand.priceFactor * param(data, farm, item.startsWith('honey') ? 'honeyPrice' : 'standPrice', 1));
+}
+
+export function standMinute(state, data, farm, events) {
+  const St = data.balance.stand;
+  if (!farm.stand) return;
+  const mod = minuteOfDay(state.time.minute, data);
+  if (mod % 60 !== 30) return;
+  const h = Math.floor(mod / 60);
+  if (h < St.hours[0] || h >= St.hours[1]) return;
+  const stocked = Object.entries(farm.stand.items ?? {}).filter(([, q]) => q > 0);
+  if (!stocked.length) return;
+  const chance = St.chancePerHour + St.repBonus * (farm.reputation - 50);
+  if (random(state) >= chance) return;
+  const [item, qty] = stocked[Math.floor(random(state) * stocked.length)];
+  const n = Math.min(qty, 1 + Math.floor(random(state) * St.maxPerVisit));
+  const total = roundMoney(n * standPrice(state, data, farm, item));
+  farm.stand.items[item] -= n;
+  earn(farm, total, item.startsWith('honey') || item === 'wax' || item === 'pollen' ? 'honey' : 'crops');
+  farm.stand.earned = roundMoney((farm.stand.earned ?? 0) + total);
+  recordStat(state, data, farm, 'standRevenue', total);
+  events.push({ type: 'standSale', farmId: farm.id, item, qty: n, total });
+}
+
+// ---------- ślimaki ----------
+export function slugsMidnight(state, data, farm, yesterday, events) {
+  const G = data.crops.garden.slugs;
+  if (!isRainy(data, yesterday?.type)) return;
+  if ((farm.slugGuardUntil ?? 0) > state.time.minute) return;
+  const prone = (b) => b.garden && !b.cover && b.crop && cropDef(data, b.crop)?.slugs;
+  if (!(farm.beds ?? []).some(prone)) return;
+  if (random(state) >= G.chance) return;
+  const r = damageBeds(state, data, farm, G.damage, prone);
+  if (r.beds.length) events.push({ type: 'slugs', farmId: farm.id, beds: r.beds, lost: r.lost });
+}
+
+/** Granulat na ślimaki: chroni grządki przez pelletDays dni. */
+export function useSlugPellets(state, data, farm) {
+  if ((farm.inventory.slugPellets ?? 0) < 1) return { error: 'noSlugPellets' };
+  farm.inventory.slugPellets -= 1;
+  farm.slugGuardUntil = state.time.minute + data.crops.garden.slugs.pelletDays * MPD(data);
+  return { until: farm.slugGuardUntil };
+}
+
+export { calendarOf };

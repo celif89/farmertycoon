@@ -38,7 +38,15 @@
     "buildingBuilt": 60,
     "serviceDone": 30,
     "fieldWork": 3,
-    "contestWinPumpkin": 80
+    "contestWinPumpkin": 80,
+    "kitsBorn": 10,
+    "rabbitsSold": 4,
+    "honeyHarvested": 6,
+    "swarmCaught": 40,
+    "treePlanted": 15,
+    "fruitPicked": 2,
+    "scrapsCollected": 3,
+    "standSale": 1
   },
   "firsts": {
     "collectEggs": "Pierwsze zebrane jajka",
@@ -66,7 +74,18 @@
     "calf": "Pierwsze cielę",
     "tractor": "Własny ciągnik",
     "mill": "Pierwsza pasza z własnego zboża",
-    "fertilize": "Pierwsze nawożenie"
+    "fertilize": "Pierwsze nawożenie",
+    "gardenBed": "Pierwsza grządka",
+    "greenhouse": "Pierwszy tunel foliowy",
+    "kits": "Pierwsze króliczęta",
+    "rabbit": "Pierwszy królik",
+    "rabbitSold": "Pierwszy sprzedany królik",
+    "scraps": "Pierwsze resztki od sąsiadów",
+    "colony": "Pierwsza rodzina pszczela",
+    "honey": "Pierwszy miód",
+    "swarm": "Pierwszy złapany rój",
+    "tree": "Pierwsze posadzone drzewo",
+    "fruit": "Pierwsze owoce z sadu"
   },
   "unlocks": {
     "4": [
@@ -141,7 +160,8 @@
     "queens": "Matki od hodowcy",
     "orchard": "Sad: zbiór owoców",
     "saplings": "Nowe nasadzenia",
-    "fruitStand": "Lepsza cena owoców"
+    "fruitStand": "Lepsza cena owoców",
+    "potatoPatch": "Zagon ziemniaków"
   },
   "legacyUnlocks": {
     "2": [

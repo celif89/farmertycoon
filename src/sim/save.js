@@ -6,6 +6,7 @@ import { createTownState } from './farming/town.js';
 import { expectedWage } from './helpers.js';
 import { addXpRaw, legacyRungs } from './progression.js';
 import { createLandState } from './land.js';
+import { createMarketState } from './market.js';
 import { createStatsState, registerAnimal } from './stats.js';
 
 export function serializeSave(state, extra = {}) {
@@ -219,5 +220,8 @@ export function migrateV5toV6(save, data) {
     Object.assign(farm, { ...stage5FarmFields(), ...farm });
   }
   Object.assign(s, { ...stage5StateFields(), ...s });
+  // nowe towary na targu (warzywa z ogródka, owoce, miody)
+  const fresh = createMarketState(data);
+  for (const [id, m] of Object.entries(fresh.items)) if (!s.market.items[id]) s.market.items[id] = m;
   return { ...save, version: 6, state: s, migratedFrom: save.migratedFrom ?? 5 };
 }

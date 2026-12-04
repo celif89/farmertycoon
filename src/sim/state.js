@@ -190,7 +190,17 @@ export function farmingFields() {
 
 /** Pola gospodarstwa z etapu 5 (ogródek, króliki, pasieka, sad) – też dla migracji starych zapisów. */
 export function stage5FarmFields() {
-  return {};
+  return {
+    trees: [], // sad (src/sim/branches/orchard.js)
+    hives: [], // rodziny pszczele (src/sim/branches/apiary.js)
+    features: [], // cechy działki ze świata: staw, stary sad, skraj lasu, kwietna łąka, ruina stodoły
+    honeyTypes: {}, // zebrane rodzaje miodu → słoiki (Księga miodów)
+    pollination: 0,
+    swarm: null,
+    scraps: null, // resztki od sąsiadów (start Świnka)
+    stand: null, // stoisko przy drodze { items, earned }
+    slugGuardUntil: 0,
+  };
 }
 
 /** Pola całej gry z etapu 5 (świat z ziarna, tryb, scenariusz). */

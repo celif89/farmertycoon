@@ -37,7 +37,7 @@ export function aiMilking(state, data, farm, exec) {
 function careLivestock(state, data, farm, p, exec) {
   const fid = farm.id;
   for (const b of farm.buildings) {
-    if (!SHEDS[b.type] || !beastsIn(farm, b.id).length) continue;
+    if (!data.buildings[b.type]?.species || !beastsIn(farm, b.id).length) continue;
     if (b.water < 0.7) exec({ type: 'waterBuilding', farmId: fid, buildingId: b.id });
     if (b.dirt > 0.4) exec({ type: 'cleanBuilding', farmId: fid, buildingId: b.id });
     const herdSize = beastsIn(farm, b.id).length;
@@ -49,7 +49,7 @@ function careLivestock(state, data, farm, p, exec) {
     if (!plan.length && b.trough < 1) {
       // nie ma własnej paszy – kupujemy (siano dla krów w miasteczku, paszę dla świń w sklepie)
       if (b.type === 'cowshed' && isTownOpen(state, data)) exec({ type: 'buy', farmId: fid, item: 'hay', qty: Math.max(2, beastsIn(farm, b.id).length * 3), place: 'town' });
-      if (b.type === 'pigsty') exec({ type: 'buy', farmId: fid, item: 'feed', qty: Math.max(1, Math.ceil(beastsIn(farm, b.id).length / 2)) });
+      if (data.buildings[b.type].species === 'pig') exec({ type: 'buy', farmId: fid, item: 'feed', qty: Math.max(1, Math.ceil(beastsIn(farm, b.id).length / 2)) });
       plan = feedPlan(data, farm, b, 1.6);
     }
     for (const it of plan) exec({ type: 'feedTrough', farmId: fid, buildingId: b.id, item: it.item, qty: it.qty });

@@ -143,5 +143,139 @@
     "name": "Orka u sąsiada",
     "unit": "zagonów",
     "icon": "🚜"
+  },
+  "radish": {
+    "name": "Rzodkiewka",
+    "unit": "pęczków",
+    "icon": "🌱"
+  },
+  "carrot": {
+    "name": "Marchew",
+    "unit": "kg",
+    "icon": "🥕"
+  },
+  "lettuce": {
+    "name": "Sałata",
+    "unit": "szt.",
+    "icon": "🥬"
+  },
+  "parsley": {
+    "name": "Pietruszka",
+    "unit": "pęczków",
+    "icon": "🌿"
+  },
+  "strawberry": {
+    "name": "Truskawki",
+    "unit": "kg",
+    "icon": "🍓"
+  },
+  "rapeseed": {
+    "name": "Rzepak",
+    "unit": "kg",
+    "icon": "🌼"
+  },
+  "buckwheat": {
+    "name": "Gryka",
+    "unit": "kg",
+    "icon": "🌾"
+  },
+  "apple": {
+    "name": "Jabłka",
+    "unit": "kg",
+    "icon": "🍎"
+  },
+  "pear": {
+    "name": "Gruszki",
+    "unit": "kg",
+    "icon": "🍐"
+  },
+  "plum": {
+    "name": "Śliwki",
+    "unit": "kg",
+    "icon": "🟣"
+  },
+  "cherry": {
+    "name": "Wiśnie",
+    "unit": "kg",
+    "icon": "🍒"
+  },
+  "honeyRapeseed": {
+    "name": "Miód rzepakowy",
+    "unit": "słoików",
+    "icon": "🍯"
+  },
+  "honeyLime": {
+    "name": "Miód lipowy",
+    "unit": "słoików",
+    "icon": "🍯"
+  },
+  "honeyBuckwheat": {
+    "name": "Miód gryczany",
+    "unit": "słoików",
+    "icon": "🍯"
+  },
+  "honeyAcacia": {
+    "name": "Miód akacjowy",
+    "unit": "słoików",
+    "icon": "🍯"
+  },
+  "honeyMulti": {
+    "name": "Miód wielokwiatowy",
+    "unit": "słoików",
+    "icon": "🍯"
+  },
+  "honeyDew": {
+    "name": "Miód spadziowy",
+    "unit": "słoików",
+    "icon": "🍯"
+  },
+  "wax": {
+    "name": "Wosk",
+    "unit": "kg",
+    "icon": "🕯️"
+  },
+  "pollen": {
+    "name": "Pyłek",
+    "unit": "słoiczków",
+    "icon": "🌼"
+  },
+  "jar": {
+    "name": "Słoik",
+    "unit": "szt.",
+    "icon": "🫙"
+  },
+  "rabbitManure": {
+    "name": "Obornik króliczy",
+    "unit": "wiader",
+    "icon": "💩"
+  },
+  "slugPellets": {
+    "name": "Granulat na ślimaki",
+    "unit": "op.",
+    "icon": "🐌"
+  },
+  "syrup": {
+    "name": "Syrop dla pszczół",
+    "unit": "porcji",
+    "icon": "🧴"
+  },
+  "scraps": {
+    "name": "Resztki od sąsiadów",
+    "unit": "wiader",
+    "icon": "🪣"
+  },
+  "beeSuit": {
+    "name": "Kombinezon pszczelarski",
+    "icon": "🥼",
+    "desc": "Bez niego pomocnik nie podejdzie do uli.",
+    "kind": "farmUpgrade",
+    "unlock": "bees"
+  },
+  "wateringCan": {
+    "name": "Konewka",
+    "icon": "🚿",
+    "desc": "Podlewanie grządek – zwłaszcza w szklarni.",
+    "kind": "farmUpgrade",
+    "unlock": "garden"
   }
 }

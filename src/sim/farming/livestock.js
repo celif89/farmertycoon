@@ -9,12 +9,14 @@ import { grazeMeadows } from './fields.js';
 import { registerBeast, beastGone } from './records.js';
 import { recordStat, recordBest } from '../stats.js';
 import { addXp, markFirst } from '../progression.js';
+import { rabbitDailyNeed } from '../branches/rabbits.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function beastBreed(data, breed) {
-  return data.livestock.breeds[breed];
+  // etap 5: króliki mają rasy w breeds.json → rabbits (ten sam kształt: name, rarity, health, value)
+  return data.livestock.breeds[breed] ?? data.breeds.rabbits?.[breed];
 }
 
 export function rarityRankOf(data, breed) {
@@ -47,9 +49,18 @@ export function hasRoom(data, farm, b) {
   return occupancy(farm, b.id) < buildingDef(data, b).capacity;
 }
 
+/** Gatunek zwierząt budynku (buildings.json → species): obora – cow, chlewik i zagroda świnki – pig, klatki – rabbit. */
+export function speciesOf(data, type) {
+  return data.buildings[type]?.species ?? null;
+}
+
+/** Pasze gatunku: krowy i świnie – livestock.json, króliki – rabbits.json. */
+export function feedsOf(data, species) {
+  return species === 'rabbit' ? data.rabbits.feeds : data.livestock[species].feeds;
+}
+
 export function shedFor(data, farm, species) {
-  const type = species === 'cow' ? 'cowshed' : 'pigsty';
-  return (farm.buildings ?? []).find((b) => b.type === type && hasRoom(data, farm, b)) ?? null;
+  return (farm.buildings ?? []).find((b) => speciesOf(data, b.type) === species && hasRoom(data, farm, b)) ?? null;
 }
 
 export function isLactating(a) {
@@ -124,7 +135,7 @@ function inheritBeastBreed(state, data, motherBreed, sireBreed) {
 // ---------- karmienie ----------
 /** Wrzucenie paszy do koryta: zwraca ile JP dodano. Jakość koryta = średnia ważona. */
 export function addToTrough(data, b, species, item, qty) {
-  const f = data.livestock[species].feeds[item];
+  const f = feedsOf(data, species)[item];
   const add = qty * f.value;
   const total = b.trough + add;
   b.troughQ = total > 0 ? r3((b.trough * (b.troughQ ?? 1) + add * f.quality) / total) : 1;
@@ -138,7 +149,8 @@ export function troughCapacity(data, b) {
 
 /** Dzienne zapotrzebowanie budynku w JP. */
 export function dailyNeed(data, farm, b) {
-  const sp = b.type === 'cowshed' ? 'cow' : 'pig';
+  const sp = speciesOf(data, b.type);
+  if (sp === 'rabbit') return rabbitDailyNeed(data, farm, b);
   const L = data.livestock[sp];
   return beastsIn(farm, b.id).reduce((s, a) => s + beastNeed(data, farm, a, L), 0);
 }
@@ -151,7 +163,8 @@ function beastNeed(data, farm, a, L) {
 
 // ---------- doba ----------
 export function livestockMidnight(state, data, farm, events) {
-  if (!farm.livestock?.length && !(farm.buildings ?? []).some((b) => b.type === 'cowshed' || b.type === 'pigsty')) return;
+  const isBarn = (b) => speciesOf(data, b.type) === 'cow' || speciesOf(data, b.type) === 'pig';
+  if (!farm.livestock?.length && !(farm.buildings ?? []).some(isBarn)) return;
   const prev = calendarOf(state.time.minute - 1, data);
   const now = state.time.minute;
   const MPD = data.balance.time.minutesPerDay;
@@ -165,8 +178,8 @@ export function livestockMidnight(state, data, farm, events) {
   }
   farm.grazeShare = grazeShare;
   for (const b of farm.buildings ?? []) {
-    if (b.type !== 'cowshed' && b.type !== 'pigsty') continue;
-    const sp = b.type === 'cowshed' ? 'cow' : 'pig';
+    if (!isBarn(b)) continue;
+    const sp = speciesOf(data, b.type);
     const C = L[sp];
     const herd = beastsIn(farm, b.id);
     const cap = buildingDef(data, b).capacity;

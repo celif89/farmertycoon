@@ -15,10 +15,39 @@ export function cropDef(data, cropId) {
   return data.crops.crops[cropId] ?? null;
 }
 
-export function createBed(state, data, plotId, x, z) {
+/** Bok zagonu w metrach: pole 8 m, grządka w ogródku 2 m (etap 5). */
+export function bedSize(data, bed) {
+  return bed?.garden ? data.crops.garden.size : data.crops.bed.size;
+}
+
+/** Ile „pełnych zagonów 8×8” to ten zagon (grządka 2×2 = 1/16). */
+export function bedAreaFactor(data, bed) {
+  return (bedSize(data, bed) / data.crops.bed.size) ** 2;
+}
+
+/** Koszt nasion na ten zagon (grządka – ułamek, ale nie mniej niż minSeedCost). */
+export function seedCostFor(data, bed, cropId) {
+  const c = cropDef(data, cropId);
+  if (!bed?.garden) return c.seedCost;
+  const G = data.crops.garden;
+  return Math.max(G.minSeedCost, Math.round(c.seedCost * G.seedFactor * 100) / 100);
+}
+
+/** Czy roślina na zagonie teraz kwitnie (dla pszczół): rodzaj miodu albo null. */
+export function bedBlooming(data, bed) {
+  const c = bed.crop ? cropDef(data, bed.crop) : null;
+  if (!c?.blooms || bed.damage > 0.8) return null;
+  return bed.growth >= c.blooms.from && bed.growth <= c.blooms.to ? c.blooms.honey : null;
+}
+
+/** opts: { garden: true } – grządka 2×2 w ogródku, { cover: id } – pod folią szklarni, { patch: true } – zagonek startowy. */
+export function createBed(state, data, plotId, x, z, opts = {}) {
   const B = data.crops.bed;
   return {
     id: nextId(state, 'bed'), plotId, x, z,
+    ...(opts.garden ? { garden: true } : {}),
+    ...(opts.cover ? { cover: opts.cover } : {}),
+    ...(opts.patch ? { patch: true } : {}),
     soil: 'grass', // grass | plowed | sown | stubble
     crop: null, growth: 0, moisture: 0.5, fertility: B.startFertility, weeds: 0.1,
     weedSum: 0, days: 0, dryDays: 0, damage: 0, overripe: 0,
@@ -48,9 +77,18 @@ export function canWorkFields(state, data, minute = state.time.minute) {
   return data.crops.bed.workSeasons.includes(calendarOf(minute, data).season.id);
 }
 
-export function canSow(state, data, cropId, minute = state.time.minute) {
+/** Czy można siać: pora roku uprawy; pod folią – o każdej porze; na grządce nie ma zbóż ani rzepaku. */
+export function canSow(state, data, cropId, minute = state.time.minute, bed = null) {
   const c = cropDef(data, cropId);
-  return Boolean(c) && c.sowSeasons.includes(calendarOf(minute, data).season.id);
+  if (!c) return false;
+  if (bed?.garden && c.fieldOnly) return false;
+  if (bed?.cover) return true;
+  return c.sowSeasons.includes(calendarOf(minute, data).season.id);
+}
+
+/** Czy na tym zagonie można dziś pracować (zimą ziemia zamarznięta – ale nie w szklarni). */
+export function canWorkBed(state, data, bed, minute = state.time.minute) {
+  return Boolean(bed?.cover) || canWorkFields(state, data, minute);
 }
 
 /** Przybliżony dzień zbioru (bez pogody – zakładamy dobrą wilgotność). Null = nie zdąży przed zimą. */
@@ -77,14 +115,21 @@ export function bedsMidnight(state, data, farm, yesterday, events) {
   const cal = calendarOf(state.time.minute, data); // nowy dzień
   const prevSeason = calendarOf(state.time.minute - 1, data).season.id;
   const wType = data.weather.types[yesterday?.type ?? 'cloudy'];
+  const G = data.crops.garden;
   for (const bed of farm.beds ?? []) {
-    bed.moisture = clamp(r2(bed.moisture + (wType?.moisture ?? 0)), 0, 1);
+    // grządki wysychają szybciej; pod folią deszcz nie podlewa – trzeba konewką
+    const rain = bed.cover ? 0 : wType?.moisture ?? 0;
+    const dry = bed.cover ? G.cover.dryPerDay : bed.garden ? G.dryPerDay : 0;
+    bed.moisture = clamp(r2(bed.moisture + rain - dry), 0, 1);
     if (!bed.crop) {
       if (bed.soil !== 'grass') bed.weeds = clamp(r2(bed.weeds + B.weedsPerDay * 0.5), 0, 1);
       continue;
     }
     const c = cropDef(data, bed.crop);
-    const sg = B.seasonGrowth[prevSeason] ?? 0;
+    let sg = (bed.cover ? G.cover.seasonGrowth : B.seasonGrowth)[prevSeason] ?? 0;
+    // truskawki owocują tylko wiosną i latem – poza tym rosną do „prawie gotowe”
+    const holdBack = c.perennial && !c.perennial.fruitSeasons.includes(prevSeason) && bed.growth >= 0.9;
+    if (holdBack) sg = 0;
     if (sg > 0 && bed.growth < 1) {
       const dry = bed.moisture < B.dryThreshold;
       if (dry) bed.dryDays += 1;
@@ -101,7 +146,7 @@ export function bedsMidnight(state, data, farm, yesterday, events) {
       if (cal.day - (bed.readyDay ?? cal.day) > B.holdDays) bed.overripe = clamp(r2(bed.overripe + B.overripeLossPerDay), 0, 0.9);
     }
     // nadeszła zima: uprawy nieodporne giną pod śniegiem
-    if (cal.season.id === 'winter' && prevSeason !== 'winter' && !c.winterHardy) {
+    if (cal.season.id === 'winter' && prevSeason !== 'winter' && !c.winterHardy && !bed.cover) {
       events.push({ type: 'cropLost', farmId: farm.id, bedId: bed.id, crop: bed.crop, reason: 'winter' });
       clearBed(bed, 'stubble');
     }
@@ -117,7 +162,7 @@ export function damageBeds(state, data, farm, range, filter, paramName = null) {
   let lost = 0;
   const hit = [];
   for (const bed of farm.beds ?? []) {
-    if (!bed.crop || !filter(bed)) continue;
+    if (!bed.crop || bed.cover || !filter(bed)) continue; // szklarnia chroni przed mrozem i gradem
     let d = range[0] + random(state) * (range[1] - range[0]);
     if (paramName) d = param(data, farm, paramName, d);
     const before = bed.damage;
@@ -138,7 +183,12 @@ export function expectedYield(state, data, farm, bed) {
   const weeds = 1 - B.weedYieldLoss * (bed.days ? bed.weedSum / bed.days : bed.weeds);
   const dry = Math.max(B.minDryFactor, 1 - param(data, farm, 'dryDayLoss', B.dryDayLoss) * bed.dryDays);
   const growth = Math.min(1, bed.growth);
-  return c.yield * fert * rotation * weeds * dry * (1 - bed.damage) * (1 - bed.overripe) * param(data, farm, 'cropYield', 1) * growth;
+  const area = bedAreaFactor(data, bed) * (bed.garden ? data.crops.garden.yieldFactor : 1);
+  const group = c.grain || c.fieldOnly ? 'grain' : c.root ? 'root' : 'veg';
+  // gleba i cechy świata (farm.mods: yield_grain / yield_root / yield_veg), pszczoły w pobliżu (farm.pollination 0..1)
+  const soil = param(data, farm, `yield_${group}`, 1);
+  const bees = c.pollinated ? 1 + (data.bees?.pollinationBonus ?? 0) * (farm.pollination ?? 0) : 1;
+  return c.yield * area * fert * rotation * weeds * dry * (1 - bed.damage) * (1 - bed.overripe) * param(data, farm, 'cropYield', 1) * soil * bees * growth;
 }
 
 /** Zbiór: zwraca { item, qty, weights? } i czyści zagon (ściernisko, spadek żyzności). */
@@ -162,7 +212,12 @@ export function harvestBed(state, data, farm, bed) {
   } else {
     out.qty = Math.max(0, Math.round(exp));
   }
-  bed.fertility = clamp(r2(bed.fertility - c.drain), 0.2, B.maxFertility);
+  bed.fertility = clamp(r2(bed.fertility - c.drain * (c.perennial ? 0.4 : 1)), 0.2, B.maxFertility);
+  if (c.perennial) {
+    // truskawki zostają: odrastają do następnego zbioru
+    Object.assign(bed, { growth: c.perennial.regrow, readyDay: null, overripe: 0, damage: 0, weedSum: 0, days: 0, dryDays: 0 });
+    return out;
+  }
   bed.lastCrop = bed.crop;
   clearBed(bed, 'stubble');
   return out;
@@ -201,7 +256,7 @@ export function weedBed(bed) {
 /** Powierzchnia łąki = działka bez budynków i zagonów. */
 export function meadowArea(state, data, farm, plotId) {
   let area = plotArea(data, plotId);
-  for (const b of farm.beds ?? []) if (b.plotId === plotId) area -= data.crops.bed.size ** 2;
+  for (const b of farm.beds ?? []) if (b.plotId === plotId && !b.cover) area -= bedSize(data, b) ** 2;
   for (const b of farm.buildings ?? []) {
     if (b.plotId !== plotId) continue;
     const r = kindFootprint(data, b.type, b.level, b.x, b.z, b.rot);

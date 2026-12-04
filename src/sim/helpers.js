@@ -4,11 +4,12 @@
 // Pomocnik pracuje PRZEZ TE SAME POLECENIA co gracz (dispatch z byHelper: true). Na polu bierze zadania z kolejki
 // (src/sim/farming/work.js).
 import { random, pick } from './rng.js';
-import { dayOf, minuteOfDay } from './time.js';
+import { dayOf, minuteOfDay, calendarOf } from './time.js';
 import { feederCapacity } from './animals.js';
 import { isUnlocked } from './progression.js';
-import { beastsIn, isLactating, milkingWindow, dailyNeed, troughCapacity } from './farming/livestock.js';
+import { beastsIn, isLactating, milkingWindow, dailyNeed, troughCapacity, speciesOf, feedsOf } from './farming/livestock.js';
 import { hasTool } from './farming/machines.js';
+import { hiveHoney } from './branches/apiary.js';
 
 const ABSENT_REASONS = ['zaspał', 'poszedł na urodziny babci', 'pomaga ojcu przy sianie', 'złapał katar', 'pojechał do miasteczka', 'ma wesele w rodzinie'];
 const AREAS = ['poultry', 'barn', 'field', 'machines'];
@@ -54,6 +55,9 @@ export function candidateSkills(state, data, name) {
   });
   const special = AREAS[h % AREAS.length];
   skills[special] = Math.min(0.8, Math.round((skills[special] + 0.25) * 100) / 100);
+  // pasieka – osobna umiejętność (nie liczy się do dniówki); co piąty kandydat to „pszczelarz”
+  const bees = base - 0.12 + ((h >>> 20) % 23) / 100 + (h % 5 === 0 ? data.balance.helper.beekeeperBonus : 0);
+  skills.bees = Math.min(0.85, Math.round(bees * 100) / 100);
   return skills;
 }
 
@@ -116,13 +120,13 @@ export function helperDuty(data, h, hour) {
 
 /** Plan karmienia budynku z zapasów: lista { item, qty } (najpierw własne pasze). */
 export function feedPlan(data, farm, b, days = 1.3) {
-  const sp = b.type === 'cowshed' ? 'cow' : 'pig';
+  const sp = speciesOf(data, b.type);
   const need = dailyNeed(data, farm, b) * days * (sp === 'cow' ? 1 - Math.min(0.9, farm.grazeShare ?? 0) : 1);
   let missing = Math.min(troughCapacity(data, b), need) - b.trough;
   const plan = [];
   if (missing <= 0.5) return plan;
-  const order = sp === 'cow' ? ['silage', 'hay', 'barley', 'feed'] : ['potato', 'barley', 'wheat', 'silage', 'feed'];
-  const feeds = data.livestock[sp].feeds;
+  const order = sp === 'cow' ? ['silage', 'hay', 'barley', 'feed'] : sp === 'rabbit' ? data.rabbits.feedOrder : ['potato', 'barley', 'wheat', 'silage', 'feed'];
+  const feeds = feedsOf(data, sp);
   for (const item of order) {
     if (missing <= 0.5) break;
     const have = farm.inventory[item] ?? 0;
@@ -136,6 +140,30 @@ export function feedPlan(data, farm, b, days = 1.3) {
   return plan;
 }
 
+/** Czy pomocnik jest „pszczelarzem” (umiejętność pasieki co najmniej beekeeperSkill). */
+export function isBeekeeper(data, h) {
+  return (h.skills?.bees ?? 0) >= data.balance.helper.beekeeperSkill;
+}
+
+/** Obchód pasieki: rój, miodobranie latem, dokarmianie jesienią, wylotki. Bez stroju – odmowa. */
+function beeRound(state, data, farm, h, skip, by, cmds) {
+  if (!(farm.hives ?? []).length) return;
+  const fid = farm.id;
+  if (!farm.upgrades?.beeSuit) {
+    cmds.push({ type: 'helperRefuse', farmId: fid, reason: 'noBeeSuit', ...by });
+    return;
+  }
+  const B = data.bees;
+  const season = calendarOf(state.time.minute, data).season.id;
+  if (farm.swarm && !skip()) cmds.push({ type: 'catchSwarm', farmId: fid, ...by });
+  if (B.harvest.seasons.includes(season) && farm.hives.some((x) => hiveHoney(x) >= B.harvest.minKg * 2) && (farm.inventory.jar ?? 0) >= 1 && !skip()) cmds.push({ type: 'harvestHoney', farmId: fid, hiveId: null, ...by });
+  if (B.feeding.seasons.includes(season)) {
+    for (const x of farm.hives) if (x.stores < B.feeding.winterNeed && !skip()) cmds.push({ type: 'feedBees', farmId: fid, hiveId: x.id, portions: 1, ...by });
+  }
+  if (B.threats.miceSeasons.includes(season)) for (const x of farm.hives) if (!x.entranceReduced && !skip()) cmds.push({ type: 'setEntrance', farmId: fid, hiveId: x.id, reduced: true, ...by });
+  for (const x of farm.hives) if (x.sickUntil > state.time.minute && isBeekeeper(data, h) && !skip()) cmds.push({ type: 'treatBees', farmId: fid, hiveId: x.id, ...by });
+}
+
 /** Polecenia pomocników na bieżący obchód (godziny w balance.json → helper.rounds). */
 export function helperRound(state, data, farm) {
   if (!farm.helpers?.length) return [];
@@ -147,7 +175,7 @@ export function helperRound(state, data, farm) {
   for (const h of farm.helpers) {
     if (h.absentToday) continue;
     const duty = helperDuty(data, h, hour);
-    const skill = duty === 'poultry' ? h.skills.poultry : h.skills.barn;
+    const skill = duty === 'poultry' ? h.skills.poultry : duty === 'bees' ? h.skills.bees ?? 0 : duty === 'field' ? h.skills.field : h.skills.barn;
     const skip = () => random(state) < cfg.taskSkipBase * (1 - skill);
     const by = { byHelper: true, helperName: h.name };
     if (duty === 'poultry') {
@@ -162,7 +190,7 @@ export function helperRound(state, data, farm) {
       }
     } else if (duty === 'barn') {
       for (const b of farm.buildings ?? []) {
-        if (b.type !== 'cowshed' && b.type !== 'pigsty') continue;
+        if (!speciesOf(data, b.type)) continue;
         const herd = beastsIn(farm, b.id);
         if (!herd.length) continue;
         if (b.type === 'cowshed' && milkingWindow(state, data) && !hasTool(farm, 'milker') && herd.some((a) => isLactating(a)) && !skip()) cmds.push({ type: 'milk', farmId: fid, buildingId: b.id, ...by });
@@ -170,6 +198,14 @@ export function helperRound(state, data, farm) {
         if (b.dirt > 0.5 && !skip()) cmds.push({ type: 'cleanBuilding', farmId: fid, buildingId: b.id, ...by });
         if (!skip()) for (const p of feedPlan(data, farm, b)) cmds.push({ type: 'feedTrough', farmId: fid, buildingId: b.id, item: p.item, qty: p.qty, ...by });
       }
+      // resztki od sąsiadów dla świnki
+      if (farm.scraps?.buckets && !skip()) cmds.push({ type: 'collectScraps', farmId: fid, ...by });
+    } else if (duty === 'field') {
+      // przy okazji pracy w polu – podlewanie suchych grządek konewką
+      const dry = (farm.beds ?? []).filter((b) => b.garden && b.crop && b.moisture < 0.3 && !farm.work?.queue?.some((t) => t.bedId === b.id));
+      if (dry.length && !skip()) cmds.push({ type: 'fieldWork', farmId: fid, bedIds: dry.map((b) => b.id), action: 'water', method: 'hand', ...by });
+    } else if (duty === 'bees') {
+      beeRound(state, data, farm, h, skip, by, cmds);
     }
   }
   return cmds;
@@ -178,7 +214,8 @@ export function helperRound(state, data, farm) {
 /** Po wykonanym poleceniu pomocnik się uczy. */
 export function helperLearn(data, farm, name, area) {
   const h = findHelper(farm, name);
-  if (!h || !AREAS.includes(area)) return;
+  if (!h || !(AREAS.includes(area) || area === 'bees')) return;
+  h.skills[area] = h.skills[area] ?? 0;
   h.skills[area] = Math.min(1, Math.round((h.skills[area] + data.balance.helper.skillPerTask) * 1000) / 1000);
 }
 

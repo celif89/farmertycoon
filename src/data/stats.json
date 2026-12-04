@@ -468,7 +468,11 @@
       "milk": "Mleko",
       "livestock": "Krowy i świnie",
       "services": "Usługi",
-      "insurance": "Odszkodowania"
+      "insurance": "Odszkodowania",
+      "garden": "Ogródek",
+      "rabbits": "Króliki",
+      "honey": "Pasieka",
+      "fruit": "Sad"
     },
     "expense": {
       "feed": "Pasza",

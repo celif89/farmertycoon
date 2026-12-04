@@ -16,6 +16,7 @@ import { recordStat, recordBest } from './stats.js';
 import { canPlace, plotPrice, plotOwner, auctionMinBid, plotDef } from './land.js';
 import { canFulfill, animalsForOrder, PRODUCE_ITEMS, takeProduce, completeOrder } from './orders.js';
 import { farmingHandlers, sellProduce, buySupplies } from './farming/commands.js';
+import { branchHandlers } from './branches/commands.js';
 import { enqueueTask } from './farming/work.js';
 import { findBed } from './farming/fields.js';
 
@@ -515,7 +516,7 @@ export const commandHandlers = {
   },
 };
 
-Object.assign(commandHandlers, farmingHandlers);
+Object.assign(commandHandlers, farmingHandlers, branchHandlers);
 
 function setStallPrice(state, data, farm, price) {
   if (price === null) {

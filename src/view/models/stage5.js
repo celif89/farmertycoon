@@ -105,12 +105,12 @@ export function makeRabbit({ body: bodyColor = '#9a8f86', belly, lop = false, gi
   }
 
   const pivot = new THREE.Group();
-  pivot.position.set(0, 0.07, -0.11);
+  pivot.position.set(0, 0.09, -0.11);
   root.add(pivot);
 
   // tułów (z przednimi łapkami)
   const body = new THREE.Group();
-  body.position.set(0, 0.06, 0.1);
+  body.position.set(0, 0.04, 0.1);
   pivot.add(body);
   mesh(body, new THREE.IcosahedronGeometry(0.12, 1), m(fur)).scale.set(0.9, 0.85, 1.3);
   mesh(body, new THREE.IcosahedronGeometry(0.09, 0), m(light), 0, -0.045, 0.04).scale.set(0.85, 0.6, 1.25);
@@ -118,13 +118,13 @@ export function makeRabbit({ body: bodyColor = '#9a8f86', belly, lop = false, gi
 
   // ogonek – biały pompon
   const tail = new THREE.Group();
-  tail.position.set(0, 0.1, -0.075);
+  tail.position.set(0, 0.08, -0.075);
   pivot.add(tail);
   mesh(tail, new THREE.IcosahedronGeometry(0.035, 0), m(lighten(light, 0.5)));
 
   // głowa
   const head = new THREE.Group();
-  head.position.set(0, 0.14, 0.27);
+  head.position.set(0, 0.12, 0.27);
   pivot.add(head);
   mesh(head, new THREE.IcosahedronGeometry(0.072, 1), m(fur)).scale.set(0.95, 0.9, 1.12);
   mesh(head, new THREE.IcosahedronGeometry(0.04, 0), m(light), 0, -0.025, 0.06).scale.set(1.1, 0.8, 0.9);
@@ -342,7 +342,7 @@ export function makeHutch({ level = 1, color = null, w, d, h } = {}) {
   if (big) {
     hideBox(g, x0 + 1, z1 - 0.9, 0.5, 1.2);
     // tunel do zabawy (pół rury)
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.2, 8, 1, true, Math.PI / 2, Math.PI), mat(0xd9a441, { side: THREE.DoubleSide }));
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.2, 8, 1, true, 0, Math.PI), mat(0xd9a441, { side: THREE.DoubleSide }));
     tube.rotation.z = Math.PI / 2;
     tube.rotation.y = 0.3;
     tube.position.set(0.8, 0, front + 2.6);
@@ -625,9 +625,9 @@ const TREE_KINDS = {
   //       wys. pnia, promień korony, spłaszczenie (y), liście, kwiaty, owoce, promień owocu
   apple: { trunk: 1.2, crown: 1.45, sy: 0.85, leaf: 0x6fae4f, blossom: 0xf7dfe4, fruit: [0xd8473a, 0xd8473a, 0xb9c94e], fr: 0.1, fsy: 1 },
   pear: { trunk: 1.3, crown: 1.15, sy: 1.35, leaf: 0x79b04a, blossom: 0xfaf4ea, fruit: [0xc9cf5a], fr: 0.09, fsy: 1.35 },
-  plum: { trunk: 1.0, crown: 1.25, sy: 0.9, leaf: 0x5d9e48, blossom: 0xf7f1e6, fruit: [0x5e3f78], fr: 0.075, fsy: 1.15 },
-  cherry: { trunk: 1.1, crown: 1.4, sy: 0.8, leaf: 0x83bd58, blossom: 0xfbe6ea, fruit: [0xc8333a], fr: 0.065, fsy: 1 },
-  lime: { trunk: 2.0, crown: 2.3, sy: 1.15, leaf: 0x6aa84e, blossom: null, fruit: [0xeee6a0], fr: 0.15, fsy: 0.7 },
+  plum: { trunk: 1.2, crown: 1.25, sy: 0.9, leaf: 0x5d9e48, blossom: 0xf7f1e6, fruit: [0x5e3f78], fr: 0.075, fsy: 1.15 },
+  cherry: { trunk: 1.25, crown: 1.4, sy: 0.8, leaf: 0x83bd58, blossom: 0xfbe6ea, fruit: [0xc8333a], fr: 0.065, fsy: 1 },
+  lime: { trunk: 1.8, crown: 2.0, sy: 1.15, leaf: 0x6aa84e, blossom: null, fruit: [0xeee6a0], fr: 0.15, fsy: 0.7 },
 };
 
 /**
@@ -642,11 +642,11 @@ export function makeFruitTree({ kind = 'apple', age = 1, seed = 1, leafColor } =
   const R = k.crown;
   const cy = k.trunk + R * k.sy * 0.75;
   const top = cy + R * k.sy;
-  const maxH = top + 0.2;
+  const maxH = top + (kind === 'lime' ? 0.6 : 0.2);
   const wind = 0.03;
 
   // pień z trzema konarami
-  const trunkGeos = [placed(new THREE.CylinderGeometry(0.1 * (R / 1.4), 0.17 * (R / 1.4), k.trunk + 0.4, 5, 1), { y: (k.trunk + 0.4) / 2 })];
+  const trunkGeos = [placed(new THREE.CylinderGeometry(0.1 * (R / 1.4), 0.17 * (R / 1.4), k.trunk + 0.4, 5, 1, true), { y: (k.trunk + 0.4) / 2 })];
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 + rnd() * 0.8;
     const len = R * 0.7;
@@ -670,7 +670,7 @@ export function makeFruitTree({ kind = 'apple', age = 1, seed = 1, leafColor } =
     const r = R * (0.55 + rnd() * 0.15);
     blobs.push({ x: Math.cos(a) * R * 0.6, y: cy + (rnd() - 0.6) * R * 0.5, z: Math.sin(a) * R * 0.6, r, sy: k.sy * 0.9 });
   }
-  if (kind === 'lime') blobs.push({ x: 0, y: cy + R * k.sy * 0.75, z: 0, r: R * 0.6, sy: 1 });
+  if (kind === 'lime') blobs.push({ x: 0, y: cy + R * k.sy * 0.55, z: 0, r: R * 0.6, sy: 1 });
   const leafGeo = mergeGeometries(
     blobs.map((b) => placed(new THREE.IcosahedronGeometry(b.r, 0), { x: b.x, y: b.y, z: b.z, sy: b.sy, ry: rnd() * Math.PI })),
   );
@@ -707,7 +707,7 @@ export function makeFruitTree({ kind = 'apple', age = 1, seed = 1, leafColor } =
   // owoce (u lipy – jasnożółte kwiaty)
   const fruitColor = k.fruit[Math.floor(rnd() * k.fruit.length)];
   const fruitGeos = [];
-  const count = kind === 'lime' ? 12 : 14;
+  const count = kind === 'lime' ? 12 : kind === 'cherry' ? 10 : 14;
   for (let i = 0; i < count; i++) {
     const p = surface(0.97);
     fruitGeos.push(placed(new THREE.OctahedronGeometry(k.fr, 0), { ...p, sy: k.fsy, ry: rnd() * Math.PI, rx: (rnd() - 0.5) * 0.4 }));
@@ -822,7 +822,10 @@ export function makeGardenBed({ size = 2, color = PALETTE.plank, height = 0.15 }
 
 /** Konewka (≈ 0.35 m): zielona albo ocynkowana (color: '#b8bec4'). Dzióbek w stronę +Z. */
 export function makeWateringCan({ color = '#6aa36a' } = {}) {
+  const root = new THREE.Group();
   const g = new THREE.Group();
+  g.scale.setScalar(0.75);
+  root.add(g);
   const c = hex(color);
   const m = matPlain(c);
   const dark = matPlain(darken(c, 0.2));
@@ -844,8 +847,8 @@ export function makeWateringCan({ color = '#6aa36a' } = {}) {
   back.rotation.set(0, Math.PI / 2, -Math.PI / 2);
   back.position.set(0, 0.12, -0.1);
   g.add(back);
-  g.userData.size = { w: 0.2, d: 0.42, h: 0.31 };
-  return g;
+  root.userData.size = { w: 0.15, d: 0.36, h: 0.24 };
+  return root;
 }
 
 // ---------------------------------------------------------------------------
@@ -955,13 +958,13 @@ export function makeRuinedBarn({ seed = 7, w = 7, d = 5 } = {}) {
   wing.position.set(-1.4, base, d / 2 + 0.06);
   wing.rotation.set(0, 0.7, -0.06);
   g.add(wing);
-  const fallen = box(g, 1.3, 0.08, 2.2, grey(), 1.6, 0.05, d / 2 + 1.4);
+  const fallen = box(g, 1.3, 0.08, 2.0, grey(), 1.7, 0.05, d / 2 + 0.75);
   fallen.rotation.y = 0.35;
   // deska oparta o ścianę i kilka na ziemi
   const lean = box(g, 0.28, 2.4, 0.05, grey(), -w / 2 - 0.35, 1.1, -0.8);
   lean.rotation.z = -0.3;
   for (let i = 0; i < 3; i++) {
-    const p = box(g, 1.6 + rnd() * 0.8, 0.05, 0.25, grey(), -1 + i * 1.3 + rnd() * 0.3, 0.03 + i * 0.02, -d / 2 - 0.6 - rnd() * 0.4);
+    const p = box(g, 1.4 + rnd() * 0.6, 0.05, 0.25, grey(), -1 + i * 1.3 + rnd() * 0.3, 0.03 + i * 0.02, -d / 2 - 0.35 - rnd() * 0.2);
     p.rotation.y = (rnd() - 0.5) * 0.8;
   }
   // pokrzywy i chwasty pod ścianami

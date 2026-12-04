@@ -59,6 +59,11 @@
       "name": "Nawóz z miasteczka",
       "fertility": 0.3,
       "weeds": 0
+    },
+    "rabbitManure": {
+      "name": "Obornik króliczy",
+      "fertility": 0.4,
+      "weeds": 0.02
     }
   },
   "crops": {
@@ -77,7 +82,8 @@
       "grain": true,
       "use": "sprzedaż w skupie zboża, pasza dla kur (śrutownik)",
       "visual": "grain",
-      "color": "#e8c860"
+      "color": "#e8c860",
+      "fieldOnly": true
     },
     "barley": {
       "name": "Jęczmień jary",
@@ -94,7 +100,8 @@
       "grain": true,
       "use": "pasza dla kur i świń, sprzedaż w skupie",
       "visual": "grain",
-      "color": "#d9c27a"
+      "color": "#d9c27a",
+      "fieldOnly": true
     },
     "potato": {
       "name": "Ziemniaki",
@@ -125,7 +132,8 @@
       "drain": 0.3,
       "use": "kiszonka dla krów i świń",
       "visual": "corn",
-      "color": "#7aa23e"
+      "color": "#7aa23e",
+      "fieldOnly": true
     },
     "cabbage": {
       "name": "Kapusta",
@@ -141,7 +149,8 @@
       "drain": 0.25,
       "use": "targ, zamówienia (bigos)",
       "visual": "cabbage",
-      "color": "#8cbf6a"
+      "color": "#8cbf6a",
+      "slugs": true
     },
     "pumpkin": {
       "name": "Dynia",
@@ -163,6 +172,158 @@
       "use": "targ, konkurs na największą dynię na dożynkach",
       "visual": "pumpkin",
       "color": "#e08a2e"
+    },
+    "radish": {
+      "name": "Rzodkiewka",
+      "icon": "🌱",
+      "sowSeasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "growDays": 5,
+      "seedCost": 4,
+      "item": "radish",
+      "yield": 160,
+      "drain": 0.1,
+      "use": "targ, sklep, zamówienia – rośnie najszybciej",
+      "visual": "radish",
+      "color": "#7cb556",
+      "garden": true
+    },
+    "carrot": {
+      "name": "Marchew",
+      "icon": "🥕",
+      "sowSeasons": [
+        "spring",
+        "summer"
+      ],
+      "growDays": 12,
+      "seedCost": 5,
+      "item": "carrot",
+      "yield": 320,
+      "drain": 0.2,
+      "root": true,
+      "slugs": true,
+      "use": "targ, przysmak królików",
+      "visual": "carrot",
+      "color": "#6aa84e",
+      "garden": true
+    },
+    "lettuce": {
+      "name": "Sałata",
+      "icon": "🥬",
+      "sowSeasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "growDays": 7,
+      "seedCost": 4,
+      "item": "lettuce",
+      "yield": 200,
+      "drain": 0.12,
+      "slugs": true,
+      "use": "targ, sklep, króliki",
+      "visual": "lettuce",
+      "color": "#9ccc6c",
+      "garden": true
+    },
+    "parsley": {
+      "name": "Pietruszka",
+      "icon": "🌿",
+      "sowSeasons": [
+        "spring",
+        "summer"
+      ],
+      "growDays": 10,
+      "seedCost": 4,
+      "item": "parsley",
+      "yield": 160,
+      "drain": 0.15,
+      "root": true,
+      "use": "targ, zamówienia (rosół!)",
+      "visual": "parsley",
+      "color": "#4f9a45",
+      "garden": true
+    },
+    "strawberry": {
+      "name": "Truskawki",
+      "icon": "🍓",
+      "sowSeasons": [
+        "spring",
+        "autumn"
+      ],
+      "winterHardy": true,
+      "growDays": 14,
+      "seedCost": 40,
+      "item": "strawberry",
+      "yield": 80,
+      "drain": 0.15,
+      "perennial": {
+        "regrow": 0.45,
+        "fruitSeasons": [
+          "spring",
+          "summer"
+        ]
+      },
+      "slugs": true,
+      "pollinated": true,
+      "blooms": {
+        "from": 0.45,
+        "to": 0.85,
+        "honey": "multiflower"
+      },
+      "use": "targ – na początku sezonu bardzo drogie; roślina zostaje na lata",
+      "visual": "strawberry",
+      "color": "#5f9e4a",
+      "garden": true
+    },
+    "rapeseed": {
+      "name": "Rzepak ozimy",
+      "icon": "🌼",
+      "sowSeasons": [
+        "autumn"
+      ],
+      "winterHardy": true,
+      "growDays": 18,
+      "seedCost": 4,
+      "item": "rapeseed",
+      "yield": 36,
+      "drain": 0.3,
+      "fieldOnly": true,
+      "pollinated": true,
+      "blooms": {
+        "from": 0.5,
+        "to": 0.85,
+        "honey": "rapeseed"
+      },
+      "use": "skup w miasteczku; kwitnie na żółto – miód rzepakowy",
+      "visual": "rapeseed",
+      "color": "#e8cf3a"
+    },
+    "buckwheat": {
+      "name": "Gryka",
+      "icon": "🌾",
+      "sowSeasons": [
+        "spring",
+        "summer"
+      ],
+      "growDays": 12,
+      "seedCost": 3,
+      "item": "buckwheat",
+      "yield": 30,
+      "drain": 0.1,
+      "fieldOnly": true,
+      "pollinated": true,
+      "blooms": {
+        "from": 0.35,
+        "to": 0.8,
+        "honey": "buckwheat"
+      },
+      "use": "skup w miasteczku; miód gryczany, ciemny i mocny",
+      "visual": "buckwheat",
+      "color": "#e6dcc8"
     }
   },
   "meadow": {
@@ -187,5 +348,38 @@
     ],
     "grazePerCowM2": 22,
     "startGrass": 0.4
+  },
+  "_opisEtap5": "Etap 5: grządki w ogródku (garden) – zagony 2×2 m: plon = yield × (2/8)² × garden.yieldFactor, nasiona = seedCost × garden.seedFactor, praca ręczna × garden.workFactor. Szklarnia (cover) – grządki pod folią rosną też zimą, nie łapie ich mróz ani grad, ale deszcz ich nie podlewa. fieldOnly – tylko na polu (zboża, rzepak, gryka). perennial – po zbiorze roślina zostaje (truskawki: regrow = wzrost po zbiorze). blooms – kwitnienie dla pszczół (honey = rodzaj miodu, od–do wzrostu). pollinated – pszczoły w pobliżu podnoszą plon. slugs – lubią je ślimaki po deszczu.",
+  "garden": {
+    "size": 2,
+    "markCost": 1,
+    "yieldFactor": 1.0,
+    "seedFactor": 0.0625,
+    "minSeedCost": 0.2,
+    "workFactor": 0.12,
+    "dryPerDay": 0.06,
+    "maxBeds": {
+      "garden": 6,
+      "garden2": 12,
+      "potatoPatch": 2
+    },
+    "cover": {
+      "seasonGrowth": {
+        "spring": 1.25,
+        "summer": 1.1,
+        "autumn": 1.15,
+        "winter": 0.55
+      },
+      "dryPerDay": 0.14,
+      "beds": 4
+    },
+    "slugs": {
+      "chance": 0.35,
+      "damage": [
+        0.1,
+        0.3
+      ],
+      "pelletDays": 6
+    }
   }
 }

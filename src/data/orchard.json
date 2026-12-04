@@ -1,0 +1,97 @@
+{
+  "_opis": "Sad (etap 5): drzewa farm.trees[] { kind, age (dni), fruit (kg na drzewie), ripe (0..1), pruned (rok) }. Owocują od matureDays; plon rośnie do pełni przez fullDays. Kwitną wiosną (lipa latem) – przymrozek w czasie kwitnienia obniża zawiązanie owoców, pszczoły je podnoszą.",
+  "kinds": {
+    "apple": {
+      "name": "Jabłoń",
+      "icon": "🍎",
+      "item": "apple",
+      "sapling": 12,
+      "matureDays": 30,
+      "fullDays": 80,
+      "yieldKg": 28,
+      "bloom": "spring",
+      "ripenFrom": "summer",
+      "ripeDays": 10,
+      "unlock": "orchard"
+    },
+    "plum": {
+      "name": "Śliwa",
+      "icon": "🟣",
+      "item": "plum",
+      "sapling": 12,
+      "matureDays": 25,
+      "fullDays": 70,
+      "yieldKg": 22,
+      "bloom": "spring",
+      "ripenFrom": "summer",
+      "ripeDays": 8,
+      "unlock": "orchard"
+    },
+    "pear": {
+      "name": "Grusza",
+      "icon": "🍐",
+      "item": "pear",
+      "sapling": 14,
+      "matureDays": 35,
+      "fullDays": 90,
+      "yieldKg": 24,
+      "bloom": "spring",
+      "ripenFrom": "summer",
+      "ripeDays": 12,
+      "unlock": "saplings"
+    },
+    "cherry": {
+      "name": "Wiśnia",
+      "icon": "🍒",
+      "item": "cherry",
+      "sapling": 14,
+      "matureDays": 25,
+      "fullDays": 70,
+      "yieldKg": 12,
+      "bloom": "spring",
+      "ripenFrom": "spring",
+      "ripeDays": 6,
+      "unlock": "saplings"
+    },
+    "lime": {
+      "name": "Lipa",
+      "icon": "🌳",
+      "item": null,
+      "sapling": 10,
+      "matureDays": 20,
+      "fullDays": 60,
+      "yieldKg": 0,
+      "bloom": "summer",
+      "unlock": "saplings"
+    },
+    "acacia": {
+      "name": "Akacja (robinia)",
+      "icon": "🌸",
+      "item": null,
+      "sapling": 10,
+      "matureDays": 15,
+      "fullDays": 50,
+      "yieldKg": 0,
+      "bloom": "spring",
+      "unlock": "saplings"
+    }
+  },
+  "growth": {
+    "spring": 1,
+    "summer": 1,
+    "autumn": 1,
+    "winter": 0.3
+  },
+  "pruneSeasons": [
+    "winter",
+    "spring"
+  ],
+  "pruneBonus": 0.25,
+  "pruneHours": 1,
+  "frostSet": 0.5,
+  "overripeDays": 6,
+  "dropPerDay": 0.15,
+  "oldTreeAgeDays": 200,
+  "oldTreeYield": 0.8,
+  "minSpacing": 2.4
+}

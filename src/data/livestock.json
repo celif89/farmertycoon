@@ -129,6 +129,10 @@
       "feed": {
         "value": 6,
         "quality": 1.1
+      },
+      "scraps": {
+        "value": 0.7,
+        "quality": 0.95
       }
     },
     "gainPerDay": 6.5,
@@ -323,5 +327,24 @@
       ]
     },
     "checkEveryMin": 5
+  },
+  "scraps": {
+    "_opis": "Resztki od sąsiadów (start Świnka): co rano kilka wiader czeka przy domach sąsiadów (dymki nad domami). Odebrane trafiają do koryta świnki (darmowa pasza) i podnoszą reputację. Niezabrane do wieczora – przepadają.",
+    "buckets": [
+      2,
+      4
+    ],
+    "readyHour": 7,
+    "goneHour": 19,
+    "rep": 0.25,
+    "maxRepPerDay": 0.5,
+    "houses": [
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6"
+    ]
   }
 }

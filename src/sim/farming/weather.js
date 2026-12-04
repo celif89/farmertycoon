@@ -6,6 +6,7 @@
 import { random, randomInt } from '../rng.js';
 import { calendarOf, dayOf, dayStartMinute } from '../time.js';
 import { param } from '../params.js';
+import { yearWeatherFactor, yearFactor } from '../worldgen.js';
 
 export function createWeatherState() {
   return { today: null, ahead: [], droughtLeft: 0, history: [] };
@@ -33,13 +34,14 @@ function rollDay(state, data, day, prev) {
   if (state.weather.droughtLeft > 0) {
     state.weather.droughtLeft -= 1;
     type = 'drought';
-  } else if (W.drought.seasons.includes(sid) && random(state) < W.drought.startChance) {
+  } else if (W.drought.seasons.includes(sid) && random(state) < W.drought.startChance * yearFactor(data, state.world, 'drought')) {
     state.weather.droughtLeft = randomInt(state, W.drought.days[0], W.drought.days[1]) - 1;
     type = 'drought';
-  } else if (W.frost.seasons.includes(sid) && cal.dayInSeason <= W.frost.maxDayInSeason && random(state) < W.frost.chance) {
+  } else if (W.frost.seasons.includes(sid) && cal.dayInSeason <= W.frost.maxDayInSeason && random(state) < W.frost.chance * yearFactor(data, state.world, 'frost')) {
     type = 'frost';
   } else {
-    const weights = W.seasons[sid].weights;
+    // charakter roku (świat z kodu wsi) przesuwa wagi pogody
+    const weights = state.world ? Object.fromEntries(Object.entries(W.seasons[sid].weights).map(([k, w]) => [k, w * yearWeatherFactor(data, state.world, k)])) : W.seasons[sid].weights;
     type = prev && weights[prev.type] !== undefined && random(state) < W.repeat ? prev.type : weighted(state, weights);
   }
   const hail = type === 'storm' && random(state) < W.hailChance;

@@ -23,8 +23,10 @@ import development from '../data/development.json' with { type: 'json' };
 import rabbits from '../data/rabbits.json' with { type: 'json' };
 import bees from '../data/bees.json' with { type: 'json' };
 import orchard from '../data/orchard.json' with { type: 'json' };
+import starts from '../data/starts.json' with { type: 'json' };
+import worldgen from '../data/worldgen.json' with { type: 'json' };
 
-export const gameData = Object.freeze({ balance, items, animals, buildings, villages, map, progression, skills, difficulty, events, ai, breeds, orders, stats, crops, weather, livestock, machines, town, development, rabbits, bees, orchard });
+export const gameData = Object.freeze({ balance, items, animals, buildings, villages, map, progression, skills, difficulty, events, ai, breeds, orders, stats, crops, weather, livestock, machines, town, development, rabbits, bees, orchard, starts, worldgen });
 
 /** Głęboka kopia danych – przydatne w testach, gdy chcemy coś podmienić. */
 export function cloneData(data = gameData) {

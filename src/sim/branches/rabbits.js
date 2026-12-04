@@ -135,7 +135,7 @@ export function rabbitsMidnight(state, data, farm, events) {
     const herd = rabbitsIn(farm, b.id);
     const count = herd.length;
     const crowded = count > lvl.capacity;
-    b.water = clamp(r3(b.water - R.waterUsePerDay * count), 0, 1);
+    b.water = clamp(r3(b.water - param(data, farm, 'waterUse', R.waterUsePerDay * count)), 0, 1);
     b.dirt = clamp(r3(b.dirt + R.dirtPerDay * count * (4 / Math.max(4, lvl.capacity)) * (crowded ? R.crowdDirt : 1)), 0, 1);
     b.manure = r3((b.manure ?? 0) + R.manurePerDay * count);
     // wybieg w zagrodzie: część jedzenia to trawa

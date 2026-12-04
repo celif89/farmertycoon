@@ -56,7 +56,7 @@ export function standMinute(state, data, farm, events) {
   if (h < St.hours[0] || h >= St.hours[1]) return;
   const stocked = Object.entries(farm.stand.items ?? {}).filter(([, q]) => q > 0);
   if (!stocked.length) return;
-  const chance = St.chancePerHour + St.repBonus * (farm.reputation - 50);
+  const chance = param(data, farm, 'standTraffic', St.chancePerHour + St.repBonus * (farm.reputation - 50));
   if (random(state) >= chance) return;
   const [item, qty] = stocked[Math.floor(random(state) * stocked.length)];
   const n = Math.min(qty, 1 + Math.floor(random(state) * St.maxPerVisit));

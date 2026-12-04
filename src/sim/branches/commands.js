@@ -18,6 +18,7 @@ import { createTree, findTree, pickFruit, isRipe, treeKind } from './orchard.js'
 import { useSlugPellets } from './village.js';
 import { param } from '../params.js';
 import { resolveEvent } from '../events/index.js';
+import { placeStartBuilding, ruinRepairPrice } from '../starts.js';
 
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
@@ -247,6 +248,21 @@ export const branchHandlers = {
     if (h.refusedDay === day) return { ok: true, events: [] };
     h.refusedDay = day;
     return { ok: true, events: [{ type: 'helperRefused', farmId: farm.id, name: h.name, reason }] };
+  },
+
+  /** Remont zrujnowanej stodoły (cecha działki ze świata): stodoła za ułamek ceny, bez szczebla drzewka. */
+  repairRuin(state, data, farm, { featureId }) {
+    const f = (farm.features ?? []).find((x) => x.id === featureId && x.type === 'ruinedBarn');
+    if (!f) return fail('unknownBuilding');
+    const price = ruinRepairPrice(data, f);
+    if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
+    spend(farm, price, 'build');
+    farm.features = farm.features.filter((x) => x !== f);
+    const kind = data.worldgen.features.defs.ruinedBarn.building;
+    const b = placeStartBuilding(state, data, farm, kind, { plotId: f.plotId, x: f.x, z: f.z, rot: 0 });
+    const events = [{ type: 'buildingBuilt', farmId: farm.id, buildingId: b.id, kind, price, repaired: true }];
+    addXp(data, farm, 'buildingBuilt', 1, events);
+    return { ok: true, events };
   },
 
   // ---------- sad ----------

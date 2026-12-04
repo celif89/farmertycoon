@@ -229,7 +229,8 @@
       "syrup": 5,
       "beeSuit": 40,
       "wateringCan": 8,
-      "hay": 1.1
+      "hay": 1.1,
+      "smoker": 15
     },
     "vetPrice": 25,
     "premiumEggDailyLimit": 14

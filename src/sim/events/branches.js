@@ -42,6 +42,7 @@ export function branchRequirement(state, data, def, farm) {
 
 /** Mnożnik szansy zdarzenia gałęzi (umiejętności, ulepszenia). */
 export function branchChance(state, data, defId, farm, c) {
+  c = param(data, farm, `eventChance_${defId}`, c); // świat: skraj lasu, położenie działki
   if (defId === 'marten' || defId === 'rabbitFox') c = param(data, farm, 'rabbitThreat', c);
   if (defId === 'rabbitEscape' && hasRun(data, farm)) c *= data.events.defs.rabbitEscape.params.runFactor;
   if (defId === 'dziadekJozek' && (farm.firsts ?? []).includes('jozek')) c *= data.events.defs.dziadekJozek.params.repeatFactor;

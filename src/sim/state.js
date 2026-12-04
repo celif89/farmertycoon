@@ -21,6 +21,8 @@ import { createWeatherState, ensureWeather } from './farming/weather.js';
 import { createTownState } from './farming/town.js';
 import { createMachinesState } from './farming/machines.js';
 import { createWorkState } from './farming/work.js';
+import { applyStart, applyWorldToFarm } from './starts.js';
+import { generateWorld, codeToSeed } from './worldgen.js';
 
 export const SAVE_VERSION = 6;
 
@@ -205,7 +207,10 @@ export function stage5FarmFields() {
 
 /** Pola całej gry z etapu 5 (świat z ziarna, tryb, scenariusz). */
 export function stage5StateFields() {
-  return {};
+  return {
+    world: null, // świat z kodu wsi (src/sim/worldgen.js); null = klasyczne Kokoszkowo (stare zapisy, testy)
+    mode: { type: 'free', scenario: null }, // free | scenario | sandbox
+  };
 }
 
 function emptyStats() {
@@ -253,9 +258,14 @@ export function scheduleLayTime(state, data, hen, season) {
   hen.layAt = start + Math.floor(random(state) * (end - start));
 }
 
-export function createNewGame(data, { seed, difficulty = data.difficulty.default, customDifficulty = null } = {}) {
+/**
+ * Nowa gra. Opcje etapu 5: start (kurnik | ogrodek | swinka | pasieka), code – kod wsi (świat z generatora;
+ * bez kodu klasyczne Kokoszkowo bez cech działki), rivals: 'legacy' (boty z kurnikiem – testy), 'classic'
+ * (Heniek i Grażyna ze startem wg charakteru) albo 'random' (losowi sąsiedzi z puli starts.json → rivals.pool).
+ */
+export function createNewGame(data, { seed, difficulty = data.difficulty.default, customDifficulty = null, start = data.starts.default, code = null, rivals = 'legacy', mode = 'free' } = {}) {
   const b = data.balance;
-  const realSeed = seedToUint32(seed ?? b.start.seed);
+  const realSeed = code ? codeToSeed(data, code) : seedToUint32(seed ?? b.start.seed);
   const diff = resolveDifficulty(data, difficulty, customDifficulty);
   const state = {
     version: SAVE_VERSION,
@@ -274,21 +284,40 @@ export function createNewGame(data, { seed, difficulty = data.difficulty.default
     playerStats: createStatsState(),
     weather: createWeatherState(),
     town: createTownState(data),
+    ...stage5StateFields(),
   };
+  state.mode = { type: mode, scenario: null };
+  if (code) state.world = generateWorld(data, code, { start });
   const player = createFarm(state, data, {
     id: 'farm1', name: b.start.playerName, owner: 'Ty', ownerShort: 'Ty', ownerType: 'player',
     color: b.start.playerColor, plotId: b.start.playerPlotId, cash: diff.params.startCash, feed: b.start.inventory.feed,
   });
   state.land.owners[player.plotId] = player.id;
-  setupStartingCoop(state, data, player, b.start.hens, b.start.eggsInNest);
-  for (const f of data.ai.farms) {
-    const farm = createFarm(state, data, { ...f, ownerType: 'ai', cash: f.startCash, feed: f.startFeed });
+  if (start === 'kurnik' && !code) setupStartingCoop(state, data, player, b.start.hens, b.start.eggsInNest);
+  else applyStart(state, data, player, start, { hens: b.start.hens, eggsInNest: b.start.eggsInNest });
+  if (state.world) applyWorldToFarm(state, data, player, state.world);
+  const pool = rivals === 'random' ? shuffledPool(state, data) : null;
+  data.ai.farms.forEach((f, i) => {
+    const who = pool ? { ...f, ...pool[i] } : f;
+    const farm = createFarm(state, data, { ...who, ownerType: 'ai', cash: f.startCash, feed: f.startFeed });
     state.land.owners[farm.plotId] = farm.id;
-    setupStartingCoop(state, data, farm, f.startHens, randomInt(state, 0, 2));
-    farm.coops[0].feeder = 10;
-  }
+    if (pool) farm.trait = pool[i].trait;
+    const options = rivals === 'legacy' ? ['kurnik'] : pool ? data.starts.order : data.starts.rivals.classicStarts[f.id] ?? ['kurnik'];
+    const rivalStart = options.length > 1 ? pick(state, options) : options[0];
+    if (rivalStart === 'kurnik' && rivals === 'legacy') setupStartingCoop(state, data, farm, f.startHens, randomInt(state, 0, 2));
+    else applyStart(state, data, farm, rivalStart, { hens: f.startHens, eggsInNest: randomInt(state, 0, 2) });
+    if (farm.coops[0]) farm.coops[0].feeder = 10;
+  });
   ensureWeather(state, data);
   return state;
+}
+
+/** Losowi sąsiedzi: dwie osoby z puli (imię, kolor, charakter = profil bota). */
+function shuffledPool(state, data) {
+  const list = [...data.starts.rivals.pool];
+  const out = [];
+  while (out.length < data.ai.farms.length && list.length) out.push(list.splice(Math.floor(random(state) * list.length), 1)[0]);
+  return out;
 }
 
 function setupStartingCoop(state, data, farm, hens, eggsInNest) {

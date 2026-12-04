@@ -255,6 +255,7 @@ function finishTaskEffect(state, data, farm, t, w, events) {
       const res = storeHarvest(state, data, owner, out.item, out.qty, { weights: out.weights });
       owner.stats.harvests = (owner.stats.harvests ?? 0) + 1;
       if (crop === 'potato') owner.stats.potatoesHarvested = (owner.stats.potatoesHarvested ?? 0) + out.qty;
+      if (bed.garden && !bed.patch) owner.stats.gardenKg = (owner.stats.gardenKg ?? 0) + out.qty;
       owner.stats.cropUnits = owner.stats.cropUnits ?? {};
       owner.stats.cropUnits[out.item] = (owner.stats.cropUnits[out.item] ?? 0) + out.qty;
       recordStat(state, data, owner, 'harvests');

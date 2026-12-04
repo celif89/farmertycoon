@@ -185,7 +185,7 @@ export function livestockMidnight(state, data, farm, events) {
     const cap = buildingDef(data, b).capacity;
     const count = herd.filter((a) => !(a.role === 'piglet' && a.nurseDays > 0)).length;
     // woda i brud
-    b.water = clamp(r3(b.water - C[sp === 'cow' ? 'waterUsePerCowDay' : 'waterUsePerPigDay'] * count), 0, 1);
+    b.water = clamp(r3(b.water - param(data, farm, 'waterUse', C[sp === 'cow' ? 'waterUsePerCowDay' : 'waterUsePerPigDay'] * count)), 0, 1);
     b.dirt = clamp(r3(b.dirt + C[sp === 'cow' ? 'dirtPerCowDay' : 'dirtPerPigDay'] * count * (3 / Math.max(3, cap)) * (count > cap ? 1.5 : 1)), 0, 1);
     b.manure = r3((b.manure ?? 0) + herd.reduce((s, a) => s + (a.role === 'piglet' && a.nurseDays > 0 ? 0 : C.manurePerDay * (a.role === 'calf' || a.role === 'piglet' ? 0.5 : 1)), 0));
     // jedzenie z koryta

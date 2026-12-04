@@ -277,5 +277,12 @@
     "desc": "Podlewanie grządek – zwłaszcza w szklarni.",
     "kind": "farmUpgrade",
     "unlock": "garden"
+  },
+  "smoker": {
+    "name": "Podkurzacz",
+    "icon": "💨",
+    "desc": "Dym uspokaja pszczoły – przy miodobraniu mniej się złoszczą.",
+    "kind": "farmUpgrade",
+    "unlock": "bees"
   }
 }

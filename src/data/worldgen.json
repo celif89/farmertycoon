@@ -1,0 +1,74 @@
+{
+  "_opis": "Generator świata z kodu wsi (src/sim/worldgen.js). Ten sam kod = ta sama wieś. Wszystkie pule mają wagi (weight). mods = modyfikatory parametrów jak w umiejętnościach (param, op, value) – trafiają do farm.mods gracza. Generator odrzuca światy niegrywalne dla wybranego startu (rules) i losuje dalej (maxTries).",
+  "code": { "alphabet": "ABCDEFGHJKLMNPRSTUWXYZ23456789", "length": 6 },
+  "maxTries": 20,
+  "soils": {
+    "light": { "name": "lekka, piaszczysta", "weight": 3, "desc": "Lepsze ziemniaki i marchew, słabsza pszenica. Szybko wysycha.", "mods": [{ "param": "yield_root", "op": "mul", "value": 1.15 }, { "param": "yield_grain", "op": "mul", "value": 0.9 }, { "param": "soilDry", "op": "mul", "value": 1.2 }] },
+    "heavy": { "name": "ciężka, gliniasta", "weight": 3, "desc": "Lepsza pszenica i kapusta, słabsze warzywa korzeniowe.", "mods": [{ "param": "yield_grain", "op": "mul", "value": 1.15 }, { "param": "yield_veg", "op": "mul", "value": 1.1 }, { "param": "yield_root", "op": "mul", "value": 0.9 }] },
+    "wet": { "name": "podmokła", "weight": 2, "desc": "Bujna łąka i długo trzyma wilgoć, ale zboża i korzenie słabsze.", "mods": [{ "param": "meadowGrowth", "op": "mul", "value": 1.3 }, { "param": "soilDry", "op": "mul", "value": 0.6 }, { "param": "yield_grain", "op": "mul", "value": 0.9 }, { "param": "yield_root", "op": "mul", "value": 0.92 }] },
+    "loam": { "name": "dobra, próchniczna", "weight": 2, "desc": "Wszystko rośnie po trochu lepiej.", "mods": [{ "param": "cropYield", "op": "mul", "value": 1.05 }] }
+  },
+  "terrains": {
+    "flat": { "name": "płasko", "weight": 3, "desc": "Równa działka – łatwo się buduje i orze.", "mods": [] },
+    "hill": { "name": "na pagórku", "weight": 2, "desc": "Piękny widok. Woda spływa, ziemia schnie szybciej, za to rzadziej marznie.", "mods": [{ "param": "soilDry", "op": "mul", "value": 1.15 }, { "param": "frostDamage", "op": "mul", "value": 0.7 }] }
+  },
+  "locations": {
+    "roadside": { "name": "przy drodze", "weight": 3, "desc": "Dużo przechodniów – stoisko sprzedaje więcej, ale kot sąsiada częściej zagląda.", "mods": [{ "param": "standTraffic", "op": "mul", "value": 1.4 }, { "param": "eventChance_catThief", "op": "mul", "value": 1.3 }] },
+    "secluded": { "name": "na uboczu", "weight": 2, "desc": "Cisza i spokój. Mniej przechodniów przy stoisku, mniej kradzieży.", "mods": [{ "param": "standTraffic", "op": "mul", "value": 0.7 }, { "param": "eventChance_catThief", "op": "mul", "value": 0.6 }] }
+  },
+  "features": {
+    "count": { "0": 2, "1": 4, "2": 3 },
+    "defs": {
+      "oldOrchard": { "name": "stary sad", "icon": "🍎", "weight": 3, "desc": "Kilka starych jabłoni i śliw – owoce do sprzedania już od pierwszego lata.", "trees": { "count": [3, 5], "kinds": ["apple", "apple", "plum"], "age": [260, 420] }, "area": [10, 8] },
+      "pond": { "name": "staw", "icon": "💧", "weight": 2, "desc": "Woda dla zwierząt pod ręką – poidła wysychają wolniej. (Kaczki w przyszłości.)", "area": [7, 5], "mods": [{ "param": "waterUse", "op": "mul", "value": 0.7 }] },
+      "forestEdge": { "name": "skraj lasu", "icon": "🌲", "weight": 2, "desc": "Pszczoły zbierają spadź (miód spadziowy), ale lis i dziki zaglądają częściej.", "edge": true, "mods": [{ "param": "foxChance", "op": "mul", "value": 1.3 }, { "param": "eventChance_boars", "op": "mul", "value": 1.5 }, { "param": "eventChance_rabbitFox", "op": "mul", "value": 1.5 }] },
+      "flowerMeadow": { "name": "łąka kwietna", "icon": "🌼", "weight": 3, "desc": "Kwiaty od wiosny do lata – raj dla pszczół.", "area": [9, 6] },
+      "ruinedBarn": { "name": "zrujnowana stodoła", "icon": "🏚️", "weight": 2, "desc": "Stara stodoła do remontu – taniej niż budowa nowej.", "area": [9, 7], "building": "barn", "repairFactor": 0.35 }
+    }
+  },
+  "years": {
+    "normal": { "name": "zwyczajny", "weight": 4, "weather": {}, "drought": 1, "frost": 1, "gossip": [] },
+    "dry": { "name": "suchy", "weight": 2, "weather": { "sunny": 1.35, "rain": 0.7, "storm": 0.8 }, "drought": 1.8, "frost": 1, "gossip": ["Stary Józek mówi, że jaskółki latają wysoko – będzie suche lato.", "W studni u sołtysa woda już opada, a to dopiero wiosna."] },
+    "wet": { "name": "mokry", "weight": 2, "weather": { "rain": 1.45, "sunny": 0.8, "drought": 0.5 }, "drought": 0.4, "frost": 1, "gossip": ["Żaby rechoczą jak szalone – deszczu będzie w bród.", "Babcia Jadzia czuje w kościach mokry rok."] },
+    "frosty": { "name": "mroźny", "weight": 1, "weather": { "snow": 1.4 }, "drought": 1, "frost": 1.8, "gossip": ["Gęsi odleciały wcześnie – zima będzie sroga.", "Kora na brzozach gruba jak nigdy. Szykuj drewno!"] }
+  },
+  "surroundings": {
+    "_opis": "Co kwitnie w okolicy wsi – dla pszczół (forage jak w bees.json → forage.features).",
+    "count": { "1": 2, "2": 3, "3": 1 },
+    "defs": {
+      "rapeseedFields": { "name": "pola rzepaku za wsią", "weight": 3, "forage": { "rapeseed": { "spring": 0.25 } } },
+      "limeAlley": { "name": "aleja lip przy kościele", "weight": 3, "forage": { "lime": { "summer": 0.25 } } },
+      "acacias": { "name": "akacje przy drodze na Wólkę", "weight": 2, "forage": { "acacia": { "spring": 0.22 } } },
+      "buckwheatFields": { "name": "gryka u sąsiadów", "weight": 2, "forage": { "buckwheat": { "summer": 0.2 } } },
+      "heath": { "name": "wrzosowisko za lasem", "weight": 1, "forage": { "multiflower": { "autumn": 0.15 } } },
+      "willows": { "name": "wierzby nad strumykiem", "weight": 2, "forage": { "multiflower": { "spring": 0.12 } } }
+    }
+  },
+  "village": {
+    "houses": [
+      { "id": "h0", "x": -42, "z": 1 }, { "id": "h1", "x": -32, "z": -4.5 }, { "id": "h2", "x": -36, "z": 16 },
+      { "id": "h3", "x": -24, "z": 10 }, { "id": "h4", "x": -12, "z": 10.5 }, { "id": "h5", "x": 14, "z": -8 },
+      { "id": "h6", "x": 24, "z": -12 }, { "id": "h7", "x": 36, "z": -15 }, { "id": "h8", "x": 42, "z": 3 },
+      { "id": "h9", "x": 16, "z": -26 }
+    ],
+    "styles": 8,
+    "firstNames": ["Pani Krystyna", "Pan Edek", "Babcia Jadzia", "Pan Mietek", "Pani Zosia", "Pan Tadek", "Pani Danusia", "Pan Romek", "Pani Hela", "Pan Leszek", "Pani Ela", "Pan Bogdan", "Pani Teresa", "Pan Staszek", "Ciocia Wiesia"],
+    "traits": {
+      "sweetTooth": { "name": "łasuch", "text": "uwielbia miód i truskawki", "weight": 2, "likes": ["honey", "strawberry"] },
+      "gardener": { "name": "warzywniak", "text": "kupuje dużo warzyw", "weight": 2, "likes": ["vegetables"] },
+      "baker": { "name": "piecze ciasta", "text": "zawsze potrzebuje jajek", "weight": 2, "likes": ["egg"] },
+      "meatLover": { "name": "smakosz", "text": "lubi królika na niedzielny obiad", "weight": 1, "likes": ["rabbit", "pork"] },
+      "jamMaker": { "name": "robi przetwory", "text": "skupuje owoce na dżemy", "weight": 2, "likes": ["fruit"] },
+      "milkman": { "name": "lubi nabiał", "text": "kupuje mleko i ser", "weight": 1, "likes": ["milk"] },
+      "thrifty": { "name": "oszczędny", "text": "kupuje mało, ale chętnie oddaje resztki", "weight": 2, "likes": [], "scraps": 1.5 }
+    },
+    "likeFactor": 1.25,
+    "scrapsHouses": 6
+  },
+  "rules": {
+    "_opis": "Odrzucanie światów: pasieka potrzebuje kwiatów w okolicy (suma pożytku wiosną i latem), świnka – dość domów z resztkami, ogródek – gleby nie skrajnie suchej na pagórku.",
+    "pasieka": { "minForage": { "spring": 0.75, "summer": 0.8 } },
+    "swinka": { "minScrapsHouses": 3 },
+    "ogrodek": { "forbid": [["light", "hill"]] }
+  }
+}

@@ -77,6 +77,8 @@ export function occupiedRects(state, data, plotId, ignoreId = null) {
     for (const b of f.buildings ?? []) if (b.plotId === plotId && b.id !== ignoreId) out.push({ id: b.id, kind: 'building', rect: kindFootprint(data, b.type, b.level, b.x, b.z, b.rot) });
     for (const b of f.beds ?? []) if (b.plotId === plotId && b.id !== ignoreId && !b.cover) out.push({ id: b.id, kind: 'bed', rect: kindFootprint(data, b.garden ? 'gardenBed' : 'bed', 1, b.x, b.z, 0) });
     for (const t of f.trees ?? []) if (t.plotId === plotId && t.id !== ignoreId) out.push({ id: t.id, kind: 'tree', rect: kindFootprint(data, 'tree', 1, t.x, t.z, 0) });
+    // cechy działki ze świata (staw, łąka kwietna, ruina stodoły) zajmują miejsce
+    for (const ft of f.features ?? []) if (ft.plotId === plotId && ft.rect && ft.id !== ignoreId) out.push({ id: ft.id, kind: 'feature', rect: ft.rect });
   }
   return out;
 }

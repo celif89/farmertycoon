@@ -199,6 +199,11 @@ export function apiaryMidnight(state, data, farm, events, yesterday = null) {
       events.push({ type: 'colonyDied', farmId: farm.id, hiveId: h.id, reason: season === 'winter' ? 'winter' : 'weak' });
     }
   }
+  // pierwsza wiosna po zimie z żywymi rodzinami = przezimowana pasieka
+  if (prev.season.id === 'winter' && calendarOf(state.time.minute, data).season.id === 'spring' && farm.hives.length) {
+    farm.stats.wintersSurvived = (farm.stats.wintersSurvived ?? 0) + 1;
+    events.push({ type: 'beesWintered', farmId: farm.id, hives: farm.hives.length });
+  }
   farm.pollination = pollinationOf(data, farm);
 }
 
@@ -249,7 +254,7 @@ export function harvestHive(state, data, farm, h, { extractor }) {
   const keep = Math.max(0, total - (jars * H.jarKg) / factor);
   for (const t of Object.keys(h.honey)) h.honey[t] = r3((h.honey[t] / total) * keep);
   h.honeyTotal = r3((h.honeyTotal ?? 0) + jars * H.jarKg);
-  h.mood = clamp(r3((h.mood ?? 0.8) - 0.3 / queenDef(data, h.queen.breed).temper), 0, 1);
+  h.mood = clamp(r3((h.mood ?? 0.8) - (farm.upgrades?.smoker ? 0.15 : 0.3) / queenDef(data, h.queen.breed).temper), 0, 1);
   farm.honeyTypes = farm.honeyTypes ?? {};
   const isNew = !farm.honeyTypes[type];
   farm.honeyTypes[type] = (farm.honeyTypes[type] ?? 0) + jars;

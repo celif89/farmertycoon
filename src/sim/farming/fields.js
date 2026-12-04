@@ -119,7 +119,7 @@ export function bedsMidnight(state, data, farm, yesterday, events) {
   for (const bed of farm.beds ?? []) {
     // grządki wysychają szybciej; pod folią deszcz nie podlewa – trzeba konewką
     const rain = bed.cover ? 0 : wType?.moisture ?? 0;
-    const dry = bed.cover ? G.cover.dryPerDay : bed.garden ? G.dryPerDay : 0;
+    const dry = param(data, farm, 'soilDry', bed.cover ? G.cover.dryPerDay : bed.garden ? G.dryPerDay : 0);
     bed.moisture = clamp(r2(bed.moisture + rain - dry), 0, 1);
     if (!bed.crop) {
       if (bed.soil !== 'grass') bed.weeds = clamp(r2(bed.weeds + B.weedsPerDay * 0.5), 0, 1);
@@ -282,7 +282,8 @@ export function pastureAvailable(state, data, farm) {
 export function meadowsMidnight(state, data, farm) {
   const prev = calendarOf(state.time.minute - 1, data);
   const year = calendarOf(state.time.minute, data).year;
-  const g = data.crops.meadow.growth[prev.season.id] ?? 0;
+  const g0 = data.crops.meadow.growth[prev.season.id] ?? 0;
+  const g = g0 > 0 ? param(data, farm, 'meadowGrowth', g0) : g0;
   for (const m of farm.meadows ?? []) {
     m.grass = clamp(r2(m.grass + g), 0, 1);
     if (m.year !== year) {

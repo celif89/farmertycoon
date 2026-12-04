@@ -50,6 +50,9 @@ export function gossipCandidates(state, data) {
     }
   }
   if (cal.season.id === 'autumn' && cal.dayInSeason >= 5) lines.push(g.winterComing);
+  // charakter roku ze świata (worldgen.json → years): podpowiedź, nie wprost
+  const yearLines = state.world ? data.worldgen.years[state.world.year]?.gossip ?? [] : [];
+  if (yearLines.length && cal.day % 3 === 1) lines.push(yearLines[Math.floor(cal.day / 3) % yearLines.length]);
   if (!lines.length) lines.push(g.nothing);
   return lines;
 }

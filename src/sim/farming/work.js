@@ -8,7 +8,7 @@ import { findFarm } from '../state.js';
 import { addXp, markFirst } from '../progression.js';
 import { recordStat, recordBest } from '../stats.js';
 import { addCash } from '../economy.js';
-import { cropDef, findBed, isReady, plowBed, sowBed, fertilizeBed, weedBed, harvestBed, findMeadow, mowYield, canMow, canWorkFields } from './fields.js';
+import { cropDef, findBed, isReady, plowBed, sowBed, fertilizeBed, weedBed, harvestBed, findMeadow, mowYield, canMow, canWorkFields, canSow } from './fields.js';
 import { storeHarvest } from './storage.js';
 import { tractorReady, tractorDef, fuelNeed, rollBreakdown, hasTool } from './machines.js';
 import { todayWeather, isRainy } from './weather.js';
@@ -36,6 +36,12 @@ export function workDuration(state, data, farm, action, method, target) {
     return Math.max(20, Math.round(area * (method === 'machine' ? w.machinePerM2 : w.handPerM2)));
   }
   if (method === 'machine') return w.machine;
+  // grządka 2×2 w ogródku: ułamek czasu pracy na zagonie
+  if (target.bed?.garden) {
+    // bez konewki podlewa się wiadrem – wolniej (crops.json → garden.noCanWaterFactor)
+    const can = action === 'water' && !farm?.upgrades?.wateringCan ? data.crops.garden.noCanWaterFactor ?? 1 : 1;
+    return Math.max(4, Math.round(w.hand * data.crops.garden.workFactor * can));
+  }
   if (action === 'harvest' && target.bed?.crop && cropDef(data, target.bed.crop)?.grain) return w.grainHand;
   return w.hand;
 }
@@ -56,9 +62,14 @@ export function checkBedAction(state, data, bed, action, { crop } = {}) {
       if (bed.soil !== 'plowed') return 'needPlow';
       const c = cropDef(data, crop);
       if (!c) return 'unknownCrop';
-      if (!c.sowSeasons.includes(calendarOf(state.time.minute, data).season.id)) return 'wrongSeason';
+      if (bed.garden && c.fieldOnly) return 'fieldOnlyCrop';
+      if (!canSow(state, data, crop, state.time.minute, bed)) return 'wrongSeason';
       return null;
     }
+    case 'water':
+      if (!bed.garden) return 'gardenOnly';
+      if (bed.moisture >= 0.9) return 'wetEnough';
+      return null;
     case 'fertilize':
       if (bed.fertility >= data.crops.bed.maxFertility - 0.05) return 'fertileEnough';
       return null;
@@ -101,25 +112,28 @@ export function workMinute(state, data, farm, events) {
   const q = farm.work?.queue;
   const mod = minuteOfDay(state.time.minute, data);
   const [from, to] = data.machines.workHours;
-  const inHours = mod >= from * 60 && mod < to * 60 && canWorkFields(state, data);
+  const hours = mod >= from * 60 && mod < to * 60;
+  const inHours = hours && canWorkFields(state, data);
   if (farm.machines?.tractor) tractorMinute(state, data, farm, inHours);
   if (!q?.length) return;
-  const workers = inHours ? workersNow(state, data, farm) : [];
+  // zimą (ziemia zamarznięta) można pracować tylko w szklarni
+  const workers = hours ? workersNow(state, data, farm) : [];
+  const workable = (t) => inHours || Boolean(t.bedId && findBed(targetOf(state, farm, t).owner, t.bedId)?.cover);
   const present = new Set(workers.map((w) => w.id));
   // pracownik zszedł z pola – jego praca czeka
   for (const t of q) {
-    if (t.status === 'running' && !present.has(t.worker)) {
+    if (t.status === 'running' && (!present.has(t.worker) || !workable(t))) {
       if (t.method === 'machine') stopTractorMidway(state, data, farm, t);
       t.status = 'queued';
       t.worker = null;
     }
   }
-  if (!inHours) return;
+  if (!hours) return;
   for (const w of workers) {
     if (q.some((t) => t.status === 'running' && t.worker === w.id)) continue;
     const machineBusy = q.some((t) => t.status === 'running' && t.method === 'machine');
     for (const t of q) {
-      if (t.status !== 'queued') continue;
+      if (t.status !== 'queued' || !workable(t)) continue;
       if (t.method === 'machine') {
         if (machineBusy || !tractorReady(state, farm) || farm.machines.tractor.trip) continue;
         if (w.id !== 'farmer' && w.machines < data.machines.machineSkillToDrive) continue;
@@ -235,12 +249,17 @@ function finishTaskEffect(state, data, farm, t, w, events) {
       weedBed(bed);
       events.push(base);
       break;
+    case 'water':
+      bed.moisture = 1;
+      events.push(base);
+      break;
     case 'harvest': {
       const crop = bed.crop;
       const out = harvestBed(state, data, owner, bed);
       const res = storeHarvest(state, data, owner, out.item, out.qty, { weights: out.weights });
       owner.stats.harvests = (owner.stats.harvests ?? 0) + 1;
       if (crop === 'potato') owner.stats.potatoesHarvested = (owner.stats.potatoesHarvested ?? 0) + out.qty;
+      if (bed.garden && !bed.patch) owner.stats.gardenKg = (owner.stats.gardenKg ?? 0) + out.qty;
       owner.stats.cropUnits = owner.stats.cropUnits ?? {};
       owner.stats.cropUnits[out.item] = (owner.stats.cropUnits[out.item] ?? 0) + out.qty;
       recordStat(state, data, owner, 'harvests');

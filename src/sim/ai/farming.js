@@ -10,7 +10,7 @@ import { findFreeSpot, plotsForSale, plotPrice, plotDef, farmPlots } from '../la
 import { cropDef, findMeadow, canMow, canSow, isReady, estimateReadyDay } from '../farming/fields.js';
 import { bedTask, machineTool } from '../farming/work.js';
 import { hasTool, hasTractor } from '../farming/machines.js';
-import { beastsIn, isLactating, milkingWindow, occupancy, buildingDef } from '../farming/livestock.js';
+import { beastsIn, isLactating, milkingWindow, occupancy, buildingDef, dailyNeed } from '../farming/livestock.js';
 import { isTownOpen, grainPrice } from '../farming/town.js';
 import { storeRoom } from '../farming/storage.js';
 import { isMarketOpen, marketPrice } from '../market.js';
@@ -34,10 +34,10 @@ export function aiMilking(state, data, farm, exec) {
 }
 
 /** Codzienna obsługa zwierząt gospodarskich: woda, sprzątanie, karmienie, zakupy paszy. */
-function careLivestock(state, data, farm, p, exec) {
+export function careLivestock(state, data, farm, p, exec) {
   const fid = farm.id;
   for (const b of farm.buildings) {
-    if (!SHEDS[b.type] || !beastsIn(farm, b.id).length) continue;
+    if (!data.buildings[b.type]?.species || !beastsIn(farm, b.id).length) continue;
     if (b.water < 0.7) exec({ type: 'waterBuilding', farmId: fid, buildingId: b.id });
     if (b.dirt > 0.4) exec({ type: 'cleanBuilding', farmId: fid, buildingId: b.id });
     const herdSize = beastsIn(farm, b.id).length;
@@ -46,10 +46,11 @@ function careLivestock(state, data, farm, p, exec) {
       exec({ type: 'buy', farmId: fid, item: 'hay', qty: herdSize * 6, place: 'town' });
     }
     let plan = feedPlan(data, farm, b, 1.6);
-    if (!plan.length && b.trough < 1) {
+    // brak własnej paszy, a koryto na mniej niż dzień (np. same resztki od sąsiadów) – dokupujemy
+    if (!plan.length && b.trough < Math.max(1, dailyNeed(data, farm, b) * 0.9)) {
       // nie ma własnej paszy – kupujemy (siano dla krów w miasteczku, paszę dla świń w sklepie)
       if (b.type === 'cowshed' && isTownOpen(state, data)) exec({ type: 'buy', farmId: fid, item: 'hay', qty: Math.max(2, beastsIn(farm, b.id).length * 3), place: 'town' });
-      if (b.type === 'pigsty') exec({ type: 'buy', farmId: fid, item: 'feed', qty: Math.max(1, Math.ceil(beastsIn(farm, b.id).length / 2)) });
+      if (data.buildings[b.type].species === 'pig') exec({ type: 'buy', farmId: fid, item: 'feed', qty: Math.max(1, Math.ceil(beastsIn(farm, b.id).length / 2)) });
       plan = feedPlan(data, farm, b, 1.6);
     }
     for (const it of plan) exec({ type: 'feedTrough', farmId: fid, buildingId: b.id, item: it.item, qty: it.qty });
@@ -102,7 +103,8 @@ function sellProduce(state, data, farm, p, exec) {
 function invest(state, data, farm, p, exec, free) {
   const F = p.farming;
   const fid = farm.id;
-  for (const step of F.invest ?? []) {
+  const steps = F.invest ?? [];
+  for (const [i, step] of steps.entries()) {
     if (step === 'fieldPlot' || step === 'meadowPlot') {
       const want = step === 'fieldPlot' ? F.fieldPlots ?? 1 : F.meadowPlots ?? 0;
       const have = step === 'fieldPlot' ? fieldPlots(state, data, farm).length : farm.meadows.length;
@@ -122,7 +124,9 @@ function invest(state, data, farm, p, exec, free) {
       return 'done';
     }
     if (step === 'homeField') {
-      if (!isUnlocked(data, farm, 'field') || farm.beds.some((b) => b.plotId === farm.plotId)) continue;
+      if (!isUnlocked(data, farm, 'field') || farm.beds.some((b) => b.plotId === farm.plotId && !b.garden)) continue;
+      // budynek wcześniej w kolejce profilu (np. obora) jeszcze nie stoi – zagony nie mogą zająć mu miejsca na podwórku
+      if (steps.slice(0, i).some((s) => data.buildings[s] && !farm.buildings.some((b) => b.type === s))) continue;
       if (free() < 20) return 'saving';
       const r = exec({ type: 'layoutField', farmId: fid, plotId: farm.plotId });
       if (r?.ok) return 'done';
@@ -171,7 +175,7 @@ function invest(state, data, farm, p, exec, free) {
 
 /** Dokupione działki pod pole (bez działki domowej – ta jest osobnym krokiem 'homeField'). */
 function fieldPlots(state, data, farm) {
-  return [...new Set(farm.beds.map((b) => b.plotId))].filter((id) => !plotDef(data, id).home);
+  return [...new Set(farm.beds.filter((b) => !b.garden).map((b) => b.plotId))].filter((id) => !plotDef(data, id).home);
 }
 
 /** Co posiać na zagonie teraz (wg profilu, z płodozmianem). */
@@ -182,7 +186,7 @@ function chooseCrop(state, data, farm, p, bed) {
   const ok = list.filter((c) => canSow(state, data, c) && (cropDef(data, c).winterHardy || estimateReadyDay(state, data, c, cal.day + 1) !== null));
   if (!ok.length) return null;
   // kolejny zagon – kolejna uprawa z listy; płodozmian: nie to samo co poprzednio
-  const idx = farm.beds.indexOf(bed);
+  const idx = farm.beds.filter((b) => !b.garden).indexOf(bed);
   const options = ok.filter((c) => c !== bed.lastCrop);
   const pool = options.length ? options : ok;
   return pool[idx % pool.length];
@@ -192,7 +196,9 @@ function chooseCrop(state, data, farm, p, bed) {
 function fieldWork(state, data, farm, p, exec, free) {
   const fid = farm.id;
   const cal = calendarOf(state.time.minute, data);
-  if (cal.season.id === 'winter' || !farm.beds.length) return;
+  // grządki ogródka (garden) obsługuje ai/branches.js – tu tylko zagony polowe
+  const beds = farm.beds.filter((b) => !b.garden);
+  if (cal.season.id === 'winter' || !beds.length) return;
   const machine = (action, bed) => hasTractor(farm) && hasTool(farm, machineTool(data, action, bed));
   const queued = farm.work.queue.length;
   const limit = hasTractor(farm) ? 14 : 6;
@@ -202,12 +208,12 @@ function fieldWork(state, data, farm, p, exec, free) {
     return exec({ type: 'fieldWork', farmId: fid, bedIds: [bed.id], action, method: machine(action, bed) ? 'machine' : 'hand', ...extra })?.ok;
   };
   // żniwa zbożowe bez kombajnu – wynajem, gdy dużo gotowych zagonów
-  const grainReady = farm.beds.filter((b) => isReady(b) && cropDef(data, b.crop).grain && !bedTask(farm, b.id));
+  const grainReady = beds.filter((b) => isReady(b) && cropDef(data, b.crop).grain && !bedTask(farm, b.id));
   if (grainReady.length >= 3 && !hasTool(farm, 'combine') && !farm.machines.combineRental && free() > grainReady.length * data.machines.combineRental.pricePerBed + 30) {
     exec({ type: 'rentCombine', farmId: fid });
   }
   const rented = new Set(farm.machines.combineRental?.beds ?? []);
-  for (const bed of farm.beds) {
+  for (const bed of beds) {
     if (farm.work.queue.length >= limit) break;
     if (bedTask(farm, bed.id) || rented.has(bed.id)) continue;
     if (isReady(bed)) { go(bed, 'harvest'); continue; }
@@ -275,6 +281,17 @@ function herd(state, data, farm, p, exec, free) {
     if (a.role === 'cow' && !bull && (a.lactation ?? 0) < 0.7 && free() > 60) exec({ type: 'breedAnimal', farmId: fid, animalId: a.id });
     if (a.role === 'sow' && !farm.livestock.some((x) => x.motherId === a.id && x.role === 'piglet') && free() > 50) exec({ type: 'breedAnimal', farmId: fid, animalId: a.id });
   }
+}
+
+/**
+ * Czy bot ma do zrobienia albo odkłada na odblokowaną już inwestycję z profilu (obora, ciągnik, działka…)?
+ * Próba „na sucho” – polecenia nie są wysyłane. Profil z rungsAfterInvest nie kupuje wtedy szczebli drzewka,
+ * żeby szczeble nie zjadały pieniędzy odkładanych na budynek.
+ */
+export function investSaving(state, data, farm, p) {
+  if (!farmingActive(data, farm, p)) return false;
+  // 'done' (stać nas na inwestycję) też wstrzymuje szczeble – inwestycja ma pierwszeństwo
+  return invest(state, data, farm, p, () => ({ ok: false }), () => farm.cash - (p.cashBuffer ?? 0)) !== 'none';
 }
 
 /** Codzienny obchód gospodarstwa rolnego bota. */

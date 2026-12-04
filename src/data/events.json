@@ -403,6 +403,260 @@
         "spray": "Oprysk zadziałał – w oborze cisza i spokój.",
         "wait": "Muchy pobrzęczą jeszcze kilka dni. Sprzątanie obory trochę pomaga."
       }
+    },
+    "hornets": {
+      "title": "Szerszenie przy ulach",
+      "icon": "🐝",
+      "scope": "farm",
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "chance": 0.035,
+      "minDay": 6,
+      "hour": 13,
+      "expiresHours": 20,
+      "forewarn": false,
+      "requires": "hives",
+      "params": {
+        "trapPrice": 12,
+        "loss": 0.15,
+        "reduceFactor": 0.4
+      },
+      "texts": {
+        "happened": "Szerszenie krążą przy wylotkach i łapią pszczoły w locie! Pułapki z syropem kosztują {price}. Możesz też zwęzić wylotki albo przeczekać.",
+        "happenedAi": "Szerszenie napadły na pasiekę {farmGen}.",
+        "trap": "Pułapki wiszą na płocie – szerszenie wpadają do syropu, a pszczoły odetchnęły.",
+        "reduce": "Wylotki zwężone. Strażniczki bronią wejścia, straty są niewielkie.",
+        "wait": "Szerszenie odleciały same, ale zabrały sporo pszczół.",
+        "expired": "Szerszenie przez całą dobę polowały na pszczoły. Rodziny są słabsze."
+      }
+    },
+    "marten": {
+      "title": "Kuna w obejściu",
+      "icon": "🦡",
+      "scope": "farm",
+      "seasons": null,
+      "chance": 0.025,
+      "minDay": 6,
+      "hour": 3,
+      "forewarn": true,
+      "requires": "rabbitsOrHives",
+      "params": {
+        "minKill": 1,
+        "maxKill": 2,
+        "safeLevel": 3,
+        "hallSafe": 0.7,
+        "hiveStores": 3
+      },
+      "texts": {
+        "forewarn": "{owner} mówi, że w nocy coś grzebało pod szopą koło {farmGen}. Chyba kuna…",
+        "rabbits": "W nocy kuna przecisnęła się przez szparę w klatce i zabrała {names}. Trzeba załatać siatkę.",
+        "hive": "Kuna dobrała się w nocy do ula i wyjadła trochę zapasów. Pszczoły są rozdrażnione.",
+        "happenedAi": "Kuna narobiła w nocy szkód w {farmGen}.",
+        "noVictims": "Kuna kręciła się w nocy koło szopy, ale nic nie wskórała."
+      }
+    },
+    "rabbitFox": {
+      "title": "Lis przy wybiegu",
+      "icon": "🦊",
+      "scope": "farm",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "chance": 0.02,
+      "minDay": 6,
+      "hour": 4,
+      "forewarn": true,
+      "requires": "rabbitRun",
+      "params": {
+        "fenceSafe": 0.6
+      },
+      "texts": {
+        "forewarn": "{owner} widział o świcie lisa przy wybiegu królików {farmGen}.",
+        "happened": "Lis podkopał się pod siatką wybiegu i porwał królika {name}. Na trawie zostały tylko kłaczki.",
+        "happenedAi": "Lis porwał królika z wybiegu {farmGen}.",
+        "fence": "Lis próbował podkopać się pod wybieg, ale mocny płot go zatrzymał."
+      }
+    },
+    "rabbitEscape": {
+      "title": "Królik w kapuście sąsiada!",
+      "icon": "🐇",
+      "scope": "farm",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ],
+      "chance": 0.03,
+      "minDay": 4,
+      "hour": 8,
+      "expiresHours": 8,
+      "forewarn": false,
+      "requires": "rabbits",
+      "params": {
+        "fine": 8,
+        "rep": -2,
+        "repGood": 1,
+        "runFactor": 1.6,
+        "houses": [
+          "h1",
+          "h2",
+          "h3",
+          "h4",
+          "h5",
+          "h6"
+        ]
+      },
+      "texts": {
+        "happened": "{name} przecisnął się przez płot i siedzi w kapuście sąsiada, chrupiąc najładniejszą główkę! Złapiesz uciekiniera, zapłacisz sąsiadowi {fine} za szkodę, czy machniesz ręką?",
+        "happenedAi": "Królik z {farmGen} wyjadał kapustę sąsiadowi. Cała wieś miała ubaw z pościgu.",
+        "catch": "Po trzech okrążeniach grządek {name} dał się złapać. Sąsiad śmiał się do łez.",
+        "pay": "Sąsiad przyjął pieniądze i sam przyniósł królika w koszyku.",
+        "ignore": "{name} pokicał w stronę lasu. Sąsiad długo jeszcze narzekał na zjedzoną kapustę.",
+        "expired": "{name} nie wrócił – pewnie zamieszkał w lesie. Sąsiad jest obrażony o kapustę."
+      }
+    },
+    "honeyFestival": {
+      "title": "Święto miodu",
+      "icon": "🍯",
+      "scope": "village",
+      "seasons": [
+        "summer"
+      ],
+      "chance": 0.08,
+      "minDay": 12,
+      "hour": 7,
+      "forewarn": "always",
+      "requires": "honey",
+      "params": {
+        "items": [
+          "honeyRapeseed",
+          "honeyLime",
+          "honeyBuckwheat",
+          "honeyAcacia",
+          "honeyMulti",
+          "honeyDew",
+          "wax",
+          "pollen"
+        ],
+        "demandFactor": 2.5,
+        "contestHour": 15,
+        "prize": 40,
+        "rep": 5
+      },
+      "texts": {
+        "forewarn": "Jutro Święto miodu! Na najbliższym targu wszyscy będą pytać o miód, a o 15:00 konkurs na najlepszy miód we wsi.",
+        "happened": "Święto miodu! Na placu pachnie miodem i woskiem. Zgłosisz swój miód do konkursu? (wyniki o 15:00)",
+        "entered": "Słoik z twoim miodem stoi na stole jury. Wyniki o 15:00!",
+        "skipped": "Tym razem tylko próbujesz cudzych miodów.",
+        "winner": "Konkurs miodów wygrywa: {owner}! Nagroda {prize} i dyplom z pszczółką.",
+        "noEntrants": "Jury czekało, ale nikt nie przyniósł miodu. Konkurs przełożono na przyszły rok."
+      }
+    },
+    "dziadekJozek": {
+      "title": "Dziadek Józek w odwiedzinach",
+      "icon": "👴",
+      "scope": "farm",
+      "minor": true,
+      "seasons": null,
+      "chance": 0.03,
+      "minDay": 3,
+      "hour": 11,
+      "forewarn": false,
+      "requires": "branches",
+      "params": {
+        "rep": 1,
+        "xp": 15,
+        "repeatFactor": 0.6,
+        "gifts": [
+          {
+            "item": "jar",
+            "qty": 6,
+            "requires": "apiary1",
+            "text": "Przyniósł {qty} słoików po ogórkach – „na miód jak znalazł”. I radzi: „Pszczół nie poganiaj, one wiedzą lepiej”."
+          },
+          {
+            "item": "syrup",
+            "qty": 2,
+            "requires": "apiary1",
+            "text": "Zostawił {qty} porcje syropu: „Na jesień, żeby pszczółki nie głodowały”."
+          },
+          {
+            "item": "slugPellets",
+            "qty": 1,
+            "requires": "garden1",
+            "text": "Dał paczkę granulatu na ślimaki: „Po deszczu ślimaki zjedzą ci sałatę do gołej ziemi”."
+          },
+          {
+            "item": "hay",
+            "qty": 4,
+            "requires": "rabbits1",
+            "text": "Przywiózł taczką {qty} snopki siana dla królików: „Królik bez siana to smutny królik”."
+          },
+          {
+            "item": "potato",
+            "qty": 10,
+            "requires": "pigs1",
+            "text": "Przyniósł wiadro ziemniaków ({qty} kg) dla świnki: „Niech rośnie jak na drożdżach”."
+          },
+          {
+            "item": "feed",
+            "qty": 5,
+            "text": "Zostawił worek paszy ({qty} kg): „Za dawnych czasów to się wszystko robiło ręcznie”."
+          }
+        ]
+      },
+      "texts": {
+        "happened": "Dziadek Józek, najstarszy gospodarz we wsi, wpadł na herbatę i pogaduchy."
+      }
+    },
+    "orchardBumper": {
+      "title": "Urodzaj w sadach",
+      "icon": "🍎",
+      "scope": "village",
+      "minor": true,
+      "seasons": [
+        "summer",
+        "autumn"
+      ],
+      "chance": 0.05,
+      "minDay": 10,
+      "hour": 9,
+      "forewarn": false,
+      "requires": "fruitTrees",
+      "params": {
+        "factor": 1.4
+      },
+      "texts": {
+        "happened": "Taki urodzaj, że gałęzie się uginają! Na drzewach owocowych jest dużo więcej owoców niż zwykle – zbierz je, zanim spadną."
+      }
+    },
+    "blossomFrost": {
+      "title": "Przymrozek na kwiaty",
+      "icon": "🌸",
+      "scope": "village",
+      "seasons": [
+        "spring"
+      ],
+      "chance": 0.06,
+      "minDay": 3,
+      "hour": 4,
+      "forewarn": true,
+      "requires": "blossoms",
+      "params": {
+        "loss": 0.4,
+        "bedDamage": [
+          0.1,
+          0.3
+        ]
+      },
+      "texts": {
+        "forewarn": "Radio zapowiada na noc przymrozek. Kwitnące drzewa i truskawki mogą przemarznąć.",
+        "happened": "W nocy chwycił przymrozek. Część kwiatów na drzewach i truskawkach zbrązowiała – owoców będzie mniej."
+      }
     }
   },
   "gossip": {

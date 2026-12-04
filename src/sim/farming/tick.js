@@ -9,6 +9,10 @@ import { storageMidnight, quickSalePrice } from './storage.js';
 import { townMidnight, dairyTruck } from './town.js';
 import { workMinute, enqueueTask, finishTask } from './work.js';
 import { herdMinute } from './herd.js';
+import { rabbitsMidnight } from '../branches/rabbits.js';
+import { orchardMidnight } from '../branches/orchard.js';
+import { apiaryMidnight, apiaryMinute } from '../branches/apiary.js';
+import { slugsMidnight, scrapsMinute, standMinute } from '../branches/village.js';
 
 /** Czy gospodarstwo ma ubezpieczenie upraw na bieżącą porę roku. */
 export function isInsured(state, data, farm) {
@@ -78,6 +82,11 @@ export function farmingMidnight(state, data, events) {
     bedsMidnight(state, data, farm, yesterday, events);
     meadowsMidnight(state, data, farm);
     livestockMidnight(state, data, farm, events);
+    // etap 5: króliki, sad, pasieka (po zagonach – kwitnienie), ślimaki po deszczu
+    rabbitsMidnight(state, data, farm, events);
+    orchardMidnight(state, data, farm, events);
+    apiaryMidnight(state, data, farm, events, yesterday);
+    slugsMidnight(state, data, farm, yesterday, events);
     storageMidnight(state, data, farm, { rainy });
   }
 }
@@ -88,6 +97,9 @@ export function farmingMinute(state, data, events, mod) {
     if (farm.bankrupt) continue;
     workMinute(state, data, farm, events);
     herdMinute(state, data, farm, events);
+    scrapsMinute(state, data, farm, events);
+    standMinute(state, data, farm, events);
+    apiaryMinute(state, data, farm, events);
     if (mod % 60 === 0 && farm.milk?.length) {
       const lost = spoilMilk(state, data, farm);
       if (lost > 0) events.push({ type: 'milkSpoiled', farmId: farm.id, liters: lost });

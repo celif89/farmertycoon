@@ -1,0 +1,116 @@
+{
+  "_opis": "Króliki (etap 5): żyją w farm.livestock jako species 'rabbit' (role: doe – samica, buck – samiec, kit – młode). Wszystkie dni to dni gry (rok = 40 dni). feedPerDay – jednostki paszy dziennie na dorosłego; feeds – value (jednostki z 1 sztuki towaru) i quality. runGraze – część pożywienia z wybiegu (zagroda) w ciepłe pory. crowding – ścisk (więcej królików niż miejsc): choroby × crowdSick, brud szybciej.",
+  "feedPerDay": 0.3,
+  "kitFeedFactor": 0.5,
+  "feeds": {
+    "carrot": {
+      "value": 1,
+      "quality": 1.15
+    },
+    "hay": {
+      "value": 6,
+      "quality": 0.9
+    },
+    "lettuce": {
+      "value": 0.6,
+      "quality": 1.0
+    },
+    "cabbage": {
+      "value": 0.6,
+      "quality": 0.85
+    },
+    "parsley": {
+      "value": 0.5,
+      "quality": 1.1
+    },
+    "radish": {
+      "value": 0.4,
+      "quality": 0.95
+    },
+    "feed": {
+      "value": 10,
+      "quality": 1.05
+    }
+  },
+  "feedOrder": [
+    "carrot",
+    "lettuce",
+    "parsley",
+    "radish",
+    "cabbage",
+    "hay",
+    "feed"
+  ],
+  "runGraze": 0.4,
+  "runGrazeSeasons": [
+    "spring",
+    "summer",
+    "autumn"
+  ],
+  "waterUsePerDay": 0.05,
+  "dirtPerDay": 0.04,
+  "manurePerDay": 0.03,
+  "crowdSick": 4,
+  "crowdDirt": 2,
+  "sickChance": 0.004,
+  "sickDirtyFactor": 2.5,
+  "sickSpread": 0.15,
+  "sickDays": 3,
+  "sickDeathChance": 0.25,
+  "vetCost": 8,
+  "pregnancyDays": 3,
+  "litter": [
+    3,
+    6
+  ],
+  "mateChance": 0.45,
+  "restDays": 2,
+  "weanDays": 4,
+  "adultDays": 9,
+  "maxAgeDays": 200,
+  "hungryLossDays": 3,
+  "inheritanceUpgrade": [
+    0.04,
+    0.03,
+    0.015
+  ],
+  "names": {
+    "doe": [
+      "Puszka",
+      "Kicia",
+      "Śnieżka",
+      "Marchewka",
+      "Bunia",
+      "Fasolka",
+      "Zuzia",
+      "Kruszynka",
+      "Mela",
+      "Pestka",
+      "Uszatka",
+      "Gapcia"
+    ],
+    "buck": [
+      "Kicuś",
+      "Bobik",
+      "Uszak",
+      "Fred",
+      "Kłapouch",
+      "Hopek",
+      "Tuptuś",
+      "Szarak",
+      "Ferdek"
+    ]
+  },
+  "shop": {
+    "buy": {
+      "rabbitGrey": 18,
+      "rabbitWhite": 20
+    },
+    "breederBuyFactor": 1.6,
+    "meatPerKg": 5.5,
+    "breederSellFactor": 1.0,
+    "kitSellAgeDays": 5,
+    "marketLiveFactor": 0.9
+  },
+  "_opisShop": "Zakup: pospolite w sklepie U Krysi (buy), rasowe u hodowcy (value × breederBuyFactor, wymaga szczebla Króliki: Rasy). Sprzedaż: skup w miasteczku (waga × meatPerKg), hodowca (rasowe i lepsze: value × breederSellFactor), targ – żywe (value × marketLiveFactor, w dni targowe)."
+}

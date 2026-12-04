@@ -1,0 +1,140 @@
+{
+  "_opis": "Scenariusze (etap 5). start – start z starts.json; code – stały kod wsi (ta sama wieś za każdym razem); startDay – dzień kalendarza na początku (31 = pierwszy dzień zimy); days – limit czasu; setup – dodatki do startu; world – nadpisania świata (cechy działki, okolica, charakter roku); rules – reguły specjalne; goals – wszystkie muszą być spełnione (typy jak w celach HUD + reputation, rank, debtPaid, survive); lose – warunki porażki; stars – każdy spełniony warunek po wygranej daje dodatkowy kłos (1–3). Dialogi: who + text. Odblokowanie: unlockedFrom – pierwsze dwa od razu, kolejne po wygraniu poprzedniego (postęp zapisywany osobno od gry).",
+  "order": ["spadek", "miasto", "zima", "dozynki", "pszczelarz"],
+  "scenarios": {
+    "spadek": {
+      "name": "Spadek po dziadku",
+      "icon": "👴",
+      "desc": "Dziadek zostawił ci zarośnięte gospodarstwo: stary chlewik ze świnką, trzy ule ze słabymi rodzinami, zrujnowaną stodołę… i dług w banku spółdzielczym. Spłać 520 zł w ciągu roku w czterech ratach: 100 zł w połowie lata, 150 zł w połowie jesieni, 150 zł na początku zimy i 120 zł na koniec roku. Nadwyżkę możesz wpłacić wcześniej. (o 18:00 bank sam pobiera ratę z konta).",
+      "start": "swinka",
+      "code": "DZADEK",
+      "days": 40,
+      "cash": 120,
+      "unlocked": true,
+      "setup": { "extraRungs": ["apiary1", "orchard1"], "hives": 3, "colonyStrength": 0.35, "upgrades": { "beeSuit": true }, "inventory": { "jar": 10, "potato": 20 } },
+      "world": { "features": ["ruinedBarn", "oldOrchard"] },
+      "debt": { "total": 520, "dues": [{ "day": 15, "amount": 100 }, { "day": 25, "amount": 150 }, { "day": 33, "amount": 150 }, { "day": 40, "amount": 120 }], "dueHour": 18 },
+      "goals": [{ "type": "debtPaid", "target": 1, "title": "Spłać dług dziadka (520 zł)" }],
+      "lose": [{ "type": "missedInstallment" }, { "type": "timeUp" }],
+      "stars": [{ "type": "cashAtEnd", "min": 150, "title": "Zostało co najmniej 150 zł" }, { "type": "debtPaidBy", "day": 30, "title": "Dług spłacony przed zimą" }],
+      "dialogues": {
+        "intro": [
+          { "who": "Sołtys", "icon": "🎩", "text": "Wnuk Józefa! Kopę lat. Dziadek był porządnym gospodarzem, tylko z bankiem się nie dogadał…" },
+          { "who": "Pani Krystyna", "icon": "👵", "text": "Dziadek zawsze dawał mi miód na przeziębienie. Jak ci pomóc, to przynosimy resztki dla świnki!" },
+          { "who": "Pan Mietek", "icon": "🧔", "text": "A ja mu pożyczyłem kosiarkę w osiemdziesiątym dziewiątym i do dziś nie oddał. Ale dobra, nie będę się czepiał wnuka." }
+        ],
+        "win": [{ "who": "Kierownik banku", "icon": "🏦", "text": "Dług spłacony co do grosza. Dziadek byłby dumny – i pewnie by nie uwierzył." }],
+        "lose": [{ "who": "Kierownik banku", "icon": "🏦", "text": "Niestety, rata nie wpłynęła. Bank zajmuje ziemię. Może następnym razem…" }]
+      }
+    },
+    "miasto": {
+      "name": "Z miasta na wieś",
+      "icon": "🏙️",
+      "desc": "Rzuciłeś korporację i kupiłeś gospodarstwo. Pieniędzy dużo, ale we wsi nikt ci nie ufa: gorsze ceny i mało kupców przy stoisku, dopóki nie zdobędziesz zaufania. Cel: reputacja 80 i pierwsze miejsce w rankingu w niecałe dwa lata (70 dni).",
+      "start": "kurnik",
+      "code": "MASTA2",
+      "days": 70,
+      "cash": 1500,
+      "reputation": 0,
+      "unlocked": true,
+      "rules": { "trust": { "below": 50, "mods": [{ "param": "marketPrice", "op": "mul", "value": 0.85 }, { "param": "standTraffic", "op": "mul", "value": 0.5 }, { "param": "rabbitPrice", "op": "mul", "value": 0.9 }] } },
+      "goals": [
+        { "type": "reputation", "target": 80, "title": "Reputacja 80" },
+        { "type": "rank", "target": 1, "title": "Pierwsze miejsce w rankingu" }
+      ],
+      "lose": [{ "type": "timeUp" }, { "type": "bankrupt" }],
+      "stars": [{ "type": "daysLeft", "min": 8, "title": "Ponad tydzień przed czasem" }, { "type": "cashAtEnd", "min": 1500, "title": "Nie straciłeś oszczędności" }],
+      "dialogues": {
+        "intro": [
+          { "who": "Pani Krystyna", "icon": "👵", "text": "O, miastowy. Pewnie myśli, że jajka rosną w lodówce." },
+          { "who": "Sołtys", "icon": "🎩", "text": "U nas szacunek zdobywa się pracą, nie portfelem. Pomóż ludziom, pokaż się na festynie, sprzedawaj uczciwie – to cię polubią." }
+        ],
+        "win": [{ "who": "Sołtys", "icon": "🎩", "text": "No proszę! Miastowy, a pierwszy gospodarz we wsi. Wszyscy mówią o tobie z szacunkiem." }],
+        "lose": [{ "who": "Pani Krystyna", "icon": "👵", "text": "Mówiłam, że miastowy długo nie wytrzyma…" }]
+      }
+    },
+    "zima": {
+      "name": "Zima stulecia",
+      "icon": "❄️",
+      "desc": "Zaczynasz w środku srogiej zimy: kilka kur, para królików i jeden ul. Paszy mało, mróz trzaska. Przetrwaj do wiosny bez straty żadnego zwierzęcia i bez długów.",
+      "start": "kurnik",
+      "code": "ZMNA22",
+      "startDay": 31,
+      "days": 10,
+      "cash": 20,
+      "unlocked": false,
+      "setup": { "hens": 11, "extraRungs": ["rabbits1", "apiary1"], "hutch": true, "rabbits": [{ "sex": "f", "breed": "rabbitGrey" }, { "sex": "m", "breed": "rabbitGrey" }], "hives": 1, "colonyStrength": 0.25, "inventory": { "feed": 1, "hay": 3, "syrup": 1 } },
+      "world": { "year": "frosty" },
+      "goals": [{ "type": "survive", "target": 1, "title": "Dotrwaj do wiosny bez strat i bez długów" }],
+      "lose": [{ "type": "animalLost" }, { "type": "negativeCash" }],
+      "stars": [{ "type": "cashAtEnd", "min": 80, "title": "Na wiosnę 80 zł w kieszeni" }, { "type": "animalsAtEnd", "min": 15, "title": "Na wiosnę 15 zwierząt lub więcej (przybyło młodych)" }],
+      "dialogues": {
+        "intro": [
+          { "who": "Listonosz", "icon": "📮", "text": "W radiu mówią, że takiej zimy nie było od stu lat. Pasza drożeje, drogi zawiane…" },
+          { "who": "Dziadek Józek", "icon": "👴", "text": "Kurom ciepło i woda, królikom siano, pszczołom spokój i zapas. Wtedy wszystko przetrwa." }
+        ],
+        "win": [{ "who": "Dziadek Józek", "icon": "👴", "text": "Słyszysz? Szpaki wróciły! Przetrwałeś zimę stulecia – i to bez jednej straty." }],
+        "lose": [{ "who": "Listonosz", "icon": "📮", "text": "Ta zima była silniejsza… Na wiosnę spróbujesz jeszcze raz?" }]
+      }
+    },
+    "dozynki": {
+      "name": "Królowa dożynek",
+      "icon": "👑",
+      "desc": "Wieś szykuje się do konkursów: największa dynia na dożynkach, najpiękniejsza krowa albo kura i najlepszy miód na Święcie miodu. Wygraj wszystkie trzy w ciągu 2 lat – konkurenci też się starają!",
+      "start": "kurnik",
+      "code": "KRWNA2",
+      "days": 80,
+      "cash": 250,
+      "unlocked": false,
+      "setup": { "extraRungs": ["garden1", "apiary1"], "hives": 2, "upgrades": { "beeSuit": true }, "inventory": { "jar": 6 } },
+      "world": { "surroundings": ["limeAlley", "willows"] },
+      "rules": { "festivals": [{ "event": "festival", "season": "summer", "day": 3 }, { "event": "honeyFestival", "season": "summer", "day": 7 }] },
+      "goals": [
+        { "type": "stat", "stat": "pumpkinWins", "target": 1, "title": "Największa dynia na dożynkach" },
+        { "type": "statSum", "stats": ["cowWins", "henWins"], "target": 1, "title": "Najpiękniejsza krowa albo kura" },
+        { "type": "stat", "stat": "honeyWins", "target": 1, "title": "Najlepszy miód na Święcie miodu" }
+      ],
+      "lose": [{ "type": "timeUp" }, { "type": "bankrupt" }],
+      "stars": [{ "type": "daysLeft", "min": 40, "title": "Wszystko w pierwszym roku" }, { "type": "statAtEnd", "stat": "contestsWon", "min": 5, "title": "5 wygranych konkursów" }],
+      "dialogues": {
+        "intro": [
+          { "who": "Pani Grażyna", "icon": "👒", "text": "Moje kury są najpiękniejsze w gminie od dwunastu lat. Ale proszę, próbuj." },
+          { "who": "Heniek", "icon": "🧢", "text": "Dynia? Ja mam dynię jak traktor! No, prawie." }
+        ],
+        "win": [{ "who": "Sołtys", "icon": "🎩", "text": "Trzy konkursy, trzy wygrane! Ogłaszam cię Królową dożynek – albo Królem, jak kto woli!" }],
+        "lose": [{ "who": "Pani Grażyna", "icon": "👒", "text": "Następnym razem może się uda. Moje kury i tak są najpiękniejsze." }]
+      }
+    },
+    "pszczelarz": {
+      "name": "Pszczelarz z pasją",
+      "icon": "🐝",
+      "desc": "Tylko pasieka i sad. Okolica pełna kwiatów: rzepak, akacje, lipy, gryka i las. Pożytek jest tu dużo bogatszy niż gdzie indziej. Zbierz w Księdze wszystkie 6 rodzajów miodu i sprzedaj 20 słoików w rok. Odbieraj miód zaraz po każdym kwitnieniu!",
+      "start": "pasieka",
+      "code": "PSZCZA",
+      "days": 40,
+      "cash": 120,
+      "unlocked": false,
+      "setup": { "extraRungs": ["orchard1"], "inventory": { "jar": 30 }, "mods": [{ "param": "honeyYield", "op": "mul", "value": 1.6 }] },
+      "world": { "features": ["flowerMeadow", "forestEdge"], "surroundings": ["rapeseedFields", "acacias", "limeAlley", "buckwheatFields"] },
+      "rules": { "allowedBranches": ["apiary", "orchard"] },
+      "goals": [
+        { "type": "honeyTypes", "target": 6, "title": "6 rodzajów miodu w Księdze" },
+        { "type": "stat", "stat": "honeyJarsSold", "target": 20, "title": "Sprzedaj 20 słoików miodu" }
+      ],
+      "lose": [{ "type": "timeUp" }, { "type": "bankrupt" }],
+      "stars": [{ "type": "daysLeft", "min": 8, "title": "Przed zimą" }, { "type": "hivesAtEnd", "min": 6, "title": "6 rodzin w pasiece" }],
+      "dialogues": {
+        "intro": [
+          { "who": "Dziadek Józek", "icon": "👴", "text": "Rzepak kwitnie na początku wiosny, akacja pod jej koniec. Lipa na początku lata, gryka później, a spadź z lasu pod koniec lata. Kto odbiera miód w porę, ten ma wszystkie rodzaje." }
+        ],
+        "win": [{ "who": "Dziadek Józek", "icon": "👴", "text": "Sześć miodów i dwadzieścia słoików! Jesteś prawdziwym pszczelarzem z pasją." }],
+        "lose": [{ "who": "Dziadek Józek", "icon": "👴", "text": "Pszczoły uczą cierpliwości. Za rok pójdzie lepiej." }]
+      }
+    }
+  },
+  "sandbox": {
+    "_opis": "Piaskownica: wszystko odblokowane, suwaki gotówki i trudności, bez rankingu i bez celów. Osobny zapis.",
+    "cash": { "min": 100, "max": 20000, "step": 100, "default": 5000 },
+    "start": "kurnik"
+  }
+}

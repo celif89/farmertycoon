@@ -63,6 +63,8 @@ export function coopFootprint(data, level, x, z, rot) {
 /** Prostokąt zajmowany przez dowolny obiekt na siatce: kurnik, budynek etapu 4 albo zagon. */
 export function kindFootprint(data, kind, level, x, z, rot) {
   if (kind === 'bed') return rotateRect(data.buildings.bed.footprint, x, z, rot);
+  if (kind === 'tree') return rotateRect(data.buildings.tree.footprint, x, z, rot);
+  if (kind === 'gardenBed') return rotateRect(data.buildings.gardenBed.footprint, x, z, rot);
   const def = data.buildings[kind];
   return rotateRect(def.levels[Math.min(level, def.levels.length) - 1].footprint, x, z, rot);
 }
@@ -73,7 +75,10 @@ export function occupiedRects(state, data, plotId, ignoreId = null) {
   for (const f of state.farms) {
     for (const c of f.coops) if (c.plotId === plotId && c.id !== ignoreId) out.push({ id: c.id, kind: 'coop', rect: coopFootprint(data, c.level, c.x, c.z, c.rot) });
     for (const b of f.buildings ?? []) if (b.plotId === plotId && b.id !== ignoreId) out.push({ id: b.id, kind: 'building', rect: kindFootprint(data, b.type, b.level, b.x, b.z, b.rot) });
-    for (const b of f.beds ?? []) if (b.plotId === plotId && b.id !== ignoreId) out.push({ id: b.id, kind: 'bed', rect: kindFootprint(data, 'bed', 1, b.x, b.z, 0) });
+    for (const b of f.beds ?? []) if (b.plotId === plotId && b.id !== ignoreId && !b.cover) out.push({ id: b.id, kind: 'bed', rect: kindFootprint(data, b.garden ? 'gardenBed' : 'bed', 1, b.x, b.z, 0) });
+    for (const t of f.trees ?? []) if (t.plotId === plotId && t.id !== ignoreId) out.push({ id: t.id, kind: 'tree', rect: kindFootprint(data, 'tree', 1, t.x, t.z, 0) });
+    // cechy działki ze świata (staw, łąka kwietna, ruina stodoły) zajmują miejsce
+    for (const ft of f.features ?? []) if (ft.plotId === plotId && ft.rect && ft.id !== ignoreId) out.push({ id: ft.id, kind: 'feature', rect: ft.rect });
   }
   return out;
 }
@@ -93,9 +98,41 @@ export function canPlace(state, data, farm, { plotId, x, z, rot = 0, level = 1, 
   const [px0, pz0, px1, pz1] = plot.rect;
   const m = 0.5;
   if (rect[0] < px0 + m || rect[1] < pz0 + m || rect[2] > px1 - m || rect[3] > pz1 - m) return { ok: false, reason: 'outsidePlot', rect };
-  for (const r of plot.reserved ?? []) if (overlap(rect, r)) return { ok: false, reason: 'noSpace', rect };
+  for (const r of plot.reserved ?? []) {
+    // ogródek przy domu (zarezerwowany prostokąt z punktem plot.garden) jest miejscem na grządki
+    if (kind === 'gardenBed' && plot.garden && plot.garden.x >= r[0] && plot.garden.x <= r[2] && plot.garden.z >= r[1] && plot.garden.z <= r[3]) continue;
+    if (overlap(rect, r)) return { ok: false, reason: 'noSpace', rect };
+  }
   for (const o of occupiedRects(state, data, plotId, ignoreId ?? ignoreCoopId)) if (overlap(rect, o.rect)) return { ok: false, reason: 'noSpace', rect };
   return { ok: true, rect };
+}
+
+/**
+ * Wolne miejsce na grządkę 2×2: najpierw ogródek przy domu (siatka co 2,5 m wokół plot.garden),
+ * potem wolne miejsca na działkach gospodarstwa. Zwraca { plotId, x, z } albo null.
+ */
+export function findGardenSpot(state, data, farm) {
+  const plots = farmPlots(state, farm);
+  for (const plotId of plots) {
+    const g = plotDef(data, plotId).garden;
+    if (!g) continue;
+    for (let dz = -2.5; dz <= 5; dz += 2.5) {
+      for (let dx = -2.5; dx <= 2.5; dx += 2.5) {
+        const x = g.x + dx;
+        const z = g.z + dz;
+        if (canPlace(state, data, farm, { plotId, x, z, kind: 'gardenBed' }).ok) return { plotId, x, z };
+      }
+    }
+  }
+  for (const plotId of plots) {
+    const [x0, z0, x1, z1] = plotDef(data, plotId).rect;
+    for (let z = z0 + 2; z < z1 - 2; z += 2.5) {
+      for (let x = x0 + 2; x < x1 - 2; x += 2.5) {
+        if (canPlace(state, data, farm, { plotId, x, z, kind: 'gardenBed' }).ok) return { plotId, x, z };
+      }
+    }
+  }
+  return null;
 }
 
 /**
@@ -105,7 +142,7 @@ export function canPlace(state, data, farm, { plotId, x, z, rot = 0, level = 1, 
  */
 export function findFreeSpot(state, data, farm, level = 1, kind = 'coop', { plots = null } = {}) {
   const step = 2;
-  const maxLevel = (kind === 'coop' ? data.buildings.coop : data.buildings[kind]).levels.length;
+  const maxLevel = (kind === 'coop' ? data.buildings.coop : data.buildings[kind])?.levels?.length ?? 1;
   let guard = 0;
   let fallback = null;
   for (const plotId of plots ?? farmPlots(state, farm)) {

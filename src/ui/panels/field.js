@@ -5,7 +5,7 @@ import { section, btn, lockNote, tabs } from '../windows.js';
 import { zl } from '../texts.js';
 import { ACTION_NAMES, ACTION_ICONS, SOIL_NAMES, PHASE_NAMES, weatherText, meter, itemLabel } from '../farmText.js';
 import {
-  isUnlocked, unlockLevel, farmPlots, plotDef, plotArea, cropDef, bedPhase, isReady, canWorkFields, canSow, estimateReadyDay,
+  isUnlocked, unlockLevel, unlockHint, farmPlots, plotDef, plotArea, cropDef, bedPhase, isReady, canWorkFields, canSow, estimateReadyDay,
   expectedYield, findMeadow, canMow, mowYield, meadowArea, bedTask, isInsured, todayWeather, forecastFor, calendarOf, hasTool,
 } from '../../sim/index.js';
 
@@ -88,7 +88,7 @@ export function fieldPanel(game, { plotId: focusPlot = null, bedId = null } = {}
       const fc = forecastFor(state, data, farm);
       setText(weatherLine, `Dziś: ${weatherText(data, w)} · prognoza: ${fc.map((f) => weatherText(data, f)).join(', ')}${canWorkFields(state, data) ? '' : ' · ❄️ ziemia zamarznięta'}${isInsured(state, data, farm) ? ' · 🛡️ ubezpieczone' : ''}`);
       const unlocked = isUnlocked(data, farm, 'field');
-      lock.replaceChildren(unlocked ? '' : el('div', { class: 'note warn' }, 'Pole odblokujesz na poziomie ', String(unlockLevel(data, 'field')), '. ', lockNote(unlockLevel(data, 'field'))));
+      lock.replaceChildren(unlocked ? '' : el('div', { class: 'note warn' }, 'Zagony na polu odblokujesz ', unlockHint(data, 'field'), '. ', btn('🌳 Rozwój gospodarstwa', () => game.openDevelopment())));
       for (const id of [...selected]) if (!farm.beds.some((b) => b.id === id)) selected.delete(id);
 
       const s = JSON.stringify(farm.beds.map((b) => [b.id, b.soil, b.crop, bedPhase(data, b), Math.round(b.weeds * 10), Math.round(b.moisture * 10), Math.round(b.fertility * 10), b.readyDay])) +
@@ -177,7 +177,7 @@ export function fieldPanel(game, { plotId: focusPlot = null, bedId = null } = {}
       const nonHome = owned.filter((pid) => !plotDef(data, pid).home);
       meadowsBox.replaceChildren(
         el('p', { class: 'note' }, 'Łąka to cała działka pod trawę. Krowy pasą się na niej od wiosny do jesieni (mniej siana w żłobie), a latem kosisz siano (do 2 razy w roku). Siano trzymasz w stodole.'),
-        meadowOk ? '' : lockNote(unlockLevel(data, 'meadow')),
+        meadowOk ? '' : lockNote(unlockHint(data, 'meadow')),
         ...(nonHome.length ? nonHome.map((pid) => {
           const m = findMeadow(farm, pid);
           const p = plotDef(data, pid);

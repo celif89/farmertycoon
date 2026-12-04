@@ -403,5 +403,250 @@
       4,
       4
     ]
+  },
+  "_opisEtap5": "Etap 5: grządka (gardenBed) i drzewo (tree) – tylko prostokąty na siatce. Budynki: szklarnia, klatki/zagroda dla królików (hutch, species: rabbit), zagroda dla świnki (pigPen, species: pig – działa jak mały chlewik), ul (hive – 1 rodzina), pawilon pszczeli (8 rodzin), stoisko przy drodze. buildable – można postawić poleceniem build.",
+  "gardenBed": {
+    "name": "Grządka",
+    "footprint": [
+      -1,
+      -1,
+      1,
+      1
+    ]
+  },
+  "tree": {
+    "name": "Drzewo",
+    "footprint": [
+      -1.2,
+      -1.2,
+      1.2,
+      1.2
+    ]
+  },
+  "greenhouse": {
+    "name": "Szklarnia foliowa",
+    "icon": "🫧",
+    "unlock": "greenhouse",
+    "buildable": true,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Tunel foliowy",
+        "cost": 90,
+        "value": 120,
+        "unlock": "greenhouse",
+        "footprint": [
+          -2.4,
+          -4.4,
+          2.4,
+          4.4
+        ],
+        "beds": [
+          [
+            -1.1,
+            -2.1
+          ],
+          [
+            1.1,
+            -2.1
+          ],
+          [
+            -1.1,
+            2.1
+          ],
+          [
+            1.1,
+            2.1
+          ]
+        ],
+        "body": {
+          "w": 4.4,
+          "d": 8.4,
+          "h": 2.4
+        }
+      }
+    ]
+  },
+  "hutch": {
+    "name": "Klatki dla królików",
+    "icon": "🐇",
+    "species": "rabbit",
+    "unlock": "rabbits",
+    "buildable": true,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Klatki",
+        "capacity": 6,
+        "cost": 30,
+        "value": 40,
+        "unlock": "rabbits",
+        "footprint": [
+          -1.8,
+          -1.2,
+          1.8,
+          1.2
+        ],
+        "troughCapacity": 8,
+        "body": {
+          "w": 3.2,
+          "d": 1.6,
+          "h": 1.4
+        }
+      },
+      {
+        "level": 2,
+        "name": "Zagroda z wybiegiem",
+        "capacity": 16,
+        "cost": 80,
+        "value": 120,
+        "unlock": "rabbitPen",
+        "footprint": [
+          -3.2,
+          -3.1,
+          3.2,
+          3.1
+        ],
+        "troughCapacity": 20,
+        "run": true,
+        "body": {
+          "w": 6.1,
+          "d": 5.9,
+          "h": 2.5
+        }
+      },
+      {
+        "level": 3,
+        "name": "Króliczarnia",
+        "capacity": 30,
+        "cost": 160,
+        "value": 260,
+        "unlock": "rabbitHall",
+        "footprint": [
+          -4.2,
+          -4.2,
+          4.2,
+          4.2
+        ],
+        "troughCapacity": 40,
+        "run": true,
+        "body": {
+          "w": 8.1,
+          "d": 8.0,
+          "h": 3.2
+        }
+      }
+    ]
+  },
+  "pigPen": {
+    "name": "Zagroda dla świnki",
+    "icon": "🐷",
+    "species": "pig",
+    "unlock": "pigPen",
+    "buildable": true,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Zagroda z budką",
+        "capacity": 2,
+        "cost": 40,
+        "value": 50,
+        "unlock": "pigPen",
+        "footprint": [
+          -2.5,
+          -1.5,
+          2.5,
+          4.5
+        ],
+        "troughCapacity": 12,
+        "body": {
+          "w": 2.6,
+          "d": 2.0,
+          "h": 1.4
+        }
+      }
+    ]
+  },
+  "hive": {
+    "name": "Ul",
+    "icon": "🐝",
+    "unlock": "bees",
+    "buildable": true,
+    "colonies": 1,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Ul",
+        "cost": 35,
+        "value": 30,
+        "unlock": "bees",
+        "footprint": [
+          -0.6,
+          -0.6,
+          0.6,
+          0.6
+        ],
+        "body": {
+          "w": 0.7,
+          "d": 0.7,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "beePavilion": {
+    "name": "Pawilon pszczeli",
+    "icon": "🏠",
+    "unlock": "beePavilion",
+    "buildable": true,
+    "colonies": 8,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Pawilon pszczeli",
+        "cost": 220,
+        "value": 250,
+        "unlock": "beePavilion",
+        "footprint": [
+          -3,
+          -1.5,
+          3,
+          1.5
+        ],
+        "winterLoss": 0.5,
+        "body": {
+          "w": 4.4,
+          "d": 2.45,
+          "h": 2.55
+        }
+      }
+    ]
+  },
+  "roadStand": {
+    "name": "Stoisko przy drodze",
+    "icon": "🧺",
+    "unlock": "roadStand",
+    "buildable": true,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Stoisko",
+        "cost": 45,
+        "value": 40,
+        "unlock": "roadStand",
+        "footprint": [
+          -1.3,
+          -0.8,
+          1.3,
+          0.8
+        ],
+        "slots": 4,
+        "body": {
+          "w": 2.3,
+          "d": 1.4,
+          "h": 2.1
+        }
+      }
+    ]
   }
 }

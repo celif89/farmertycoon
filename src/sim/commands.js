@@ -6,7 +6,7 @@ import { getPrice, canSpend, spend, earn, roundMoney, buildPrice } from './econo
 import {
   findFarm, findCoop, findAnimal, coopHasRoom, createAnimal, createCoop, removeAnimal, roostersIn,
 } from './state.js';
-import { addXp, markFirst, isUnlocked, canLearnSkill, skillNode } from './progression.js';
+import { addXp, markFirst, isUnlocked, canLearnSkill, skillNode, canBuyRung, rungDef } from './progression.js';
 import { shopEggRoom, recordShopEggs, isMarketOpen, marketPrice } from './market.js';
 import { feederCapacity, isCoopSick, takeEggsForBrooding, startBrood, isOld, maxBroodEggs, nurseryRoom } from './animals.js';
 import { resolveEvent } from './events/index.js';
@@ -14,10 +14,14 @@ import { resolveDifficulty, param } from './params.js';
 import { eggClassOf, rarityOf, rarityRank } from './breeds.js';
 import { recordStat, recordBest } from './stats.js';
 import { canPlace, plotPrice, plotOwner, auctionMinBid, plotDef } from './land.js';
-import { canFulfill, animalsForOrder, PRODUCE_ITEMS, takeProduce, completeOrder } from './orders.js';
-import { farmingHandlers, sellProduce, buySupplies } from './farming/commands.js';
+import { canFulfill, animalsForOrder, PRODUCE_ITEMS, LIVESTOCK_ORDER_ITEMS, takeProduce, completeOrder } from './orders.js';
+import { removeRabbit } from './branches/rabbits.js';
+import { removeBeast } from './farming/livestock.js';
+import { farmingHandlers, sellProduce, buySupplies, noteSold } from './farming/commands.js';
+import { branchHandlers } from './branches/commands.js';
 import { enqueueTask } from './farming/work.js';
 import { findBed } from './farming/fields.js';
+import { scenarioForbidsBranch, payDebt as payScenarioDebt } from './scenarios.js';
 
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
@@ -143,6 +147,8 @@ export const commandHandlers = {
 
   buy(state, data, farm, cmd) {
     const { item, qty } = cmd;
+    // wyposażenie (kombinezon, konewka, podkurzacz…) to nie towar do magazynu
+    if (data.items[item]?.kind === 'farmUpgrade') return commandHandlers.buyUpgrade(state, data, farm, cmd);
     if (item !== 'feed' || cmd.place === 'town') return buySupplies(state, data, farm, cmd);
     if (item !== 'feed') return fail('cannotBuy');
     if (!isPositiveInt(qty)) return fail('badQty');
@@ -305,7 +311,8 @@ export const commandHandlers = {
   /** Nowy kurnik na siatce: działka, środek (x, z), obrót rot (0–3). */
   buildCoop(state, data, farm, { plotId, x, z, rot = 0 }) {
     const b = data.buildings.coop;
-    if (!isUnlocked(data, farm, b.unlock)) return fail('locked');
+    // pierwszy kurnik daje szczebel „Drób: Kurnik”, kolejne – „Drób: Wylęg” (etap 5)
+    if (!isUnlocked(data, farm, farm.coops.length ? b.unlock : 'coop')) return fail('locked');
     const grid = data.balance.land.grid;
     const sx = Math.round(x / grid) * grid;
     const sz = Math.round(z / grid) * grid;
@@ -379,6 +386,7 @@ export const commandHandlers = {
     if (PRODUCE_ITEMS.includes(o.item)) {
       takeProduce(farm, o.item, o.qty);
       earn(farm, o.total, 'orders');
+      noteSold(data, farm, o.item, o.qty);
       if (o.item === 'milk') { recordStat(state, data, farm, 'milkSold', o.qty); farm.stats.milkSold = Math.round(((farm.stats.milkSold ?? 0) + o.qty) * 10) / 10; }
       const events = [];
       completeOrder(state, data, farm, o, events);
@@ -389,6 +397,16 @@ export const commandHandlers = {
       recordStat(state, data, farm, 'soldOrders', o.qty);
       recordStat(state, data, farm, 'eggRevenue', o.total);
       earn(farm, o.total, 'orders');
+    } else if (LIVESTOCK_ORDER_ITEMS.includes(o.item)) {
+      // króliki i tuczniki z farm.livestock (etap 5)
+      for (const a of animalsForOrder(data, farm, o).slice(0, o.qty)) {
+        if (a.species === 'rabbit') removeRabbit(state, data, farm, a, 'sold', o.unitPrice);
+        else removeBeast(state, data, farm, a, 'sold', o.unitPrice);
+      }
+      earn(farm, o.total, 'orders');
+      farm.stats.animalsSold += o.qty;
+      if (o.item === 'rabbit') farm.stats.rabbitsSold = (farm.stats.rabbitsSold ?? 0) + o.qty;
+      if (o.item === 'fattener') farm.stats.pigsSold = (farm.stats.pigsSold ?? 0) + o.qty;
     } else {
       const list = animalsForOrder(data, farm, o).slice(0, o.qty);
       for (const a of list) sellAway(state, data, farm, a, o.unitPrice, 'order', 'orders');
@@ -483,6 +501,25 @@ export const commandHandlers = {
     return { ok: true, events: [{ type: 'skillLearned', farmId: farm.id, skillId, name: node.name }] };
   },
 
+  /** Etap 5: kupno szczebla drzewka rozwoju (punkty rozwoju + złotówki). */
+  buyRung(state, data, farm, { rungId }) {
+    const check = canBuyRung(data, farm, rungId);
+    if (!check.ok) return fail(check.reason);
+    const r = rungDef(data, rungId);
+    if (scenarioForbidsBranch(state, data, r.branch.id)) return fail('scenarioRule');
+    if (r.cash) spend(farm, r.cash, 'build');
+    farm.development.points -= r.points ?? 1;
+    farm.development.owned.push(rungId);
+    return { ok: true, events: [{ type: 'rungBought', farmId: farm.id, rungId, branch: r.branch.id, name: r.name, unlocks: [...(r.unlocks ?? [])] }] };
+  },
+
+  /** Spłata długu w scenariuszu (wcześniej niż rata). */
+  payDebt(state, data, farm, { amount }) {
+    const r = payScenarioDebt(state, data, farm, amount);
+    if (r.error) return fail(r.error);
+    return { ok: true, events: [{ type: 'debtPaid', farmId: farm.id, amount: r.paid, left: r.left }] };
+  },
+
   eventChoice(state, data, farm, { eventId, choice }) {
     const events = [];
     const r = resolveEvent(state, data, farm, eventId, choice, events);
@@ -503,7 +540,7 @@ export const commandHandlers = {
   },
 };
 
-Object.assign(commandHandlers, farmingHandlers);
+Object.assign(commandHandlers, farmingHandlers, branchHandlers);
 
 function setStallPrice(state, data, farm, price) {
   if (price === null) {

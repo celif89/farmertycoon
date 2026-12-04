@@ -1,6 +1,37 @@
 // Menu gry: zapis, wczytanie, nowa gra, eksport/import, samouczek, poziom trudności, sterowanie.
 import { el } from '../dom.js';
 import { section, btn } from '../windows.js';
+import { saveInfo } from '../storage.js';
+import { copyText, describeLines, worldDescNode } from './newgame.js';
+
+const MODE_NAMES = { free: '🌻 Swobodna gra', scenario: '📖 Scenariusz', sandbox: '🏖️ Piaskownica' };
+
+/** Etap 5: co to za gra – tryb, start, kod wsi (z kopiowaniem) i opis wsi; przejście do drugiego zapisu. */
+function gameInfoSection(game) {
+  const d = game.data;
+  const st = game.sim.state;
+  const mode = st.mode?.type ?? 'free';
+  const start = d.starts.starts[game.player.development?.start];
+  const scen = st.scenario ? d.scenarios.scenarios[st.scenario.id] : null;
+  const code = st.world?.code;
+  const other = game.slot === 'sandbox' ? 'main' : 'sandbox';
+  const info = saveInfo(other);
+  const otherName = other === 'sandbox' ? '🏖️ Przejdź do piaskownicy' : '🌻 Wróć do zwykłej gry';
+  const otherDesc = info ? [info.mode === 'scenario' ? `scenariusz` : null, d.starts.starts[info.start]?.name, info.code, info.day ? `dzień ${info.day}` : null].filter(Boolean).join(' · ') : '';
+  return section('Ta gra',
+    el('div', { class: 'game-info' },
+      el('div', {}, el('b', {}, MODE_NAMES[mode] ?? mode), scen ? ` – ${scen.icon} ${scen.name}` : '', start ? ` · start: ${start.icon} ${start.name}` : ''),
+      code ? el('div', { class: 'row code-share' }, el('span', {}, '🗺️ Kod wsi: ', el('b', { class: 'code-big' }, code)),
+        btn('📋 Kopiuj', async () => {
+          const ok = await copyText(code);
+          game.toasts.show(ok ? `📋 Skopiowano kod wsi: ${code}` : `Kod wsi: ${code} – przepisz go ręcznie.`, ok ? 'good' : 'info');
+        }, 'btn-small')) : el('div', { class: 'note' }, 'Klasyczne Kokoszkowo (gra sprzed etapu 5 – bez kodu wsi).'),
+      st.world ? el('details', { class: 'world-details' }, el('summary', {}, '🔎 Jaka to wieś? ▾'), el('div', { class: 'world-desc' }, ...worldDescNode(describeLines(d, st.world)))) : null,
+      el('div', { class: 'row buttons' },
+        scen ? btn('🎯 Cele scenariusza', () => game.openScenario()) : null,
+        info ? btn(otherName, () => game.switchSlot(other)) : null),
+      info ? el('div', { class: 'note' }, `Drugi zapis: ${otherDesc}`) : null));
+}
 
 export function menuPanel(game) {
   const st = game.sim.state.settings.difficulty;
@@ -16,6 +47,7 @@ export function menuPanel(game) {
       btn('⬆️ Importuj zapis z pliku', () => game.importSave()),
       btn('🎓 Samouczek od nowa', () => game.restartTutorial()),
     ),
+    gameInfoSection(game),
     section(`Poziom trudności: ${current}`, easier.length
       ? el('div', { class: 'row buttons' }, ...easier.map((l) => btn(`Obniż na „${l.name}”`, () => { game.dispatch({ type: 'setDifficulty', level: l.id }); game.windows.close(); })))
       : el('p', { class: 'note' }, 'Łatwiej już się nie da. 🙂')),

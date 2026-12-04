@@ -1,6 +1,6 @@
 // Etap 4: pole, łąka, pogoda, magazyny, obora, chlewik, maszyny, miasteczko, pomocnicy, zdarzenia, zapis.
 import { describe, it, expect } from 'vitest';
-import { newSim, player, advanceTo, DAY, P } from './helpers.js';
+import { newSim, player, advanceTo, DAY, P, setLevel } from './helpers.js';
 import { findFreeSpot } from '../src/sim/land.js';
 import { storeHarvest, storeCapacity } from '../src/sim/farming/storage.js';
 import { forecastFor } from '../src/sim/farming/weather.js';
@@ -13,7 +13,7 @@ import { SAVE_VERSION } from '../src/sim/state.js';
 /** Gospodarz na wysokim poziomie, z pieniędzmi – żeby testować mechanikę, nie postęp. */
 function richFarm(sim, level = 14) {
   const farm = player(sim);
-  farm.level = level;
+  setLevel(farm, level);
   farm.cash = 5000;
   return farm;
 }
@@ -455,7 +455,7 @@ describe('boty na polu', () => {
   it('Heniek po odblokowaniu pola zakłada zagony i pracuje w polu', () => {
     const sim = newSim();
     const heniek = sim.farm('farm2');
-    heniek.level = 10;
+    setLevel(heniek, 10);
     heniek.cash = 3000;
     const work = [];
     sim.on('fieldWorkDone', (e) => e.farmId === 'farm2' && work.push(e.action));

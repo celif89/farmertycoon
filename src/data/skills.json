@@ -30,6 +30,18 @@
       "name": "Obora",
       "icon": "🐄",
       "color": "#8a6a4a"
+    },
+    {
+      "id": "rabbits",
+      "name": "Królikarz",
+      "icon": "🐇",
+      "color": "#b38a6a"
+    },
+    {
+      "id": "bees",
+      "name": "Pszczelarz",
+      "icon": "🐝",
+      "color": "#e3b23c"
     }
   ],
   "nodes": [
@@ -496,6 +508,156 @@
           "param": "livestockFeed",
           "op": "mul",
           "value": 0.88
+        }
+      ]
+    },
+    {
+      "id": "bigLitters",
+      "branch": "rabbits",
+      "name": "Liczne mioty",
+      "desc": "Królice rodzą średnio o 1 młode więcej.",
+      "cost": 1,
+      "requires": [],
+      "row": 0,
+      "col": 1,
+      "effects": [
+        {
+          "param": "rabbitLitter",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "cleanHutch",
+      "branch": "rabbits",
+      "name": "Czysta klatka",
+      "desc": "Choroby królików o 40% rzadziej, także w ścisku.",
+      "cost": 1,
+      "requires": [
+        "bigLitters"
+      ],
+      "row": 1,
+      "col": 0,
+      "effects": [
+        {
+          "param": "rabbitDisease",
+          "op": "mul",
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "id": "rabbitTrader",
+      "branch": "rabbits",
+      "name": "Handlarz królików",
+      "desc": "Króliki i obornik sprzedajesz o 15% drożej.",
+      "cost": 1,
+      "requires": [
+        "bigLitters"
+      ],
+      "row": 1,
+      "col": 2,
+      "effects": [
+        {
+          "param": "rabbitPrice",
+          "op": "mul",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "rabbitWhisperer",
+      "branch": "rabbits",
+      "name": "Zaklinacz królików",
+      "desc": "Uciekinier sam wraca częściej, a kuna rzadziej trafia do klatek.",
+      "cost": 2,
+      "requires": [
+        "cleanHutch",
+        "rabbitTrader"
+      ],
+      "row": 2,
+      "col": 1,
+      "effects": [
+        {
+          "param": "rabbitThreat",
+          "op": "mul",
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "id": "calmHands",
+      "branch": "bees",
+      "name": "Spokojne ręce",
+      "desc": "Pszczoły łagodniejsze: miodobranie i przegląd ula idą szybciej, rójka rzadziej.",
+      "cost": 1,
+      "requires": [],
+      "row": 0,
+      "col": 1,
+      "effects": [
+        {
+          "param": "swarmChance",
+          "op": "mul",
+          "value": 0.7
+        }
+      ]
+    },
+    {
+      "id": "richHarvest",
+      "branch": "bees",
+      "name": "Pełne ramki",
+      "desc": "Z miodobrania o 15% więcej miodu.",
+      "cost": 1,
+      "requires": [
+        "calmHands"
+      ],
+      "row": 1,
+      "col": 0,
+      "effects": [
+        {
+          "param": "honeyYield",
+          "op": "mul",
+          "value": 1.15
+        }
+      ]
+    },
+    {
+      "id": "winterCare",
+      "branch": "bees",
+      "name": "Ciepłe zimowanie",
+      "desc": "Zimą ginie o połowę mniej pszczół.",
+      "cost": 1,
+      "requires": [
+        "calmHands"
+      ],
+      "row": 1,
+      "col": 2,
+      "effects": [
+        {
+          "param": "beeWinterLoss",
+          "op": "mul",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "honeyMaster",
+      "branch": "bees",
+      "name": "Mistrz miodu",
+      "desc": "Miód, wosk i pyłek sprzedajesz o 15% drożej.",
+      "cost": 2,
+      "requires": [
+        "richHarvest",
+        "winterCare"
+      ],
+      "row": 2,
+      "col": 1,
+      "effects": [
+        {
+          "param": "honeyPrice",
+          "op": "mul",
+          "value": 1.15
         }
       ]
     }

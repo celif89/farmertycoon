@@ -25,9 +25,11 @@ export function createMarketState(data) {
 }
 
 /** Mnożnik pory roku i świąt dla danego dnia. */
-export function seasonalPriceFactor(data, minute) {
+export function seasonalPriceFactor(data, minute, item = 'egg') {
   const cal = calendarOf(minute, data);
-  return cal.season.eggPriceFactor * (cal.holiday?.eggPriceFactor ?? 1);
+  // etap 5: towar może mieć własne mnożniki pór roku (truskawki, miód) – market.items[item].seasonFactors
+  const own = data.balance.market.items[item]?.seasonFactors?.[cal.season.id];
+  return (own ?? cal.season.eggPriceFactor) * (cal.holiday?.eggPriceFactor ?? 1);
 }
 
 export function seasonalDemandFactor(data, minute) {
@@ -39,7 +41,7 @@ export function seasonalDemandFactor(data, minute) {
 export function marketPrice(state, data, item, minute = state.time.minute) {
   const def = data.balance.market.items[item];
   const m = state.market.items[item];
-  return round2(def.basePrice * seasonalPriceFactor(data, minute) * m.factor * (1 + m.noise));
+  return round2(def.basePrice * seasonalPriceFactor(data, minute, item) * m.factor * (1 + m.noise));
 }
 
 /** Czy danego dnia jest targ (środa, sobota albo festyn). */
@@ -85,7 +87,7 @@ export function forecastPrice(state, data, item) {
   const today = dayOf(state.time.minute, data);
   let f = state.market.items[item].factor;
   for (let d = today; d < day; d++) f += (1 - f) * def.recoveryPerDay;
-  return { day, price: round2(def.basePrice * seasonalPriceFactor(data, (day - 1) * data.balance.time.minutesPerDay + 9 * 60) * f) };
+  return { day, price: round2(def.basePrice * seasonalPriceFactor(data, (day - 1) * data.balance.time.minutesPerDay + 9 * 60, item) * f) };
 }
 
 // ---------- sklep ----------
@@ -138,12 +140,15 @@ export function marketClock(state, data, events, hooks = {}) {
       const festival = hours.festival ? data.events.defs.festival.params.demandFactor : 1;
       // pierwszy targ po jarmarku w sąsiedniej wsi – kupcy z daleka
       const fair = state.market.fair && day >= state.market.fair.day ? state.market.fair.factor : 1;
-      m.demandToday = def.demand * seasonalDemandFactor(data, state.time.minute) * festival * fair;
+      // święto miodu (events/branches.js): pierwszy targ od ogłoszenia – większy popyt na miód
+      const boost = state.market.boost && day >= state.market.boost.fromDay && state.market.boost.items.includes(id) ? state.market.boost.factor : 1;
+      m.demandToday = def.demand * seasonalDemandFactor(data, state.time.minute) * festival * fair * boost;
       m.demandAcc = 0;
       m.soldToday = 0;
       m.revenueToday = 0;
     }
     if (state.market.fair && day >= state.market.fair.day) state.market.fair = null;
+    if (state.market.boost && day >= state.market.boost.fromDay) state.market.boost = null;
     events.push({ type: 'marketOpened', day, festival: hours.festival });
   } else if (session.open && mod === session.closeMinute) {
     closeMarket(state, data, events, hooks);
@@ -160,7 +165,7 @@ function closeMarket(state, data, events, hooks) {
     if (m.soldToday > 0) {
       const def = data.balance.market.items[id];
       const avg = m.revenueToday / m.soldToday;
-      const ref = def.basePrice * seasonalPriceFactor(data, state.time.minute);
+      const ref = def.basePrice * seasonalPriceFactor(data, state.time.minute, id);
       const target = Math.max(def.minFactor, Math.min(1.5, avg / ref));
       m.factor = Math.max(def.minFactor, m.factor * 0.5 + target * 0.5);
     }

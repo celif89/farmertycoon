@@ -3,7 +3,7 @@ import { Simulation, calendarOf, dailyFeedNeed, coopOccupancy, plotPrice, canPla
 import { inheritBreed, recordInBook } from '../src/sim/breeds.js';
 import { createOrder } from '../src/sim/orders.js';
 import { createAnimal } from '../src/sim/state.js';
-import { newSim, player, advanceTo, gameData, cloneData, DAY, P } from './helpers.js';
+import { newSim, player, advanceTo, gameData, cloneData, DAY, P, setLevel } from './helpers.js';
 
 const coopOf = (sim) => player(sim).coops[0];
 
@@ -49,7 +49,7 @@ describe('hodowla: ekonomia', () => {
     const sim = newSim();
     const farm = player(sim);
     farm.cash = 1000;
-    farm.level = 3;
+    setLevel(farm, 3);
     const before = coopOccupancy(farm, coopOf(sim).id);
     expect(sim.dispatch({ type: 'buyRooster', farmId: P }).ok).toBe(true);
     expect(coopOccupancy(farm, coopOf(sim).id)).toBe(before);
@@ -190,7 +190,7 @@ describe('pomocnik ze wsi', () => {
     const sim = newSim();
     const farm = player(sim);
     expect(sim.dispatch({ type: 'hireHelper', farmId: P }).error).toBe('locked');
-    farm.level = 6;
+    setLevel(farm, 6);
     farm.cash = 500;
     farm.inventory.feed = 10;
     expect(sim.dispatch({ type: 'hireHelper', farmId: P }).ok).toBe(true);
@@ -208,7 +208,7 @@ describe('pomocnik ze wsi', () => {
   it('zadania pomocnika można wyłączać', () => {
     const sim = newSim();
     const farm = player(sim);
-    farm.level = 6;
+    setLevel(farm, 6);
     sim.dispatch({ type: 'hireHelper', farmId: P });
     sim.dispatch({ type: 'setHelperTasks', farmId: P, morning: 'none', afternoon: 'none' });
     const byHelper = [];
@@ -225,7 +225,7 @@ describe('działki i budowanie na siatce', () => {
     expect(plotPrice(gameData, 'p_w1')).toBeGreaterThan(plotPrice(gameData, 'p_s2') * 0.9);
     farm.cash = 2000;
     expect(sim.dispatch({ type: 'buyPlot', farmId: P, plotId: 'p_e1' }).error).toBe('locked');
-    farm.level = 5;
+    setLevel(farm, 5);
     expect(sim.dispatch({ type: 'buyPlot', farmId: P, plotId: 'p_e1' }).ok).toBe(true);
     expect(sim.state.land.owners.p_e1).toBe(P);
     expect(sim.dispatch({ type: 'buyPlot', farmId: 'farm2', plotId: 'p_e1' }).error).toMatch(/plotTaken|locked/);
@@ -252,7 +252,7 @@ describe('działki i budowanie na siatce', () => {
     const sim = newSim();
     const p = player(sim);
     const h = sim.farm('farm2');
-    p.level = h.level = 5;
+    setLevel(p, 5); setLevel(h, 5);
     p.cash = h.cash = 2000;
     sim.state.land.nextAuctionDay = 2;
     let announced = null;
@@ -275,7 +275,7 @@ describe('działki i budowanie na siatce', () => {
   it('rozbudowa kurnika sprawdza miejsce', () => {
     const sim = newSim();
     const farm = player(sim);
-    farm.level = 7;
+    setLevel(farm, 7);
     farm.cash = 5000;
     expect(sim.dispatch({ type: 'buildCoop', farmId: P, plotId: 'plot1', x: 40.5, z: 19.5 }).ok).toBe(true);
     // dwa kurniki obok siebie: pierwszy da się rozbudować do 2, ale do 3 już nie zmieści się obok drugiego

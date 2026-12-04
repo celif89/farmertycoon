@@ -4,7 +4,7 @@ import { section, btn, lockNote, tabs } from '../windows.js';
 import { nEggs, nBags, nDays, plural, zl, ACTIVITY_NAMES, ageText, animalKind, animalColor, rarityInfo } from '../texts.js';
 import {
   findCoop, coopLevelDef, coopOccupancy, isHenSad, isDaytimeForHens, feederCapacity, dailyFeedNeed, hasRooster, isCoopSick,
-  ageLayFactor, isOld, getPrice, buildPrice, isUnlocked, unlockLevel, calendarOf, isCoopDirty, isCoopClean, roostersIn,
+  ageLayFactor, isOld, getPrice, buildPrice, isUnlocked, unlockLevel, unlockHint, calendarOf, isCoopDirty, isCoopClean, roostersIn,
   maxBroodEggs, canPlace, rarityRank,
 } from '../../sim/index.js';
 
@@ -209,10 +209,9 @@ export function coopPanel(coopId, game, initialTab) {
       setText(roosterInfo, roosters.length ? `🐓 ${roosters.map((r) => `${r.name} (${data.breeds.breeds[r.breed]?.name})`).join(', ')} – część jajek jest zapłodniona. Kogut nie zajmuje miejsca kury.` : 'Brak koguta – żadne jajko się nie wykluje.');
       roosterBtn.style.display = roosters.length >= maxR ? 'none' : '';
       roosterBtn.disabled = !isUnlocked(data, farm, 'rooster') || farm.cash < rPrice;
-      setText(roosterBtn, isUnlocked(data, farm, 'rooster') ? `🐓 Kup koguta (${zl(rPrice)})` : `🐓 Kogut – od poziomu ${unlockLevel(data, 'rooster')}`);
-      const candlerLvl = unlockLevel(data, 'candler');
+      setText(roosterBtn, isUnlocked(data, farm, 'rooster') ? `🐓 Kup koguta (${zl(rPrice)})` : `🐓 Kogut – ${unlockHint(data, 'rooster')}`);
       candleBtn.disabled = !farm.upgrades.candler || n === 0;
-      candleBtn.title = farm.upgrades.candler ? 'Pokaże, które jajka są zapłodnione' : farm.level >= candlerLvl ? 'Kup owoskop w sklepie' : `Owoskop od poziomu ${candlerLvl}`;
+      candleBtn.title = farm.upgrades.candler ? 'Pokaże, które jajka są zapłodnione' : isUnlocked(data, farm, 'candler') ? 'Kup owoskop w sklepie' : `Owoskop – ${unlockHint(data, 'candler')}`;
       const candled = coop.nest.filter((e) => e.candled);
       const fertileKnown = candled.filter((e) => e.fertile).length;
       broodBtn.disabled = n === 0 || (candled.length > 0 && fertileKnown === 0);
@@ -238,7 +237,7 @@ export function coopPanel(coopId, game, initialTab) {
         const room = canPlace(state, data, farm, { plotId: coop.plotId, x: coop.x, z: coop.z, rot: coop.rot, level: coop.level + 1, ignoreCoopId: coop.id }).ok;
         upgradeInfo.replaceChildren(el('div', {}, `Teraz: ${lvl.capacity} miejsc, karmnik ${lvl.feederCapacityPortions} porcji.`),
           el('div', {}, `Następny: ${next.name} – ${next.capacity} miejsc, karmnik ${next.feederCapacityPortions} porcji. Koszt: ${zl(price)}.`),
-          unlocked ? null : lockNote(unlockLevel(data, next.unlock)),
+          unlocked ? null : lockNote(unlockHint(data, next.unlock)),
           room ? null : el('div', { class: 'note warn' }, 'Większy kurnik się tu nie zmieści – coś stoi obok.'));
         upgradeBtn.style.display = '';
         upgradeBtn.disabled = !unlocked || !room || farm.cash < price;
@@ -249,7 +248,7 @@ export function coopPanel(coopId, game, initialTab) {
       }
       insulateBtn.style.display = coop.insulated ? 'none' : '';
       insulateBtn.disabled = !isUnlocked(data, farm, 'insulation') || farm.cash < getPrice(state, data, 'shop', 'insulation', farm.id, 'buy');
-      setText(insulateBtn, isUnlocked(data, farm, 'insulation') ? `🧶 Ociepl (${zl(getPrice(state, data, 'shop', 'insulation', farm.id, 'buy'))})` : `🧶 Ocieplenie – od poziomu ${unlockLevel(data, 'insulation')}`);
+      setText(insulateBtn, isUnlocked(data, farm, 'insulation') ? `🧶 Ociepl (${zl(getPrice(state, data, 'shop', 'insulation', farm.id, 'buy'))})` : `🧶 Ocieplenie – ${unlockHint(data, 'insulation')}`);
       t.setLabel('care', `🧺 Opieka${n ? ` (${n}🥚)` : ''}${coop.water < 0.25 || coop.feeder < 0.5 || dirty ? ' ⚠️' : ''}`);
     },
   };

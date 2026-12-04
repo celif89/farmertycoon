@@ -43,6 +43,22 @@ export function eventPanel(evt, game) {
       buttons.push(btn(`🧴 Opryskaj oborę (${zl(game.data.events.defs.flies.params.sprayPrice)})`, () => choose('spray'), 'btn-primary'), btn('Przeczekamy', () => choose('wait')));
     } else if (evt.defId === 'dozynki') {
       buttons.push(btn('🏆 Zgłaszam dynię i krowę do konkursów!', () => choose('enter'), 'btn-primary'), btn('Tylko popatrzę', () => choose('skip')));
+    } else if (evt.defId === 'hornets') {
+      // etap 5: szerszenie przy ulach
+      const P = game.data.events.defs.hornets.params;
+      buttons.push(btn(`🪤 Powieś pułapki (${zl(P.trapPrice)})`, () => choose('trap'), 'btn-primary'),
+        btn('🚪 Zwęź wylotki', () => choose('reduce')),
+        btn('Przeczekamy', () => choose('wait')));
+    } else if (evt.defId === 'rabbitEscape') {
+      buttons.push(btn('🏃 Łapię uciekiniera!', () => choose('catch'), 'btn-primary'),
+        btn(`💰 Zapłać sąsiadowi (${zl(active.fine)})`, () => choose('pay')),
+        btn('🙈 Machnę ręką', () => choose('ignore')));
+    } else if (evt.defId === 'honeyFestival') {
+      const has = game.data.events.defs.honeyFestival.params.items.some((i) => (game.player.inventory[i] ?? 0) > 0);
+      const enter = btn('🍯 Zgłaszam miód do konkursu!', () => choose('enter'), 'btn-primary');
+      enter.disabled = !has;
+      buttons.push(enter, btn('Tylko popatrzę', () => choose('skip')));
+      if (!has) buttons.push(el('div', { class: 'note warn' }, 'Do konkursu potrzebny jest choć jeden słoik miodu (albo wosk, pyłek) w magazynie.'));
     } else if (evt.defId === 'roofHen') {
       buttons.push(btn('⛪ Pokaż kurę na dachu', () => { close(); game.view.focusOn('church', 26); }, 'btn-primary'));
     }

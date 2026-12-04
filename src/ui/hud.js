@@ -2,7 +2,7 @@
 // cel, targ, zamówienia, pomocnik, licytacja.
 import { el, setText } from './dom.js';
 import { zl } from './texts.js';
-import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen } from '../sim/index.js';
+import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen, isReady, isRipe, scenarioStatus, dayOf } from '../sim/index.js';
 
 export class Hud {
   constructor(root, h) {
@@ -41,15 +41,28 @@ export class Hud {
     this.farmBtn = el('button', { class: 'hud-btn', title: 'Gospodarstwo – magazyny, mleko, pogoda, budynki (G)', onclick: () => h.onFarm() }, '🏡');
     this.townBtn = el('button', { class: 'hud-btn', title: 'Miasteczko – skup, paliwo, maszyny (M)', onclick: h.onTown }, '🏘️');
     this.helperBtn = el('button', { class: 'hud-btn', title: 'Pomocnicy', onclick: h.onHelper }, '👨‍🌾');
-    const bar = el('div', { class: 'hud-bar compact' }, this.cash, this.eggs, this.feed, this.hens, this.milk, this.level, this.rep, this.clock, this.weather,
+    // etap 5: szybkie przyciski gałęzi – widoczne tylko, gdy gracz ma ogródek, króliki, świnkę, ule, sad, stoisko
+    this.branchBtns = [
+      ['garden', '🥕', 'Ogródek – grządki, podlewanie, zbiór'],
+      ['rabbits', '🐇', 'Króliki – klatki, karmienie, sprzedaż'],
+      ['pigPen', '🐷', 'Świnka – zagroda i resztki od sąsiadów'],
+      ['apiary', '🐝', 'Pasieka – ule, miodobranie, rój'],
+      ['orchard', '🍎', 'Sad – drzewa, zbiór owoców, przycinanie'],
+      ['stand', '🧺', 'Stoisko przy drodze'],
+    ].map(([kind, icon, title]) => ({ kind, node: el('button', { class: 'hud-btn branch-btn', title, onclick: () => h.onBranch?.(kind), style: 'display:none' }, icon) }));
+    // etap 5: żeton trybu – scenariusz (dni, cele, rata; stuknij – okno celów) albo „Piaskownica”
+    this.modeChip = el('button', { class: 'hud-btn mode-chip', title: 'Scenariusz – cele i postęp', onclick: () => h.onScenario?.() });
+    this.modeChip.style.display = 'none';
+    const bar = el('div', { class: 'hud-bar compact' }, this.modeChip, this.cash, this.eggs, this.feed, this.hens, this.milk, this.level, this.rep, this.clock, this.weather,
       el('div', { class: 'hud-speed' }, this.speedButtons, this.debugSpeed),
       el('div', { class: 'skip-wrap' }, skipBtn, this.skipMenu),
       el('button', { class: 'hud-btn', title: 'Zamówienia mieszkańców (O)', onclick: h.onOrders }, '📜'),
-      this.fieldBtn, this.farmBtn, this.townBtn, this.helperBtn,
+      this.devBtn = el('button', { class: 'hud-btn', title: 'Rozwój gospodarstwa – gałęzie i szczeble (R)', onclick: () => h.onDevelopment() }, '🌳'),
+      this.fieldBtn, this.farmBtn, this.townBtn, this.helperBtn, ...this.branchBtns.map((b) => b.node),
       el('button', { class: 'hud-btn', title: 'Księga zwierząt', onclick: h.onBook }, '📖'),
       el('button', { class: 'hud-btn', title: 'Statystyki (I)', onclick: () => h.onStats() }, '📊'),
       el('button', { class: 'hud-btn', title: 'Budowa (B)', onclick: h.onBuild }, '🔨'),
-      el('button', { class: 'hud-btn', title: 'Tablica ogłoszeń – ranking', onclick: h.onBoard }, '📋'),
+      this.boardBtn = el('button', { class: 'hud-btn', title: 'Tablica ogłoszeń – ranking', onclick: h.onBoard }, '📋'),
       this.bellBtn,
       el('button', { class: 'hud-btn', title: 'Menu (Esc)', onclick: h.onMenu }, '☰'));
 
@@ -67,7 +80,7 @@ export class Hud {
     this.side = el('div', { class: `side-panel ${collapsed ? 'collapsed' : ''}` },
       el('div', { class: 'side-head', onclick: () => this.toggleSide() }, el('span', {}, '📌 Na dziś'), this.sideToggle),
       el('div', { class: 'side-body' },
-        el('div', { class: 'side-block side-goal' }, el('h5', {}, 'Cel'), this.goalTitle, el('div', { class: 'goal-bar' }, this.goalFill)),
+        this.goalBlock = el('div', { class: 'side-block side-goal' }, this.goalHead = el('h5', {}, 'Cel'), this.goalTitle, el('div', { class: 'goal-bar' }, this.goalFill)),
         this.eventsLine,
         el('div', { class: 'side-block' }, el('h5', {}, 'Targ'), this.marketLine),
         el('div', { class: 'side-block' }, el('h5', {}, 'Zamówienia'), this.ordersList),
@@ -85,6 +98,46 @@ export class Hud {
     window.addEventListener('resize', syncHeight);
     requestAnimationFrame(syncHeight);
     this.last = {};
+  }
+
+  /**
+   * Etap 5: żeton trybu w pasku i cel w panelu „Na dziś”. Scenariusz: dni do końca, cele, najbliższa rata
+   * (liczone najwyżej co 0,4 s – ranking jest kosztowny). Piaskownica: plakietka, bez celu i bez rankingu.
+   */
+  updateMode(state, data, mode) {
+    if (this.last.mode !== mode) {
+      this.last.mode = mode;
+      this.modeChip.style.display = mode === 'free' ? 'none' : '';
+      this.modeChip.classList.toggle('sandbox', mode === 'sandbox');
+      this.goalBlock.style.display = mode === 'sandbox' ? 'none' : '';
+      this.goalBlock.style.cursor = mode === 'scenario' ? 'pointer' : '';
+      this.goalBlock.onclick = mode === 'scenario' ? () => this.h.onScenario?.() : null;
+      this.boardBtn.title = mode === 'sandbox' ? 'Tablica ogłoszeń – plotki i wieści' : 'Tablica ogłoszeń – ranking';
+      if (mode === 'sandbox') {
+        setText(this.modeChip, '🏖️ Piaskownica');
+        this.modeChip.title = 'Piaskownica: wszystko odblokowane, bez rankingu i celów. Osobny zapis.';
+      }
+    }
+    if (mode !== 'scenario' || !state.scenario) return;
+    const now = performance.now();
+    if (now - (this.last.scenAt ?? 0) < 400) return;
+    this.last.scenAt = now;
+    const st = scenarioStatus(state, data);
+    const done = st.goals.filter((g) => g.value >= g.target).length;
+    let text = `${st.icon} ${st.result ? (st.result === 'win' ? '🏆' : '❌') : `⏳${st.daysLeft} d`} · 🎯${done}/${st.goals.length}`;
+    let title = `${st.name}: zostało ${st.daysLeft} dni, cele ${done}/${st.goals.length}. Stuknij – szczegóły.`;
+    if (st.debt?.next) {
+      const inDays = st.debt.next.day - dayOf(state.time.minute, data);
+      text += ` · 💳${zl(st.debt.next.amount)} ${inDays <= 0 ? 'dziś' : `${inDays} d`}`;
+      title += ` Najbliższa rata: ${zl(st.debt.next.amount)} ${inDays <= 0 ? 'dziś o 18:00' : `za ${inDays} dni`}.`;
+    }
+    setText(this.modeChip, text);
+    this.modeChip.title = title;
+    this.modeChip.classList.toggle('urgent', Boolean(st.debt?.next && st.debt.next.day - dayOf(state.time.minute, data) <= 2) || (!st.result && st.daysLeft <= 3));
+    const g = st.goals.find((x) => x.value < x.target) ?? st.goals[0];
+    setText(this.goalHead, `${st.icon} Scenariusz – ${st.daysLeft} dni`);
+    setText(this.goalTitle, st.result ? (st.result === 'win' ? '🏆 Scenariusz wygrany!' : '❌ Scenariusz przegrany') : `${g.title}${g.target > 1 ? ` – ${g.value}/${g.target}` : ''}`);
+    this.goalFill.style.width = `${st.result ? 100 : (100 * g.value) / g.target}%`;
   }
 
   skip(kind) {
@@ -112,6 +165,33 @@ export class Hud {
     return { x: r.left + 16, y: r.top + r.height / 2 };
   }
 
+  /** Etap 5: które przyciski gałęzi pokazać i czy coś czeka (kropka jak przy dzwonku). */
+  updateBranches(state, data, farm) {
+    const types = new Set((farm.buildings ?? []).map((b) => b.type));
+    const species = new Set((farm.buildings ?? []).map((b) => data.buildings[b.type]?.species));
+    const garden = (farm.beds ?? []).filter((b) => b.garden);
+    const show = {
+      garden: garden.length > 0 || isUnlocked(data, farm, 'garden'),
+      rabbits: species.has('rabbit'),
+      pigPen: types.has('pigPen'),
+      apiary: (farm.hives ?? []).length > 0 || types.has('hive') || types.has('beePavilion'),
+      orchard: (farm.trees ?? []).length > 0,
+      stand: types.has('roadStand'),
+    };
+    const alert = {
+      garden: garden.some((b) => isReady(b)),
+      rabbits: (farm.livestock ?? []).some((a) => a.species === 'rabbit' && (a.escaped || a.sickUntil > state.time.minute)),
+      pigPen: (farm.scraps?.buckets ?? 0) > 0,
+      apiary: Boolean(farm.swarm) || (farm.beeWater ?? 1) < 0.15,
+      orchard: (farm.trees ?? []).some((t) => isRipe(t)),
+      stand: false,
+    };
+    for (const b of this.branchBtns) {
+      b.node.style.display = show[b.kind] ? '' : 'none';
+      b.node.classList.toggle('has-new', Boolean(show[b.kind] && alert[b.kind]));
+    }
+  }
+
   update(state, data, farm, minute, speed, { holdEggs = 0, holdCash = 0, pendingEvents = 0, unread = 0 } = {}) {
     setText(this.cash.querySelector('.hud-value'), zl(farm.cash - holdCash));
     this.cash.classList.toggle('negative', farm.cash < 0);
@@ -123,11 +203,17 @@ export class Hud {
     const chicks = farm.animals.filter((a) => a.stage === 'chick').length;
     setText(this.hens.querySelector('.hud-value'), `${adults}/${totalCapacity(farm, data)}`);
     setText(this.hens.querySelector('.hud-unit'), chicks ? `+${chicks}🐥` : '');
+    // starty bez kurnika (ogródek, świnka, pasieka): jajka i kury pojawiają się dopiero z pierwszym kurnikiem
+    const poultry = farm.coops.length > 0 || farm.animals.length > 0 || eggs > 0;
+    this.eggs.style.display = poultry ? '' : 'none';
+    this.hens.style.display = poultry ? '' : 'none';
     const lp = levelProgress(data, farm);
     setText(this.level.querySelector('.hud-value'), lp.level);
     this.xpBar.style.width = `${Math.max(0, Math.min(100, (100 * lp.into) / lp.need))}%`;
     this.level.title = `Poziom ${lp.level}: ${lp.into}/${lp.need} PD${farm.skillPoints ? ` · ${farm.skillPoints} pkt umiejętności do wydania (K)` : ''}`;
     this.level.classList.toggle('glow', farm.skillPoints > 0);
+    this.devBtn.classList.toggle('glow', (farm.development?.points ?? 0) > 0);
+    this.devBtn.title = `Rozwój gospodarstwa (R)${farm.development?.points ? ` · ${farm.development.points} pkt rozwoju do wydania` : ''}`;
     setText(this.rep.querySelector('.hud-value'), Math.round(farm.reputation));
     const cal = calendarOf(minute, data);
     const night = cal.hour < cal.season.sunrise || cal.hour >= cal.season.sunset + 0.5;
@@ -162,11 +248,19 @@ export class Hud {
     this.townBtn.classList.toggle('dim', !isTownOpen(state, data));
     this.helperBtn.style.display = farm.helpers?.length || isUnlocked(data, farm, 'helper') ? '' : 'none';
     this.bellBtn.classList.toggle('has-new', unread > 0);
+    this.updateBranches(state, data, farm);
+
+    // ---- tryb gry (etap 5): scenariusz / piaskownica ----
+    const mode = state.mode?.type ?? 'free';
+    this.updateMode(state, data, mode);
 
     // ---- panel boczny ----
-    const g = goalProgress(state, data, farm);
-    setText(this.goalTitle, g ? `${g.goal.title}${g.target > 1 ? ` – ${g.value}/${g.target}` : ''}` : 'Wszystkie cele osiągnięte! 🎉');
-    this.goalFill.style.width = `${g ? (100 * g.value) / g.target : 100}%`;
+    if (mode === 'free') {
+      const g = goalProgress(state, data, farm);
+      setText(this.goalHead, 'Cel');
+      setText(this.goalTitle, g ? `${g.goal.title}${g.target > 1 ? ` – ${g.value}/${g.target}` : ''}` : 'Wszystkie cele osiągnięte! 🎉');
+      this.goalFill.style.width = `${g ? (100 * g.value) / g.target : 100}%`;
+    }
     let mk;
     if (isMarketOpen(state)) mk = state.market.session.festival ? '🎪 Festyn – targ czynny!' : `🧺 Targ czynny do ${String(Math.floor(state.market.session.closeMinute / 60)).padStart(2, '0')}:00`;
     else {
@@ -206,6 +300,11 @@ export class Hud {
 const TASK_SHORT = { poultry: 'kury', barn: 'obora', field: 'pole', none: 'wolne' };
 
 export function itemShort(o) {
-  return { egg: 'jaj.', eggPremium: 'jaj. rasowych', eggGolden: 'złotych jaj', chick: 'piskl.', rooster: 'kogut', hen: 'kura', oldHen: 'kura na rosół', milk: 'l mleka', potato: 'kg ziemn.', cabbage: 'kapust', pumpkin: 'dyń', hay: 'bel siana', wheat: 'kg pszen.', barley: 'kg jęczm.', 'service:plow': 'orka' }[o.item] ?? o.item;
+  return { egg: 'jaj.', eggPremium: 'jaj. rasowych', eggGolden: 'złotych jaj', chick: 'piskl.', rooster: 'kogut', hen: 'kura', oldHen: 'kura na rosół', milk: 'l mleka', potato: 'kg ziemn.', cabbage: 'kapust', pumpkin: 'dyń', hay: 'bel siana', wheat: 'kg pszen.', barley: 'kg jęczm.', 'service:plow': 'orka',
+    // etap 5
+    radish: 'pęcz. rzodkiewki', carrot: 'kg marchwi', lettuce: 'sałat', parsley: 'pęcz. pietruszki', strawberry: 'kg truskawek',
+    apple: 'kg jabłek', pear: 'kg gruszek', plum: 'kg śliwek', cherry: 'kg wiśni', wax: 'kg wosku', rabbitManure: 'wiad. obornika',
+    rabbit: 'królik', fattener: 'tucznik', honeyRapeseed: 'sł. miodu rzepak.', honeyLime: 'sł. miodu lipowego', honeyBuckwheat: 'sł. miodu gryczan.',
+    honeyAcacia: 'sł. miodu akacj.', honeyMulti: 'sł. miodu wielokw.', honeyDew: 'sł. miodu spadz.' }[o.item] ?? o.item;
 }
 

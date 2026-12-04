@@ -17,6 +17,7 @@ import { hasTool, hasTractor } from '../farming/machines.js';
 import { takeItem } from '../farming/storage.js';
 import { beastBreed, rarityRankOf } from '../farming/livestock.js';
 import { beastAward } from '../farming/records.js';
+import { branchRequirement, branchChance, fireBranch, branchMinute, expireBranch, resolveBranch } from './branches.js';
 
 const MPD = (data) => data.balance.time.minutesPerDay;
 
@@ -52,7 +53,7 @@ function requirementMet(state, data, def, farm) {
     case 'rootCrops': return (farm.beds ?? []).some((b) => b.crop && def.params.crops.includes(b.crop) && b.growth >= 0.3);
     case 'drought': return state.weather?.today?.type === 'drought' && droughtBeds(state, farm).length > 0;
     case 'harvestTractor': return hasTractor(farm) && !farm.machines.tractor.broken && grainReady(data, farm).length > 0;
-    default: return false;
+    default: return branchRequirement(state, data, def, farm) ?? false;
   }
 }
 
@@ -83,7 +84,7 @@ function farmChance(state, data, def, defId, farm) {
   }
   if (defId === 'roofHen' && (alreadyPending(state, 'roofHen') || !farm.animals.some((a) => a.stage === 'adult' && a.sex === 'hen'))) c = 0;
   if ((defId === 'kidsVisit' || defId === 'doubleYolk') && !farm.animals.some((a) => a.stage === 'adult' && a.sex === 'hen')) c = 0;
-  return c;
+  return branchChance(state, data, defId, farm, c);
 }
 
 function schedule(state, data, defId, farmId, { forewarn, fireAt, extra = {} }, events) {
@@ -164,6 +165,8 @@ export function eventsMinute(state, data, events, aiDecide) {
   for (const act of [...state.events.active]) {
     if (act.defId === 'festival' && !act.contestDone && now >= act.contestAt) runContest(state, data, act, events);
     if (act.defId === 'dozynki' && !act.contestDone && now >= act.contestAt) runHarvestContests(state, data, act, events);
+    branchMinute(state, data, act, events, log);
+    if (!state.events.active.includes(act)) continue;
     if (act.defId === 'roofHen' && !act.aiChecked && now >= act.aiRescueAt) {
       act.aiChecked = true;
       const farm = findFarm(state, act.farmId);
@@ -398,6 +401,7 @@ function fire(state, data, item, events, aiDecide) {
       break;
     }
     default:
+      fireBranch(state, data, item, events, { emit: emitHappened, resolve: resolveEvent, sev, farmGen });
   }
 }
 
@@ -418,6 +422,7 @@ function runContest(state, data, act, events) {
     if (!best || score > best.score) best = { f, score, hen };
   }
   if (!best) return;
+  best.f.stats.henWins = (best.f.stats.henWins ?? 0) + 1;
   earn(best.f, def.params.prize, 'prizes');
   best.f.reputation = Math.min(100, best.f.reputation + def.params.rep);
   recordStat(state, data, best.f, 'contestsWon');
@@ -509,7 +514,7 @@ function expire(state, data, act, events) {
     }
   } else if (act.defId === 'wholesaler') {
     events.push({ type: 'eventExpired', defId: act.defId, eventId: act.id, farmId: act.farmId, text: def.texts.expired });
-  }
+  } else expireBranch(state, data, act, events, farm);
 }
 
 /**
@@ -643,8 +648,13 @@ export function resolveEvent(state, data, farm, eventId, choice, events) {
       else text = choice === 'enter' ? 'Zgłoszono kurę do konkursu. Wyniki o 16:00!' : 'Tym razem bez konkursu.';
       break;
     }
-    default:
-      return { ok: false, error: 'badChoice' };
+    default: {
+      const r = resolveBranch(state, data, farm, act, choice, events);
+      if (!r) return { ok: false, error: 'badChoice' };
+      if (r.error) return { ok: false, error: r.error };
+      text = r.text;
+      if (!r.keep) removeActive(state, act);
+    }
   }
   log(state, data, { defId: act.defId, farmId: farm.id, text });
   events.push({ type: 'eventResolved', defId: act.defId, eventId: act.id, farmId: farm.id, choice, text });

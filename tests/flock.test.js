@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { isHenSad, ageLayFactor, hasRooster } from '../src/sim/index.js';
 import { hatchEggs } from '../src/sim/animals.js';
 import { createAnimal } from '../src/sim/state.js';
-import { newSim, player, advanceTo, gameData, DAY, P, keepTidy } from './helpers.js';
+import { newSim, player, advanceTo, gameData, DAY, P, keepTidy, setLevel } from './helpers.js';
 
 const coopOf = (sim) => player(sim).coops[0];
 
@@ -89,7 +89,7 @@ describe('kogut, owoskop i wylęg', () => {
     coopOf(sim).feeder = 1e6;
     // każde zniesione jajko sprawdzamy w zdarzeniu (kwoka albo zepsucie mogą opróżnić gniazdo)
     const laid = [];
-    sim.on('eggLaid', (e) => laid.push(e));
+    sim.on('eggLaid', (e) => e.farmId === player(sim).id && laid.push(e)); // tylko kury gracza – boty mogą mieć koguta
     sim.advance(5 * DAY);
     expect(laid.length).toBeGreaterThan(0);
     expect(laid.every((e) => e.fertile === false)).toBe(true);
@@ -98,7 +98,7 @@ describe('kogut, owoskop i wylęg', () => {
   it('z kogutem zapłodniona jest część jajek (ok. 70%)', () => {
     const sim = newSim({ seed: 5 });
     const farm = player(sim);
-    farm.level = 3;
+    setLevel(farm, 3);
     farm.cash = 1000;
     expect(sim.dispatch({ type: 'buyRooster', farmId: P }).ok).toBe(true);
     expect(hasRooster(farm, coopOf(sim).id)).toBe(true);
@@ -171,7 +171,7 @@ describe('kogut, owoskop i wylęg', () => {
     const coop = coopOf(sim);
     coop.nest = Array.from({ length: 4 }, () => ({ laidAt: sim.state.time.minute, fertile: true, candled: false }));
     expect(sim.dispatch({ type: 'setForHatching', farmId: P, coopId: coop.id, target: 'incubator' }).error).toBe('noIncubator');
-    farm.level = 6;
+    setLevel(farm, 6);
     farm.cash = 500;
     expect(sim.dispatch({ type: 'buyUpgrade', farmId: P, item: 'incubator' }).ok).toBe(true);
     expect(sim.dispatch({ type: 'setForHatching', farmId: P, coopId: coop.id, target: 'incubator' }).ok).toBe(true);
@@ -211,7 +211,7 @@ describe('rozbudowa', () => {
     const coop = coopOf(sim);
     farm.cash = 2000;
     expect(sim.dispatch({ type: 'upgradeCoop', farmId: P, coopId: coop.id }).error).toBe('locked');
-    farm.level = 7;
+    setLevel(farm, 7);
     expect(sim.dispatch({ type: 'upgradeCoop', farmId: P, coopId: coop.id }).ok).toBe(true);
     expect(sim.dispatch({ type: 'upgradeCoop', farmId: P, coopId: coop.id }).ok).toBe(true);
     expect(coop.level).toBe(3);
@@ -222,7 +222,7 @@ describe('rozbudowa', () => {
     const sim = newSim();
     const farm = player(sim);
     farm.cash = 2000;
-    farm.level = 5;
+    setLevel(farm, 5);
     expect(sim.dispatch({ type: 'buildCoop', farmId: P, plotId: 'plot1', x: 27, z: 20 }).error).toBe('noSpace');
     expect(sim.dispatch({ type: 'buildCoop', farmId: P, plotId: 'p_e1', x: 80, z: -20 }).error).toBe('notYourPlot');
     expect(sim.dispatch({ type: 'buildCoop', farmId: P, plotId: 'plot1', x: 40.5, z: 19.5 }).ok).toBe(true);
@@ -233,7 +233,7 @@ describe('rozbudowa', () => {
     const sim = newSim();
     const farm = player(sim);
     farm.cash = 1000;
-    farm.level = 4;
+    setLevel(farm, 4);
     farm.skills.push('handyman');
     sim.dispatch({ type: 'upgradeCoop', farmId: P, coopId: coopOf(sim).id });
     expect(farm.cash).toBeCloseTo(1000 - gameData.buildings.coop.levels[1].cost * 0.85, 2);

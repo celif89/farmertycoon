@@ -15,7 +15,15 @@ import { takeMilk } from './farming/livestock.js';
 import { hasTractor, hasTool } from './farming/machines.js';
 
 /** Towary z magazynu (nie zwierzęta i nie jajka) – od etapu 4. */
-export const PRODUCE_ITEMS = ['milk', 'potato', 'cabbage', 'pumpkin', 'hay', 'wheat', 'barley'];
+export const PRODUCE_ITEMS = [
+  'milk', 'potato', 'cabbage', 'pumpkin', 'hay', 'wheat', 'barley',
+  // etap 5: ogródek, sad, pasieka, obornik króliczy
+  'radish', 'carrot', 'lettuce', 'parsley', 'strawberry', 'apple', 'pear', 'plum', 'cherry',
+  'honeyRapeseed', 'honeyLime', 'honeyBuckwheat', 'honeyAcacia', 'honeyMulti', 'honeyDew', 'wax', 'rabbitManure',
+];
+
+/** Zamówienia na żywe zwierzęta z farm.livestock (etap 5): króliki i tuczniki. */
+export const LIVESTOCK_ORDER_ITEMS = ['rabbit', 'fattener'];
 
 /** Zagony, które gospodarstwo-zleceniodawca chce mieć zaorane (usługa). */
 function serviceBeds(state, farmId) {
@@ -111,6 +119,17 @@ export function ordersTick(state, data, events, mod) {
 /** Zwierzęta, które pasują do zamówienia (najpierw te „najmniej cenne”). */
 export function animalsForOrder(data, farm, order) {
   const rank = (a) => rarityRank(data, a.breed);
+  if (order.item === 'rabbit') {
+    // najpierw podrośnięte młode, potem dorosłe – ale zostaje co najmniej jedna samica i jeden samiec do rozpłodu
+    const rabbits = (farm.livestock ?? []).filter((a) => a.species === 'rabbit');
+    const kits = rabbits.filter((a) => a.role === 'kit' && a.ageDays >= data.rabbits.shop.kitSellAgeDays).sort((x, y) => rank(x) - rank(y) || y.ageDays - x.ageDays);
+    const spare = (role) => rabbits.filter((a) => a.role === role).sort((x, y) => rank(x) - rank(y) || y.ageDays - x.ageDays).slice(1);
+    return [...kits, ...spare('buck'), ...spare('doe').filter((a) => a.pregnantDays === null)];
+  }
+  if (order.item === 'fattener') {
+    const min = data.livestock.pig.targetWeight * data.balance.orders.fattenerMinWeight;
+    return (farm.livestock ?? []).filter((a) => a.species === 'pig' && a.role === 'fattener' && a.weight >= min).sort((x, y) => y.weight - x.weight);
+  }
   const list = farm.animals.filter((a) => !a.brood && a.activity !== 'roof');
   switch (order.item) {
     // zawsze najpierw zwierzęta zwykłych ras – rasowe oddajemy na końcu

@@ -138,7 +138,7 @@ export function farmMinute(state, data, farm, ctx, events) {
     for (const coop of farm.coops) {
       const fill = Math.min(1.5, coopOccupancy(farm, coop.id) / coopLevelDef(data, coop).capacity);
       const before = coop.water;
-      coop.water = Math.max(0, coop.water - (care.waterUseBase + care.waterUsePerFullCoop * fill) / 24);
+      coop.water = Math.max(0, coop.water - param(data, farm, 'waterUse', (care.waterUseBase + care.waterUsePerFullCoop * fill) / 24));
       coop.dirt = Math.min(1, coop.dirt + (care.dirtBase + care.dirtPerFullCoop * fill) / 24);
       if (before > 0 && coop.water <= 0) events.push({ type: 'waterEmpty', farmId: farm.id, coopId: coop.id });
     }

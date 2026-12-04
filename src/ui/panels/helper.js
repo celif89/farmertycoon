@@ -3,7 +3,7 @@
 import { el } from '../dom.js';
 import { section, btn, lockNote } from '../windows.js';
 import { zl } from '../texts.js';
-import { isUnlocked, unlockLevel, helperCandidates, helperSlots, expectedWage, candidateSkills } from '../../sim/index.js';
+import { isUnlocked, unlockLevel, unlockHint, helperCandidates, helperSlots, expectedWage, candidateSkills } from '../../sim/index.js';
 
 export function helperPanel(game) {
   const list = el('div');
@@ -24,10 +24,10 @@ export function helperPanel(game) {
       const cfg = data.balance.helper;
       const slots = helperSlots(data, farm);
       list.replaceChildren(...farm.helpers.map((h) => helperCard(game, data, h)));
-      if (!isUnlocked(data, farm, 'helper')) return hireBox.replaceChildren(el('div', { class: 'note' }, 'Pomocnika zatrudnisz od poziomu ', String(unlockLevel(data, 'helper')), '. '), lockNote(unlockLevel(data, 'helper')));
+      if (!isUnlocked(data, farm, 'helper')) return hireBox.replaceChildren(el('div', { class: 'note' }, 'Pomocnika zatrudnisz ', unlockHint(data, 'helper'), '. '));
       if (farm.helpers.length >= slots) {
         const next = ['helper2', 'helper3'].find((f) => !isUnlocked(data, farm, f));
-        return hireBox.replaceChildren(el('div', { class: 'note' }, `Masz komplet (${farm.helpers.length}/${slots}).`), next ? lockNote(unlockLevel(data, next)) : '');
+        return hireBox.replaceChildren(el('div', { class: 'note' }, `Masz komplet (${farm.helpers.length}/${slots}).`), next ? lockNote(unlockHint(data, next)) : '');
       }
       const names = helperCandidates(state, data);
       hireBox.replaceChildren(section(`Chętni do pracy (miejsca: ${farm.helpers.length}/${slots})`, names.length

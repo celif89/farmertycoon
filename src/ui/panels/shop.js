@@ -2,7 +2,7 @@
 import { el, setText } from '../dom.js';
 import { section, btn } from '../windows.js';
 import { zl, nEggs, nBags } from '../texts.js';
-import { getPrice, shopEggRoom, shopFarmLimit, totalCapacity, isUnlocked, unlockLevel, coopHasRoom } from '../../sim/index.js';
+import { getPrice, shopEggRoom, shopFarmLimit, totalCapacity, isUnlocked, unlockLevel, unlockHint, coopHasRoom } from '../../sim/index.js';
 
 const UPGRADES = ['candler', 'fenceUpgrade', 'vaccination', 'incubator'];
 
@@ -96,7 +96,7 @@ export function shopPanel(game) {
       const rPrice = getPrice(state, data, 'shop', 'rooster', farm.id, 'buy');
       const rOk = isUnlocked(data, farm, 'rooster');
       buyRooster.disabled = !rOk || farm.cash < rPrice;
-      setText(buyRooster, rOk ? `🐓 Kup koguta (${zl(rPrice)})` : `🔒 Kogut od poziomu ${unlockLevel(data, 'rooster')}`);
+      setText(buyRooster, rOk ? `🐓 Kup koguta (${zl(rPrice)})` : `🔒 Kogut ${unlockHint(data, 'rooster')}`);
       for (const u of upgradeRows) {
         const def = data.items[u.item];
         const price = getPrice(state, data, 'shop', u.item, farm.id, 'buy');
@@ -106,7 +106,7 @@ export function shopPanel(game) {
         setText(u.desc, def.desc + (u.item === 'vaccination' && owned ? ` Ważne jeszcze ${Math.ceil((farm.vaccinatedUntil - state.time.minute) / 1440)} dni.` : ''));
         u.row.classList.toggle('locked', !unlocked);
         u.b.disabled = !unlocked || owned || farm.cash < price;
-        setText(u.b, owned ? '✔ masz' : unlocked ? `Kup (${zl(price)})` : `🔒 od poziomu ${unlockLevel(data, def.unlock)}`);
+        setText(u.b, owned ? '✔ masz' : unlocked ? `Kup (${zl(price)})` : `🔒 ${unlockHint(data, def.unlock)}`);
       }
     },
   };

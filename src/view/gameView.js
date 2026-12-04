@@ -11,6 +11,7 @@ import { VillagersView } from './villagersView.js';
 import { SeasonsView } from './seasons.js';
 import { PlotsView } from './plotsView.js';
 import { FarmView } from './farmView.js';
+import { BranchesView } from './branchesView.js';
 import { TrafficView } from './trafficView.js';
 import { windUniforms } from './wind.js';
 import { makeShopMarker } from './sprites.js';
@@ -57,6 +58,8 @@ export class GameView {
     this.seasons = new SeasonsView(this.scene, this.world);
     this.plots = new PlotsView(this.scene, data);
     this.farm = new FarmView(this.scene, data, this.effects);
+    // etap 5: króliki, pszczoły i rój, drzewa owocowe, cechy działki, resztki przy domach
+    this.branches = new BranchesView(this.scene, data, this.farm, this.effects, this.playerFarmId);
     this.traffic = new TrafficView(this.scene, data, this.effects);
     // busik kolekcjonera (widoczny w dniu jego wizyty)
 
@@ -150,8 +153,8 @@ export class GameView {
     };
     // najpierw zwierzęta i podgląd budowy (są małe i mogą być „w środku” pudełek budynków)
     return first(this.hens.pickables.filter((m) => m.visible))
-      ?? first(this.farm.beastPickables)
-      ?? first([...this.coops.pickables, ...this.world.pickables, ...this.villagers.pickables, ...this.traffic.pickables, ...this.farm.pickables, ...this.plots.pickables]);
+      ?? first([...this.farm.beastPickables, ...this.branches.beastPickables])
+      ?? first([...this.coops.pickables, ...this.world.pickables, ...this.villagers.pickables, ...this.traffic.pickables, ...this.farm.pickables, ...this.branches.pickables, ...this.plots.pickables]);
   }
 
   /** Raycast decyduje tylko, CO jest pod kursorem; zgłaszamy zmianę (bez migania między częściami budynku). */
@@ -159,7 +162,7 @@ export class GameView {
     const key = pick ? JSON.stringify(pick) : '';
     if (key === this.hoverKey) return;
     this.hoverKey = key;
-    this.renderer.domElement.style.cursor = pick && ['coop', 'shop', 'hen', 'market', 'board', 'roofHen', 'krysia', 'plot', 'collector', 'helper', 'bed', 'meadow', 'building', 'beast', 'tractor', 'town', 'milkCans'].includes(pick.type) ? 'pointer' : '';
+    this.renderer.domElement.style.cursor = pick && ['coop', 'shop', 'hen', 'market', 'board', 'roofHen', 'krysia', 'plot', 'collector', 'helper', 'bed', 'meadow', 'building', 'beast', 'tractor', 'town', 'milkCans', 'tree', 'feature', 'scraps', 'swarm'].includes(pick.type) ? 'pointer' : '';
     this.onHover?.(pick);
   }
 
@@ -200,7 +203,7 @@ export class GameView {
     }
     const a = this.hens.get(what);
     if (a) return a.pos.clone().add(new THREE.Vector3(0, 0.6, 0));
-    return this.farm.worldPos(what);
+    return this.farm.worldPos(what) ?? this.branches.worldPos(what, this.lastState);
   }
 
   /** Pozycja obiektu na ekranie (piksele). */
@@ -225,6 +228,7 @@ export class GameView {
     this.hens.clear();
     this.coops.clear();
     this.farm.clear();
+    this.branches.clear();
     this.traffic.clear();
     this.syncAll(state);
   }
@@ -234,7 +238,18 @@ export class GameView {
     this.hens.sync(state, { daytime: isDaytimeForHens(state.time.minute, this.data) }, { popIds });
     this.plots.sync(state);
     this.farm.sync(state);
+    this.branches.sync(state);
     this.traffic.sync(state);
+    this.syncGardenDecor(state);
+    this.lastState = state;
+  }
+
+  /** Ozdobny warzywnik przy domu znika, gdy gospodarstwo ma własne grządki albo zagonek (etap 5) – nie nakładają się. */
+  syncGardenDecor(state) {
+    for (const farm of state.farms) {
+      const deco = this.world.gardens?.[farm.id];
+      if (deco) deco.visible = !(farm.beds ?? []).some((b) => b.garden && !b.cover && b.plotId === farm.plotId);
+    }
   }
 
   /** Czy gracz używa teraz dotyku (tablet) – ostatni dotyk ekranu był palcem. */
@@ -362,6 +377,7 @@ export class GameView {
   update(dt, { state, data, minute, speed }) {
     this.time += dt;
     this.speed = speed;
+    this.lastState = state;
     windUniforms.uTime.value = this.time;
     const hour = hourOf(minute, data);
     const cal = calendarOf(minute, data);
@@ -394,9 +410,12 @@ export class GameView {
     if (this.farmSyncT <= 0) {
       this.farmSyncT = 0.25;
       this.farm.sync(state);
+      this.branches.sync(state);
       this.traffic.sync(state);
+      this.syncGardenDecor(state);
     }
     this.farm.update(dt, state, data, { hour, speed, cameraDistance: this.cameraCtl.distance, focus: this.cameraCtl.target, season: cal.season, minute });
+    this.branches.update(dt, state, { hour, speed, cameraDistance: this.cameraCtl.distance, focus: this.cameraCtl.target });
     // pojazdy na drogach: ciągniki, wóz ze zlewni, busiki kolekcjonera i hurtownika
     this.traffic.update(dt, state, data, { minute, speed, focus: this.cameraCtl.target, cameraDistance: this.cameraCtl.distance, hour });
     // budowa: myszą podgląd idzie za kursorem; na tablecie stoi na środku ekranu (przesuwasz mapę palcem)
@@ -430,6 +449,7 @@ export class GameView {
       for (const a of this.hens.actors.values()) set(a.model);
       for (const v of [...this.villagers.villagers, ...this.villagers.farmers]) set(v.model);
       for (const b of this.farm.beasts.values()) set(b.model);
+      for (const r of this.branches.rabbits.values()) set(r.model);
     }
     this.shopMarker.position.y = 9.3 + Math.sin(this.time * 2) * 0.25;
     this.shopMarker.visible = this.cameraCtl.distance > 12;

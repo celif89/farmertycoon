@@ -21,8 +21,12 @@ import { createWeatherState, ensureWeather } from './farming/weather.js';
 import { createTownState } from './farming/town.js';
 import { createMachinesState } from './farming/machines.js';
 import { createWorkState } from './farming/work.js';
+import { applyStart, applyWorldToFarm } from './starts.js';
+import { generateWorld, codeToSeed } from './worldgen.js';
+import { applyScenarioWorld, createScenarioState } from './scenarios.js';
+import { applyScenarioSetup } from './starts.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export function nextId(state, prefix) {
   const id = `${prefix}${state.nextId}`;
@@ -124,7 +128,15 @@ export function createAnimal(state, data, farm, coopId, { sex = 'hen', stage = '
 }
 
 /** Usuwa zwierzę ze stada (sprzedaż, lis, zamówienie...) i porządkuje odwołania. */
+const LOSS_REASONS = ['fox', 'marten', 'disease', 'hunger', 'age', 'escaped', 'died', 'cold', 'old', 'sick', 'winter', 'weak'];
+
+/** Licznik strat zwierząt (scenariusz „Zima stulecia”, statystyki): sprzedaż się nie liczy. */
+export function countLoss(farm, reason) {
+  if (LOSS_REASONS.includes(reason)) farm.stats.animalsLost = (farm.stats.animalsLost ?? 0) + 1;
+}
+
 export function removeAnimal(state, data, farm, animal, reason, price = 0) {
+  countLoss(farm, reason);
   farm.animals = farm.animals.filter((x) => x !== animal);
   for (const x of farm.animals) if (x.motherId === animal.id) x.motherId = null;
   animalGone(state, data, farm, animal, reason, price);
@@ -188,6 +200,30 @@ export function farmingFields() {
   };
 }
 
+/** Pola gospodarstwa z etapu 5 (ogródek, króliki, pasieka, sad) – też dla migracji starych zapisów. */
+export function stage5FarmFields() {
+  return {
+    trees: [], // sad (src/sim/branches/orchard.js)
+    hives: [], // rodziny pszczele (src/sim/branches/apiary.js)
+    features: [], // cechy działki ze świata: staw, stary sad, skraj lasu, kwietna łąka, ruina stodoły
+    honeyTypes: {}, // zebrane rodzaje miodu → słoiki (Księga miodów)
+    pollination: 0,
+    swarm: null,
+    scraps: null, // resztki od sąsiadów (start Świnka)
+    stand: null, // stoisko przy drodze { items, earned }
+    slugGuardUntil: 0,
+  };
+}
+
+/** Pola całej gry z etapu 5 (świat z ziarna, tryb, scenariusz). */
+export function stage5StateFields() {
+  return {
+    scenario: null, // scenariusz (src/sim/scenarios.js) albo null
+    world: null, // świat z kodu wsi (src/sim/worldgen.js); null = klasyczne Kokoszkowo (stare zapisy, testy)
+    mode: { type: 'free', scenario: null }, // free | scenario | sandbox
+  };
+}
+
 function emptyStats() {
   return {
     eggsLaid: 0, eggsCollected: 0, eggsSpoiled: 0, eggsSoldShop: 0, eggsSoldMarket: 0, eggsSoldWholesale: 0,
@@ -210,8 +246,12 @@ export function createFarm(state, data, { id, name, owner, ownerShort, ownerType
     stall: { egg: 0, price: null },
     book: {}, // Księga zwierząt: breedId → { firstDay, count } (kury, krowy, świnie)
     ...farmingFields(),
+    ...stage5FarmFields(),
     reputation: data.balance.reputation.start,
     xp: 0, level: 1, skillPoints: 0, skills: [], firsts: [],
+    // etap 5: drzewko rozwoju (src/data/development.json) – start, punkty rozwoju i kupione szczeble
+    development: { start: 'kurnik', points: 0, owned: ['poultry1'] },
+    mods: [], // modyfikatory parametrów ze startu, scenariusza i świata: { param, op, value }
     goals: { completed: [] },
     negativeDays: 0,
     bankrupt: false,
@@ -229,14 +269,23 @@ export function scheduleLayTime(state, data, hen, season) {
   hen.layAt = start + Math.floor(random(state) * (end - start));
 }
 
-export function createNewGame(data, { seed, difficulty = data.difficulty.default, customDifficulty = null } = {}) {
+/**
+ * Nowa gra. Opcje etapu 5: start (kurnik | ogrodek | swinka | pasieka), code – kod wsi (świat z generatora;
+ * bez kodu klasyczne Kokoszkowo bez cech działki), rivals: 'legacy' (boty z kurnikiem – testy), 'classic'
+ * (Heniek i Grażyna ze startem wg charakteru) albo 'random' (losowi sąsiedzi z puli starts.json → rivals.pool).
+ */
+export function createNewGame(data, options = {}) {
+  const scen = options.scenario ? data.scenarios.scenarios[options.scenario] : null;
+  const opts = scen ? { ...options, start: scen.start, code: scen.code, rivals: options.rivals ?? 'classic', mode: 'scenario' } : options;
+  const { seed, difficulty = data.difficulty.default, customDifficulty = null, start = data.starts.default, code = null, rivals = 'legacy', mode = 'free', sandboxCash = null } = opts;
   const b = data.balance;
-  const realSeed = seedToUint32(seed ?? b.start.seed);
+  const realSeed = code ? codeToSeed(data, code) : seedToUint32(seed ?? b.start.seed);
   const diff = resolveDifficulty(data, difficulty, customDifficulty);
   const state = {
     version: SAVE_VERSION,
     seed: realSeed,
-    rng: realSeed,
+    // playSeed: ta sama wieś (kod), ale inny przebieg losowości (np. kolejna próba scenariusza, symulacja)
+    rng: code && opts.playSeed != null ? seedToUint32(`gra:${realSeed}:${opts.playSeed}`) : realSeed,
     time: { minute: b.time.startHour * 60 },
     nextId: 1,
     villageId: 'kokoszkowo',
@@ -250,21 +299,49 @@ export function createNewGame(data, { seed, difficulty = data.difficulty.default
     playerStats: createStatsState(),
     weather: createWeatherState(),
     town: createTownState(data),
+    ...stage5StateFields(),
   };
+  state.mode = { type: mode, scenario: scen ? options.scenario : null };
+  if (scen?.startDay) state.time.minute = (scen.startDay - 1) * b.time.minutesPerDay + b.time.startHour * 60;
+  if (code) state.world = generateWorld(data, code, { start });
+  if (scen && state.world) applyScenarioWorld(data, state.world, scen);
   const player = createFarm(state, data, {
     id: 'farm1', name: b.start.playerName, owner: 'Ty', ownerShort: 'Ty', ownerType: 'player',
     color: b.start.playerColor, plotId: b.start.playerPlotId, cash: diff.params.startCash, feed: b.start.inventory.feed,
   });
   state.land.owners[player.plotId] = player.id;
-  setupStartingCoop(state, data, player, b.start.hens, b.start.eggsInNest);
-  for (const f of data.ai.farms) {
-    const farm = createFarm(state, data, { ...f, ownerType: 'ai', cash: f.startCash, feed: f.startFeed });
-    state.land.owners[farm.plotId] = farm.id;
-    setupStartingCoop(state, data, farm, f.startHens, randomInt(state, 0, 2));
-    farm.coops[0].feeder = 10;
+  if (start === 'kurnik' && !code) setupStartingCoop(state, data, player, b.start.hens, b.start.eggsInNest);
+  else applyStart(state, data, player, start, { eggsInNest: b.start.eggsInNest });
+  if (scen) applyScenarioSetup(state, data, player, scen);
+  if (state.world) applyWorldToFarm(state, data, player, state.world);
+  if (scen) state.scenario = createScenarioState(state, data, options.scenario, player);
+  if (mode === 'sandbox') {
+    player.unlockAll = true;
+    player.development.owned = data.development.branches.flatMap((br) => br.rungs.map((r) => r.id));
+    player.cash = sandboxCash ?? data.scenarios.sandbox.cash.default;
   }
+  const pool = rivals === 'random' ? shuffledPool(state, data) : null;
+  data.ai.farms.forEach((f, i) => {
+    const who = pool ? { ...f, ...pool[i] } : f;
+    const farm = createFarm(state, data, { ...who, ownerType: 'ai', cash: f.startCash, feed: f.startFeed });
+    state.land.owners[farm.plotId] = farm.id;
+    if (pool) farm.trait = pool[i].trait;
+    const options = rivals === 'legacy' ? ['kurnik'] : pool ? data.starts.order : data.starts.rivals.classicStarts[f.id] ?? ['kurnik'];
+    const rivalStart = options.length > 1 ? pick(state, options) : options[0];
+    if (rivalStart === 'kurnik' && rivals === 'legacy') setupStartingCoop(state, data, farm, f.startHens, randomInt(state, 0, 2));
+    else applyStart(state, data, farm, rivalStart, { hens: f.startHens, eggsInNest: randomInt(state, 0, 2) });
+    if (farm.coops[0]) farm.coops[0].feeder = 10;
+  });
   ensureWeather(state, data);
   return state;
+}
+
+/** Losowi sąsiedzi: dwie osoby z puli (imię, kolor, charakter = profil bota). */
+function shuffledPool(state, data) {
+  const list = [...data.starts.rivals.pool];
+  const out = [];
+  while (out.length < data.ai.farms.length && list.length) out.push(list.splice(Math.floor(random(state) * list.length), 1)[0]);
+  return out;
 }
 
 function setupStartingCoop(state, data, farm, hens, eggsInNest) {

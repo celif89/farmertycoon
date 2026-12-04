@@ -4,14 +4,14 @@ import { resetPlace } from './herd.js';
 import { getPrice, canSpend, spend, earn, roundMoney, buildPrice, addCash } from '../economy.js';
 import { addXp, markFirst, isUnlocked } from '../progression.js';
 import { recordStat, recordBest } from '../stats.js';
-import { canPlace, plotDef, plotOwner } from '../land.js';
+import { canPlace, plotDef, plotOwner, rotatePoint } from '../land.js';
 import { calendarOf } from '../time.js';
-import { createBed, findBed, cropDef, bedLayout, findMeadow, meadowArea, canMow, canWorkFields, canSow } from './fields.js';
+import { createBed, findBed, cropDef, bedLayout, findMeadow, meadowArea, canMow, canWorkFields, canSow, canWorkBed, seedCostFor } from './fields.js';
 import { enqueueTask, checkBedAction, machineTool, bedTask } from './work.js';
 import { storeRoom, takeItem, storeGroupOf, millableBags, quickSalePrice } from './storage.js';
 import {
   createBeast, findBuilding, findBeast, beastsIn, hasRoom, shedFor, buildingDef, addToTrough, troughCapacity,
-  milkBuilding, removeBeast, beastSalePrice, beastBreed, takeMilk,
+  milkBuilding, removeBeast, beastSalePrice, beastBreed, takeMilk, feedsOf,
 } from './livestock.js';
 import { hasTool, tractorReady } from './machines.js';
 import { isTownOpen, sellGrain, grainPrice } from './town.js';
@@ -22,7 +22,31 @@ import { param } from '../params.js';
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
 const BUILD_KINDS = ['cowshed', 'pigsty', 'barn', 'granary', 'cellar'];
-const SHED_SPECIES = { cowshed: 'cow', pigsty: 'pig' };
+/** Gatunek zwierząt budynku (buildings.json → species): cow, pig, rabbit albo undefined. */
+const speciesOf = (data, type) => data.buildings[type]?.species;
+const canBuildKind = (data, kind) => BUILD_KINDS.includes(kind) || Boolean(data.buildings[kind]?.buildable);
+
+/** Ile grządek w ogródku (bez szklarni i zagonków startowych). */
+export function gardenBedCount(farm) {
+  return (farm.beds ?? []).filter((b) => b.garden && !b.cover && !b.patch).length;
+}
+
+/** Limit grządek: największy z odblokowanych progów (crops.json → garden.maxBeds). */
+export function gardenBedLimit(data, farm) {
+  let n = 0;
+  for (const [feature, max] of Object.entries(data.crops.garden.maxBeds)) if (feature !== 'potatoPatch' && isUnlocked(data, farm, feature)) n = Math.max(n, max);
+  return Math.round(param(data, farm, 'gardenBeds', n));
+}
+
+/** Po postawieniu budynku: szklarnia dostaje grządki pod folią (etap 5). */
+function onBuilt(state, data, farm, b, events) {
+  const lvl = data.buildings[b.type].levels[b.level - 1];
+  for (const [lx, lz] of lvl.beds ?? []) {
+    const [px, pz] = rotatePoint(lx, lz, b.rot);
+    farm.beds.push(createBed(state, data, b.plotId, b.x + px, b.z + pz, { garden: true, cover: b.id }));
+  }
+  if (lvl.beds) markFirst(data, farm, 'greenhouse', events);
+}
 
 function learn(data, farm, cmd, area) {
   if (cmd.byHelper && cmd.helperName) helperLearn(data, farm, cmd.helperName, area);
@@ -31,18 +55,22 @@ function learn(data, farm, cmd, area) {
 export const farmingHandlers = {
   // ---------- pole ----------
   /** Nowy zagon na siatce (8×8 m) na własnej działce. */
-  buildBed(state, data, farm, { plotId, x, z }) {
-    if (!isUnlocked(data, farm, 'field')) return fail('locked');
-    const sx = Math.round(x);
-    const sz = Math.round(z);
-    const place = canPlace(state, data, farm, { plotId, x: sx, z: sz, kind: 'bed' });
+  /** Nowy zagon na siatce (8×8 m) albo grządka w ogródku (garden: true, 2×2 m) na własnej działce. */
+  buildBed(state, data, farm, { plotId, x, z, garden = false }) {
+    if (!isUnlocked(data, farm, garden ? 'garden' : 'field')) return fail('locked');
+    if (garden && gardenBedCount(farm) >= gardenBedLimit(data, farm)) return fail('gardenFull');
+    const sx = garden ? Math.round(x * 2) / 2 : Math.round(x);
+    const sz = garden ? Math.round(z * 2) / 2 : Math.round(z);
+    const place = canPlace(state, data, farm, { plotId, x: sx, z: sz, kind: garden ? 'gardenBed' : 'bed' });
     if (!place.ok) return fail(place.reason);
-    const price = data.crops.bed.markCost;
+    const price = garden ? data.crops.garden.markCost : data.crops.bed.markCost;
     if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
     spend(farm, price, 'build');
-    const bed = createBed(state, data, plotId, sx, sz);
+    const bed = createBed(state, data, plotId, sx, sz, { garden });
     farm.beds.push(bed);
-    return { ok: true, events: [{ type: 'bedBuilt', farmId: farm.id, bedId: bed.id, plotId }] };
+    const events = [{ type: 'bedBuilt', farmId: farm.id, bedId: bed.id, plotId, garden }];
+    if (garden) markFirst(data, farm, 'gardenBed', events);
+    return { ok: true, events };
   },
 
   /** Cała działka pod pole: zagony wytyczone automatycznie na wolnym miejscu. */
@@ -79,13 +107,17 @@ export const farmingHandlers = {
   fieldWork(state, data, farm, cmd) {
     const { action, crop = null, fert = 'manure', method = 'hand' } = cmd;
     const bedIds = Array.isArray(cmd.bedIds) ? cmd.bedIds : [cmd.bedId].filter(Boolean);
-    if (!isUnlocked(data, farm, 'field')) return fail('locked');
     if (!bedIds.length) return fail('unknownBed');
-    if (!canWorkFields(state, data)) return fail('frozenGround');
-    if (!['plow', 'sow', 'fertilize', 'weed', 'harvest'].includes(action)) return fail('badCommand');
+    // grządki: ogródek albo zagonek startowy świnki; zagony na polu: „Zagony i łąka”
+    const beds = bedIds.map((id) => findBed(farm, id));
+    const lockOk = (b) => !b || (b.garden ? isUnlocked(data, farm, 'garden') || (b.patch && isUnlocked(data, farm, 'potatoPatch')) : isUnlocked(data, farm, 'field'));
+    if (!beds.every(lockOk)) return fail('locked');
+    if (!beds.some((b) => b && canWorkBed(state, data, b))) return fail('frozenGround');
+    if (!['plow', 'sow', 'fertilize', 'weed', 'harvest', 'water'].includes(action)) return fail('badCommand');
     if (method !== 'hand' && method !== 'machine') return fail('badCommand');
     if (method === 'machine') {
       if (!farm.machines.tractor) return fail('noTractor');
+      if (action === 'water' || beds.every((b) => b?.garden)) return fail('handOnly');
     }
     const events = [];
     let queued = 0;
@@ -94,6 +126,8 @@ export const farmingHandlers = {
       const bed = findBed(farm, id);
       const err = checkBedAction(state, data, bed, action, { crop });
       if (err) { lastError = err; continue; }
+      if (!canWorkBed(state, data, bed)) { lastError = 'frozenGround'; continue; }
+      if (method === 'machine' && bed.garden) { lastError = 'handOnly'; continue; }
       if (bedTask(farm, id)) { lastError = 'bedBusy'; continue; }
       if (method === 'machine') {
         const tool = machineTool(data, action, bed);
@@ -101,7 +135,7 @@ export const farmingHandlers = {
       }
       let paid = 0;
       if (action === 'sow') {
-        paid = cropDef(data, crop).seedCost;
+        paid = seedCostFor(data, bed, crop);
         if (!canSpend(data, farm, paid)) { lastError = 'notEnoughCash'; break; }
         spend(farm, paid, 'seeds');
       }
@@ -162,7 +196,7 @@ export const farmingHandlers = {
   // ---------- budynki ----------
   /** Nowy budynek na siatce: obora, chlewik, stodoła, spichlerz, piwniczka. */
   build(state, data, farm, { kind, plotId, x, z, rot = 0 }) {
-    if (!BUILD_KINDS.includes(kind)) return fail('badCommand');
+    if (!canBuildKind(data, kind)) return fail('badCommand');
     const def = data.buildings[kind];
     if (!isUnlocked(data, farm, def.unlock)) return fail('locked');
     const grid = data.balance.land.grid;
@@ -175,9 +209,10 @@ export const farmingHandlers = {
     if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
     spend(farm, price, 'build');
     const b = { id: `${kind}${state.nextId++}`, type: kind, plotId, x: sx, z: sz, rot: r, level: 1 };
-    if (SHED_SPECIES[kind]) Object.assign(b, { trough: 0, troughQ: 1, water: 1, dirt: 0, manure: 0 });
+    if (speciesOf(data, kind)) Object.assign(b, { trough: 0, troughQ: 1, water: 1, dirt: 0, manure: 0 });
     farm.buildings.push(b);
     const events = [{ type: 'buildingBuilt', farmId: farm.id, buildingId: b.id, kind, price }];
+    onBuilt(state, data, farm, b, events);
     addXp(data, farm, 'buildingBuilt', 1, events);
     return { ok: true, events };
   },
@@ -204,17 +239,17 @@ export const farmingHandlers = {
   buyLivestock(state, data, farm, { kind, breed, buildingId }) {
     const S = data.livestock.shop;
     const species = kind === 'cow' || kind === 'bull' ? 'cow' : 'pig';
-    const unlock = { cow: 'cowshed', bull: 'bull', piglet: 'pigsty', sow: 'sow' }[kind];
+    const unlock = { cow: 'cowshed', bull: 'bull', piglet: ['pigsty', 'pigPen'], sow: 'sow' }[kind];
     if (!unlock) return fail('badCommand');
-    if (!isUnlocked(data, farm, unlock)) return fail('locked');
+    if (![unlock].flat().some((u) => isUnlocked(data, farm, u))) return fail('locked');
     const table = kind === 'bull' ? null : S[kind];
     const b0 = breed ?? (species === 'cow' ? 'holstein' : 'whitePig');
     const price = kind === 'bull' ? S.bull : table?.[b0];
     if (!price) return fail('unknownBreed');
     const b = buildingId ? findBuilding(farm, buildingId) : shedFor(data, farm, species);
-    const anyShed = farm.buildings.some((x) => SHED_SPECIES[x.type] === species);
+    const anyShed = farm.buildings.some((x) => speciesOf(data, x.type) === species);
     if (!b && anyShed) return fail('shedFull');
-    if (!b || SHED_SPECIES[b.type] !== species) return fail(species === 'cow' ? 'noCowshed' : 'noPigsty');
+    if (!b || speciesOf(data, b.type) !== species) return fail(species === 'cow' ? 'noCowshed' : 'noPigsty');
     if (!hasRoom(data, farm, b)) return fail('shedFull');
     if (kind === 'bull' && beastsIn(farm, b.id).some((a) => a.role === 'bull')) return fail('bullExists');
     if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
@@ -236,6 +271,7 @@ export const farmingHandlers = {
   sellLivestock(state, data, farm, { animalId }) {
     const a = findBeast(farm, animalId);
     if (!a) return fail('unknownAnimal');
+    if (a.species === 'rabbit') return fail('useSellRabbits');
     if (!isTownOpen(state, data)) return fail('townClosed');
     if (a.role === 'piglet' && a.nurseDays > 0) return fail('tooYoung');
     const price = beastSalePrice(state, data, a);
@@ -259,7 +295,7 @@ export const farmingHandlers = {
     const a = findBeast(farm, animalId);
     const b = findBuilding(farm, buildingId);
     if (!a) return fail('unknownAnimal');
-    if (!b || SHED_SPECIES[b.type] !== a.species) return fail('unknownBuilding');
+    if (!b || speciesOf(data, b.type) !== a.species) return fail('unknownBuilding');
     if (a.buildingId === b.id) return fail('sameCoop');
     if (!hasRoom(data, farm, b)) return fail('shedFull');
     a.buildingId = b.id;
@@ -277,9 +313,9 @@ export const farmingHandlers = {
   feedTrough(state, data, farm, cmd) {
     const { buildingId, item, qty } = cmd;
     const b = findBuilding(farm, buildingId);
-    if (!b || !SHED_SPECIES[b.type]) return fail('unknownBuilding');
-    const sp = SHED_SPECIES[b.type];
-    const f = data.livestock[sp].feeds[item];
+    if (!b || !speciesOf(data, b.type)) return fail('unknownBuilding');
+    const sp = speciesOf(data, b.type);
+    const f = feedsOf(data, sp)[item];
     if (!f) return fail('badFeed');
     if (!isPositiveInt(qty)) return fail('badQty');
     if ((farm.inventory[item] ?? 0) < 1) return fail('notEnoughItems');
@@ -295,7 +331,7 @@ export const farmingHandlers = {
 
   waterBuilding(state, data, farm, cmd) {
     const b = findBuilding(farm, cmd.buildingId);
-    if (!b || !SHED_SPECIES[b.type]) return fail('unknownBuilding');
+    if (!b || !speciesOf(data, b.type)) return fail('unknownBuilding');
     if (b.water >= 0.999) return fail('waterFull');
     b.water = 1;
     learn(data, farm, cmd, 'barn');
@@ -308,13 +344,15 @@ export const farmingHandlers = {
   /** Sprzątanie obory/chlewika – obornik trafia na pryzmę (nawóz na pole). */
   cleanBuilding(state, data, farm, cmd) {
     const b = findBuilding(farm, cmd.buildingId);
-    if (!b || !SHED_SPECIES[b.type]) return fail('unknownBuilding');
+    if (!b || !speciesOf(data, b.type)) return fail('unknownBuilding');
     if (b.dirt < data.balance.coopCare.cleanThreshold && (b.manure ?? 0) < 1) return fail('alreadyClean');
     const straw = Math.min(farm.inventory.straw ?? 0, 1);
     farm.inventory.straw = Math.round(((farm.inventory.straw ?? 0) - straw) * 100) / 100;
     b.dirt = 0;
     const manure = Math.round((b.manure ?? 0) * 100) / 100;
-    farm.inventory.manure = Math.round(((farm.inventory.manure ?? 0) + manure) * 100) / 100;
+    // królicze bobki to lepszy nawóz (crops.json → fertilizers.rabbitManure)
+    const mItem = speciesOf(data, b.type) === 'rabbit' ? 'rabbitManure' : 'manure';
+    farm.inventory[mItem] = Math.round(((farm.inventory[mItem] ?? 0) + manure) * 100) / 100;
     b.manure = 0;
     if (b.type === 'cowshed') farm.fliesUntil = Math.min(farm.fliesUntil ?? 0, state.time.minute + 12 * 60);
     learn(data, farm, cmd, 'barn');
@@ -369,7 +407,7 @@ export const farmingHandlers = {
     const a = findBeast(farm, animalId);
     if (!a) return fail('unknownAnimal');
     if (!(a.sickUntil > state.time.minute)) return fail('notSick');
-    const price = data.livestock.cow.vetPrice;
+    const price = a.species === 'rabbit' ? data.rabbits.vetCost : data.livestock.cow.vetPrice;
     if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
     spend(farm, price, 'vet');
     a.sickUntil = state.time.minute + 6 * 60;
@@ -524,6 +562,19 @@ export const farmingHandlers = {
   },
 };
 
+/** Kategoria przychodu w statystykach (etap 5: ogródek, sad, pasieka osobno). */
+/** Licznik sprzedanych słoików miodu (scenariusz „Pszczelarz z pasją”, statystyki). */
+export function noteSold(data, farm, item, qty) {
+  if (incomeCategory(data, item) === 'honey' && item.startsWith('honey')) farm.stats.honeyJarsSold = (farm.stats.honeyJarsSold ?? 0) + qty;
+}
+
+export function incomeCategory(data, item) {
+  if (data.bees && (Object.values(data.bees.honeyTypes).some((t) => t.item === item) || item === 'wax' || item === 'pollen')) return 'honey';
+  if (data.orchard && Object.values(data.orchard.kinds).some((k) => k.item === item)) return 'fruit';
+  if (data.crops.crops[item]?.garden || ['radish', 'carrot', 'lettuce', 'parsley', 'strawberry'].includes(item)) return 'garden';
+  return 'crops';
+}
+
 /** Sprzedaż płodów rolnych: town (zboże, siano, kiszonka), market (warzywa), shop (warzywa tanio). */
 export function sellProduce(state, data, farm, { place, item, qty }) {
   if (!isPositiveInt(qty)) return fail('badQty');
@@ -552,7 +603,8 @@ export function sellProduce(state, data, farm, { place, item, qty }) {
     total = roundMoney(qty * getPrice(state, data, 'shop', item, farm.id, 'sell'));
   } else return fail('cannotSell');
   takeItem(farm, item, qty);
-  earn(farm, total, 'crops');
+  earn(farm, total, incomeCategory(data, item));
+  noteSold(data, farm, item, qty);
   recordStat(state, data, farm, 'cropRevenue', total);
   recordBest(state, data, farm, 'biggestSale', total, data.items[item]?.name ?? item);
   return { ok: true, events: [{ type: 'sold', farmId: farm.id, place, item, qty, total }] };

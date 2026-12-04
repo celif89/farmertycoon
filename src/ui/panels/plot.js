@@ -2,7 +2,7 @@
 import { el, setText } from '../dom.js';
 import { section, btn, lockNote } from '../windows.js';
 import { zl } from '../texts.js';
-import { plotDef, plotArea, plotPrice, plotOwner, auctionMinBid, isUnlocked, unlockLevel, calendarOf } from '../../sim/index.js';
+import { plotDef, plotArea, plotPrice, plotOwner, auctionMinBid, isUnlocked, unlockLevel, unlockHint, calendarOf } from '../../sim/index.js';
 
 export function plotPanel(plotId, game) {
   const info = el('div');
@@ -27,7 +27,7 @@ export function plotPanel(plotId, game) {
       setText(info, `${Math.round(plotArea(data, plotId))} m² · ${p.terrain ?? 'siedlisko'}${p.roadside ? ' · przy drodze (droższa)' : ''}`);
       const a = state.land.auction?.plotId === plotId ? state.land.auction : null;
       const unlocked = isUnlocked(data, farm, 'land');
-      lock.replaceChildren(unlocked ? '' : lockNote(unlockLevel(data, 'land')));
+      lock.replaceChildren(unlocked ? '' : lockNote(unlockHint(data, 'land')));
       if (owner) {
         const f = state.farms.find((x) => x.id === owner);
         setText(status, owner === farm.id ? '✅ To twoja działka.' : `Właściciel: ${f?.owner ?? '?'}.`);

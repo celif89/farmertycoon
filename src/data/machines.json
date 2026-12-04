@@ -137,6 +137,10 @@
       "machinePerM2": 0.06,
       "tool": "mower",
       "fuelPerM2": 0.006
+    },
+    "water": {
+      "name": "Podlewanie konewką",
+      "hand": 80
     }
   },
   "fuelPrice": 0.6,

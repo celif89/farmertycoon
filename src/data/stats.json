@@ -44,6 +44,30 @@
       "reveal": "livestockBought"
     },
     {
+      "id": "garden",
+      "name": "Ogród",
+      "icon": "🥕",
+      "reveal": "gardenKg"
+    },
+    {
+      "id": "rabbits",
+      "name": "Króliki",
+      "icon": "🐇",
+      "reveal": "rabbitsBought"
+    },
+    {
+      "id": "apiary",
+      "name": "Pasieka",
+      "icon": "🐝",
+      "reveal": "honeyJars"
+    },
+    {
+      "id": "orchard",
+      "name": "Sad",
+      "icon": "🍎",
+      "reveal": "fruitKg"
+    },
+    {
       "id": "village",
       "name": "Zamówienia i wieś",
       "icon": "🏘️",
@@ -455,6 +479,139 @@
       "name": "Najlepszy zagon pszenicy",
       "unit": "kg",
       "type": "record"
+    },
+    {
+      "id": "gardenKg",
+      "category": "garden",
+      "name": "Zebrane z ogródka",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "rabbitsBought",
+      "category": "rabbits",
+      "name": "Kupione króliki",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "kits",
+      "category": "rabbits",
+      "name": "Urodzone młode",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "rabbitsSold",
+      "category": "rabbits",
+      "name": "Sprzedane króliki",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "honeyJars",
+      "category": "apiary",
+      "name": "Słoiki miodu z miodobrania",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "honeyJarsSold",
+      "category": "apiary",
+      "name": "Sprzedane słoiki miodu",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "swarms",
+      "category": "apiary",
+      "name": "Rójki",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "swarmsCaught",
+      "category": "apiary",
+      "name": "Złapane roje",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "coloniesLost",
+      "category": "apiary",
+      "name": "Stracone rodziny",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "wintersSurvived",
+      "category": "apiary",
+      "name": "Przezimowane zimy",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "honeyWins",
+      "category": "apiary",
+      "name": "Wygrane konkursy miodów",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "fruitKg",
+      "category": "orchard",
+      "name": "Zebrane owoce",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "scraps",
+      "category": "barn",
+      "name": "Resztki od sąsiadów",
+      "unit": "wiader",
+      "type": "counter"
+    },
+    {
+      "id": "standRevenue",
+      "category": "village",
+      "name": "Utarg ze stoiska przy drodze",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "bestHive",
+      "category": "records",
+      "name": "Najlepszy ul (miód razem)",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "bestTree",
+      "category": "records",
+      "name": "Najlepsze drzewo (jeden zbiór)",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "biggestLitter",
+      "category": "records",
+      "name": "Największy miot królików",
+      "unit": "szt.",
+      "type": "record"
+    },
+    {
+      "id": "honeySeason",
+      "category": "records",
+      "name": "Najwięcej miodu w jednej porze roku",
+      "unit": "słoików",
+      "type": "record"
+    },
+    {
+      "id": "rabbitFamily",
+      "category": "records",
+      "name": "Największa rodzina królików",
+      "unit": "szt.",
+      "type": "record"
     }
   ],
   "financeCategories": {
@@ -468,7 +625,11 @@
       "milk": "Mleko",
       "livestock": "Krowy i świnie",
       "services": "Usługi",
-      "insurance": "Odszkodowania"
+      "insurance": "Odszkodowania",
+      "garden": "Ogródek",
+      "rabbits": "Króliki",
+      "honey": "Pasieka",
+      "fruit": "Sad"
     },
     "expense": {
       "feed": "Pasza",

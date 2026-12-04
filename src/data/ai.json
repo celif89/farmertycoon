@@ -9,7 +9,7 @@
       "profile": "heniek",
       "color": "#d0574a",
       "plotId": "plot2",
-      "startCash": 30,
+      "startCash": 70,
       "startHens": 3,
       "startFeed": 2
     },
@@ -21,7 +21,7 @@
       "profile": "grazyna",
       "color": "#8a6bb0",
       "plotId": "plot3",
-      "startCash": 50,
+      "startCash": 90,
       "startHens": 2,
       "startFeed": 4
     }

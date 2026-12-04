@@ -89,7 +89,7 @@ describe('kogut, owoskop i wylęg', () => {
     coopOf(sim).feeder = 1e6;
     // każde zniesione jajko sprawdzamy w zdarzeniu (kwoka albo zepsucie mogą opróżnić gniazdo)
     const laid = [];
-    sim.on('eggLaid', (e) => laid.push(e));
+    sim.on('eggLaid', (e) => e.farmId === player(sim).id && laid.push(e)); // tylko kury gracza – boty mogą mieć koguta
     sim.advance(5 * DAY);
     expect(laid.length).toBeGreaterThan(0);
     expect(laid.every((e) => e.fertile === false)).toBe(true);

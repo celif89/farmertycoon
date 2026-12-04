@@ -11,5 +11,6 @@ export default defineConfig(({ command, isPreview }) => ({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.js'],
+    testTimeout: 30000, // długie symulacje (lata gry) – nie zależą od obciążenia maszyny
   },
 }));

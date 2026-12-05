@@ -43,6 +43,7 @@ import { farmPanel } from './ui/panels/farm.js';
 import { ACTION_NAMES, itemLabel, qtyText, speciesIcon } from './ui/farmText.js';
 import { scenarioIntroPanel, scenarioPanel, scenarioEndPanel } from './ui/panels/scenario.js';
 import { Tutorial, TUTORIAL_STEPS } from './ui/tutorial.js';
+import { TapGuard } from './ui/tapGuard.js';
 import { el } from './ui/dom.js';
 import { saveToLocal, loadFromLocal, exportFile, importFile, clearLocal, lastSlot, loadScenarioProgress, saveScenarioProgress } from './ui/storage.js';
 import { ERRORS, FLAVOR, HOUSE_NAMES, VILLAGER_NAMES, HEN_CLUCKS, nEggs, zl, ageText, animalKind, breedName, rarityInfo } from './ui/texts.js';
@@ -121,6 +122,10 @@ class Game {
     this.setQuality(this.quality);
     this.buildCameraControls();
     this.bindTouch();
+    // tablet: zgubione kliknięcia i „zawieszony” dotyk naprawiane w locie, z dziennikiem (Menu → 🩺)
+    this.tapGuard = new TapGuard(this);
+    // po powrocie do karty pierwsza klatka nie liczy się jako zacięcie
+    document.addEventListener('visibilitychange', () => { this.lastTime = 0; });
     this.tutorial = new Tutorial(document.getElementById('tutorial'), {
       screenPos: (a) => this.view.screenPos(this.resolveAnchor(a)),
       focus: (a) => this.view.focusOn(this.resolveAnchor(a), 26),
@@ -1704,6 +1709,8 @@ class Game {
   }
 
   frameBody(now) {
+    // zacięcie: przerwa między klatkami > 2 s przy widocznej karcie → do dziennika dotyku
+    if (this.lastTime && now > 15000 && now - this.lastTime > 2000 && !document.hidden && this.tapGuard) this.tapGuard.log('zacięcie gry', { ms: Math.round(now - this.lastTime) });
     const dt = Math.min(0.1, (now - this.lastTime) / 1000);
     this.lastTime = now;
     // Stały krok symulacji: 1 minuta gry; liczba kroków zależy od czasu i prędkości.

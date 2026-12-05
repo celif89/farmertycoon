@@ -113,6 +113,10 @@ Gra działa na tablecie (dotyk): `cameraController.js` – jeden palec przesuwa 
 przesuwanie, skręt (obrót); przytrzymanie palca (`LONG_PRESS_MS`) = podpowiedź (`onLongPress` → `Game.showPressTip`); `dragHook` – palcem po podglądzie budowy
 przesuwa się budynek, nie mapa. **Palce na liście `touches` nie mogą „wisieć”** (błąd z etapu 4.2: brak `pointerup` po geście systemowym → każde stuknięcie
 było szczypaniem i nic nie dało się kliknąć): pierwszy palec nowego dotyku (`isPrimary`) oraz `visibilitychange`/`blur`/`pagehide` wołają `resetGestures()`.
+**Strażnik stuknięć** (`src/ui/tapGuard.js`, po zgłoszeniu z etapu 5 „okno wyskoczyło i dotyk się zawiesił”): krótkie stuknięcie bez kliknięcia (`click` nie przyszedł w 350 ms)
+→ sam naciska przycisk albo mapę pod palcem (spóźnione prawdziwe kliknięcie jest wtedy pomijane); dwa stuknięcia „w nic” (nieznana warstwa) w 8 s → odblokowanie
+(gesty, `sweep()`, zasłona dostaje `pointer-events: none`). Okno nie odświeża się, gdy palec jest na nim (`WindowManager.pressed`). Dziennik: `kokoszkowo.touchlog`,
+w grze Menu → 🩺 Dziennik dotyku (kopiuj i wyślij). Zacięcia > 2 s też trafiają do dziennika. Test: `npm run e2e` (zgubione kliknięcie, zasłona).
 `lastPointerType` mówi, czy gracz używa palca. Klasa `body.touch` (przyciski ok. 44 px, przyciski kamery `.touch-only` w lewym dolnym rogu).
 Budowa na dotyku: stuknięcie stawia podgląd pod palcem (`view.touchGhost`), przeciąganie go przesuwa, przyciski Obróć / Postaw / Anuluj (`.place-hint` w `<body>`).
 Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS zoom) i pełny ekran; zapis przy `visibilitychange` i `pagehide`;

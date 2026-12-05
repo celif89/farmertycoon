@@ -30,6 +30,14 @@ export class WindowManager {
         this.close();
       }
     }, true);
+    // palec (albo mysz) wciśnięty na oknie: nie przebudowujemy go, bo przycisk pod palcem by zniknął
+    // i stuknięcie przepadłoby (refresh czeka do puszczenia + chwila na kliknięcie)
+    this.pressedAt = 0;
+    this.releasedAt = 0;
+    root.addEventListener('pointerdown', () => { this.pressedAt = performance.now(); this.releasedAt = 0; }, true);
+    const release = () => { if (this.pressedAt) this.releasedAt = performance.now(); this.pressedAt = 0; };
+    window.addEventListener('pointerup', release, true);
+    window.addEventListener('pointercancel', release, true);
     window.addEventListener('resize', () => this.fit());
     window.addEventListener('orientationchange', () => setTimeout(() => this.fit(), 300));
   }
@@ -174,7 +182,15 @@ export class WindowManager {
     return this.current?.panel.kind === kind;
   }
 
+  /** Czy palec jest teraz na oknie (albo właśnie z niego zszedł) – wtedy okno się nie przebudowuje. */
+  get pressed() {
+    const now = performance.now();
+    // zgubiony pointerup nie może zatrzymać odświeżania na zawsze – najwyżej 3 s
+    return (this.pressedAt && now - this.pressedAt < 3000) || (this.releasedAt && now - this.releasedAt < 400);
+  }
+
   refresh(ctx) {
+    if (this.pressed) return;
     this.current?.panel.refresh?.(ctx);
   }
 }

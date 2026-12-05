@@ -185,6 +185,66 @@ async function runDevice(browser, url, name) {
   check(toast && (await kind()) === null, 'wyjątek w oknie → komunikat „Coś poszło nie tak – zapisano grę”, okno zamknięte');
   check((await tapCoop())?.startsWith('coop'), 'po błędzie kurnik dalej się otwiera');
 
+  // błąd po etapie 5: tablet „gubi” samo kliknięcie (palec dotknął i puścił, a click nie przyszedł).
+  // preventDefault na touchend = przeglądarka nie wyśle kliknięcia – strażnik stuknięć musi nacisnąć sam.
+  const loseNextClick = () => page.evaluate(() => document.addEventListener('touchend', (e) => e.preventDefault(), { once: true, passive: false, capture: true }));
+  // okno awansu na wierzchu: zamykamy wszystko, awans, a inne okna z kolejki (np. cel) – precz, aż zostanie awans
+  while (await kind()) {
+    await page.evaluate(() => window.game.windows.close());
+    await page.waitForTimeout(300);
+  }
+  await page.evaluate(() => {
+    const g = window.game;
+    const lv = g.player.level + 1;
+    while (g.player.level < lv) g.debugXp(5);
+  });
+  await page.waitForTimeout(700);
+  for (let i = 0; i < 5 && (await kind()) && (await kind()) !== 'levelup'; i++) {
+    await page.evaluate(() => window.game.windows.close());
+    await page.waitForTimeout(300);
+  }
+  await settled();
+  const sup2 = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('.window-wrap:not(.closing) .window button')].find((x) => x.textContent === 'Super!');
+    if (!b) return null;
+    window.__lvWin = window.game.windows.current;
+    const r = b.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  if (sup2) {
+    await loseNextClick();
+    await tap(sup2);
+    await page.waitForTimeout(300);
+  }
+  // (z kolejki może od razu wskoczyć następne okno – liczy się, że TO okno zniknęło)
+  const gone = await page.evaluate(() => window.game.windows.current !== window.__lvWin);
+  check(sup2 && gone, `zgubione kliknięcie w „Super!” – strażnik sam naciska przycisk, okno się zamyka (przycisk: ${!!sup2})`);
+  while (await kind()) {
+    await page.evaluate(() => window.game.windows.close());
+    await page.waitForTimeout(300);
+  }
+  await loseNextClick();
+  const coopLost = await tapCoop();
+  await page.waitForTimeout(300);
+  check((coopLost ?? (await kind()))?.startsWith('coop') || (await kind())?.startsWith('coop'), 'zgubione kliknięcie w kurnik na mapie – strażnik klika mapę, kurnik się otwiera');
+  await page.evaluate(() => window.game.windows.close());
+  await page.waitForTimeout(300);
+  // niewidzialna zasłona nad całym ekranem (np. osierocona warstwa): po dwóch stuknięciach „w nic” – odblokowanie
+  await page.evaluate(() => {
+    const d = document.createElement('div');
+    d.id = 'test-cover';
+    d.style.cssText = 'position:fixed;inset:0;z-index:1000;pointer-events:auto;background:transparent';
+    document.body.append(d);
+  });
+  await tap({ x: vp.width * 0.5, y: vp.height * 0.6 });
+  await page.waitForTimeout(300);
+  await tap({ x: vp.width * 0.4, y: vp.height * 0.6 });
+  await page.waitForTimeout(300);
+  check((await tapCoop())?.startsWith('coop'), 'zasłona nad ekranem: po dwóch stuknięciach „w nic” dotyk odblokowany, kurnik się otwiera');
+  await page.evaluate(() => { window.game.windows.close(); document.getElementById('test-cover')?.remove(); });
+  const log = await page.evaluate(() => JSON.parse(localStorage.getItem('kokoszkowo.touchlog') ?? '[]').map((e) => e.kind));
+  check(log.some((k) => k.startsWith('zgubione kliknięcie')) && log.includes('odblokowanie dotyku'), `dziennik dotyku zapisuje zdarzenia (${[...new Set(log)].join(', ')})`);
+
   const real = errors.filter((m) => !m.includes('test: zepsute okno'));
   check(real.length === 0, `brak błędów JavaScript${real.length ? `: ${real.join(' | ')}` : ''}`);
   await ctx.close();

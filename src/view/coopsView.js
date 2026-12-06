@@ -9,6 +9,7 @@ import { mat, matPlain } from './materials.js';
 import { PALETTE } from './palette.js';
 import { makeBadgeSprite } from './sprites.js';
 import { feederCapacity, isCoopSick, rotateRect, rotatePoint, canPlace, farmPlots, plotDef } from '../sim/index.js';
+import { removeAndDispose } from './dispose.js';
 
 function localToWorld(obj, v) {
   obj.updateMatrixWorld(true);
@@ -42,7 +43,7 @@ export class CoopsView {
   }
 
   clear() {
-    for (const r of this.coops.values()) this.scene.remove(r.group, ...r.sprites);
+    for (const r of this.coops.values()) removeAndDispose(this.scene, r.group, ...r.sprites);
     this.coops.clear();
   }
 
@@ -54,7 +55,7 @@ export class CoopsView {
         const r = this.coops.get(coop.id);
         const key = `${coop.level}|${coop.insulated}|${coop.x}|${coop.z}|${coop.rot}`;
         if (r && r.key === key) continue;
-        if (r) this.scene.remove(r.group, ...r.sprites);
+        if (r) removeAndDispose(this.scene, r.group, ...r.sprites);
         const fresh = this.build(farm, coop, farm.id === playerFarmId);
         fresh.key = key;
         if (r) this.effects?.sparkle(fresh.object.position.clone().setY(fresh.object.position.y + 2.5), 24);
@@ -63,7 +64,7 @@ export class CoopsView {
     }
     for (const [id, r] of this.coops) {
       if (!seen.has(id)) {
-        this.scene.remove(r.group, ...r.sprites);
+        removeAndDispose(this.scene, r.group, ...r.sprites);
         this.coops.delete(id);
       }
     }
@@ -198,7 +199,7 @@ export class CoopsView {
   }
 
   stopPlacement() {
-    if (this.ghost) this.scene.remove(this.ghost.object);
+    if (this.ghost) removeAndDispose(this.scene, this.ghost.object);
     this.ghost = null;
   }
 

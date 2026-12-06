@@ -20,6 +20,7 @@ import { makeBadgeSprite } from './sprites.js';
 import { calendarOf } from '../sim/index.js';
 import { isBlooming } from '../sim/branches/orchard.js';
 import { gateSide } from '../sim/nav/sites.js';
+import { removeAndDispose } from './dispose.js';
 
 const MAX_RABBITS = 18; // na klatkę – reszta „siedzi w budce”
 const BEE_CAP = 1200;
@@ -81,17 +82,17 @@ export class BranchesView {
   }
 
   clear() {
-    for (const a of this.rabbits.values()) this.scene.remove(a.model);
+    for (const a of this.rabbits.values()) removeAndDispose(this.scene, a.model);
     this.rabbits.clear();
-    for (const t of this.trees.values()) this.scene.remove(t.model);
+    for (const t of this.trees.values()) removeAndDispose(this.scene, t.model);
     this.trees.clear();
     for (const f of this.features.values()) {
-      this.scene.remove(f.group);
-      if (f.hit) this.scene.remove(f.hit);
+      removeAndDispose(this.scene, f.group);
+      if (f.hit) removeAndDispose(this.scene, f.hit);
     }
     this.features.clear();
     this.clearScraps();
-    for (const s of this.swarms.values()) this.scene.remove(s.model);
+    for (const s of this.swarms.values()) removeAndDispose(this.scene, s.model);
     this.swarms.clear();
     this.flowerSig = '';
     this.flowers.begin();
@@ -166,7 +167,7 @@ export class BranchesView {
           model.userData.pick = { type: 'beast', id: a.id, farmId: farm.id };
           model.visible = false;
           this.scene.add(model);
-          if (actor) this.scene.remove(actor.model);
+          if (actor) removeAndDispose(this.scene, actor.model);
           actor = actor ?? { lx: 0, lz: 0, heading: fx() * 6, state: 'sit', timer: fx.range(0.5, 3), target: { x: 0, z: 0 }, hop: 0, up: 0, graze: 0, twitch: 0, placed: false };
           Object.assign(actor, { key, model, parts: model.userData.parts, farmId: farm.id, size: model.scale.x });
           this.rabbits.set(a.id, actor);
@@ -178,7 +179,7 @@ export class BranchesView {
     }
     for (const [id, a] of this.rabbits) {
       if (!seen.has(id)) {
-        this.scene.remove(a.model);
+        removeAndDispose(this.scene, a.model);
         this.rabbits.delete(id);
       }
     }
@@ -214,7 +215,7 @@ export class BranchesView {
           model.rotation.y = (seed % 628) / 100;
           model.userData.pick = { type: 'tree', id: t.id, farmId: farm.id };
           this.scene.add(model);
-          if (cur) this.scene.remove(cur.model);
+          if (cur) removeAndDispose(this.scene, cur.model);
           cur = { model, key, farmId: farm.id };
           this.trees.set(t.id, cur);
         }
@@ -230,7 +231,7 @@ export class BranchesView {
     }
     for (const [id, t] of this.trees) {
       if (!seen.has(id)) {
-        this.scene.remove(t.model);
+        removeAndDispose(this.scene, t.model);
         this.trees.delete(id);
       }
     }
@@ -249,8 +250,8 @@ export class BranchesView {
     }
     for (const [id, f] of this.features) {
       if (!seen.has(id)) {
-        this.scene.remove(f.group);
-        if (f.hit) this.scene.remove(f.hit);
+        removeAndDispose(this.scene, f.group);
+        if (f.hit) removeAndDispose(this.scene, f.hit);
         this.features.delete(id);
       }
     }
@@ -373,9 +374,9 @@ export class BranchesView {
   // ---------- resztki dla świnki ----------
   clearScraps() {
     for (const s of this.scraps.values()) {
-      this.scene.remove(s.group);
-      this.scene.remove(s.hit);
-      this.scene.remove(s.sprite);
+      removeAndDispose(this.scene, s.group);
+      removeAndDispose(this.scene, s.hit);
+      removeAndDispose(this.scene, s.sprite);
     }
     this.scraps.clear();
     this.scrapsSig = '';
@@ -443,12 +444,12 @@ export class BranchesView {
       const key = `${s.hiveId}|${s.at}`;
       const cur = this.swarms.get(farm.id);
       if (cur && cur.key === key) continue;
-      if (cur) this.scene.remove(cur.model);
+      if (cur) removeAndDispose(this.scene, cur.model);
       this.swarms.set(farm.id, this.buildSwarm(farm, s, key));
     }
     for (const [id, s] of this.swarms) {
       if (!seen.has(id)) {
-        this.scene.remove(s.model);
+        removeAndDispose(this.scene, s.model);
         this.swarms.delete(id);
       }
     }

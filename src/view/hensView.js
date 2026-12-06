@@ -14,6 +14,7 @@ import { fx, damp, angleDamp } from './rand.js';
 import { makeSadSprite } from './sprites.js';
 import { queuePoint, StuckWatch, ARRIVE_RADIUS, clampToMap } from './henNav.js';
 import { MAP } from './layout.js';
+import { removeAndDispose } from './dispose.js';
 
 const WALK_SPEED = 0.75;
 
@@ -402,7 +403,7 @@ export class HensView {
   }
 
   clear() {
-    for (const a of this.actors.values()) this.scene.remove(a.model);
+    for (const a of this.actors.values()) removeAndDispose(this.scene, a.model);
     this.actors.clear();
     this.pickables = [];
   }
@@ -415,7 +416,7 @@ export class HensView {
       const rec = alive.get(id);
       const changed = rec && (kindOf(rec.a) !== actor.kind || rec.a.coopId !== actor.coopId || rec.a.breed !== actor.breed || !this.coops.get(actor.coopId) || actor.coop !== this.coops.get(actor.coopId));
       if (!rec || changed) {
-        this.scene.remove(actor.model);
+        removeAndDispose(this.scene, actor.model);
         this.actors.delete(id);
         if (!rec && actor.model.visible) this.effects?.feathers(actor.pos.clone().setY(actor.pos.y + 0.3), 10);
         if (changed) {

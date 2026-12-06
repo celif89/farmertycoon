@@ -46,6 +46,8 @@ function prepare(gltf) {
   const swapped = new Map();
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return;
+    // bryła z pliku jest wspólna dla wszystkich klonów (krowy) – sprzątanie po jednej krowie jej nie zwalnia (view/dispose.js)
+    o.geometry.userData.shared = true;
     o.castShadow = true;
     o.receiveShadow = false; // własny cień na skinowanym modelu daje „schodki”
     const swap = (m) => {

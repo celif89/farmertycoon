@@ -155,6 +155,31 @@ export function makeRabbit({ body: bodyColor = '#9a8f86', belly, lop = false, gi
   return root;
 }
 
+const RABBIT_PARTS = ['pivot', 'body', 'head', 'earL', 'earR', 'tail'];
+const rabbitTemplates = new Map();
+
+/**
+ * Królik do sceny: kopia wspólnego wzoru danej odmiany (kolor, baran, olbrzym, młode).
+ * Dawniej każdy królik miał własne scalone bryły – przy dużym stadzie i ciągłym ruchu (młode, sprzedaż)
+ * pamięć karty graficznej rosła, aż Safari odbierało grze grafikę. Kopia dzieli bryły i materiały ze wzorem
+ * (bryły oznaczone jako wspólne – view/dispose.js ich nie zwalnia).
+ */
+export function makeRabbitShared(opts = {}) {
+  const key = JSON.stringify([opts.body ?? null, opts.belly ?? null, Boolean(opts.lop), Boolean(opts.giant), Boolean(opts.kit)]);
+  let tpl = rabbitTemplates.get(key);
+  if (!tpl) {
+    tpl = makeRabbit(opts);
+    const parts = tpl.userData.parts;
+    for (const name of RABBIT_PARTS) parts[name].name = name;
+    delete tpl.userData.parts; // clone() kopiuje userData przez JSON – bez odnośników do części
+    tpl.traverse((o) => { if (o.geometry) o.geometry.userData.shared = true; });
+    rabbitTemplates.set(key, tpl);
+  }
+  const rabbit = tpl.clone();
+  rabbit.userData.parts = Object.fromEntries(RABBIT_PARTS.map((name) => [name, rabbit.getObjectByName(name)]));
+  return rabbit;
+}
+
 // ---------------------------------------------------------------------------
 // KRÓLICZARNIA (klatki / zagroda z wybiegiem / duża króliczarnia)
 // ---------------------------------------------------------------------------
@@ -1287,7 +1312,7 @@ export function makeSwarm({ post = false, seed = 5, branch = 0 } = {}) {
   return g;
 }
 
-registerModel('rabbit', makeRabbit);
+registerModel('rabbit', makeRabbitShared);
 registerModel('hutch', makeHutch);
 // ul: kolor z HIVE_COLORS wg ziarna (id budynku), trochę większy niż w naturze – żeby było go widać z daleka
 registerModel('hive', (o = {}) => {

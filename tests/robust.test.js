@@ -45,3 +45,42 @@ describe('efekty: lis', () => {
     expect(disposed).toBe(0);
   });
 });
+
+// Błąd z Safari (dziennik: „shaderSource must be an instance of WebGLShader”): pamięć karty graficznej rosła z każdym dniem
+// (usuwane obiekty nie zwalniały brył i tekstur), aż przeglądarka odebrała grze grafikę.
+describe('pamięć karty graficznej', () => {
+  it('removeAndDispose zwalnia własne bryły i tekstury-płótna, a wspólnych brył i bryły duszków nie rusza', async () => {
+    const THREE = await import('three');
+    const { removeAndDispose } = await import('../src/view/dispose.js');
+    const scene = new THREE.Scene();
+    const own = new THREE.BoxGeometry(1, 1, 1);
+    const shared = new THREE.BoxGeometry(1, 1, 1);
+    shared.userData.shared = true;
+    const canvasTex = new THREE.CanvasTexture({ width: 4, height: 4 });
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex }));
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(own, new THREE.MeshBasicMaterial()), new THREE.Mesh(shared, new THREE.MeshBasicMaterial()), sprite);
+    scene.add(group);
+    const seen = new Set();
+    for (const [name, x] of [['own', own], ['shared', shared], ['tex', canvasTex], ['spriteGeo', sprite.geometry]]) x.addEventListener('dispose', () => seen.add(name));
+    removeAndDispose(scene, group, null);
+    expect(scene.children.includes(group)).toBe(false);
+    expect([...seen].sort()).toEqual(['own', 'tex']);
+  });
+
+  it('króliki tej samej odmiany dzielą bryły ze wzorem i mają swoje części do animacji', async () => {
+    const { createModel } = await import('../src/view/models/registry.js');
+    await import('../src/view/models/stage5.js');
+    const a = createModel('rabbit', { body: '#9a8f86', kit: true });
+    const b = createModel('rabbit', { body: '#9a8f86', kit: true });
+    const geos = (m) => { const out = []; m.traverse((o) => o.geometry && out.push(o.geometry)); return out; };
+    expect(geos(a).length).toBeGreaterThan(0);
+    expect(geos(a)).toEqual(geos(b));
+    expect(geos(a).every((g) => g.userData.shared)).toBe(true);
+    for (const part of ['pivot', 'body', 'head', 'earL', 'earR', 'tail']) {
+      expect(a.userData.parts[part]).toBeTruthy();
+      expect(a.userData.parts[part]).not.toBe(b.userData.parts[part]); // każdy królik rusza własnymi uszami
+    }
+    expect(a.scale.x).toBeCloseTo(0.5); // młode – mniejsze
+  });
+});

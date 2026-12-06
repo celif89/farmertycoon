@@ -133,6 +133,8 @@ class Game {
       if (n === 1) this.reportError(err);
     };
     this.view.cameraCtl.onLost = () => this.tapGuard.log('kamera zgubiona (NaN) – powrót do widoku startowego');
+    this.view.onContextLost = () => this.onGraphicsLost();
+    this.view.onContextRestored = () => this.onGraphicsRestored();
     // po powrocie do karty pierwsza klatka nie liczy się jako zacięcie
     document.addEventListener('visibilitychange', () => { this.lastTime = 0; });
     this.tutorial = new Tutorial(document.getElementById('tutorial'), {
@@ -386,6 +388,52 @@ class Game {
     this.quality = q;
     try { localStorage.setItem('kokoszkowo.quality', q); } catch { /* brak */ }
     this.view.setQuality(q === 'auto' ? (matchMedia('(pointer: coarse)').matches ? 'balanced' : 'high') : q);
+  }
+
+  /**
+   * Przeglądarka odebrała grze grafikę (utrata kontekstu WebGL – zwykle brak pamięci karty graficznej).
+   * BŁĄD Z TABLETU/SAFARI (dziennik: „shaderSource must be an instance of WebGLShader”): świat znikał na dobre.
+   * Teraz: zapis gry → po 3 s prośba o zwrot grafiki → po 10 s bez grafiki odświeżenie strony
+   * z niższą jakością grafiki (najwyżej 2 razy na 10 minut – potem tylko komunikat, bez odświeżania w kółko).
+   */
+  onGraphicsLost() {
+    this.tapGuard?.log('grafika utracona (WebGL)', { el: this.view.gpuStats() });
+    try { this.saveGame(false); } catch { /* nic */ }
+    this.toasts.show('🖥️ Przeglądarka wyłączyła grafikę gry – przywracam…', 'info', 5000);
+    clearTimeout(this.glTimers?.[0]);
+    clearTimeout(this.glTimers?.[1]);
+    this.glTimers = [
+      setTimeout(() => {
+        if (this.view.contextLost) try { this.view.loseExt?.restoreContext(); } catch { /* nie każda przeglądarka pozwala */ }
+      }, 3000),
+      setTimeout(() => { if (this.view.contextLost) this.reloadForGraphics(); }, 10000),
+    ];
+  }
+
+  onGraphicsRestored() {
+    clearTimeout(this.glTimers?.[0]);
+    clearTimeout(this.glTimers?.[1]);
+    this.tapGuard?.log('grafika przywrócona');
+    this.toasts.show('🖥️ Grafika wróciła.', 'good', 3000);
+  }
+
+  /** Grafika nie wróciła: zapis, niższa jakość i odświeżenie strony (świeża pamięć karty graficznej). */
+  reloadForGraphics() {
+    let recent = [];
+    try { recent = JSON.parse(sessionStorage.getItem('kokoszkowo.glReloads') ?? '[]').filter((t) => Date.now() - t < 10 * 60 * 1000); } catch { /* brak */ }
+    if (recent.length >= 2) {
+      this.tapGuard?.log('grafika nie wróciła – bez odświeżania (za często)');
+      this.toasts.show('🖥️ Grafika nie wróciła. Odśwież stronę, a w Menu ustaw grafikę „szybka”.', 'error', 15000);
+      return;
+    }
+    const lower = { auto: 'balanced', high: 'balanced', balanced: 'fast' }[this.quality] ?? this.quality;
+    try {
+      sessionStorage.setItem('kokoszkowo.glReloads', JSON.stringify([...recent, Date.now()]));
+      localStorage.setItem('kokoszkowo.quality', lower);
+    } catch { /* brak */ }
+    this.tapGuard?.log('grafika nie wróciła – odświeżam stronę', { el: `jakość ${this.quality} → ${lower}` });
+    try { this.saveGame(false); } catch { /* nic */ }
+    location.reload();
   }
 
   /** Pełny ekran (tablet: chowa pasek przeglądarki). */

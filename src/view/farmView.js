@@ -22,6 +22,7 @@ import { shedSite } from '../sim/nav/sites.js';
 import { animalRoute, placePoint, slotOf } from '../sim/nav/animals.js';
 import { pointAt } from '../sim/nav/geom.js';
 import { herdCounts } from '../sim/farming/herd.js';
+import { removeAndDispose } from './dispose.js';
 
 // budynki z wybiegiem, po którym zwierzęta chodzą trasami z symulacji (shedSite) – etap 5: zagroda dla świnki
 const SHEDS = new Set(['cowshed', 'pigsty', 'pigPen']);
@@ -196,17 +197,17 @@ export class FarmView {
   }
 
   clear() {
-    for (const r of this.buildings.values()) this.scene.remove(r.group);
+    for (const r of this.buildings.values()) removeAndDispose(this.scene, r.group);
     this.buildings.clear();
-    for (const a of this.beasts.values()) this.scene.remove(a.model);
+    for (const a of this.beasts.values()) removeAndDispose(this.scene, a.model);
     this.beasts.clear();
-    for (const c of this.cans.values()) this.scene.remove(c.group);
+    for (const c of this.cans.values()) removeAndDispose(this.scene, c.group);
     this.cans.clear();
-    for (const h of [...this.bedHits.values(), ...this.meadowHits.values()]) this.scene.remove(h);
+    for (const h of [...this.bedHits.values(), ...this.meadowHits.values()]) removeAndDispose(this.scene, h);
     this.bedHits.clear();
     this.meadowHits.clear();
     this.bedSig = this.meadowSig = this.baleSig = '';
-    if (this.frames) this.scene.remove(this.frames);
+    if (this.frames) removeAndDispose(this.scene, this.frames);
     this.frames = null;
     this.frameSig = '';
   }
@@ -246,7 +247,7 @@ export class FarmView {
         const key = `${b.level}|${b.x}|${b.z}|${b.rot}|${extra.supers ?? ''}`;
         const cur = this.buildings.get(b.id);
         if (cur && cur.key === key) continue;
-        if (cur) this.scene.remove(cur.group);
+        if (cur) removeAndDispose(this.scene, cur.group);
         const ref = this.buildBuilding(farm, b, farm.ownerType === 'player', extra);
         ref.key = key;
         if (cur) this.effects?.sparkle(ref.object.position.clone().setY(ref.object.position.y + ref.height), 24);
@@ -255,7 +256,7 @@ export class FarmView {
     }
     for (const [id, r] of this.buildings) {
       if (!seen.has(id)) {
-        this.scene.remove(r.group);
+        removeAndDispose(this.scene, r.group);
         this.buildings.delete(id);
       }
     }
@@ -567,7 +568,7 @@ export class FarmView {
       }
     }
     if (this.soil) {
-      this.scene.remove(this.soil);
+      removeAndDispose(this.scene, this.soil);
       this.soil.geometry.dispose();
       this.soil = null;
     }
@@ -583,7 +584,7 @@ export class FarmView {
     this.weeds.end();
     for (const [id, hit] of this.bedHits) {
       if (!seen.has(id)) {
-        this.scene.remove(hit);
+        removeAndDispose(this.scene, hit);
         this.bedHits.delete(id);
       }
     }
@@ -595,7 +596,7 @@ export class FarmView {
     if (sig === this.frameSig) return;
     this.frameSig = sig;
     if (this.frames) {
-      this.scene.remove(this.frames);
+      removeAndDispose(this.scene, this.frames);
       this.frames.traverse((o) => o.isMesh && o.geometry.dispose());
       this.frames = null;
     }
@@ -666,7 +667,7 @@ export class FarmView {
       this.grass.end();
       for (const [key, hit] of this.meadowHits) {
         if (!seen.has(key)) {
-          this.scene.remove(hit);
+          removeAndDispose(this.scene, hit);
           this.meadowHits.delete(key);
         }
       }
@@ -731,7 +732,7 @@ export class FarmView {
         this.scene.add(model);
         const actor = cur ?? { pos: new THREE.Vector3(), heading: fx() * 6, target: null, timer: 0, phase: fx() * 6, lie: 0, area: null };
         if (cur) {
-          this.scene.remove(cur.model);
+          removeAndDispose(this.scene, cur.model);
           model.visible = cur.model.visible;
         }
         // model z pliku .glb ma własne animacje (anim), model z brył – części do ruszania (parts)
@@ -741,7 +742,7 @@ export class FarmView {
     }
     for (const [id, a] of this.beasts) {
       if (!seen.has(id)) {
-        this.scene.remove(a.model);
+        removeAndDispose(this.scene, a.model);
         this.beasts.delete(id);
       }
     }
@@ -825,7 +826,7 @@ export class FarmView {
         this.scene.add(group);
         this.cans.set(farm.id, { group, cans: group.userData.cans });
       } else if (!hasCows && c) {
-        this.scene.remove(c.group);
+        removeAndDispose(this.scene, c.group);
         this.cans.delete(farm.id);
       }
     }

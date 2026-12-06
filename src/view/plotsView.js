@@ -7,6 +7,7 @@ import { mergeStatic } from './merge.js';
 import { PALETTE } from './palette.js';
 import { PLOTS } from './layout.js';
 import { plotPrice } from '../sim/index.js';
+import { removeAndDispose } from './dispose.js';
 
 export class PlotsView {
   constructor(scene, data) {
@@ -28,7 +29,7 @@ export class PlotsView {
       const key = `${owner}|${auction}`;
       const cur = this.items.get(plotId);
       if (cur && cur.key === key) continue;
-      if (cur) this.scene.remove(cur.group, cur.hit);
+      if (cur) removeAndDispose(this.scene, cur.group, cur.hit);
       this.items.set(plotId, { key, ...this.build(state, plotId, plot, owner, auction) });
     }
   }

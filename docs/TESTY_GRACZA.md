@@ -138,6 +138,23 @@ Każdy start zacznij od Menu ☰ → Nowa gra → „Swobodna gra”, wybierz ka
 Szybkie sprawdzanie z F9 (adres z `?debug=1`): „Nowa gra: …” dla każdego startu, „Przewiń do wiosny / rójki / miodobrania”, „Rójka teraz”, „Szerszenie”,
 „Króliki: młode teraz”, „Odblokuj całe drzewko”, „Pokaż kod świata”, „Wygraj / Przegraj scenariusz”.
 
+## 6. Etap 5.1: automatyzacja i rynek
+
+| # | Co sprawdzić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 6.1 | Start „Ogródek i króliki”, graj ok. 30 dni (×4) bez sprzedawania królików | W klatce nigdy więcej królików niż miejsc (np. 6/6); przy pełnej klatce komunikat, że rozród stoi. Przycisk „Oddziel samca” zatrzymuje nowe ciąże | | |
+| 6.2 | Miasteczko → Skup: sprzedaj po trochu jajka, warzywa, miód i jedno zwierzę – też w niedzielę wieczorem | Skup kupuje zawsze i wszystko (taniej niż targ) | | |
+| 6.3 | Targ (środa/sobota 6–13): filtry kategorii, wyszukiwarka, sortowanie kolumn, kliknięcie nazwy towaru | Tabela: Towar, Mam, Cena, Trend (mały wykres), Moja cena, Ilość, Wystaw; po kliknięciu nazwy – duży wykres ceny | | |
+| 6.4 | Ustaw „Auto” przy towarze (np. ponad 20 jajek → skup) | Nadwyżka sama znika z magazynu codziennie; bez pomocnika pośrednik bierze prowizję | | |
+| 6.5 | Kurnik → zakładka Opieka → ⚙️ Automatyka: kup „Poidło z zaworem” (po szczeblu drzewka) | Poidło samo się dolewa; w Statystykach → Finanse pojawia się mała opłata dzienna | | |
+| 6.6 | Poziom 4: przycisk 🚶 Obchód w górnym pasku (pulsuje, gdy coś czeka) | Jedno kliknięcie zbiera jajka, dolewa wodę, sprząta, gdzie trzeba; komunikat, co zrobiono | | |
+| 6.7 | Ikony „❗” nad budynkami (np. pusta woda); stuknij ikonę; przycisk ❗N przyciemnia mapę | Stuknięcie od razu załatwia sprawę albo otwiera okno budynku | | |
+| 6.8 | Pomocnik: okno 👨‍🌾 → szablon „Drobiarz”, przeciągnij zadanie za ☰ na górę (myszą i palcem), wyłącz miejsce w „Rewirze” | Kolejność się zmienia; pomocnik chodzi po swoim rewirze z ikonką zadania nad głową; „Raport dnia” mówi, czego nie zdążył i dlaczego | | |
+| 6.9 | Statystyki → Ogólne → „Rutyna i decyzje” po roku gry z automatami i pomocnikiem | Udział rutyny maleje (cel w 2. roku: poniżej 30%) | | |
+| 6.10 | Menu → Okna: Kompaktowe / Normalne; przeciągnij róg okna ◢, zamknij i otwórz okno, odśwież stronę | Okno pamięta rozmiar i miejsce; dwuklik w róg przywraca rozmiar; „Przywróć układ okien” wszystko resetuje | | |
+| 6.11 | Tablet w pionie: Statystyki → Kury, tabela targu | Tabela przewija się w bok, pierwsza kolumna (nazwa) stoi w miejscu | | |
+| 6.12 | Wczytaj stary zapis (sprzed etapu 5.1) | Gra się wczytuje; nadmiar zwierząt (jeśli był) czeka w kojcu u sąsiada – można go sprzedać albo przenieść | | |
+
 ## 4. Wygoda i wydajność
 
 | # | Co sprawdzić | Czego się spodziewać | Ocena | Uwagi |

@@ -16,6 +16,7 @@ import { helperCandidates, expectedWage as helperWage, helperSlots } from '../he
 import { aiFarmingDaily, aiMilking, aiAcceptFarmOrder, farmingActive, investSaving } from './farming.js';
 import { rungOrder, aiBranchesDaily, aiBranchesSell, aiBranchesNoon } from './branches.js';
 import { debtReserve, nextInstallment } from '../scenarios.js';
+import { stallQty, marketGoods } from '../goods.js';
 
 export function profileOf(data, farm, override) {
   return data.ai.profiles[override ?? farm.profile] ?? data.ai.profiles.careful;
@@ -142,17 +143,12 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
       if (qty > 0) exec({ type: 'marketList', farmId: fid, qty, price: Math.max(0.05, Math.round(P * f * 100) / 100) });
       return;
     }
-    if (farm.stall.egg <= 0) return;
+    // etap 5.1: odpowiedź na ceny gracza – dla każdego towaru, który bot ma na straganie
+    if (phase === 'marketCheck') followPlayerPrices(state, data, farm, p, exec, A);
+    if (stallQty(farm, 'egg') <= 0) return;
     if (depressed) {
-      exec({ type: 'marketWithdraw', farmId: fid });
+      exec({ type: 'marketWithdraw', farmId: fid, item: 'egg' });
       sellToShop(1);
-      return;
-    }
-    const player = playerFarm(state);
-    if (p.followPlayer && player.id !== fid && player.stall.egg > 0) {
-      const mine = stallAsk(state, data, farm);
-      const theirs = stallAsk(state, data, player);
-      if (theirs < mine) exec({ type: 'marketSetPrice', farmId: fid, price: Math.round(Math.max(P * p.minPriceFactor, theirs - p.undercutStep * P * A) * 100) / 100 });
     }
     return;
   }
@@ -459,3 +455,18 @@ export function aiEventDecision(state, data, farm, act) {
   return act.choices[act.choices.length - 1];
 }
 
+/**
+ * Bot podcina cenę gracza (profil followPlayer): dla każdego towaru, który obaj mają na straganie,
+ * a gracz sprzedaje taniej – schodzi poniżej jego ceny, ale nie niżej niż minPriceFactor × cena rynkowa.
+ */
+function followPlayerPrices(state, data, farm, p, exec, A) {
+  const player = playerFarm(state);
+  if (!p.followPlayer || player.id === farm.id) return;
+  for (const item of marketGoods(data)) {
+    if (stallQty(farm, item) <= 0 || stallQty(player, item) <= 0) continue;
+    const P = marketPrice(state, data, item);
+    const mine = stallAsk(state, data, farm, item);
+    const theirs = stallAsk(state, data, player, item);
+    if (theirs < mine) exec({ type: 'marketSetPrice', farmId: farm.id, item, price: Math.round(Math.max(P * p.minPriceFactor, theirs - p.undercutStep * P * A) * 100) / 100 });
+  }
+}

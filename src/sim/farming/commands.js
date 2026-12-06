@@ -19,6 +19,7 @@ import { helperCandidates, helperSlots, createHelper, findHelper, expectedWage, 
 import { marketPrice, isMarketOpen } from '../market.js';
 import { param } from '../params.js';
 import { freePlaces, youngPerBirth } from '../capacity.js';
+import { sellToSkup, tradeHandlers } from '../trade.js';
 
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
@@ -273,7 +274,7 @@ export const farmingHandlers = {
     const a = findBeast(farm, animalId);
     if (!a) return fail('unknownAnimal');
     if (a.species === 'rabbit') return fail('useSellRabbits');
-    if (!isTownOpen(state, data)) return fail('townClosed');
+    // etap 5.1: skup żywca przyjmuje zwierzęta zawsze (siatka bezpieczeństwa)
     if (a.role === 'piglet' && a.nurseDays > 0) return fail('tooYoung');
     const price = beastSalePrice(state, data, a);
     removeBeast(state, data, farm, a, 'sold', price);
@@ -583,29 +584,12 @@ export function incomeCategory(data, item) {
 export function sellProduce(state, data, farm, { place, item, qty }) {
   if (!isPositiveInt(qty)) return fail('badQty');
   if ((farm.inventory[item] ?? 0) < qty) return fail('notEnoughItems');
-  let total = 0;
-  if (place === 'town') {
-    if (!isTownOpen(state, data)) return fail('townClosed');
-    if (data.town.grain[item]) total = sellGrain(state, data, farm, item, qty);
-    else if (data.town.vegetables[item]) total = roundMoney(qty * data.town.vegetables[item]);
-    else return fail('cannotSell');
-  } else if (place === 'market') {
-    if (!data.balance.market.produce.includes(item)) return fail('cannotSell');
-    if (!isMarketOpen(state)) return fail('marketClosed');
-    const m = state.market.items[item];
-    const def = data.balance.market.items[item];
-    for (let i = 0; i < qty; i++) {
-      const p = marketPrice(state, data, item);
-      total += param(data, farm, 'marketPrice', p);
-      m.soldToday += 1;
-      m.revenueToday += p;
-      if (m.soldToday > m.demandToday) m.factor = Math.max(def.minFactor, m.factor * (1 - def.dropPerUnit));
-    }
-    total = roundMoney(total);
-  } else if (place === 'shop') {
-    if (!(item in data.balance.shop.buys) || ['egg', 'eggPremium', 'eggGolden', 'oldHen', 'rooster', 'chick'].includes(item)) return fail('cannotSell');
-    total = roundMoney(qty * getPrice(state, data, 'shop', item, farm.id, 'sell'));
-  } else return fail('cannotSell');
+  // etap 5.1: miasteczko = skup (zawsze czynny, każdy towar), targ = stragan po cenie rynkowej (trade.js)
+  if (place === 'town' || place === 'skup') return sellToSkup(state, data, farm, item, qty);
+  if (place === 'market') return tradeHandlers.marketList(state, data, farm, { item, qty });
+  if (place !== 'shop') return fail('cannotSell');
+  if (!(item in data.balance.shop.buys) || ['egg', 'eggPremium', 'eggGolden', 'oldHen', 'rooster', 'chick'].includes(item)) return fail('cannotSell');
+  const total = roundMoney(qty * getPrice(state, data, 'shop', item, farm.id, 'sell'));
   takeItem(farm, item, qty);
   earn(farm, total, incomeCategory(data, item));
   noteSold(data, farm, item, qty);

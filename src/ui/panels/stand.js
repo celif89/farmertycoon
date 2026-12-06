@@ -4,7 +4,7 @@ import { el, setText } from '../dom.js';
 import { section, btn } from '../windows.js';
 import { zl } from '../texts.js';
 import { itemLabel, qtyText, moneyLine } from '../farmText.js';
-import { standPrice, minuteOfDay } from '../../sim/index.js';
+import { standPrice, minuteOfDay, marketGoods, animalGood } from '../../sim/index.js';
 
 export function standPanel(game) {
   const head = el('div', { class: 'note' });
@@ -23,7 +23,7 @@ export function standPanel(game) {
       const St = data.balance.stand;
       const stand = (farm.buildings ?? []).find((b) => b.type === 'roadStand');
       const items = farm.stand?.items ?? {};
-      const goods = ['egg', ...data.balance.market.produce];
+      const goods = marketGoods(data).filter((it) => !animalGood(data, it));
       const s = JSON.stringify([Boolean(stand), items, goods.map((i) => farm.inventory[i] ?? 0), farm.stand?.earned, farm.reputation]);
       if (s === sig) return;
       sig = s;

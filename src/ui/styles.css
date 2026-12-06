@@ -744,3 +744,43 @@ body.touch .mode-card, body.touch .rival-card, body.touch .start-card, body.touc
 body.touch .code-input { font-size: 18px; min-height: 44px; }
 body.touch .debt-input { min-height: 40px; }
 .touch-log { width: 100%; font: 12px/1.35 ui-monospace, monospace; border: 2px solid #d8c39c; border-radius: 8px; padding: 6px; background: #fffdf6; color: var(--wood-dark); user-select: text; -webkit-user-select: text; }
+
+/* =================== ETAP 5.1: handel – tabela towarów, szerokie okna =================== */
+/* okna z dużą ilością danych są szersze (do ~90% ekranu) */
+.window.wide { width: min(940px, calc(100vw / var(--ui-scale) - 24px)); }
+.trade-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.trade-chips { display: flex; flex-wrap: wrap; gap: 4px; flex: 1 1 auto; }
+.chip { border: 1.5px solid #d8c39c; background: #fffaf0; color: var(--ink); border-radius: 999px; padding: 2px 9px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.chip.active { background: var(--green); border-color: var(--green-dark); color: #fffdf6; }
+.trade-search { width: 150px; padding: 4px 8px; border-radius: 8px; border: 2px solid #d8c39c; font: inherit; font-size: 12px; background: #fff; }
+.trade-all { font-size: 12px; white-space: nowrap; }
+/* na wąskim ekranie (tablet w pionie) tabela przewija się w poziomie, pierwsza kolumna stoi */
+.trade-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 8px; }
+.trade-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.trade-table th { text-align: left; color: var(--ink-soft); font-size: 11px; border-bottom: 2px solid #e4d2ae; padding: 3px 4px; white-space: nowrap; background: var(--paper); position: sticky; top: 0; z-index: 1; }
+.trade-table th.sortable { cursor: pointer; }
+.trade-table th.sorted { color: var(--ink); }
+.trade-table td { padding: 2px 4px; border-bottom: 1px dotted #e4d2ae; white-space: nowrap; vertical-align: middle; }
+.trade-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.trade-table .trade-name { position: sticky; left: 0; background: var(--paper); z-index: 1; font-weight: 700; }
+.trade-table th:first-child { position: sticky; left: 0; z-index: 2; }
+.trade-table tr.empty td { color: var(--ink-soft); }
+.trade-table tr.opened td { background: #fff3c8; }
+.trade-table .linkish { background: none; border: 0; padding: 0; font: inherit; font-weight: 800; color: var(--ink); cursor: pointer; text-align: left; }
+.trade-table .linkish:hover { text-decoration: underline; }
+.trade-table .qty-input { width: 56px; padding: 2px 4px; }
+.trade-table .price-input { width: 58px; padding: 2px 4px; font-size: 12px; }
+.trade-table .btn-tiny { margin: 0 1px; }
+.trade-table .btn-tiny.active { background: var(--green); color: #fffdf6; }
+.trade-table .up { color: var(--green-dark); font-weight: 800; }
+.trade-table .down { color: var(--red); font-weight: 800; }
+.trade-table .sparkline { vertical-align: middle; }
+.trade-table .note { font-size: 10.5px; }
+.trade-chart-row td, .trade-auto-row td { background: #fffaf0; white-space: normal; padding: 6px; }
+.trade-chart-row canvas { width: 100%; height: 130px; display: block; }
+.trade-auto-row select { font: inherit; font-size: 12px; padding: 2px 4px; border-radius: 6px; border: 2px solid #d8c39c; }
+.trade-note { margin-top: 6px; }
+.stall-line { font-size: 12px; padding: 2px 0; }
+body.touch .trade-table .btn-tiny { min-height: 36px; min-width: 36px; }
+body.touch .trade-table .qty-input, body.touch .trade-table .price-input { min-height: 34px; }
+.stall-line .hen-dot { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }

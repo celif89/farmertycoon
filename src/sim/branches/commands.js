@@ -1,5 +1,6 @@
 // Polecenia etapu 5: króliki, resztki dla świnki, pasieka, sad, stoisko przy drodze, ślimaki.
 // Zasady jak w src/sim/commands.js: handler(state, data, farm, cmd) → { ok, events } | { ok: false, error }.
+import { marketDef, animalGood } from '../goods.js';
 import { canSpend, spend, earn, roundMoney } from '../economy.js';
 import { addXp, markFirst, isUnlocked } from '../progression.js';
 import { recordStat, recordBest } from '../stats.js';
@@ -57,7 +58,7 @@ export const branchHandlers = {
   sellRabbits(state, data, farm, { animalIds, place = 'town' }) {
     const ids = Array.isArray(animalIds) ? animalIds : [animalIds].filter(Boolean);
     if (!ids.length) return fail('unknownAnimal');
-    if (place === 'town' && !isTownOpen(state, data)) return fail('townClosed');
+    // etap 5.1: skup (town) czynny zawsze; na targ króliki idą na stragan (marketList, item: 'rabbit')
     if (place === 'market' && !isMarketOpen(state)) return fail('marketClosed');
     if (!['town', 'breeder', 'market'].includes(place)) return fail('cannotSell');
     let total = 0;
@@ -357,7 +358,7 @@ export const branchHandlers = {
     const stand = (farm.buildings ?? []).find((b) => b.type === 'roadStand');
     if (!stand) return fail('noStand');
     if (!isPositiveInt(qty)) return fail('badQty');
-    if (!data.balance.market.produce.includes(item) && item !== 'egg') return fail('cannotSell');
+    if (!marketDef(data, item) || animalGood(data, item)) return fail('cannotSell');
     if ((farm.inventory[item] ?? 0) < qty) return fail('notEnoughItems');
     farm.stand = farm.stand ?? { items: {}, earned: 0 };
     const kinds = Object.entries(farm.stand.items).filter(([k, q]) => q > 0 && k !== item).length;

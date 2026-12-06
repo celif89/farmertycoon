@@ -1,5 +1,6 @@
 // Ekonomia: ceny i pieniądze.
 // WAŻNE: każda cena w grze przechodzi przez getPrice().
+import { marketDef } from './goods.js';
 import { marketPrice } from './market.js';
 import { param } from './params.js';
 import { findFarm } from './state.js';
@@ -26,7 +27,7 @@ export function getPrice(state, data, placeId, item, farmId = null, side = null)
     return table[item];
   }
   if (placeId === 'market') {
-    if (!data.balance.market.items[item]) throw new Error(`Na targu nie ma: ${item}`);
+    if (!marketDef(data, item)) throw new Error(`Na targu nie ma: ${item}`);
     return roundMoney(param(data, farm, 'marketPrice', marketPrice(state, data, item)));
   }
   throw new Error(`Nieznane miejsce: ${placeId}`);

@@ -675,6 +675,9 @@
     "forecast": "Na dniach mówią o {event}. Lepiej się przygotować.",
     "collector": "Jutro przyjeżdża kolekcjoner z miasta – szykujcie rasowe kury!",
     "auction": "Sołtys mówi, że {day} będzie licytacja działki „{plot}”.",
-    "grazynaBreeds": "Grażyna chwali się, że ma już {n} ras w swojej Księdze kur."
+    "grazynaBreeds": "Grażyna chwali się, że ma już {n} ras w swojej Księdze kur.",
+    "goodLow": "Na targu zatrzęsienie: {item}. Cena spadła – lepiej przeczekać albo oddać do skupu.",
+    "goodHigh": "Kupcy pytają o {item} – na targu brakuje, płacą więcej niż zwykle.",
+    "goodForecastUp": "Krysia słyszała, że na najbliższym targu {item} pójdzie drożej (ok. {price})."
   }
 }

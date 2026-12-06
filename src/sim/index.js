@@ -74,3 +74,6 @@ export {
   capacityOf, usedPlaces, freePlaces, fillShare, isNearlyFull, animalPlaces, speciesOfPlace, findPlace,
 } from './capacity.js';
 export { holdingSpecies, holdingPrice } from './holding.js';
+// etap 5.1: handel – katalog towarów, skup, stragan każdego towaru, automatyczna sprzedaż
+export { tradeDef, marketDef, tradeGoods, marketGoods, animalGood, stallQty, stallTotal, stallPriceOf } from './goods.js';
+export { skupPrice, referencePrice, stockOf, animalsForSale, tradeRows } from './trade.js';

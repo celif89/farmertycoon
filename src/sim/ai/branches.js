@@ -7,6 +7,8 @@ import { findFreeSpot, findGardenSpot } from '../land.js';
 import { cropDef, canSow } from '../farming/fields.js';
 import { isTownOpen } from '../farming/town.js';
 import { isMarketOpen, marketPrice } from '../market.js';
+import { marketDef } from '../goods.js';
+import { skupPrice, animalsForSale } from '../trade.js';
 import { hiveHoney, maxColonies, freeHiveSlot, forageSources } from '../branches/apiary.js';
 import { scenarioForbidsBranch } from '../scenarios.js';
 import { rungDef } from '../progression.js';
@@ -39,7 +41,7 @@ function bestGardenCrop(state, data, farm, bed) {
     if (!canSow(state, data, id, state.time.minute, bed)) continue;
     if (bed.patch && id !== 'potato') continue;
     const it = c.item ?? id;
-    const price = data.balance.market.items[it]?.basePrice ?? data.town.vegetables[it] ?? data.balance.shop.buys[it] ?? 0.2;
+    const price = marketDef(data, it)?.basePrice ?? data.balance.shop.buys[it] ?? 0.2;
     // dynia jest na dożynki (wielka sztuka), nie na co dzień
     const score = id === 'pumpkin' ? 0 : (c.yield * price) / Math.max(1, c.growDays ?? 6);
     if (score > bestScore) { best = id; bestScore = score; }
@@ -110,8 +112,8 @@ function rabbits(state, data, farm, p, exec, free) {
       exec({ type: 'upgradeBuilding', farmId: fid, buildingId: h.id });
     }
   }
-  // sprzedaż młodych (skup w miasteczku): trzymamy stado rozrodcze, reszta idzie, zanim zrobi się ciasno
-  if (!isTownOpen(state, data)) return;
+  // sprzedaż młodych (skup w miasteczku – czynny zawsze): trzymamy stado rozrodcze, reszta idzie, zanim zrobi się ciasno
+  // (w dzień targowy część młodych bot wystawia na targu – aiBranchesSell)
   const cap = hutches.reduce((s, h) => s + data.buildings[h.type].levels[h.level - 1].capacity, 0);
   const keepDoes = Math.max(2, Math.floor(cap / 6));
   const does = all.filter((a) => a.role === 'doe');
@@ -227,20 +229,30 @@ export function aiBranchesSell(state, data, farm, p, exec, atMarket = false) {
     + (item === 'pumpkin' && p.contest && beforeDozynki ? 1 : 0)
     + (item === contestHoney ? 1 : 0); // jeden słoik na Święto miodu
   const produce = [...gardenCrops(data).map((id) => cropDef(data, id).item ?? id), ...Object.values(data.orchard.kinds).map((k) => k.item).filter(Boolean), ...HONEY, 'wax', 'pollen'];
+  const priceFactor = p.marketPriceFactor ?? 1;
   for (const item of [...new Set(produce)]) {
     const qty = Math.floor((farm.inventory[item] ?? 0) - keep(item));
     if (qty <= 0) continue;
-    if (atMarket && isMarketOpen(state) && data.balance.market.produce.includes(item)) {
-      // nie zbijamy ceny: najwyżej tyle, ile dziś kupią
+    if (atMarket && isMarketOpen(state) && marketDef(data, item)) {
+      // etap 5.1: towar na stragan (jak jajka); nie zbijamy ceny – najwyżej tyle, ile dziś kupią
       const m = state.market.items[item];
       const n = Math.max(1, Math.min(qty, Math.ceil((m?.demandToday ?? qty) - (m?.soldToday ?? 0))));
-      if (marketPrice(state, data, item) > 0) exec({ type: 'sell', farmId: fid, place: 'market', item, qty: n });
+      const P = marketPrice(state, data, item);
+      if (P > 0) exec({ type: 'marketList', farmId: fid, item, qty: n, price: Math.max(0.05, Math.round(P * priceFactor * 100) / 100) });
       continue;
     }
-    // miód trzyma się długo – czekamy na targ; warzywa i owoce psują się, więc sprzedajemy od ręki
+    // miód trzyma się długo – czekamy na targ; warzywa i owoce psują się, więc sprzedajemy od ręki – tam, gdzie płacą więcej
     if (HONEY.includes(item) || item === 'wax') continue;
-    if (isTownOpen(state, data) && data.town.vegetables[item]) exec({ type: 'sell', farmId: fid, place: 'town', item, qty });
-    else if (item in data.balance.shop.buys) exec({ type: 'sell', farmId: fid, place: 'shop', item, qty });
+    const shop = data.balance.shop.buys[item] ?? 0;
+    if (skupPrice(state, data, farm, item) >= shop) exec({ type: 'skupSell', farmId: fid, item, qty });
+    else exec({ type: 'sell', farmId: fid, place: 'shop', item, qty });
+  }
+  // młode króliki: część na targ (dzieci kupują żywe), reszta czeka na skup
+  if (atMarket && isMarketOpen(state)) {
+    const kits = animalsForSale(data, farm, 'rabbit').filter((a) => a.role === 'kit').length;
+    const m = state.market.items.rabbit;
+    const n = Math.min(Math.floor(kits / 2), Math.max(0, Math.ceil((m?.demandToday ?? 0) / 3 - (m?.soldToday ?? 0))));
+    if (n > 0) exec({ type: 'marketList', farmId: fid, item: 'rabbit', qty: n, price: Math.round(marketPrice(state, data, 'rabbit') * priceFactor * 100) / 100 });
   }
   // stoisko przy drodze: wystawiamy miód
   const stand = farm.buildings.find((b) => b.type === 'roadStand');

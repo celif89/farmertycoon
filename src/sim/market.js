@@ -1,6 +1,8 @@
 // Rynek: sklep „U Krysi” (stała, niska cena, dzienny limit skupu) i targ (żywa cena).
 //
-// Model ceny na targu (wszystkie liczby w balance.json → market):
+// Etap 5.1: KAŻDY towar z targu działa jak jajka – ten sam model ceny, własny stragan i własna cena gracza.
+// Parametry towaru: items.json → trade.market (marketDef), ogólne: balance.json → market.
+// Model ceny na targu:
 //   cena = basePrice × mnożnik pory roku/święta × factor × (1 + szum)
 //   - każda sztuka sprzedana ponad dzisiejszy popyt obniża factor o dropPerUnit (min. minFactor),
 //   - po zamknięciu targu factor przesuwa się w stronę średniej ceny transakcji (zbijanie ceny ją obniża),
@@ -9,14 +11,13 @@
 import { random } from './rng.js';
 import { calendarOf, dayOf, minuteOfDay } from './time.js';
 import { param, difficultyParam } from './params.js';
+import { marketDef, marketGoods, stallPriceOf } from './goods.js';
 
 const round2 = (v) => Math.round(v * 100) / 100;
 
 export function createMarketState(data) {
   const items = {};
-  for (const id of Object.keys(data.balance.market.items)) {
-    items[id] = { factor: 1, noise: 0, soldToday: 0, demandToday: 0, demandAcc: 0, revenueToday: 0, history: [], lastPrice: data.balance.market.items[id].basePrice };
-  }
+  for (const id of marketGoods(data)) items[id] = freshMarketItem(data, id);
   return {
     shop: { eggsBoughtToday: 0, byFarm: {} },
     items,
@@ -24,11 +25,16 @@ export function createMarketState(data) {
   };
 }
 
+/** Stan ceny jednego towaru na targu (nowy towar w starym zapisie też dostaje taki). */
+export function freshMarketItem(data, id) {
+  return { factor: 1, noise: 0, soldToday: 0, demandToday: 0, demandAcc: 0, revenueToday: 0, history: [], lastPrice: marketDef(data, id).basePrice };
+}
+
 /** Mnożnik pory roku i świąt dla danego dnia. */
 export function seasonalPriceFactor(data, minute, item = 'egg') {
   const cal = calendarOf(minute, data);
-  // etap 5: towar może mieć własne mnożniki pór roku (truskawki, miód) – market.items[item].seasonFactors
-  const own = data.balance.market.items[item]?.seasonFactors?.[cal.season.id];
+  // etap 5: towar może mieć własne mnożniki pór roku (truskawki, miód) – items.json → trade.market.seasonFactors
+  const own = marketDef(data, item)?.seasonFactors?.[cal.season.id];
   return (own ?? cal.season.eggPriceFactor) * (cal.holiday?.eggPriceFactor ?? 1);
 }
 
@@ -39,7 +45,7 @@ export function seasonalDemandFactor(data, minute) {
 
 /** Aktualna cena rynkowa (bez umiejętności gospodarstwa). */
 export function marketPrice(state, data, item, minute = state.time.minute) {
-  const def = data.balance.market.items[item];
+  const def = marketDef(data, item);
   const m = state.market.items[item];
   return round2(def.basePrice * seasonalPriceFactor(data, minute, item) * m.factor * (1 + m.noise));
 }
@@ -83,7 +89,7 @@ export function nextMarketDay(state, data) {
 export function forecastPrice(state, data, item) {
   const day = nextMarketDay(state, data);
   if (!day) return null;
-  const def = data.balance.market.items[item];
+  const def = marketDef(data, item);
   const today = dayOf(state.time.minute, data);
   let f = state.market.items[item].factor;
   for (let d = today; d < day; d++) f += (1 - f) * def.recoveryPerDay;
@@ -115,7 +121,8 @@ export function recordShopEggs(state, farm, qty) {
 export function marketMidnight(state, data) {
   const vol = difficultyParam(state, 'priceVolatility');
   for (const [id, m] of Object.entries(state.market.items)) {
-    const def = data.balance.market.items[id];
+    const def = marketDef(data, id);
+    if (!def) continue;
     m.history.push({ day: dayOf(state.time.minute - 1, data), price: marketPrice(state, data, id, state.time.minute - 1), sold: m.soldToday });
     while (m.history.length > data.balance.market.historyDays) m.history.shift();
     m.factor += (1 - m.factor) * def.recoveryPerDay;
@@ -136,7 +143,8 @@ export function marketClock(state, data, events, hooks = {}) {
   if (hours && !session.open && session.day !== day && mod >= Math.round(hours.open * 60) && mod < Math.round(hours.close * 60)) {
     Object.assign(session, { open: true, day, openMinute: mod, closeMinute: Math.round(hours.close * 60), festival: hours.festival });
     for (const [id, m] of Object.entries(state.market.items)) {
-      const def = data.balance.market.items[id];
+      const def = marketDef(data, id);
+      if (!def) continue;
       const festival = hours.festival ? data.events.defs.festival.params.demandFactor : 1;
       // pierwszy targ po jarmarku w sąsiedniej wsi – kupcy z daleka
       const fair = state.market.fair && day >= state.market.fair.day ? state.market.fair.factor : 1;
@@ -162,85 +170,125 @@ function closeMarket(state, data, events, hooks) {
   state.market.session.open = false;
   // cena rynkowa idzie w stronę średniej ceny transakcji
   for (const [id, m] of Object.entries(state.market.items)) {
-    if (m.soldToday > 0) {
-      const def = data.balance.market.items[id];
+    const def = marketDef(data, id);
+    if (m.soldToday > 0 && def) {
       const avg = m.revenueToday / m.soldToday;
       const ref = def.basePrice * seasonalPriceFactor(data, state.time.minute, id);
       const target = Math.max(def.minFactor, Math.min(1.5, avg / ref));
       m.factor = Math.max(def.minFactor, m.factor * 0.5 + target * 0.5);
     }
   }
-  // niesprzedane jajka wracają do spiżarni
-  for (const farm of state.farms) {
-    if (farm.stall.egg > 0) {
-      farm.inventory.egg += farm.stall.egg;
-      events.push({ type: 'stallReturned', farmId: farm.id, qty: farm.stall.egg });
-      farm.stall.egg = 0;
-    }
-  }
+  // niesprzedany towar wraca do magazynu, zwierzęta zostają w budynkach (zdejmujemy je ze straganu)
+  for (const farm of state.farms) returnStall(farm, events);
   events.push({ type: 'marketClosed' });
 }
 
-/** Cena, jaką gospodarstwo ma na straganie (null = rynkowa). */
-export function stallAsk(state, data, farm) {
-  return round2(farm.stall.price ?? marketPrice(state, data, 'egg'));
+/** Zdejmuje wszystko ze straganu (koniec targu, bankructwo, „Zabierz”). item = tylko ten towar. */
+export function returnStall(farm, events = [], item = null) {
+  const s = farm.stall;
+  let total = 0;
+  for (const [id, qty] of Object.entries(s.goods)) {
+    if (item && id !== item) continue;
+    if (id === 'pumpkin' && s.pumpkinWeights?.length) {
+      // dynie mają wagę (konkurs dożynkowy) – wracają na listę
+      farm.pumpkins = [...(farm.pumpkins ?? []), ...s.pumpkinWeights];
+      farm.inventory.pumpkin = farm.pumpkins.length;
+      s.pumpkinWeights = [];
+      events.push({ type: 'stallReturned', farmId: farm.id, item: id, qty });
+      total += qty;
+    } else if (qty > 0) {
+      farm.inventory[id] = Math.round(((farm.inventory[id] ?? 0) + qty) * 100) / 100;
+      events.push({ type: 'stallReturned', farmId: farm.id, item: id, qty });
+      total += qty;
+    }
+    delete s.goods[id];
+  }
+  for (const [id, list] of Object.entries(s.animals)) {
+    if (item && id !== item) continue;
+    if (list.length) events.push({ type: 'stallReturned', farmId: farm.id, item: id, qty: list.length });
+    total += list.length;
+    delete s.animals[id];
+  }
+  return total;
+}
+
+/** Cena, jaką gospodarstwo ma na straganie dla towaru (null w ustawieniach = rynkowa). */
+export function stallAsk(state, data, farm, item = 'egg') {
+  return round2(stallPriceOf(farm, item) ?? marketPrice(state, data, item));
 }
 
 /**
- * Jedna „partia” kupujących (co batchMinutes minut).
+ * Jedna „partia” kupujących (co batchMinutes minut) – osobno dla każdego towaru na targu.
  * Zwykli kupujący biorą do wysokości dziennego popytu, łowcy okazji – ponad popyt,
  * ale tylko z tanich straganów, a każda taka sztuka obniża cenę.
  */
 export function marketTick(state, data, events, onSale) {
   const cfg = data.balance.market;
-  const def = cfg.items.egg;
-  const m = state.market.items.egg;
   const s = state.market.session;
   const batches = Math.max(1, (s.closeMinute - s.openMinute) / cfg.batchMinutes);
   const mod = minuteOfDay(state.time.minute, data);
   const batchesLeft = Math.max(1, (s.closeMinute - mod) / cfg.batchMinutes);
-  m.demandAcc += m.demandToday / batches;
-  let regular = Math.floor(m.demandAcc);
-  m.demandAcc -= regular;
-
-  const sellers = state.farms.filter((f) => f.stall.egg > 0 && !f.bankrupt);
-  if (!sellers.length) return;
-  const sales = new Map();
-  const sell = (farm, ask) => {
-    farm.stall.egg -= 1;
-    m.soldToday += 1;
-    m.revenueToday += ask;
-    const rec = sales.get(farm) ?? { qty: 0, total: 0, ask };
-    rec.qty += 1;
-    rec.total += ask;
-    sales.set(farm, rec);
-  };
-  const effective = (farm) => stallAsk(state, data, farm) / (1 + farm.reputation * cfg.qualityRepWeight);
-  // zwykli kupujący
-  while (regular > 0) {
-    const P = marketPrice(state, data, 'egg');
-    const open = sellers.filter((f) => f.stall.egg > 0 && effective(f) <= P * def.maxOverPrice);
-    if (!open.length) break;
-    let best = open[0];
-    for (const f of open) if (effective(f) < effective(best) - 1e-9 || (Math.abs(effective(f) - effective(best)) < 1e-9 && random(state) < 0.5)) best = f;
-    sell(best, stallAsk(state, data, best));
-    regular -= 1;
-  }
-  // łowcy okazji: tylko gdy popyt już wyczerpany, tylko z tanich straganów, każda sztuka zbija cenę
-  const remaining = sellers.reduce((sum, f) => sum + f.stall.egg, 0);
-  const demandLeft = Math.max(0, m.demandToday - m.soldToday);
-  if (remaining > demandLeft) {
-    let bargains = Math.ceil(((remaining - demandLeft) * def.overflowShare) / batchesLeft);
-    while (bargains > 0) {
-      const P = marketPrice(state, data, 'egg');
-      const cheap = sellers.filter((f) => f.stall.egg > 0 && stallAsk(state, data, f) <= P + 1e-9);
-      if (!cheap.length) break;
-      const f = cheap[Math.floor(random(state) * cheap.length)];
-      sell(f, stallAsk(state, data, f));
-      m.factor = Math.max(def.minFactor, m.factor * (1 - def.dropPerUnit));
-      bargains -= 1;
+  const all = [];
+  for (const item of marketGoods(data)) {
+    const m = state.market.items[item];
+    if (!m) continue;
+    m.demandAcc += m.demandToday / batches;
+    let regular = Math.floor(m.demandAcc);
+    m.demandAcc -= regular;
+    const sellers = state.farms.filter((f) => !f.bankrupt && stallUnits(f, item) > 0);
+    if (!sellers.length) continue;
+    const def = marketDef(data, item);
+    const sales = new Map();
+    const sell = (farm, ask) => {
+      const rec = sales.get(farm) ?? { qty: 0, total: 0, ask, animalIds: [] };
+      const animals = farm.stall.animals[item];
+      if (animals?.length) rec.animalIds.push(animals.shift());
+      else farm.stall.goods[item] -= 1;
+      m.soldToday += 1;
+      m.revenueToday += ask;
+      rec.qty += 1;
+      rec.total += ask;
+      sales.set(farm, rec);
+    };
+    const effective = (farm) => stallAsk(state, data, farm, item) / (1 + farm.reputation * cfg.qualityRepWeight);
+    // zwykli kupujący
+    while (regular > 0) {
+      const P = marketPrice(state, data, item);
+      const open = sellers.filter((f) => stallUnits(f, item) > 0 && effective(f) <= P * def.maxOverPrice);
+      if (!open.length) break;
+      let best = open[0];
+      for (const f of open) if (effective(f) < effective(best) - 1e-9 || (Math.abs(effective(f) - effective(best)) < 1e-9 && random(state) < 0.5)) best = f;
+      sell(best, stallAsk(state, data, best, item));
+      regular -= 1;
+    }
+    // łowcy okazji: tylko gdy popyt już wyczerpany, tylko z tanich straganów, każda sztuka zbija cenę
+    const remaining = sellers.reduce((sum, f) => sum + stallUnits(f, item), 0);
+    const demandLeft = Math.max(0, m.demandToday - m.soldToday);
+    if (remaining > demandLeft) {
+      let bargains = Math.ceil(((remaining - demandLeft) * def.overflowShare) / batchesLeft);
+      while (bargains > 0) {
+        const P = marketPrice(state, data, item);
+        const cheap = sellers.filter((f) => stallUnits(f, item) > 0 && stallAsk(state, data, f, item) <= P + 1e-9);
+        if (!cheap.length) break;
+        const f = cheap[Math.floor(random(state) * cheap.length)];
+        sell(f, stallAsk(state, data, f, item));
+        m.factor = Math.max(def.minFactor, m.factor * (1 - def.dropPerUnit));
+        bargains -= 1;
+      }
+    }
+    for (const f of sellers) {
+      if (f.stall.goods[item] <= 0) delete f.stall.goods[item];
+      if (f.stall.animals[item] && !f.stall.animals[item].length) delete f.stall.animals[item];
+    }
+    for (const [farm, rec] of sales) {
+      onSale?.(farm, item, rec);
+      all.push({ farmId: farm.id, item, qty: rec.qty, total: round2(rec.total) });
     }
   }
-  for (const [farm, rec] of sales) onSale?.(farm, rec);
-  if (sales.size) events.push({ type: 'marketBatch', sales: [...sales].map(([f, r]) => ({ farmId: f.id, qty: r.qty, total: round2(r.total) })) });
+  if (all.length) events.push({ type: 'marketBatch', sales: all });
+}
+
+/** Ile sztuk towaru gospodarstwo ma teraz na straganie (towar + zwierzęta). */
+function stallUnits(farm, item) {
+  return (farm.stall.goods[item] ?? 0) + (farm.stall.animals[item]?.length ?? 0);
 }

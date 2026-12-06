@@ -20,6 +20,7 @@ import { removeBeast } from './farming/livestock.js';
 import { farmingHandlers, sellProduce, buySupplies, noteSold } from './farming/commands.js';
 import { branchHandlers } from './branches/commands.js';
 import { holdingHandlers } from './holding.js';
+import { tradeHandlers } from './trade.js';
 import { enqueueTask } from './farming/work.js';
 import { findBed } from './farming/fields.js';
 import { scenarioForbidsBranch, payDebt as payScenarioDebt } from './scenarios.js';
@@ -464,35 +465,6 @@ export const commandHandlers = {
     return { ok: true, events };
   },
 
-  marketList(state, data, farm, { qty, price = undefined }) {
-    if (!isUnlocked(data, farm, 'market')) return fail('locked');
-    if (!isMarketOpen(state)) return fail('marketClosed');
-    if (!isPositiveInt(qty)) return fail('badQty');
-    if (farm.inventory.egg < qty) return fail('notEnoughItems');
-    if (price !== undefined) {
-      const r = setStallPrice(state, data, farm, price);
-      if (!r.ok) return r;
-    }
-    farm.inventory.egg -= qty;
-    farm.stall.egg += qty;
-    return { ok: true, events: [{ type: 'stallListed', farmId: farm.id, qty, price: farm.stall.price }] };
-  },
-
-  marketSetPrice(state, data, farm, { price }) {
-    if (!isUnlocked(data, farm, 'market')) return fail('locked');
-    const r = setStallPrice(state, data, farm, price);
-    if (!r.ok) return r;
-    return { ok: true, events: [{ type: 'stallPrice', farmId: farm.id, price: farm.stall.price }] };
-  },
-
-  marketWithdraw(state, data, farm) {
-    if (farm.stall.egg <= 0) return fail('stallEmpty');
-    const qty = farm.stall.egg;
-    farm.inventory.egg += qty;
-    farm.stall.egg = 0;
-    return { ok: true, events: [{ type: 'stallReturned', farmId: farm.id, qty }] };
-  },
-
   learnSkill(state, data, farm, { skillId }) {
     const check = canLearnSkill(data, farm, skillId);
     if (!check.ok) return fail(check.reason);
@@ -541,19 +513,8 @@ export const commandHandlers = {
   },
 };
 
-Object.assign(commandHandlers, farmingHandlers, branchHandlers, holdingHandlers);
-
-function setStallPrice(state, data, farm, price) {
-  if (price === null) {
-    farm.stall.price = null;
-    return { ok: true };
-  }
-  if (typeof price !== 'number' || !(price > 0) || price > 20) return fail('badPrice');
-  farm.stall.price = roundMoney(price);
-  const P = marketPrice(state, data, 'egg');
-  if (farm.stall.price < P * data.balance.market.dumpThreshold) farm.reputation = Math.max(0, farm.reputation - 1);
-  return { ok: true };
-}
+// etap 5.1: handel (skup, stragan każdego towaru, automatyczna sprzedaż) – trade.js
+Object.assign(commandHandlers, farmingHandlers, branchHandlers, holdingHandlers, tradeHandlers);
 
 const ALLOWED_WHEN_BANKRUPT = new Set(['setDifficulty']);
 

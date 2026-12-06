@@ -1,7 +1,7 @@
 // Punkt startowy gry: łączy symulację (src/sim), grafikę (src/view) i interfejs (src/ui).
 import './ui/styles.css';
 import { Simulation, gameData, isHenSad, findCoop, playerFarm, shopEggRoom, isMarketOpen, nextMarketDay, dayStartMinute, plotDef, plotOwner, plotPrice, plotArea, breedDef, findBed, cropDef, weatherDamage, findFreeSpot, plotsForSale, bedPhase, isReady, findBuilding, buildingDef, beastsIn, beastBreed, isTownOpen, findMeadow, todayWeather, herdCounts } from './sim/index.js';
-import { codeFromNumber, currentGoal, scenarioDef, unlockedScenarios, forceScenarioEnd, debugSwarm, debugKits } from './sim/index.js';
+import { codeFromNumber, currentGoal, scenarioDef, unlockedScenarios, forceScenarioEnd, debugSwarm, debugKits, stallTotal } from './sim/index.js';
 import { addXpRaw, setLegacyLevel } from './sim/progression.js';
 import { startBrood } from './sim/animals.js';
 import { createAnimal } from './sim/state.js';
@@ -806,6 +806,11 @@ class Game {
     this.openPanel(beastCardPanel(this, animalId));
   }
 
+  /** Okno targu (też z panelu bocznego i kliknięcia w targ na mapie). */
+  openMarket() {
+    this.openPanel(marketPanel(this));
+  }
+
   openTown() {
     if (this.windows.isOpen('town')) return this.windows.close();
     this.openPanel(townPanel(this));
@@ -1231,8 +1236,16 @@ class Game {
           onDone: () => { this.hold.cash = 0; },
         });
         if (e.limited) this.toasts.show('Krysia wzięła tylko część – dzienny limit skupu.', 'warn');
+        // etap 5.1: automatyczna sprzedaż nadwyżek (pomocnik albo pośrednik)
+        if (e.auto) this.toasts.show(`🤖 ${e.fee > 0 ? 'Pośrednik' : 'Pomocnik'} sprzedał do skupu: ${data.items[e.item]?.icon ?? ''} ${data.items[e.item]?.name ?? e.item} ×${e.qty} za ${zl(e.total)}${e.fee > 0 ? ` (prowizja ${zl(e.fee)})` : ''}.`, 'info', 4000, { quiet: true });
         break;
       }
+      case 'stallListed':
+        if (mine && e.auto) this.toasts.show(`🤖 Na stragan trafiło: ${data.items[e.item]?.icon ?? ''} ${data.items[e.item]?.name ?? e.item} ×${e.qty} (automatyczna sprzedaż).`, 'info', 3500, { quiet: true });
+        break;
+      case 'autoSellSet':
+        if (mine) this.toasts.show(e.to ? `🤖 Ustawiono: ${data.items[e.item]?.name ?? e.item} – zostaw ${e.keep}, nadwyżkę ${e.to === 'market' ? 'na targ' : 'do skupu'}.` : `🤖 Wyłączono automatyczną sprzedaż: ${data.items[e.item]?.name ?? e.item}.`, 'good', 3000);
+        break;
       case 'bought':
         if (!mine) break;
         this.hud.bump('feed');
@@ -1551,7 +1564,7 @@ class Game {
         this.openPanel(shopPanel(this));
         break;
       case 'market':
-        this.openPanel(marketPanel(this));
+        this.openMarket();
         break;
       case 'board':
         this.openPanel(boardPanel(this));
@@ -1661,7 +1674,7 @@ class Game {
       }
       case 'farmer': {
         const f = this.sim.farm(pick.farmId);
-        return `<b>${f.owner}</b>${tip(f.stall.egg ? `Niesie jajka na targ (${f.stall.egg} szt.)` : 'Krząta się po gospodarstwie.')}`;
+        return `<b>${f.owner}</b>${tip(stallTotal(f) ? `Handluje na targu (${stallTotal(f)} szt. na straganie)` : 'Krząta się po gospodarstwie.')}`;
       }
       case 'villager':
         return `<b>${VILLAGER_NAMES[pick.seed % VILLAGER_NAMES.length]}</b>${tip('Spaceruje po wsi i plotkuje.')}`;

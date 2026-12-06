@@ -1,4 +1,5 @@
 // Ranking gospodarstw na tablicy ogłoszeń: wartość majątku = gotówka + zwierzęta + budynki + zapasy.
+import { marketDef } from './goods.js';
 import { coopLevelDef } from './state.js';
 import { breedDef } from './breeds.js';
 import { farmPlots, plotPrice } from './land.js';
@@ -30,7 +31,7 @@ export function farmWealth(data, farm, state = null) {
     if (c.insulated) v += shop.sells.insulation * 0.5;
   }
   for (const [k, owned] of Object.entries(farm.upgrades)) if (owned) v += (shop.sells[k] ?? 0) * 0.5;
-  v += ((farm.inventory.egg ?? 0) + (farm.stall?.egg ?? 0)) * data.balance.market.items.egg.basePrice * 0.7;
+  v += ((farm.inventory.egg ?? 0) + (farm.stall?.goods?.egg ?? 0)) * marketDef(data, 'egg').basePrice * 0.7;
   v += (farm.inventory.feed ?? 0) * shop.sells.feed * 0.8;
   // etap 4: krowy i świnie, budynki gospodarskie, maszyny, zapasy w magazynach, zagony
   for (const a of farm.livestock ?? []) v += a.species === 'rabbit' ? rabbitValue(data, a) : beastValue(data, a, state);

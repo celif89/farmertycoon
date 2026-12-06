@@ -3,7 +3,40 @@
     "name": "Jajko",
     "namePlural": "Jajka",
     "unit": "szt.",
-    "icon": "🥚"
+    "icon": "🥚",
+    "trade": {
+      "cat": "eggs",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 1.8,
+        "demand": 70,
+        "dropPerUnit": 0.02,
+        "minFactor": 0.4,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    }
+  },
+  "eggPremium": {
+    "name": "Jajko rasowe",
+    "namePlural": "Jajka rasowe",
+    "unit": "szt.",
+    "icon": "✨",
+    "trade": {
+      "cat": "eggs",
+      "skupPrice": 1.6
+    }
+  },
+  "eggGolden": {
+    "name": "Złote jajko",
+    "namePlural": "Złote jajka",
+    "unit": "szt.",
+    "icon": "🌟",
+    "trade": {
+      "cat": "eggs",
+      "skupPrice": 10
+    }
   },
   "feed": {
     "name": "Worek paszy",
@@ -13,11 +46,45 @@
   },
   "hen": {
     "name": "Kura nioska",
-    "icon": "🐔"
+    "icon": "🐔",
+    "trade": {
+      "cat": "animals",
+      "animal": "hen",
+      "skup": 0.5,
+      "market": {
+        "basePrice": 14,
+        "demand": 8,
+        "dropPerUnit": 0.03,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.3,
+        "seasonFactors": {
+          "spring": 1.25,
+          "summer": 1,
+          "autumn": 0.85,
+          "winter": 0.9
+        }
+      }
+    }
   },
   "rooster": {
     "name": "Kogut",
-    "icon": "🐓"
+    "icon": "🐓",
+    "trade": {
+      "cat": "animals",
+      "animal": "rooster",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 22,
+        "demand": 3,
+        "dropPerUnit": 0.05,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.3
+      }
+    }
   },
   "oldHen": {
     "name": "Kura na rosół",
@@ -25,7 +92,27 @@
   },
   "chick": {
     "name": "Pisklę",
-    "icon": "🐥"
+    "icon": "🐥",
+    "trade": {
+      "cat": "animals",
+      "animal": "chick",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 9,
+        "demand": 12,
+        "dropPerUnit": 0.03,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.3,
+        "seasonFactors": {
+          "spring": 1.25,
+          "summer": 1,
+          "autumn": 0.85,
+          "winter": 0.9
+        }
+      }
+    }
   },
   "candler": {
     "name": "Owoskop",
@@ -65,53 +152,121 @@
   "wheat": {
     "name": "Pszenica",
     "unit": "kg",
-    "icon": "🌾"
+    "icon": "🌾",
+    "trade": {
+      "cat": "grain",
+      "skupRef": "grain"
+    }
   },
   "barley": {
     "name": "Jęczmień",
     "unit": "kg",
-    "icon": "🌾"
+    "icon": "🌾",
+    "trade": {
+      "cat": "grain",
+      "skupRef": "grain"
+    }
   },
   "potato": {
     "name": "Ziemniaki",
     "unit": "kg",
-    "icon": "🥔"
+    "icon": "🥔",
+    "trade": {
+      "cat": "veg",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 0.24,
+        "demand": 140,
+        "dropPerUnit": 0.0015,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    }
   },
   "cabbage": {
     "name": "Kapusta",
     "unit": "kg",
-    "icon": "🥬"
+    "icon": "🥬",
+    "trade": {
+      "cat": "veg",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 0.32,
+        "demand": 90,
+        "dropPerUnit": 0.002,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    }
   },
   "pumpkin": {
     "name": "Dynia",
     "namePlural": "Dynie",
     "unit": "szt.",
-    "icon": "🎃"
+    "icon": "🎃",
+    "trade": {
+      "cat": "veg",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 6,
+        "demand": 8,
+        "dropPerUnit": 0.04,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    }
   },
   "silage": {
     "name": "Kiszonka",
     "unit": "porcji",
-    "icon": "🌽"
+    "icon": "🌽",
+    "trade": {
+      "cat": "grain",
+      "skupPrice": 0.25
+    }
   },
   "hay": {
     "name": "Siano",
     "unit": "kostek",
-    "icon": "🌿"
+    "icon": "🌿",
+    "trade": {
+      "cat": "grain",
+      "skupPrice": 0.5
+    }
   },
   "straw": {
     "name": "Słoma",
     "unit": "kostek",
-    "icon": "🌾"
+    "icon": "🌾",
+    "trade": {
+      "cat": "grain",
+      "skupPrice": 0.25
+    }
   },
   "milk": {
     "name": "Mleko",
     "unit": "l",
-    "icon": "🥛"
+    "icon": "🥛",
+    "trade": {
+      "cat": "dairy",
+      "skupRef": "milk",
+      "skup": 0.6
+    }
   },
   "manure": {
     "name": "Obornik",
     "unit": "fur",
-    "icon": "💩"
+    "icon": "💩",
+    "trade": {
+      "cat": "other",
+      "skupPrice": 2
+    }
   },
   "fertilizer": {
     "name": "Nawóz",
@@ -125,19 +280,54 @@
   },
   "cow": {
     "name": "Krowa",
-    "icon": "🐄"
+    "icon": "🐄",
+    "trade": {
+      "cat": "animals",
+      "animal": "cow",
+      "skupRef": "beast"
+    }
   },
   "calf": {
     "name": "Cielę",
-    "icon": "🐮"
+    "icon": "🐮",
+    "trade": {
+      "cat": "animals",
+      "animal": "calf",
+      "skupRef": "beast"
+    }
   },
   "pig": {
-    "name": "Świnia",
-    "icon": "🐖"
+    "name": "Tucznik",
+    "icon": "🐖",
+    "trade": {
+      "cat": "animals",
+      "animal": "pig",
+      "skupRef": "beast"
+    }
   },
   "piglet": {
     "name": "Warchlak",
-    "icon": "🐷"
+    "icon": "🐷",
+    "trade": {
+      "cat": "animals",
+      "animal": "piglet",
+      "market": {
+        "basePrice": 12,
+        "demand": 6,
+        "dropPerUnit": 0.04,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.3,
+        "seasonFactors": {
+          "spring": 1.25,
+          "summer": 1,
+          "autumn": 0.85,
+          "winter": 0.9
+        }
+      },
+      "skupRef": "beast"
+    }
   },
   "service:plow": {
     "name": "Orka u sąsiada",
@@ -147,97 +337,392 @@
   "radish": {
     "name": "Rzodkiewka",
     "unit": "pęczków",
-    "icon": "🌱"
+    "icon": "🌱",
+    "trade": {
+      "cat": "veg",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 0.7,
+        "demand": 40,
+        "dropPerUnit": 0.0037,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    }
   },
   "carrot": {
     "name": "Marchew",
     "unit": "kg",
-    "icon": "🥕"
+    "icon": "🥕",
+    "trade": {
+      "cat": "veg",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 0.45,
+        "demand": 80,
+        "dropPerUnit": 0.0019,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    }
   },
   "lettuce": {
     "name": "Sałata",
     "unit": "szt.",
-    "icon": "🥬"
+    "icon": "🥬",
+    "trade": {
+      "cat": "veg",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 0.9,
+        "demand": 40,
+        "dropPerUnit": 0.0037,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    }
   },
   "parsley": {
     "name": "Pietruszka",
     "unit": "pęczków",
-    "icon": "🌿"
+    "icon": "🌿",
+    "trade": {
+      "cat": "veg",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 0.8,
+        "demand": 40,
+        "dropPerUnit": 0.0037,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    }
   },
   "strawberry": {
     "name": "Truskawki",
     "unit": "kg",
-    "icon": "🍓"
+    "icon": "🍓",
+    "trade": {
+      "cat": "fruit",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 4.5,
+        "demand": 40,
+        "dropPerUnit": 0.0037,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.5,
+          "summer": 0.85,
+          "autumn": 1.3,
+          "winter": 2.0
+        }
+      }
+    }
   },
   "rapeseed": {
     "name": "Rzepak",
     "unit": "kg",
-    "icon": "🌼"
+    "icon": "🌼",
+    "trade": {
+      "cat": "grain",
+      "skupRef": "grain"
+    }
   },
   "buckwheat": {
     "name": "Gryka",
     "unit": "kg",
-    "icon": "🌾"
+    "icon": "🌾",
+    "trade": {
+      "cat": "grain",
+      "skupRef": "grain"
+    }
   },
   "apple": {
     "name": "Jabłka",
     "unit": "kg",
-    "icon": "🍎"
+    "icon": "🍎",
+    "trade": {
+      "cat": "fruit",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 0.8,
+        "demand": 100,
+        "dropPerUnit": 0.0015,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.3,
+          "summer": 0.85,
+          "autumn": 0.9,
+          "winter": 1.4
+        }
+      }
+    }
   },
   "pear": {
     "name": "Gruszki",
     "unit": "kg",
-    "icon": "🍐"
+    "icon": "🍐",
+    "trade": {
+      "cat": "fruit",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 1.0,
+        "demand": 60,
+        "dropPerUnit": 0.0025,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.3,
+          "summer": 0.85,
+          "autumn": 0.9,
+          "winter": 1.4
+        }
+      }
+    }
   },
   "plum": {
     "name": "Śliwki",
     "unit": "kg",
-    "icon": "🟣"
+    "icon": "🟣",
+    "trade": {
+      "cat": "fruit",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 0.9,
+        "demand": 60,
+        "dropPerUnit": 0.0025,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.3,
+          "summer": 0.85,
+          "autumn": 0.9,
+          "winter": 1.4
+        }
+      }
+    }
   },
   "cherry": {
     "name": "Wiśnie",
     "unit": "kg",
-    "icon": "🍒"
+    "icon": "🍒",
+    "trade": {
+      "cat": "fruit",
+      "skup": 0.6,
+      "market": {
+        "basePrice": 2.5,
+        "demand": 30,
+        "dropPerUnit": 0.005,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.4,
+          "summer": 1.0,
+          "autumn": 1.2,
+          "winter": 1.6
+        }
+      }
+    }
   },
   "honeyRapeseed": {
     "name": "Miód rzepakowy",
     "unit": "słoików",
-    "icon": "🍯"
+    "icon": "🍯",
+    "trade": {
+      "cat": "honey",
+      "skup": 0.55,
+      "market": {
+        "basePrice": 19,
+        "demand": 8,
+        "dropPerUnit": 0.0187,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.0,
+          "summer": 0.9,
+          "autumn": 1.15,
+          "winter": 1.35
+        }
+      }
+    }
   },
   "honeyLime": {
     "name": "Miód lipowy",
     "unit": "słoików",
-    "icon": "🍯"
+    "icon": "🍯",
+    "trade": {
+      "cat": "honey",
+      "skup": 0.55,
+      "market": {
+        "basePrice": 25,
+        "demand": 6,
+        "dropPerUnit": 0.025,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.0,
+          "summer": 0.9,
+          "autumn": 1.15,
+          "winter": 1.35
+        }
+      }
+    }
   },
   "honeyBuckwheat": {
     "name": "Miód gryczany",
     "unit": "słoików",
-    "icon": "🍯"
+    "icon": "🍯",
+    "trade": {
+      "cat": "honey",
+      "skup": 0.55,
+      "market": {
+        "basePrice": 25,
+        "demand": 6,
+        "dropPerUnit": 0.025,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.0,
+          "summer": 0.9,
+          "autumn": 1.15,
+          "winter": 1.35
+        }
+      }
+    }
   },
   "honeyAcacia": {
     "name": "Miód akacjowy",
     "unit": "słoików",
-    "icon": "🍯"
+    "icon": "🍯",
+    "trade": {
+      "cat": "honey",
+      "skup": 0.55,
+      "market": {
+        "basePrice": 29,
+        "demand": 5,
+        "dropPerUnit": 0.03,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.0,
+          "summer": 0.9,
+          "autumn": 1.15,
+          "winter": 1.35
+        }
+      }
+    }
   },
   "honeyMulti": {
     "name": "Miód wielokwiatowy",
     "unit": "słoików",
-    "icon": "🍯"
+    "icon": "🍯",
+    "trade": {
+      "cat": "honey",
+      "skup": 0.55,
+      "market": {
+        "basePrice": 21,
+        "demand": 10,
+        "dropPerUnit": 0.015,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.0,
+          "summer": 0.9,
+          "autumn": 1.15,
+          "winter": 1.35
+        }
+      }
+    }
   },
   "honeyDew": {
     "name": "Miód spadziowy",
     "unit": "słoików",
-    "icon": "🍯"
+    "icon": "🍯",
+    "trade": {
+      "cat": "honey",
+      "skup": 0.55,
+      "market": {
+        "basePrice": 31,
+        "demand": 5,
+        "dropPerUnit": 0.03,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35,
+        "seasonFactors": {
+          "spring": 1.0,
+          "summer": 0.9,
+          "autumn": 1.15,
+          "winter": 1.35
+        }
+      }
+    }
   },
   "wax": {
     "name": "Wosk",
     "unit": "kg",
-    "icon": "🕯️"
+    "icon": "🕯️",
+    "trade": {
+      "cat": "honey",
+      "skup": 0.55,
+      "market": {
+        "basePrice": 24,
+        "demand": 5,
+        "dropPerUnit": 0.03,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    }
   },
   "pollen": {
     "name": "Pyłek",
     "unit": "słoiczków",
-    "icon": "🌼"
+    "icon": "🌼",
+    "trade": {
+      "cat": "honey",
+      "skup": 0.55,
+      "market": {
+        "basePrice": 11,
+        "demand": 6,
+        "dropPerUnit": 0.025,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.35
+      }
+    }
   },
   "jar": {
     "name": "Słoik",
@@ -247,7 +732,11 @@
   "rabbitManure": {
     "name": "Obornik króliczy",
     "unit": "wiader",
-    "icon": "💩"
+    "icon": "💩",
+    "trade": {
+      "cat": "other",
+      "skupPrice": 0.4
+    }
   },
   "slugPellets": {
     "name": "Granulat na ślimaki",
@@ -284,5 +773,31 @@
     "desc": "Dym uspokaja pszczoły – przy miodobraniu mniej się złoszczą.",
     "kind": "farmUpgrade",
     "unlock": "bees"
+  },
+  "rabbit": {
+    "name": "Królik",
+    "namePlural": "Króliki",
+    "unit": "szt.",
+    "icon": "🐇",
+    "trade": {
+      "cat": "animals",
+      "animal": "rabbit",
+      "market": {
+        "basePrice": 16,
+        "demand": 10,
+        "dropPerUnit": 0.03,
+        "minFactor": 0.45,
+        "recoveryPerDay": 0.15,
+        "maxOverPrice": 1.3,
+        "overflowShare": 0.3,
+        "seasonFactors": {
+          "spring": 1.25,
+          "summer": 1,
+          "autumn": 0.85,
+          "winter": 0.9
+        }
+      },
+      "skupRef": "rabbit"
+    }
   }
 }

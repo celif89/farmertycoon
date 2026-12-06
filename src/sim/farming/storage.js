@@ -1,6 +1,7 @@
 // Magazyny: stodoła (siano, słoma, kiszonka), spichlerz (zboże), piwniczka (ziemniaki, kapusta, dynie).
 // Pojemność grupy = spiżarnia domowa + budynki danego typu. Co się nie zmieści – sprzedajemy od razu taniej.
 // Warzywa powoli się psują (w piwniczce wolniej), siano gnije w zawilgoconej stodole w deszczowe dni.
+import { tradeDef } from '../goods.js';
 import { roundMoney, earn } from '../economy.js';
 
 export const STORE_ITEMS = ['wheat', 'barley', 'potato', 'cabbage', 'pumpkin', 'silage', 'hay', 'straw'];
@@ -42,10 +43,14 @@ function bestLevel(farm, type) {
   return Math.max(0, ...(farm.buildings ?? []).filter((b) => b.type === type).map((b) => b.level));
 }
 
-/** Cena „od ręki” (gdy brak miejsca w magazynie): część ceny skupu w miasteczku. */
+/**
+ * Cena „od ręki” (gdy brak miejsca w magazynie) i do wyceny majątku: część stałej ceny skupu
+ * (etap 5.1: z katalogu towarów – items.json → trade; zboże – cena skupu zboża w miasteczku).
+ */
 export function quickSalePrice(state, data, item) {
   const T = data.town;
-  let base = T.vegetables[item] ?? 0;
+  const def = tradeDef(data, item);
+  let base = def?.market ? def.skup * def.market.basePrice : def?.skupPrice ?? 0;
   if (T.grain[item]) base = T.grain[item].base * (state.town?.grain[item]?.factor ?? 1);
   return roundMoney(base * T.quickSaleFactor);
 }

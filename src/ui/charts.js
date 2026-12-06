@@ -83,3 +83,84 @@ export function chart({ labels, series, yUnit = '', height = 150, width = 420, f
   });
   return wrap;
 }
+
+/** Duży wykres ceny (14 dni + dziś + prognoza) na płótnie – okno targu i tabela handlu. */
+export function drawPriceChart(canvas, history, today, forecast) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = canvas.clientWidth || 400;
+  const H = 130;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+  const pts = [...history.map((h) => ({ day: h.day, price: h.price, sold: h.sold })), { day: today.day, price: today.price, today: true }];
+  if (forecast) pts.push({ day: forecast.day, price: forecast.price, forecast: true });
+  const prices = pts.map((p) => p.price);
+  const min = Math.min(...prices) * 0.9;
+  const max = Math.max(...prices) * 1.08;
+  const pad = { l: 38, r: 10, t: 10, b: 22 };
+  const d0 = pts[0].day;
+  const d1 = Math.max(pts.at(-1).day, d0 + 1);
+  const X = (d) => pad.l + ((d - d0) / (d1 - d0)) * (W - pad.l - pad.r);
+  const Y = (p) => pad.t + (1 - (p - min) / (max - min || 1)) * (H - pad.t - pad.b);
+  ctx.strokeStyle = '#e4d2ae';
+  ctx.fillStyle = '#7a5e48';
+  ctx.font = '11px Nunito, sans-serif';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const p = min + ((max - min) * i) / 3;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, Y(p));
+    ctx.lineTo(W - pad.r, Y(p));
+    ctx.stroke();
+    ctx.fillText(p.toFixed(2), 4, Y(p) + 4);
+  }
+  // słupki: dni targowe (sprzedane jajka)
+  for (const p of pts) {
+    if (p.sold) {
+      ctx.fillStyle = 'rgba(106,168,78,0.25)';
+      ctx.fillRect(X(p.day) - 5, H - pad.b - 14, 10, 14);
+    }
+  }
+  const real = pts.filter((p) => !p.forecast);
+  ctx.strokeStyle = '#a0602e';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  real.forEach((p, i) => (i ? ctx.lineTo(X(p.day), Y(p.price)) : ctx.moveTo(X(p.day), Y(p.price))));
+  ctx.stroke();
+  if (forecast) {
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#5b88b5';
+    ctx.beginPath();
+    ctx.moveTo(X(today.day), Y(today.price));
+    ctx.lineTo(X(forecast.day), Y(forecast.price));
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  for (const p of pts) {
+    ctx.fillStyle = p.forecast ? '#5b88b5' : p.today ? '#c0573f' : '#a0602e';
+    ctx.beginPath();
+    ctx.arc(X(p.day), Y(p.price), p.today || p.forecast ? 4.5 : 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#7a5e48';
+  ctx.fillText(`dzień ${d0}`, pad.l, H - 6);
+  ctx.textAlign = 'right';
+  ctx.fillText(forecast ? `prognoza: dzień ${forecast.day}` : `dziś: dzień ${today.day}`, W - pad.r, H - 6);
+  ctx.textAlign = 'left';
+}
+
+/** Miniwykres (SVG) do wiersza tabeli: linia cen, ostatni punkt zaznaczony. */
+export function sparkline(values, { width = 64, height = 18, color = '#a0602e' } = {}) {
+  const svg = svgEl('svg', { width, height, viewBox: `0 0 ${width} ${height}`, class: 'sparkline' });
+  const v = values.filter((x) => Number.isFinite(x));
+  if (v.length < 2) return svg;
+  const min = Math.min(...v);
+  const max = Math.max(...v);
+  const X = (i) => 1 + (i / (v.length - 1)) * (width - 4);
+  const Y = (p) => height - 2 - ((p - min) / (max - min || 1)) * (height - 4);
+  svg.append(svgEl('polyline', { points: v.map((p, i) => `${X(i).toFixed(1)},${Y(p).toFixed(1)}`).join(' '), fill: 'none', stroke: color, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }));
+  svg.append(svgEl('circle', { cx: X(v.length - 1), cy: Y(v.at(-1)), r: 2.2, fill: '#c0573f' }));
+  return svg;
+}

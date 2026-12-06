@@ -2,6 +2,7 @@
 // - resztki od sąsiadów dla świnki (rano wiadra przy domach, odbiór = darmowa pasza + reputacja),
 // - stoisko przy drodze (przechodnie kupują wystawione towary),
 // - ślimaki po deszczu na grządkach (granulat chroni przez kilka dni).
+import { marketDef } from '../goods.js';
 import { random, randomInt } from '../rng.js';
 import { calendarOf, minuteOfDay } from '../time.js';
 import { param } from '../params.js';
@@ -60,7 +61,7 @@ function pickHouses(state, houses, n) {
 
 // ---------- stoisko przy drodze ----------
 export function standPrice(state, data, farm, item) {
-  const def = data.balance.market.items[item];
+  const def = marketDef(data, item);
   const base = def?.basePrice ?? data.balance.shop.buys[item] ?? 0;
   return roundMoney(base * data.balance.stand.priceFactor * param(data, farm, item.startsWith('honey') ? 'honeyPrice' : 'standPrice', 1));
 }

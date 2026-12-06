@@ -2,6 +2,7 @@
 // Każda zmiana struktury stanu = nowa wersja + migracja poniżej.
 import { SAVE_VERSION, createNewGame, emptyInventory, farmingFields, stage5FarmFields, stage5StateFields, stage51FarmFields, stage51StateFields } from './state.js';
 import { enforceCapacity } from './capacity.js';
+import { emptyStall } from './goods.js';
 import { createWeatherState, ensureWeather } from './farming/weather.js';
 import { createTownState } from './farming/town.js';
 import { expectedWage } from './helpers.js';
@@ -34,6 +35,7 @@ export function deserializeSave(text, data) {
   if (save.version === 4) save = migrateV4toV5(save, data);
   if (save.version === 5) save = migrateV5toV6(save, data);
   if (save.version === 6) save = migrateV6toV7(save, data);
+  if (save.version === 7) save = migrateV7toV8(save, data);
   const s = save.state;
   if (!Array.isArray(s.farms) || !s.time || !s.market) throw new Error('Zapis jest niekompletny.');
   // pojemność to twardy limit (etap 5.1): nadwyżka ze starego zapisu → inny budynek albo tymczasowy kojec;
@@ -244,4 +246,27 @@ export function migrateV6toV7(save) {
   for (const farm of s.farms) Object.assign(farm, { ...stage51FarmFields(), ...farm });
   Object.assign(s, { ...stage51StateFields(), ...s });
   return { ...save, version: 7, state: s, migratedFrom: save.migratedFrom ?? 6 };
+}
+
+/**
+ * Etap 5.1 (część 2) → zapis v8: stragan dla każdego towaru (stall.goods/prices/animals zamiast stall.egg/price),
+ * automatyczna sprzedaż, nowe towary na targu (zwierzęta) i pozostałe pola etapu 5.1 (stage51FarmFields).
+ */
+export function migrateV7toV8(save, data) {
+  const s = save.state;
+  s.version = 8;
+  for (const farm of s.farms) {
+    const old = farm.stall ?? {};
+    if (!old.goods) {
+      const st = emptyStall();
+      if (old.egg > 0) st.goods.egg = old.egg;
+      if (old.price !== null && old.price !== undefined) st.prices.egg = old.price;
+      farm.stall = st;
+    }
+    Object.assign(farm, { ...stage51FarmFields(), ...farm });
+  }
+  Object.assign(s, { ...stage51StateFields(), ...s });
+  const fresh = createMarketState(data);
+  for (const [id, m] of Object.entries(fresh.items)) if (!s.market.items[id]) s.market.items[id] = m;
+  return { ...save, version: 8, state: s, migratedFrom: save.migratedFrom ?? 7 };
 }

@@ -2,7 +2,7 @@
 // cel, targ, zamówienia, pomocnik, licytacja.
 import { el, setText } from './dom.js';
 import { zl } from './texts.js';
-import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen, isReady, isRipe, scenarioStatus, dayOf } from '../sim/index.js';
+import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen, isReady, isRipe, scenarioStatus, dayOf, stallQty } from '../sim/index.js';
 
 export class Hud {
   constructor(root, h) {
@@ -201,7 +201,7 @@ export class Hud {
     this.cash.classList.toggle('negative', farm.cash < 0);
     const eggs = farm.inventory.egg - holdEggs;
     const extra = (farm.inventory.eggPremium ? ` ✨${farm.inventory.eggPremium}` : '') + (farm.inventory.eggGolden ? ` 🌟${farm.inventory.eggGolden}` : '');
-    setText(this.eggs.querySelector('.hud-value'), `${eggs}${farm.stall.egg ? `+${farm.stall.egg}` : ''}${extra}`);
+    setText(this.eggs.querySelector('.hud-value'), `${eggs}${stallQty(farm, 'egg') ? `+${stallQty(farm, 'egg')}` : ''}${extra}`);
     setText(this.feed.querySelector('.hud-value'), farm.inventory.feed);
     const adults = farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length;
     const chicks = farm.animals.filter((a) => a.stage === 'chick').length;

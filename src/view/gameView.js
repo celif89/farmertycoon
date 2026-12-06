@@ -20,7 +20,7 @@ import { matPlain } from './materials.js';
 import { PALETTE } from './palette.js';
 import { SHOP, PLOTS, PLACES } from './layout.js';
 import { heightAt } from './terrain.js';
-import { hourOf, isDaytimeForHens, isHenSad, calendarOf, isMarketOpen } from '../sim/index.js';
+import { hourOf, isDaytimeForHens, isHenSad, calendarOf, isMarketOpen, stallTotal } from '../sim/index.js';
 
 export class GameView {
   /**
@@ -449,7 +449,7 @@ export class GameView {
     const pf = state.farms.find((f) => f.id === this.playerFarmId);
     this.guard('ludzie', () => this.villagers.update(dt, {
       hour, speed, marketOpen,
-      stallHasEggs: (fid) => (state.farms.find((f) => f.id === fid)?.stall.egg ?? 0) > 0,
+      stallHasEggs: (fid) => stallTotal(state.farms.find((f) => f.id === fid) ?? {}) > 0,
       helpers: pf ? this.helperDuties(pf, hour) : [],
       helperDoor: this.world.farmDoors[this.playerFarmId],
     }));
@@ -474,7 +474,8 @@ export class GameView {
       for (const farm of state.farms) {
         const eggs = this.stallEggs[farm.id];
         if (!eggs) continue;
-        const n = Math.min(eggs.length, farm.stall.egg > 0 ? Math.ceil(farm.stall.egg / 2) : 0);
+        const onStall = stallTotal(farm);
+        const n = Math.min(eggs.length, onStall > 0 ? Math.ceil(onStall / 2) : 0);
         eggs.forEach((e, i) => (e.visible = i < n));
       }
       const festival = state.market.session.festival && marketOpen;

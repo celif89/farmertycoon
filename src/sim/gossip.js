@@ -1,7 +1,9 @@
 // Plotki Krysi (raz dziennie rano) – oparte na prawdziwym stanie symulacji.
 // Teksty w src/data/events.json → gossip.
 import { calendarOf, dayOf } from './time.js';
-import { nextMarketDay, marketPrice } from './market.js';
+import { nextMarketDay, marketPrice, forecastPrice } from './market.js';
+import { marketGoods } from './goods.js';
+import { stockOf } from './trade.js';
 import { isCoopSick, dailyFeedNeed } from './animals.js';
 import { param } from './params.js';
 import { fillText } from './events/index.js';
@@ -42,6 +44,21 @@ export function gossipCandidates(state, data) {
   const factor = state.market.items.egg.factor;
   if (factor < 0.75) lines.push(g.priceLow);
   else if (factor > 1.08) lines.push(g.priceHigh);
+  // etap 5.1: plotki o innych towarach – najpierw te, które gracz ma w magazynie (najbardziej odbiegające od normy)
+  const player = playerFarm(state);
+  const others = marketGoods(data).filter((it) => it !== 'egg' && state.market.items[it])
+    .map((it) => ({ it, f: state.market.items[it].factor, mine: stockOf(data, player, it) > 0 }))
+    .filter((x) => x.f < 0.8 || x.f > 1.06)
+    .sort((a, b) => Number(b.mine) - Number(a.mine) || Math.abs(1 - b.f) - Math.abs(1 - a.f));
+  for (const x of others.slice(0, 2)) lines.push(fillText(x.f < 1 ? g.goodLow : g.goodHigh, { item: data.items[x.it].name.toLowerCase() }));
+  // „Czytanie rynku”: prognoza dla towaru gracza, który na najbliższym targu podrożeje
+  if (param(data, player, 'marketForecast', 0) >= 1) {
+    const up = marketGoods(data).filter((it) => stockOf(data, player, it) > 0)
+      .map((it) => ({ it, fc: forecastPrice(state, data, it), now: marketPrice(state, data, it) }))
+      .filter((x) => x.fc && x.fc.price > x.now * 1.05)
+      .sort((a, b) => b.fc.price / b.now - a.fc.price / a.now)[0];
+    if (up) lines.push(fillText(g.goodForecastUp, { item: data.items[up.it].name.toLowerCase(), price: `${up.fc.price.toFixed(2).replace('.', ',')} zł` }));
+  }
   for (let d = cal.day; d <= cal.day + 3; d++) {
     const c = calendarOf((d - 1) * data.balance.time.minutesPerDay, data);
     if (c.holiday) {

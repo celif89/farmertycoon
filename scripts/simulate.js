@@ -95,7 +95,7 @@ function runOnce(seed, strategy, verbose) {
   };
   sim.on('rareHatched', (e) => noteBreed(e.farmId, e.breed));
   sim.on('collectorBought', (e) => noteBreed(e.farmId, e.breed));
-  const minF = data.balance.market.items.egg.minFactor;
+  const minF = data.items.egg.trade.market.minFactor;
   let sessionMin = 1;
   sim.on('levelUp', (e) => {
     if (e.farmId === 'farm1' && !out.levelDays[e.level]) out.levelDays[e.level] = sim.day;

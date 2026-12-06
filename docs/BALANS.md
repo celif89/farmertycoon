@@ -1,4 +1,104 @@
-# Balans – etapy 3, 4, 4.1 i 5 (wartości i uzasadnienie)
+# Balans – etapy 3, 4, 4.1, 5 i 5.1 (wartości i uzasadnienie)
+
+## Etap 5.1: automatyzacja i rynek (50 przebiegów)
+
+Polecenie: `npm run sim -- --start all --scenario all --runs 50` oraz `npm run sim -- --worlds 200`.
+
+### Starty
+
+| Start | Majątek (mediana) | Średni | Poziom 5 (dzień) | Poziom na koniec | Akcje/dzień w 1. tyg. | Wygrane z botami | Udział miodu | Bankructwa |
+|---|---|---|---|---|---|---|---|---|
+| Kurnik | 463 zł | 461 zł | 9 | 8 | 4,3 | 32% | 0% | 0 |
+| Ogródek i króliki | 490 zł | 491 zł | 8 | 8 | 6,6 | 46% | 0% | 0 |
+| Świnka | 521 zł | 523 zł | 16 | 6 | 6,0 | 50% | 0% | 0 |
+| Pasieka | 469 zł | 480 zł | 14 | 6 | 4,7 | 32% | 68% | 0 |
+
+- Średni majątek 489 zł – każdy start w ±25% (366–611 zł). ✅ Wygrane z botami 32–50% (cel 25–60%, żaden bot nie wygrywa częściej niż 60%). ✅
+- Co najmniej 4 akcje dziennie w 1. tygodniu (4,3–6,6). ✅ `--worlds 200`: 0 z 800 przebiegów bez poziomu 5 w pierwszym roku. ✅
+- Gracz wszechstronny (Kurnik, `allround`, 120 dni): miód 2% przychodów (cel < 40%), majątek 1466 zł.
+
+### Rutyna i decyzje (gracz wszechstronny, 3 lata)
+
+| Rok | Rutyna | Rutynowych akcji dziennie | Decyzji dziennie |
+|---|---|---|---|
+| 1 | 25% | 1,2 | 3,6 |
+| 2 | **27%** | 1,7 | 4,4 |
+| 3 | 38% | 3,0 | 4,9 |
+
+- Cel: w 2. roku rutyna < 30% i decyzji dziennie nie mniej niż w 1. roku – spełniony. ✅
+- Rutyna = ręczne czynności (zbieranie, karmienie, pojenie, sprzątanie, dojenie, podlewanie, pielenie, przegląd uli, obchód – lista
+  w `automation.json → routine.commands`). Akcje pomocnika, automatów i pojedyncze czynności w obchodzie się nie liczą, obchód liczy się jako jedna akcja.
+- Najczęstsza rutyna w 2. roku: 🚶 Obchód (ok. 1,5 dziennie), prace polowe (podlewanie/pielenie), przegląd uli.
+  W 3. roku rutyna rośnie (38%), bo gospodarstwo jest większe (więcej uli i zagonów), a bot nie zatrudnia pomocnika – gracz, który go zatrudni, zejdzie niżej.
+- Raport pokazuje 6 najczęstszych czynności rutynowych (`farm.actions.byYear[rok].types`); gracz widzi to samo w Statystykach → Ogólne → „Rutyna i decyzje”.
+
+### Scenariusze
+
+| Scenariusz | Wygrane | Kłosy (średnio z wygranych) | Dzień końca (mediana) | Najczęstsza porażka |
+|---|---|---|---|---|
+| Spadek po dziadku | 66% | 1,6 | 31 | nie zapłacona rata (17) |
+| Z miasta na wieś | 48% | 1,5 | 71 | koniec czasu – reputacja < 80 (26) |
+| Zima stulecia | 60% | 1,0 | 11 | strata zwierzęcia (20) |
+| Królowa dożynek | 58% | 1,5 | 64 | koniec czasu – miód / dynia (21) |
+| Pszczelarz z pasją | 56% | 2,0 | 27 | koniec czasu – 6 miodów w Księdze (22) |
+
+Cel 40–80% (Zima 25–60%) – wszystkie w normie. ✅
+
+### Sprzęt automatyzujący (`automation.json → devices`)
+
+| Urządzenie | Miejsce | Cena | Opłata dziennie |
+|---|---|---|---|
+| 🌾 Karmnik automatyczny | Kurnik | 45 zł | – |
+| 🚰 Poidło z zaworem | Kurnik | 30 zł | 0,15 zł |
+| 🥚 Taśma na jajka | Kurnik | 80 zł | 0,2 zł |
+| 🪵 Podłoga rusztowa | Kurnik | 55 zł | – |
+| 🌾 Paśnik | Króliki | 20 zł | – |
+| 🚰 Poidło smoczkowe | Króliki | 15 zł | 0,05 zł |
+| 🧹 Wysuwana kuweta | Króliki | 20 zł | – |
+| 🌾 Paśnik zasypowy | Świnie | 50 zł | – |
+| 🚰 Poidło dla świń | Świnie | 25 zł | 0,1 zł |
+| 🪵 Ruszt | Świnie | 60 zł | – |
+| 🚰 Poidła miskowe | Obora | 40 zł | 0,15 zł |
+| 🚜 Wóz paszowy | Obora | 180 zł | 0,6 zł |
+| 🥛 Dojarka przewodowa | Obora | 260 zł | 0,5 zł |
+| 🧹 Zgarniacz obornika | Obora | 120 zł | 0,2 zł |
+| 💧 Linia kroplująca | Ogródek | 70 zł | 0,2 zł |
+| 🍂 Ściółkowanie | Ogródek | 25 zł | – |
+| 💦 Deszczownia | Pole | 240 zł | 0,8 zł |
+| 🍯 Podkarmiaczki | Pasieka | 40 zł | – |
+| 🚰 Poidło z pływakiem | Pasieka | 20 zł | 0,05 zł |
+| 🕸️ Siatka antyrojowa | Pasieka | 60 zł | – |
+
+- Każde urządzenie odblokowuje szczebel drzewka rozwoju (np. poidło z zaworem – Drób 2, taśma na jajka – Drób 4, dojarka przewodowa – Krowy 4).
+- Opłata dzienna (prąd, woda, paliwo) jest mała, ale odczuwalna przy kilku automatach – w Finansach jako wydatek „Prąd”. W rankingu majątku urządzenie liczy się za połowę ceny (`ranking.js`).
+- Boty kupują jedno urządzenie dziennie, gdy mają w kieszeni `automationCashFactor` × cenę (domyślnie 4; gracz wszechstronny – 2).
+  Przy 4 bot wszechstronny miał 33% rutyny w 2. roku (zbyt późno kupował automaty), przy 2 – 27%, ale majątek spadł z ok. 1850 do 1470 zł:
+  automatyzacja kosztuje, za to zwalnia czas na decyzje.
+
+### Pomocnicy (`balance.json → helper`)
+
+- Godziny: rano 7–13 i po południu 13–19 (dniówka × 0,6), cały dzień 7–19 (× 1). Pracuje połowę czasu (`workShare` 0,5) – reszta to dojścia i przerwy.
+- Minuty na zadanie (dzielone przez 0,5 + umiejętność): jajka 8, karmienie 10, woda 6, sprzątanie 25, resztki od sąsiadów 30, dojenie 5/krowę,
+  podlewanie ogródka 3/grządkę, pasieka 12/ul. Automat w miejscu zdejmuje zadanie z rewiru (pasek obciążenia w oknie pomocnika).
+- Pośrednik (gdy nie ma pomocnika) bierze 10% od automatycznej sprzedaży do skupu i 2 zł za dzień targowy, w którym coś za gracza wystawi.
+
+### Co się zmieniło w liczbach i dlaczego
+
+- **Premie startów** (`starts.json → cashBonus`): Ogródek 210 → 200 zł, Pasieka −40 → −65 zł. Po skupie wszystkiego i targu dla każdego towaru
+  ogródek i pasieka łatwiej sprzedają warzywa, owoce i miód – na 12 przebiegach wygrywały z botami w 67% i 75%. Ogródek jest bardzo czuły
+  na premię (150 zł → 5% wygranych, 185 zł → 16%, 200 zł → 46%): za mało gotówki opóźnia klatkę i szklarnię o kilka dni.
+- **Zima stulecia**: 20 → 14 zł na start (było 62% wygranych, cel ≤ 60%). Straty to zdarzenia losowe (lis przy kurach, choroba i mróz u królików) –
+  mniej paszy czy siana prawie nic nie zmieniało, bo bot dokupuje zapasy.
+- **Skup** płaci 50–70% ceny targowej (`items.json → trade.skup`), zwierzęta – wg `trade.beastSkup`. Każdy z 41 towarów i każde zwierzę ma cenę skupu
+  (test `tests/trade.test.js`).
+
+### Odstępstwa i uproszczenia (etap 5.1)
+
+- Rutyna w raporcie jest mierzona na graczu-bocie wszechstronnym bez pomocnika (bot z pomocnikiem w tej strategii biednieje – dniówka zjada zysk
+  małego gospodarstwa w 1. roku); w grze gracz może zejść niżej, zatrudniając pomocnika.
+- Obchód nie wymaga chodzenia – to jedno polecenie (jak „obejście gospodarstwa” rano). Pomocnik chodzi po mapie tylko w widoku (symulacja liczy minuty).
+- Zima stulecia jest na górnej granicy (60%) – wynik zależy głównie od losowych zdarzeń, a nie od zapasów.
+
 
 ## Etap 5: starty i scenariusze (50 przebiegów)
 

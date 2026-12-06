@@ -140,6 +140,10 @@ if (startArg) {
     const y2 = byYear(2);
     const y3 = byYear(3);
     log(`Rutyna vs decyzje (wszechstronny): rok 1 – rutyna ${pct(y1.share)}, ${f1(y1.rpd)} rutyn./dzień, ${f1(y1.dpd)} decyzji/dzień; rok 2 – rutyna ${pct(y2.share)}, ${f1(y2.rpd)} / ${f1(y2.dpd)}; rok 3 – rutyna ${pct(y3.share)}, ${f1(y3.rpd)} / ${f1(y3.dpd)} (cel: rok 2 < 30%, decyzji nie mniej)`);
+    const types = {};
+    for (const r of rs) for (const [t, n] of Object.entries(r.actionsByYear[2]?.types ?? {})) types[t] = (types[t] ?? 0) + n / rs.length;
+    const top = Object.entries(types).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    if (top.length) log(`  Najczęstsza rutyna w 2. roku (średnio na grę): ${top.map(([t, n]) => `${t} ${f0(n)}`).join(', ')}`);
     if (y2.n && y2.share >= 0.3) warnings.push(`[wszechstronny] rutyna w 2. roku to ${pct(y2.share)} akcji (cel < 30%).`);
     if (y2.n && y2.dpd < y1.dpd * 0.9) warnings.push(`[wszechstronny] decyzji dziennie w 2. roku mniej niż w 1. (${f1(y2.dpd)} < ${f1(y1.dpd)}).`);
   }

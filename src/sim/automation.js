@@ -340,6 +340,11 @@ export function countAction(state, data, farm, cmd) {
   a.byYear ??= {};
   const y = (a.byYear[year] ??= { routine: 0, decision: 0, days: 0, lastDay: null });
   y[kind] += 1;
+  if (kind === 'routine') {
+    // które czynności są najczęstszą rutyną (raport balansu: npm run sim -- --start all)
+    y.types ??= {};
+    y.types[cmd.type] = (y.types[cmd.type] ?? 0) + 1;
+  }
   if (y.lastDay !== day) {
     y.days += 1;
     y.lastDay = day;

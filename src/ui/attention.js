@@ -79,7 +79,8 @@ export class AttentionLayer {
         continue;
       }
       node.style.display = '';
-      node.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y + 22)}px) translate(-50%, -50%)`;
+      // z boku dachu: ikona nie może zasłaniać budynku ani dymków nad nim (stuknięcie w kurnik ma otwierać kurnik – test npm run e2e)
+      node.style.transform = `translate(${Math.round(p.x + 78)}px, ${Math.round(p.y - 34)}px) translate(-50%, -50%)`;
     }
   }
 

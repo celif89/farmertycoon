@@ -179,8 +179,17 @@ function layEgg(state, data, farm, coop, hen, events) {
 export function hatchEggs(state, data, farm, eggs, baseRate, coopId, followMotherId, events, source = 'broody') {
   const rate = Math.min(1, param(data, farm, 'hatchRate', baseRate));
   const born = [];
+  // twardy limit (etap 5.1): pisklęta zajmują miejsca – wykluwa się tyle, ile mieści kurnik
+  const coop = findCoop(farm, coopId);
+  let room = coop ? coopLevelDef(data, coop).capacity - coopOccupancy(farm, coop.id) : 0;
+  let noRoom = 0;
   for (const egg of eggs) {
     if (!egg.fertile || random(state) >= rate) continue;
+    if (room <= 0) {
+      noRoom += 1;
+      continue;
+    }
+    room -= 1;
     const { breed, upgraded } = inheritBreed(state, data, farm, egg.breed ?? 'white', egg.sire ?? null);
     const chick = createAnimal(state, data, farm, coopId, { stage: 'chick', ageDays: 0, motherId: followMotherId, breed, origin: 'hatch' });
     const card = state.playerStats?.hens[chick.id];
@@ -199,6 +208,7 @@ export function hatchEggs(state, data, farm, eggs, baseRate, coopId, followMothe
       events.push({ type: 'rareHatched', farmId: farm.id, chickId: chick.id, breed, rarity: rarityOf(data, breed), upgraded, coopId });
     }
   }
+  if (noRoom) events.push({ type: 'youngNoRoom', farmId: farm.id, species: 'hen', lost: noRoom, coopId });
   recordStat(state, data, farm, 'hatches');
   recordStat(state, data, farm, 'hatchEggs', eggs.length);
   recordStat(state, data, farm, source === 'incubator' ? 'incubatorEggs' : 'broodyEggs', eggs.length);

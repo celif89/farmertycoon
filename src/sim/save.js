@@ -1,6 +1,7 @@
 // Zapis i wczytanie gry (czysty JSON – o miejsce zapisu dba UI).
 // Każda zmiana struktury stanu = nowa wersja + migracja poniżej.
-import { SAVE_VERSION, createNewGame, emptyInventory, farmingFields, stage5FarmFields, stage5StateFields } from './state.js';
+import { SAVE_VERSION, createNewGame, emptyInventory, farmingFields, stage5FarmFields, stage5StateFields, stage51FarmFields, stage51StateFields } from './state.js';
+import { enforceCapacity } from './capacity.js';
 import { createWeatherState, ensureWeather } from './farming/weather.js';
 import { createTownState } from './farming/town.js';
 import { expectedWage } from './helpers.js';
@@ -32,8 +33,15 @@ export function deserializeSave(text, data) {
   if (save.version === 3) save = migrateV3toV4(save, data);
   if (save.version === 4) save = migrateV4toV5(save, data);
   if (save.version === 5) save = migrateV5toV6(save, data);
+  if (save.version === 6) save = migrateV6toV7(save, data);
   const s = save.state;
   if (!Array.isArray(s.farms) || !s.time || !s.market) throw new Error('Zapis jest niekompletny.');
+  // pojemność to twardy limit (etap 5.1): nadwyżka ze starego zapisu → inny budynek albo tymczasowy kojec;
+  // UI pokazuje to graczowi po wczytaniu (farm.holdingNotice)
+  for (const farm of s.farms) {
+    const held = enforceCapacity(s, data, farm);
+    if (held) farm.holdingNotice = held;
+  }
   return save;
 }
 
@@ -224,4 +232,16 @@ export function migrateV5toV6(save, data) {
   const fresh = createMarketState(data);
   for (const [id, m] of Object.entries(fresh.items)) if (!s.market.items[id]) s.market.items[id] = m;
   return { ...save, version: 6, state: s, migratedFrom: save.migratedFrom ?? 5 };
+}
+
+/**
+ * Etap 5 → etap 5.1: tymczasowy kojec i nowe pola etapu 5.1 (state.js → stage51FarmFields / stage51StateFields).
+ * Przepełnione budynki naprawia enforceCapacity w deserializeSave (przy każdym wczytaniu).
+ */
+export function migrateV6toV7(save) {
+  const s = save.state;
+  s.version = 7;
+  for (const farm of s.farms) Object.assign(farm, { ...stage51FarmFields(), ...farm });
+  Object.assign(s, { ...stage51StateFields(), ...s });
+  return { ...save, version: 7, state: s, migratedFrom: save.migratedFrom ?? 6 };
 }

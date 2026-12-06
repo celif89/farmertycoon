@@ -10,6 +10,7 @@ import { registerBeast, beastGone } from './records.js';
 import { recordStat, recordBest } from '../stats.js';
 import { addXp, markFirst } from '../progression.js';
 import { rabbitDailyNeed } from '../branches/rabbits.js';
+import { freePlaces, roomNow, canBreedIn, isNearlyFull } from '../capacity.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -40,13 +41,14 @@ export function beastsIn(farm, buildingId) {
   return (farm.livestock ?? []).filter((a) => a.buildingId === buildingId);
 }
 
-/** Zajęte miejsca: wszystkie zwierzęta poza ssącymi prosiętami. */
+/** Zajęte miejsca: wszystkie zwierzęta w budynku, także młode (etap 5.1 – pojemność to twardy limit, capacity.js). */
 export function occupancy(farm, buildingId) {
-  return beastsIn(farm, buildingId).filter((a) => !(a.role === 'piglet' && a.nurseDays > 0)).length;
+  return beastsIn(farm, buildingId).length;
 }
 
+/** Jest wolne miejsce – licząc też młode w drodze (ciąże rezerwują miejsca). */
 export function hasRoom(data, farm, b) {
-  return occupancy(farm, b.id) < buildingDef(data, b).capacity;
+  return freePlaces(data, farm, b) > 0;
 }
 
 /** Gatunek zwierząt budynku (buildings.json → species): obora – cow, chlewik i zagroda świnki – pig, klatki – rabbit. */
@@ -200,6 +202,8 @@ export function livestockMidnight(state, data, farm, events) {
     const noWater = b.water <= 0;
     const dirty = b.dirt >= data.balance.coopCare.dirtyThreshold;
     const flies = (farm.fliesUntil ?? 0) > now && sp === 'cow' && !farm.machines?.tools?.ventilation;
+    const crowded = isNearlyFull(data, farm, b);
+    if (b.breedPaused && canBreedIn(data, farm, b, sp)) b.breedPaused = false; // znów jest miejsce
     for (const a of herd) {
       a.ageDays += 1;
       a.activity = sp === 'cow' && share > 0.3 && a.role !== 'bull' ? 'pasture' : 'barn';
@@ -207,7 +211,7 @@ export function livestockMidnight(state, data, farm, events) {
       a.fedQ = r3(quality * (0.4 + 0.6 * fullShare));
       // choroba
       if (!isBeastSick(state, a)) {
-        const chance = param(data, farm, 'livestockDisease', C.sickChance * (dirty ? C.sickDirtyFactor : 1) * (a.hungry ? 2 : 1)) / beastBreed(data, a.breed).health;
+        const chance = param(data, farm, 'livestockDisease', C.sickChance * (dirty ? C.sickDirtyFactor : 1) * (a.hungry ? 2 : 1) * (crowded ? C.crowdSick ?? 1 : 1)) / beastBreed(data, a.breed).health;
         if (random(state) < chance) {
           a.sickUntil = now + C.sickDays * MPD;
           events.push({ type: 'beastSick', farmId: farm.id, animalId: a.id, name: a.name, species: sp });
@@ -216,11 +220,15 @@ export function livestockMidnight(state, data, farm, events) {
       if (sp === 'cow') cowDay(state, data, farm, b, a, { fullShare, noWater, dirty, flies }, events);
       else pigDay(state, data, farm, b, a, { fullShare, noWater, dirty }, events);
     }
-    // byk kryje krowy w swojej oborze
+    // byk kryje krowy w swojej oborze – tylko gdy rozród włączony (byk nie oddzielony) i jest miejsce na cielę
     if (sp === 'cow' && herd.some((a) => a.role === 'bull')) {
       const bull = herd.find((a) => a.role === 'bull');
       for (const a of herd) {
         if (a.role !== 'cow' || a.pregnantDays !== null) continue;
+        if (!canBreedIn(data, farm, b, 'cow')) {
+          breedingPaused(farm, b, events);
+          break;
+        }
         if (random(state) < L.cow.bullDailyChance) {
           a.pregnantDays = L.cow.pregnancyDays;
           a.sireBreed = bull.breed;
@@ -250,6 +258,11 @@ function cowDay(state, data, farm, b, a, f, events) {
       if (a.pregnantDays <= 0) {
         a.pregnantDays = null;
         a.lactation = 1;
+        // twardy limit: cielę rodzi się tylko na wolne miejsce (rezerwacja z krycia zwykle je zapewnia)
+        if (roomNow(data, farm, b) < 1) {
+          events.push({ type: 'youngNoRoom', farmId: farm.id, motherId: a.id, motherName: a.name, species: 'cow', lost: 1, buildingId: b.id });
+          return;
+        }
         const calfBreed = inheritBeastBreed(state, data, a.breed, a.sireBreed);
         const calf = createBeast(state, data, farm, b.id, { species: 'cow', role: 'calf', breed: calfBreed, origin: 'born', motherId: a.id });
         farm.stats.calvesBorn = (farm.stats.calvesBorn ?? 0) + 1;
@@ -299,13 +312,17 @@ function pigDay(state, data, farm, b, a, f, events) {
     a.pregnantDays -= 1;
     if (a.pregnantDays <= 0) {
       a.pregnantDays = null;
-      const n = Math.round(param(data, farm, 'litterSize', randomInt(state, L.litter[0], L.litter[1])));
+      const born = Math.round(param(data, farm, 'litterSize', randomInt(state, L.litter[0], L.litter[1])));
+      // twardy limit: prosiąt tyle, ile wolnych miejsc w chlewiku
+      const n = Math.min(born, roomNow(data, farm, b));
+      if (n < born) events.push({ type: 'youngNoRoom', farmId: farm.id, motherId: a.id, motherName: a.name, species: 'pig', lost: born - n, buildingId: b.id });
       const ids = [];
       for (let i = 0; i < n; i++) {
         const breedId = inheritBeastBreed(state, data, a.breed, a.sireBreed);
         const p = createBeast(state, data, farm, b.id, { species: 'pig', role: 'piglet', breed: breedId, weight: L.newbornWeight, origin: 'born', motherId: a.id });
         ids.push(p.id);
       }
+      if (!n) return;
       farm.stats.pigletsBorn = (farm.stats.pigletsBorn ?? 0) + n;
       recordStat(state, data, farm, 'piglets', n);
       events.push({ type: 'pigletsBorn', farmId: farm.id, motherId: a.id, motherName: a.name, count: n, ids });
@@ -409,4 +426,14 @@ export function beastSalePrice(state, data, a) {
   const over = a.weight > L.overweight ? L.overweightPriceFactor : 1;
   if (a.role === 'sow') return Math.round(a.weight * state.town.pigPrice * 0.7 * 100) / 100 || breed.value * 2;
   return Math.round(a.weight * state.town.pigPrice * breed.price * over * 100) / 100;
+}
+
+/**
+ * Rozród wstrzymany z braku miejsca – zdarzenie raz, aż znów zrobi się miejsce (b.breedPaused).
+ * Wołane z dobowego tyknięcia obory i klatek królików.
+ */
+export function breedingPaused(farm, b, events) {
+  if (b.breeding === false || b.breedPaused) return;
+  b.breedPaused = true;
+  events.push({ type: 'breedingPaused', farmId: farm.id, buildingId: b.id, kind: b.type });
 }

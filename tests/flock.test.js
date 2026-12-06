@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, onTestFinished } from 'vitest';
 import { isHenSad, ageLayFactor, hasRooster } from '../src/sim/index.js';
 import { hatchEggs } from '../src/sim/animals.js';
 import { createAnimal } from '../src/sim/state.js';
@@ -134,6 +134,11 @@ describe('kogut, owoskop i wylęg', () => {
   it('wylęg daje określony procent piskląt (kwoka 80%, inkubator 70%)', () => {
     const sim = newSim({ seed: 11 });
     const farm = player(sim);
+    // sama skuteczność wylęgu – kurnik „bez dna” (miejsca sprawdza osobny test w capacity.test.js)
+    const lvl = sim.data.buildings.coop.levels[coopOf(sim).level - 1];
+    const cap0 = lvl.capacity;
+    lvl.capacity = 1e6;
+    onTestFinished(() => { lvl.capacity = cap0; });
     const eggs = Array.from({ length: 2000 }, () => ({ fertile: true }));
     const broody = hatchEggs(sim.state, sim.data, farm, eggs, gameData.balance.hatching.broodyRate, coopOf(sim).id, null, []);
     expect(broody.length / 2000).toBeCloseTo(gameData.balance.hatching.broodyRate, 1);

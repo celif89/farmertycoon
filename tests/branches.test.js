@@ -7,6 +7,7 @@ import { startSwarm, honeyItem, dominantHoney } from '../src/sim/branches/apiary
 import { createTree } from '../src/sim/branches/orchard.js';
 import { createHelper } from '../src/sim/helpers.js';
 import { calendarOf } from '../src/sim/time.js';
+import { isCrowded, rabbitsIn } from '../src/sim/branches/rabbits.js';
 
 function farmWith(sim, rungs) {
   const farm = player(sim);
@@ -142,15 +143,15 @@ describe('króliki', () => {
     expect(farm.stats.rabbitsSold).toBe(1);
   });
 
-  it('ścisk w klatce sprzyja chorobom', () => {
+  it('„ciasno” (≥ 80% miejsc) – klatka uznana za ciasną; nadwyżka ponad miejsca idzie do kojca, nie do klatki', () => {
     const { sim, farm, hutch } = rabbitFarm(4);
     const cap = sim.data.buildings.hutch.levels[0].capacity;
-    for (let i = 0; i < cap + 4; i++) farm.livestock.push({ ...farm.livestock[0], id: `rx${i}`, sick: 0 });
-    let sick = 0;
-    sim.on('beastSick', () => { sick += 1; });
-    sim.advance(DAY * 10);
-    expect(sick).toBeGreaterThan(0);
-    expect(hutch).toBeTruthy();
+    expect(isCrowded(sim.data, farm, hutch)).toBe(false);
+    for (let i = 0; i < cap + 4; i++) farm.livestock.push({ ...farm.livestock[0], id: `rx${i}`, pregnantDays: null });
+    sim.advance(DAY);
+    expect(rabbitsIn(farm, hutch.id).length).toBeLessThanOrEqual(cap);
+    expect(farm.holding.length).toBeGreaterThan(0);
+    expect(isCrowded(sim.data, farm, hutch)).toBe(true);
   });
 
   it('ucieczka królika: złapany wraca, puszczony znika', () => {

@@ -69,3 +69,8 @@ export { normalizeCode, codeFromNumber, generateWorld, describeWorld } from './w
 export { scenarioDef, scenarioStatus, unlockedScenarios, forceScenarioEnd, debtDue, nextInstallment } from './scenarios.js';
 export { debugSwarm } from './branches/apiary.js';
 export { debugKits } from './branches/rabbits.js';
+// etap 5.1: pojemność budynków i tymczasowy kojec
+export {
+  capacityOf, usedPlaces, freePlaces, fillShare, isNearlyFull, animalPlaces, speciesOfPlace, findPlace,
+} from './capacity.js';
+export { holdingSpecies, holdingPrice } from './holding.js';

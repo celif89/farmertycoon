@@ -49,6 +49,8 @@ export class Hud {
       ['apiary', '🐝', 'Pasieka – ule, miodobranie, rój'],
       ['orchard', '🍎', 'Sad – drzewa, zbiór owoców, przycinanie'],
       ['stand', '🧺', 'Stoisko przy drodze'],
+      // etap 5.1: tymczasowy kojec – zwierzęta, które nie zmieściły się w budynkach
+      ['holding', '🚧', 'Tymczasowy kojec – zwierzęta bez miejsca (sprzedaj albo przenieś)'],
     ].map(([kind, icon, title]) => ({ kind, node: el('button', { class: 'hud-btn branch-btn', title, onclick: () => h.onBranch?.(kind), style: 'display:none' }, icon) }));
     // etap 5: żeton trybu – scenariusz (dni, cele, rata; stuknij – okno celów) albo „Piaskownica”
     this.modeChip = el('button', { class: 'hud-btn mode-chip', title: 'Scenariusz – cele i postęp', onclick: () => h.onScenario?.() });
@@ -177,6 +179,7 @@ export class Hud {
       apiary: (farm.hives ?? []).length > 0 || types.has('hive') || types.has('beePavilion'),
       orchard: (farm.trees ?? []).length > 0,
       stand: types.has('roadStand'),
+      holding: (farm.holding ?? []).length > 0,
     };
     const alert = {
       garden: garden.some((b) => isReady(b)),
@@ -185,6 +188,7 @@ export class Hud {
       apiary: Boolean(farm.swarm) || (farm.beeWater ?? 1) < 0.15,
       orchard: (farm.trees ?? []).some((t) => isRipe(t)),
       stand: false,
+      holding: true,
     };
     for (const b of this.branchBtns) {
       b.node.style.display = show[b.kind] ? '' : 'none';

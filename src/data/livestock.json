@@ -105,7 +105,8 @@
     "sickDays": 4,
     "vetPrice": 25,
     "calfShare": 0.5,
-    "milkSpoilHours": 24
+    "milkSpoilHours": 24,
+    "crowdSick": 1.5
   },
   "pig": {
     "feedPerDay": 2.5,
@@ -159,7 +160,8 @@
     "sickChance": 0.004,
     "sickDirtyFactor": 2.5,
     "sickDays": 3,
-    "sickGainFactor": 0.3
+    "sickGainFactor": 0.3,
+    "crowdSick": 1.5
   },
   "rarities": "breeds.json",
   "breeds": {

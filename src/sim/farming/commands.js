@@ -18,6 +18,7 @@ import { isTownOpen, sellGrain, grainPrice } from './town.js';
 import { helperCandidates, helperSlots, createHelper, findHelper, expectedWage, helperLearn } from '../helpers.js';
 import { marketPrice, isMarketOpen } from '../market.js';
 import { param } from '../params.js';
+import { freePlaces, youngPerBirth } from '../capacity.js';
 
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
@@ -383,6 +384,9 @@ export const farmingHandlers = {
     if (!a) return fail('unknownAnimal');
     if (!((a.species === 'cow' && a.role === 'cow') || (a.species === 'pig' && a.role === 'sow'))) return fail('cannotBreed');
     if (a.pregnantDays !== null) return fail('alreadyPregnant');
+    // twardy limit: musi być miejsce na młode (u świń – na najmniejszy miot)
+    const home = findBuilding(farm, a.buildingId);
+    if (home && freePlaces(data, farm, home) < youngPerBirth(data, a.species)) return fail('noRoomForYoung');
     const L = data.livestock[a.species];
     const cost = a.species === 'cow' ? L.inseminationCost : L.boarServiceCost;
     if (!canSpend(data, farm, cost)) return fail('notEnoughCash', { needed: cost });

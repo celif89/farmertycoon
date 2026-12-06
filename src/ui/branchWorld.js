@@ -161,6 +161,35 @@ export function branchEvent(game, e) {
     case 'treesPruned':
     case 'fruitPicked':
       break;
+    // ---- etap 5.1: pojemność, rozród, tymczasowy kojec ----
+    case 'breedingPaused': {
+      const b = game.player.buildings?.find((x) => x.id === e.buildingId);
+      T.show(`🚫 ${data.buildings[b?.type ?? e.kind]?.name ?? 'Zagroda'} pełna – rozród wstrzymany. Sprzedaj młode, rozbuduj albo dostaw budynek.`, 'warn', 6000);
+      break;
+    }
+    case 'youngNoRoom':
+      T.show(e.species === 'hen'
+        ? `🐣 Kurnik pełny – ${e.lost} ${e.lost === 1 ? 'jajko się nie wykluło' : 'jajek się nie wykluło'}. Zrób miejsce przed wylęgiem.`
+        : `🍼 ${e.motherName ?? 'Samica'} urodziła mniej młodych – zabrakło miejsca (${e.lost}).`, 'warn', 5000);
+      break;
+    case 'placeCrowded': {
+      const b = game.player.buildings?.find((x) => x.id === e.placeId);
+      T.show(`😣 Ciasno: ${data.buildings[b?.type]?.name ?? 'budynek'} – ${e.used}${e.reserved ? ` (+${e.reserved} w drodze)` : ''}/${e.capacity} miejsc. Zwierzęta częściej chorują, wkrótce zabraknie miejsca na młode.`, 'warn', 6000);
+      break;
+    }
+    case 'holdingPen':
+      game.attention?.('zwierzęta bez miejsca');
+      T.show(`🚧 ${e.count} ${e.count === 1 ? 'zwierzę nie zmieściło się' : 'zwierząt nie zmieściło się'} w budynkach – czekają w tymczasowym kojcu u sąsiada (przycisk 🚧).`, 'warn', 6000);
+      break;
+    case 'holdingSold':
+      T.show(`💰 Skup kupił ${e.count} ${e.count === 1 ? 'zwierzę' : 'zwierząt'} z kojca za ${zl(e.total)}.`, 'good', 3000);
+      break;
+    case 'holdingPlaced':
+      T.show('🏠 Zwierzę wróciło z kojca do budynku.', 'good', 2500);
+      break;
+    case 'breedingSet':
+      T.show(e.on ? '💕 Para połączona – młode będą się pojawiać, gdy jest miejsce.' : '🚧 Samiec oddzielony – żadnych nowych ciąż, dopóki nie połączysz pary.', 'info', 3500);
+      break;
     case 'helperRefused':
       T.show(`🙅 ${e.name} nie chce pracować przy ulach: ${ERRORS[e.reason] ?? 'tego nie zrobię'}`, 'info', 4000);
       break;

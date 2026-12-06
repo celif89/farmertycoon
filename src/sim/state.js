@@ -26,7 +26,7 @@ import { generateWorld, codeToSeed } from './worldgen.js';
 import { applyScenarioWorld, createScenarioState } from './scenarios.js';
 import { applyScenarioSetup } from './starts.js';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export function nextId(state, prefix) {
   const id = `${prefix}${state.nextId}`;
@@ -72,9 +72,12 @@ export function coopLevelDef(data, coop) {
   return data.buildings.coop.levels[coop.level - 1];
 }
 
-/** Miejsca zajmują tylko dorosłe kury – kogut ma własną grzędę, pisklęta śpią pod kwoką. */
+/**
+ * Miejsca w kurniku: dorosłe kury i pisklęta (etap 5.1 – pisklę kiedyś dorośnie, więc jego miejsce jest zajęte;
+ * dawniej sklep sprzedawał kury „na miejsca piskląt” i kurnik się przepełniał). Kogut ma własną grzędę.
+ */
 export function coopOccupancy(farm, coopId) {
-  return farm.animals.filter((a) => a.coopId === coopId && a.stage === 'adult' && a.sex === 'hen').length;
+  return farm.animals.filter((a) => a.coopId === coopId && (a.stage === 'chick' || (a.stage === 'adult' && a.sex === 'hen'))).length;
 }
 
 export function coopHasRoom(farm, coop, data) {
@@ -215,6 +218,20 @@ export function stage5FarmFields() {
   };
 }
 
+/**
+ * Pola gospodarstwa z etapu 5.1 (zapis v7). Nowe pola etapu 5.1 dopisuj TU – migracja v6→v7 (save.js) i nowa gra biorą je stąd.
+ */
+export function stage51FarmFields() {
+  return {
+    holding: [], // tymczasowy kojec (src/sim/capacity.js, holding.js) – zwierzęta, które nie zmieściły się w budynkach
+  };
+}
+
+/** Pola całej gry z etapu 5.1 (zapis v7) – jak wyżej. */
+export function stage51StateFields() {
+  return {};
+}
+
 /** Pola całej gry z etapu 5 (świat z ziarna, tryb, scenariusz). */
 export function stage5StateFields() {
   return {
@@ -247,6 +264,7 @@ export function createFarm(state, data, { id, name, owner, ownerShort, ownerType
     book: {}, // Księga zwierząt: breedId → { firstDay, count } (kury, krowy, świnie)
     ...farmingFields(),
     ...stage5FarmFields(),
+    ...stage51FarmFields(),
     reputation: data.balance.reputation.start,
     xp: 0, level: 1, skillPoints: 0, skills: [], firsts: [],
     // etap 5: drzewko rozwoju (src/data/development.json) – start, punkty rozwoju i kupione szczeble
@@ -300,6 +318,7 @@ export function createNewGame(data, options = {}) {
     weather: createWeatherState(),
     town: createTownState(data),
     ...stage5StateFields(),
+    ...stage51StateFields(),
   };
   state.mode = { type: mode, scenario: scen ? options.scenario : null };
   if (scen?.startDay) state.time.minute = (scen.startDay - 1) * b.time.minutesPerDay + b.time.startHour * 60;

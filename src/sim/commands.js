@@ -19,6 +19,7 @@ import { removeRabbit } from './branches/rabbits.js';
 import { removeBeast } from './farming/livestock.js';
 import { farmingHandlers, sellProduce, buySupplies, noteSold } from './farming/commands.js';
 import { branchHandlers } from './branches/commands.js';
+import { holdingHandlers } from './holding.js';
 import { enqueueTask } from './farming/work.js';
 import { findBed } from './farming/fields.js';
 import { scenarioForbidsBranch, payDebt as payScenarioDebt } from './scenarios.js';
@@ -540,7 +541,7 @@ export const commandHandlers = {
   },
 };
 
-Object.assign(commandHandlers, farmingHandlers, branchHandlers);
+Object.assign(commandHandlers, farmingHandlers, branchHandlers, holdingHandlers);
 
 function setStallPrice(state, data, farm, price) {
   if (price === null) {

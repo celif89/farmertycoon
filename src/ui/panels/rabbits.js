@@ -9,7 +9,7 @@ import { RABBIT_ROLES, rarityTag } from '../branchText.js';
 import { upgradeRow, careRow } from './barn.js';
 import {
   findBuilding, buildingDef, troughCapacity, dailyNeed, rabbitsIn, rabbitBreed, rabbitSalePrice, rabbitKg, isTownOpen, isMarketOpen,
-  isUnlocked, unlockHint,
+  isUnlocked, unlockHint, freePlaces, isNearlyFull,
 } from '../../sim/index.js';
 
 const PLACES = [
@@ -60,7 +60,9 @@ export function rabbitPanel(game, buildingId, { animalId = null } = {}) {
       const R = data.rabbits;
       const adults = herd.filter((a) => a.role !== 'kit');
       const kits = herd.filter((a) => a.role === 'kit');
-      const crowded = herd.length > def.capacity;
+      // etap 5.1: twardy limit miejsc; „ciasno” od capacityRules.crowdShare (z ciążami w drodze)
+      const free = freePlaces(data, farm, b);
+      const crowded = isNearlyFull(data, farm, b);
 
       // ---- opieka ----
       const need = dailyNeed(data, farm, b);
@@ -88,11 +90,21 @@ export function rabbitPanel(game, buildingId, { animalId = null } = {}) {
       const buck = adults.some((a) => a.role === 'buck');
       const does = adults.filter((a) => a.role === 'doe');
       const pregnant = does.filter((a) => a.pregnantDays !== null && a.pregnantDays !== undefined);
+      const paired = b.breeding !== false;
+      const pairBtn = btn(paired ? '🚧 Oddziel samca' : '💕 Połącz parę', () => game.dispatch({ type: 'setBreeding', buildingId: b.id, on: !paired }), `btn-small ${paired ? '' : 'btn-primary'}`);
+      pairBtn.title = paired ? 'Samiec w osobnej przegrodzie – żadnych nowych ciąż (te w toku się dokończą)' : 'Samiec wraca do samic – młode, gdy jest miejsce na miot';
+      const pregText = pregnant.length ? ` W ciąży: ${pregnant.map((a) => `${a.name} (${a.pregnantDays} d)`).join(', ')}.` : '';
       const breeding = !buck
         ? el('div', { class: 'note warn' }, does.length ? 'Brak samca – nie będzie młodych. Kup samca (zakładka Zakup).' : 'Brak samic i samca – kup parę królików.')
-        : el('div', { class: 'note' }, `💕 Samiec mieszka z samicami – młode pojawiają się same (ciąża ok. ${R.pregnancyDays} dni, w miocie ${R.litter[0]}–${R.litter[1]}).${pregnant.length ? ` W ciąży: ${pregnant.map((a) => `${a.name} (${a.pregnantDays} d)`).join(', ')}.` : ''}`);
+        : el('div', {},
+          el('div', { class: `note ${paired && free < R.litter[0] ? 'warn' : ''}` }, !paired
+            ? `🚧 Samiec oddzielony – nowych ciąż nie będzie.${pregText}`
+            : free < R.litter[0]
+              ? `🚫 Zagroda pełna – rozród wstrzymany (wolne miejsca: ${Math.max(0, free)}, miot to ${R.litter[0]}–${R.litter[1]}). Sprzedaj młode albo rozbuduj klatki.${pregText}`
+              : `💕 Samiec mieszka z samicami – młode pojawiają się same, gdy jest miejsce na miot (ciąża ok. ${R.pregnancyDays} dni, w miocie ${R.litter[0]}–${R.litter[1]}).${pregText}`),
+          el('div', { class: 'row buttons' }, pairBtn));
       care.replaceChildren(
-        el('div', { class: `note ${crowded ? 'warn' : ''}` }, `Królików: ${herd.length}/${def.capacity} (dorosłe ${adults.length}, młode ${kits.length})${crowded ? ' – ŚCISK! Króliki chorują i brudzą szybciej. Sprzedaj część albo rozbuduj.' : ''}${def.run ? ' · wybieg: część jedzenia to trawa (wiosna–jesień)' : ''}`),
+        el('div', { class: `note ${crowded ? 'warn' : ''}` }, `Królików: ${herd.length}/${def.capacity} (dorosłe ${adults.length}, młode ${kits.length})${crowded ? ' – CIASNO! Króliki częściej chorują i brudzą. Sprzedaj część albo rozbuduj.' : ''}${def.run ? ' · wybieg: część jedzenia to trawa (wiosna–jesień)' : ''}`),
         el('div', { class: 'care-list' },
           careRow('🍽️', `Żłób: ${Math.round(b.trough * 10) / 10} / ${cap} porcji (dziennie ok. ${Math.round(need * 10) / 10})`, b.trough / Math.max(1, cap), b.trough < need ? 'low' : ''),
           careRow('💧', `Woda: ${Math.round(b.water * 100)}%`, b.water, b.water < 0.3 ? 'low' : 'water', water),
@@ -131,7 +143,7 @@ export function rabbitPanel(game, buildingId, { animalId = null } = {}) {
 
       // ---- zakup ----
       const S = data.rabbits.shop;
-      const full = herd.length >= def.capacity;
+      const full = free < 1;
       const breederOk = isUnlocked(data, farm, 'rabbitBreeds');
       shop.replaceChildren(
         full ? el('div', { class: 'note warn' }, 'Klatki są pełne – rozbuduj je albo sprzedaj część królików.') : '',

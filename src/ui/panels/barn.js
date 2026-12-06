@@ -9,7 +9,7 @@ import { clockText } from '../farmText.js';
 import {
   findBuilding, buildingDef, beastsIn, occupancy, troughCapacity, dailyNeed, isBeastSick, isLactating, milkingWindow, beastBreed,
   beastSalePrice, isTownOpen, isUnlocked, unlockLevel, unlockHint, buildPrice, storeCapacity, storeUsed, hasTool, calendarOf,
-  gameData,
+  gameData, freePlaces, isNearlyFull,
 } from '../../sim/index.js';
 import { rabbitPanel } from './rabbits.js';
 import { apiaryPanel } from './apiary.js';
@@ -108,7 +108,9 @@ function shedPanel(game, buildingId) {
       }, 'btn-small btn-primary');
       milkBtn.disabled = !win || !toMilk.length;
       care.replaceChildren(
-        el('div', { class: 'note' }, `${list.length} zwierząt · miejsca: ${occupancy(farm, b.id)}/${def.capacity}`),
+        el('div', { class: `note ${isNearlyFull(data, farm, b) ? 'warn' : ''}` }, `${list.length} zwierząt · miejsca: ${occupancy(farm, b.id)}/${def.capacity}`
+          + `${def.capacity - occupancy(farm, b.id) - freePlaces(data, farm, b) > 0 ? ` (+${def.capacity - occupancy(farm, b.id) - freePlaces(data, farm, b)} zarezerwowane dla młodych w drodze)` : ''}`
+          + `${isNearlyFull(data, farm, b) ? ' – CIASNO: zwierzęta częściej chorują, a młode mogą się nie zmieścić. Sprzedaj część albo rozbuduj.' : ''}`),
         el('div', { class: 'care-list' },
           careRow('🍽️', `Żłób: ${Math.round(b.trough * 10) / 10} / ${cap} porcji (dzienne potrzeby ok. ${Math.round(need * 10) / 10})${b.trough > 0 ? ` · jakość ${Math.round((b.troughQ ?? 1) * 100)}%` : ''}`, b.trough / Math.max(1, cap), b.trough < need ? 'low' : ''),
           careRow('💧', `Woda: ${Math.round(b.water * 100)}%`, b.water, b.water < 0.3 ? 'low' : 'water', water),
@@ -116,6 +118,7 @@ function shedPanel(game, buildingId) {
         section('Nasyp do żłobu', el('div', { class: 'row buttons' }, ...feedButtons),
           el('div', { class: 'note' }, sp === 'cow' ? 'Krowy jedzą siano i kiszonkę (wiosną–jesienią pasą się też na łące). Lepsza pasza = więcej mleka.' : 'Świnie jedzą zboże, ziemniaki, kiszonkę i paszę. Im lepsza pasza, tym szybciej przybierają.')),
         sp === 'pig' ? scrapsSection(game, state, data, farm, b) : '',
+        sp === 'cow' && list.some((a) => a.role === 'bull') ? bullSection(game, data, farm, b) : '',
         sp === 'cow' ? section('Dojenie', el('div', { class: 'row buttons' }, milkBtn),
           el('div', { class: 'note' }, `${hasTool(farm, 'milker') ? '🤖 Dojarka doi sama pół godziny po rozpoczęciu dojenia. ' : ''}Mleko: ${Math.round((farm.inventory.milk ?? 0) * 10) / 10} l w bańkach – wóz ze zlewni zabiera je codziennie o ${clockText(data.town.dairy.truckHour)}. Mleko psuje się po dobie.`)) : '');
 
@@ -215,6 +218,17 @@ function beastRow(game, state, data, farm, a, { others, townOpen }) {
     el('span', { class: 'hen-name' }, el('b', {}, a.name), ` – ${ROLE_NAMES[a.role] ?? a.role}, ${br.name}`),
     el('span', { class: `hen-status ${sick ? 'bad' : ''}` }, bits.join(' · ')),
     el('span', { class: 'row' }, ...btns));
+}
+
+/** Etap 5.1: byk w oborze – „Oddziel byka” / „Połącz parę” (b.breeding), informacja o wstrzymanym rozrodzie. */
+function bullSection(game, data, farm, b) {
+  const paired = b.breeding !== false;
+  const toggle = btn(paired ? '🚧 Oddziel byka' : '💕 Wpuść byka do krów', () => game.dispatch({ type: 'setBreeding', buildingId: b.id, on: !paired }), `btn-small ${paired ? '' : 'btn-primary'}`);
+  const full = freePlaces(data, farm, b) < 1;
+  return section('Rozród', el('div', { class: `note ${paired && full ? 'warn' : ''}` }, !paired
+    ? '🚧 Byk oddzielony – krowy nie zacielą się same (inseminacja dalej działa).'
+    : full ? '🚫 Obora pełna – rozród wstrzymany: na cielę nie ma miejsca.' : '💕 Byk chodzi z krowami – krowy cielą się same, gdy jest miejsce na cielę.'),
+  el('div', { class: 'row buttons' }, toggle));
 }
 
 function storePanel(game, buildingId) {

@@ -16,6 +16,7 @@ import { helperMidnight } from './helpers.js';
 import { recordStat, dailySnapshot } from './stats.js';
 import { ranking } from './ranking.js';
 import { farmingMidnight, farmingMinute } from './farming/tick.js';
+import { enforceCapacity, crowdWarnings } from './capacity.js';
 
 export { isHenSad };
 
@@ -95,6 +96,9 @@ export function stepMinute(state, data, aiDecide) {
   marketClock(state, data, events, { onSale: onMarketSale(state, data, events) });
   eventsMinute(state, data, events, aiDecide);
   farmingMinute(state, data, events, mod);
+  // siatka bezpieczeństwa pojemności (etap 5.1): po wszystkich porodach i wylęgach doby – nadwyżka do kojca
+  if (mod === 0) for (const farm of state.farms) enforceCapacity(state, data, farm, events);
+  if (mod % 60 === 30) for (const farm of state.farms) crowdWarnings(data, farm, events);
   scenarioTick(state, data, events);
   ordersTick(state, data, events, mod);
   landMinute(state, data, events, (farm, amount) => spend(farm, amount, 'land'));

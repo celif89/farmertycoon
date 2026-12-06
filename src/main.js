@@ -37,6 +37,7 @@ import { standPanel } from './ui/panels/stand.js';
 import { featurePanel } from './ui/panels/feature.js';
 import { catchSwarm, collectScraps } from './ui/branchActions.js';
 import { branchTooltip, branchEvent } from './ui/branchWorld.js';
+import { holdingPanel } from './ui/panels/holding.js';
 import { featureInfo } from './ui/branchText.js';
 import { townPanel } from './ui/panels/town.js';
 import { farmPanel } from './ui/panels/farm.js';
@@ -203,6 +204,13 @@ class Game {
     this.tutorial.setStep(save?.ui?.tutorialStep ?? 0);
     this.seenEvents = new Set(save?.ui?.seenEvents ?? []);
     this.windows.close(true);
+    // etap 5.1: stary zapis z przepełnionym budynkiem – nadwyżka czeka w tymczasowym kojcu, gracz dostaje okno
+    const p = this.player;
+    if (p.holdingNotice) {
+      delete p.holdingNotice;
+      this.windows.enqueue(() => holdingPanel(this), () => (this.player.holding ?? []).length > 0);
+      this.toasts.show(`🚧 ${p.holding.length} zwierząt nie mieściło się w budynkach – czekają w tymczasowym kojcu u sąsiada (przycisk 🚧).`, 'warn', 7000);
+    }
   }
 
   /** Tryb bieżącej gry: 'free' | 'scenario' | 'sandbox'. */
@@ -866,8 +874,13 @@ class Game {
   }
 
   /** Szybkie przyciski gałęzi w HUD (🥕 🐇 🐷 🐝 🍎 🧺). */
+  /** Etap 5.1: tymczasowy kojec (zwierzęta bez miejsca w budynkach). */
+  openHolding() {
+    this.openPanel(holdingPanel(this));
+  }
+
   openBranch(kind) {
-    ({ garden: () => this.openGarden(), rabbits: () => this.openRabbits(), pigPen: () => this.openPigPen(), apiary: () => this.openApiary(), orchard: () => this.openOrchard(), stand: () => this.openStand() })[kind]?.();
+    ({ garden: () => this.openGarden(), rabbits: () => this.openRabbits(), pigPen: () => this.openPigPen(), apiary: () => this.openApiary(), orchard: () => this.openOrchard(), stand: () => this.openStand(), holding: () => this.openHolding() })[kind]?.();
   }
 
   /**

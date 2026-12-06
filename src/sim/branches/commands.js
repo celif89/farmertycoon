@@ -17,6 +17,7 @@ import {
 import { createTree, findTree, pickFruit, isRipe, treeKind } from './orchard.js';
 import { useSlugPellets } from './village.js';
 import { param } from '../params.js';
+import { freePlaces } from '../capacity.js';
 import { resolveEvent } from '../events/index.js';
 import { placeStartBuilding, ruinRepairPrice } from '../starts.js';
 
@@ -39,7 +40,7 @@ export const branchHandlers = {
     }
     const b = buildingId ? findBuilding(farm, buildingId) : hutchFor(data, farm);
     if (!b || !isRabbitHutch(data, b)) return fail(buildingId ? 'unknownBuilding' : (farm.buildings ?? []).some((x) => isRabbitHutch(data, x)) ? 'shedFull' : 'noHutch');
-    if (rabbitsIn(farm, b.id).length >= data.buildings[b.type].levels[b.level - 1].capacity) return fail('shedFull');
+    if (freePlaces(data, farm, b) < 1) return fail('shedFull'); // twardy limit (młode w drodze też zajmują miejsca)
     if (!canSpend(data, farm, price)) return fail('notEnoughCash', { needed: price });
     spend(farm, price, 'animals');
     const a = createRabbit(state, data, farm, b.id, { breed, role: sex === 'm' ? 'buck' : 'doe', origin: 'shop' });

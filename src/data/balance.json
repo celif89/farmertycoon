@@ -861,5 +861,9 @@
     "priceFactor": 0.95,
     "maxPerVisit": 2,
     "maxPerSlot": 30
+  },
+  "capacityRules": {
+    "_opis": "Etap 5.1: pojemność to twardy limit. crowdShare – od tego zapełnienia (z młodymi w drodze) jest „ciasno”: więcej chorób (rabbits.crowdSick, livestock.*.crowdSick) i ostrzeżenie.",
+    "crowdShare": 0.8
   }
 }

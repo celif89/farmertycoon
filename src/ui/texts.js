@@ -141,6 +141,8 @@ export const ERRORS = {
   alreadyClean: 'Tu jest czysto.',
   cannotBreed: 'Tego zwierzęcia nie można pokryć.',
   alreadyPregnant: 'Jest już cielna / prośna.',
+  noRoomForYoung: 'Brak miejsca na młode – zrób miejsce (sprzedaj albo przenieś zwierzęta) albo rozbuduj budynek.',
+  holdingEmpty: 'Tymczasowy kojec jest pusty.',
   notSick: 'To zwierzę jest zdrowe.',
   noMill: 'Potrzebny śrutownik (miasteczko).',
   noGrain: 'Brak zboża do zmielenia.',

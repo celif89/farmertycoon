@@ -10,6 +10,8 @@ import { nextId, countLoss } from '../state.js';
 import { registerBeast, beastGone } from '../farming/records.js';
 import { recordStat, recordBest } from '../stats.js';
 import { addXp, markFirst } from '../progression.js';
+import { freePlaces, roomNow, canBreedIn, isNearlyFull } from '../capacity.js';
+import { breedingPaused } from '../farming/livestock.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -96,9 +98,9 @@ function inheritRabbitBreed(state, data, farm, motherBreed, sireBreed) {
   return breed;
 }
 
-/** Czy klatka jest przepełniona (ścisk). */
+/** Czy w klatce jest „ciasno” (≥ capacityRules.crowdShare miejsc, licząc młode w drodze) – więcej chorób. */
 export function isCrowded(data, farm, b) {
-  return rabbitsIn(farm, b.id).length > data.buildings[b.type].levels[b.level - 1].capacity;
+  return isNearlyFull(data, farm, b);
 }
 
 /** Wartość królika (żywego, u hodowcy). */
@@ -136,7 +138,8 @@ export function rabbitsMidnight(state, data, farm, events) {
     const lvl = data.buildings[b.type].levels[b.level - 1];
     const herd = rabbitsIn(farm, b.id);
     const count = herd.length;
-    const crowded = count > lvl.capacity;
+    const crowded = isCrowded(data, farm, b);
+    if (b.breedPaused && canBreedIn(data, farm, b, 'rabbit')) b.breedPaused = false; // znów jest miejsce
     b.water = clamp(r3(b.water - param(data, farm, 'waterUse', R.waterUsePerDay * count)), 0, 1);
     b.dirt = clamp(r3(b.dirt + R.dirtPerDay * count * (4 / Math.max(4, lvl.capacity)) * (crowded ? R.crowdDirt : 1)), 0, 1);
     b.manure = r3((b.manure ?? 0) + R.manurePerDay * count);
@@ -188,11 +191,16 @@ export function rabbitsMidnight(state, data, farm, events) {
         if (a.pregnantDays <= 0) giveBirth(state, data, farm, b, a, events);
       }
     }
-    // krycie: samiec w tej samej klatce
+    // krycie: samiec w tej samej klatce, rozród włączony (samiec nie oddzielony) i miejsce na cały najmniejszy miot
     const buck = herd.find((a) => a.role === 'buck' && a.sickUntil <= now && farm.livestock.includes(a));
-    if (buck && !noWater) {
+    if (buck && !noWater && b.breeding !== false) {
       for (const a of herd) {
         if (a.role !== 'doe' || a.pregnantDays !== null || a.restDays > 0 || a.sickUntil > now || !farm.livestock.includes(a)) continue;
+        if (!canBreedIn(data, farm, b, 'rabbit')) {
+          // stres z ciasnoty: samica nie zachodzi w ciążę – gracz dostaje znać („Zagroda pełna – rozród wstrzymany”)
+          breedingPaused(farm, b, events);
+          break;
+        }
         if (random(state) < R.mateChance * fedShare) {
           a.pregnantDays = R.pregnancyDays;
           a.sireBreed = buck.breed;
@@ -207,7 +215,11 @@ function giveBirth(state, data, farm, b, mother, events) {
   mother.pregnantDays = null;
   mother.restDays = R.restDays;
   const base = randomInt(state, R.litter[0], R.litter[1]) + (rabbitBreed(data, mother.breed)?.litter ?? 0);
-  const n = Math.max(1, Math.round(param(data, farm, 'rabbitLitter', base)));
+  const wanted = Math.max(1, Math.round(param(data, farm, 'rabbitLitter', base)));
+  // twardy limit: młodych tyle, ile wolnych miejsc (krycie zarezerwowało miejsca na najmniejszy miot)
+  const n = Math.min(wanted, roomNow(data, farm, b));
+  if (n < wanted) events.push({ type: 'youngNoRoom', farmId: farm.id, motherId: mother.id, motherName: mother.name, species: 'rabbit', lost: wanted - n, buildingId: b.id });
+  if (!n) return;
   const ids = [];
   let rare = null;
   for (let i = 0; i < n; i++) {
@@ -231,7 +243,7 @@ export function debugKits(state, data, farm) {
   const hutches = (farm.buildings ?? []).filter((b) => isRabbitHutch(data, b));
   for (const b of hutches) {
     const doe = rabbitsIn(farm, b.id).find((a) => a.role === 'doe');
-    if (!doe) continue;
+    if (!doe || roomNow(data, farm, b) < 1) continue;
     const events = [];
     if (!doe.sireBreed) doe.sireBreed = rabbitsIn(farm, b.id).find((a) => a.role === 'buck')?.breed ?? doe.breed;
     giveBirth(state, data, farm, b, doe, events);
@@ -240,10 +252,10 @@ export function debugKits(state, data, farm) {
   return [];
 }
 
-/** Klatka z wolnym miejscem (albo pierwsza – ścisk). */
+/** Klatka z wolnym miejscem (licząc młode w drodze) albo null. */
 export function hutchFor(data, farm) {
   const hs = (farm.buildings ?? []).filter((b) => isRabbitHutch(data, b));
-  return hs.find((b) => !isCrowded(data, farm, b) && rabbitsIn(farm, b.id).length < data.buildings[b.type].levels[b.level - 1].capacity) ?? null;
+  return hs.find((b) => freePlaces(data, farm, b) > 0) ?? null;
 }
 
 export { recordStat };

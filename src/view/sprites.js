@@ -178,3 +178,41 @@ export function makeShopMarker() {
   sprite.scale.set(2.4, 2.4, 1);
   return sprite;
 }
+
+// Ikonka-emoji nad głową pomocnika (etap 5.1). Obrazki emoji są wspólne (jeden na znak) – nie tworzymy
+// nowej tekstury przy każdej zmianie zadania. Gdy pomocnik odchodzi, removeAndDispose zwolni teksturę z karty,
+// a następny duszek z tym znakiem wyśle ją ponownie (dispose w Three.js jest bezpieczne).
+const emojiTextures = new Map();
+function emojiTexture(emoji) {
+  let t = emojiTextures.get(emoji);
+  if (!t) {
+    const [c, ctx] = canvas(128, 128);
+    bubble(ctx, 128, 128);
+    ctx.font = '72px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emoji, 64, 70);
+    t = toTexture(c);
+    emojiTextures.set(emoji, t);
+  }
+  return t;
+}
+
+/** Duszek z emoji w dymku; sprite.userData.set(emoji | null) – zmiana ikonki albo ukrycie. */
+export function makeIconSprite() {
+  const mat = new THREE.SpriteMaterial({ transparent: true, depthWrite: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(0.9, 0.9, 1);
+  sprite.renderOrder = 9;
+  let cur = null;
+  sprite.userData.set = (emoji) => {
+    if (emoji === cur) return;
+    cur = emoji;
+    sprite.visible = !!emoji;
+    if (emoji) {
+      mat.map = emojiTexture(emoji);
+      mat.needsUpdate = true;
+    }
+  };
+  return sprite;
+}

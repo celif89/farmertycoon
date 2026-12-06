@@ -10,6 +10,7 @@ import {
   isUnlocked, unlockHint, cropDef, bedPhase, isReady, canSow, estimateReadyDay, expectedYield, bedTask, todayWeather, forecastFor,
   calendarOf, seedCostFor, gardenBedCount, gardenBedLimit, findGardenSpot, canWorkFields,
 } from '../../sim/index.js';
+import { deviceSection } from './automation.js';
 
 const DRY = 0.3; // poniżej – grządka „sucha” (podlej)
 const FERTS = ['rabbitManure', 'manure', 'fertilizer'];
@@ -71,12 +72,14 @@ export function gardenPanel(game, { bedId = null, coverId = null } = {}) {
   const slugBox = el('div');
   const newBox = el('div');
   const queueBox = el('div');
+  const dev = deviceSection(game, 'garden'); // etap 5.1: linia kroplująca, ściółka
 
   const body = el('div', { class: 'garden' }, weatherLine, lock,
     section('🥕 Grządki', groups, selButtons, selInfo, details),
     section('Praca na zaznaczonych', actions),
     section('Cały ogródek', el('div', { class: 'row buttons' }, waterAll, harvestAll, weedAll), wholeInfo),
     section('🐌 Ślimaki', slugBox),
+    dev.node,
     section('➕ Nowe grządki i szklarnia', newBox),
     queueBox);
 
@@ -93,6 +96,7 @@ export function gardenPanel(game, { bedId = null, coverId = null } = {}) {
     body,
     refresh({ state, data }) {
       const farm = game.player;
+      dev.refresh({ data });
       const beds = gardenBeds(farm);
       const now = state.time.minute;
       for (const id of [...selected]) if (!beds.some((b) => b.id === id)) selected.delete(id);

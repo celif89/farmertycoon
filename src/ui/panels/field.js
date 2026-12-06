@@ -8,6 +8,7 @@ import {
   isUnlocked, unlockLevel, unlockHint, farmPlots, plotDef, plotArea, cropDef, bedPhase, isReady, canWorkFields, canSow, estimateReadyDay,
   expectedYield, findMeadow, canMow, mowYield, meadowArea, bedTask, isInsured, todayWeather, forecastFor, calendarOf, hasTool,
 } from '../../sim/index.js';
+import { deviceSection } from './automation.js';
 
 export function fieldPanel(game, { plotId: focusPlot = null, bedId = null } = {}) {
   const selected = new Set(bedId ? [bedId] : []);
@@ -61,12 +62,14 @@ export function fieldPanel(game, { plotId: focusPlot = null, bedId = null } = {}
   const meadowsBox = el('div');
   // --- kolejka ---
   const queueBox = el('div');
+  const dev = deviceSection(game, 'field'); // etap 5.1: deszczownia
 
   const t = tabs([
     { id: 'beds', label: '🌱 Zagony', body: bedsBody },
     { id: 'meadow', label: '🌿 Łąki', body: meadowsBox },
     { id: 'queue', label: '📋 Kolejka prac', body: queueBox },
   ]);
+  bedsBody.append(dev.node);
   const body = el('div', {}, weatherLine, lock, t.node);
 
   function selectBy(pred) {
@@ -83,6 +86,7 @@ export function fieldPanel(game, { plotId: focusPlot = null, bedId = null } = {}
     body,
     refresh({ state, data }) {
       const farm = game.player;
+      dev.refresh({ data });
       const cal = calendarOf(state.time.minute, data);
       const w = todayWeather(state);
       const fc = forecastFor(state, data, farm);

@@ -30,6 +30,9 @@ export { isCoopDirty, isCoopClean, maxBroodEggs } from './animals.js';
 export { roostersIn } from './state.js';
 // ---- etap 4: pole, łąka, pogoda, magazyny, obora, chlewik, maszyny, miasteczko, pomocnicy ----
 export { helperCandidates as helperNames, helperSlots, expectedWage, findHelper, candidateSkills, HELPER_AREAS } from './helpers.js';
+// etap 5.1: rewir, zadania, obciążenie, automatyka, obchód, ikony uwagi
+export { helperLoad, helperNow, normalizeHelper, templatePlan, helperCapacity, helperHours, helperWorksAt } from './helpers.js';
+export { workPlaces, findWorkPlace, attentionList, devicesFor, deviceDef, hasDevice, devicesOf, deviceFor, routineShare, placeKind, needsRound, actionKind } from './automation.js';
 export {
   cropDef, findBed, bedPhase, isReady, canWorkFields, canSow, estimateReadyDay, expectedYield, meadowArea, findMeadow, canMow, mowYield,
 } from './farming/fields.js';

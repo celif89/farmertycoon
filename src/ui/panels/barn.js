@@ -15,6 +15,7 @@ import { rabbitPanel } from './rabbits.js';
 import { apiaryPanel } from './apiary.js';
 import { gardenPanel } from './garden.js';
 import { standPanel } from './stand.js';
+import { deviceSection } from './automation.js';
 
 // gatunek zwierząt budynku – z buildings.json (obora: cow, chlewik i zagroda świnki: pig, klatki: rabbit)
 const SPECIES = Object.fromEntries(Object.entries(gameData.buildings).filter(([, d]) => d?.species).map(([type, d]) => [type, d.species]));
@@ -53,11 +54,12 @@ export function upgradeRow(game, data, farm, b) {
 
 function shedPanel(game, buildingId) {
   const care = el('div');
+  const dev = deviceSection(game, buildingId); // etap 5.1: sprzęt automatyzujący
   const animals = el('div');
   const shop = el('div');
   const upgrade = el('div');
   const t = tabs([
-    { id: 'care', label: '🧺 Opieka', body: care },
+    { id: 'care', label: '🧺 Opieka', body: el('div', {}, care, dev.node) },
     { id: 'animals', label: '🐾 Zwierzęta', body: animals },
     { id: 'buy', label: '🛒 Zakup', body: shop },
     { id: 'build', label: '🔨 Rozbudowa', body: upgrade },
@@ -73,6 +75,7 @@ function shedPanel(game, buildingId) {
       const farm = game.player;
       const b = findBuilding(farm, buildingId);
       if (!b) return game.windows.close();
+      dev.refresh({ data });
       const sp = SPECIES[b.type];
       const L = data.livestock[sp];
       const list = beastsIn(farm, b.id);

@@ -20,7 +20,7 @@ import { matPlain } from './materials.js';
 import { PALETTE } from './palette.js';
 import { SHOP, PLOTS, PLACES } from './layout.js';
 import { heightAt } from './terrain.js';
-import { hourOf, isDaytimeForHens, isHenSad, calendarOf, isMarketOpen, stallTotal } from '../sim/index.js';
+import { hourOf, isDaytimeForHens, isHenSad, calendarOf, isMarketOpen, stallTotal, helperNow } from '../sim/index.js';
 
 export class GameView {
   /**
@@ -378,15 +378,38 @@ export class GameView {
     }
   }
 
-  /** Pomocnicy gracza z zajęciem wg grafiku (rano / po południu) i miejscami, gdzie się krzątają. */
-  helperDuties(farm, hour) {
-    const coopSpots = farm.coops.map((c) => this.coops.get(c.id)?.rampBottom).filter(Boolean);
-    const shedSpots = (farm.buildings ?? []).map((b) => this.farm.buildings.get(b.id)).filter((r) => r?.pen).map((r) => r.door);
-    const bedSpots = (farm.beds ?? []).slice(0, 12).map((b) => this.farm.worldPos(b.id)).filter(Boolean).map((p) => p.setY(p.y - 1));
-    const spotsFor = { poultry: coopSpots, barn: shedSpots.length ? shedSpots : coopSpots, field: bedSpots.length ? bedSpots : coopSpots, none: [] };
+  /**
+   * Pomocnicy gracza (etap 5.1): chodzą po swoim rewirze; gdy właśnie coś zrobili (h.doing), idą tam,
+   * a nad głową mają ikonkę zadania (🥚 jajka, 💧 woda, 🧹 sprzątanie…). Tylko czyta stan symulacji.
+   */
+  helperDuties(state, data, farm) {
+    const spotOf = (placeId) => {
+      if (placeId === 'garden' || placeId === 'field') {
+        return (farm.beds ?? []).filter((b) => !!b.garden === (placeId === 'garden')).slice(0, 8)
+          .map((b) => this.farm.worldPos(b.id)).filter(Boolean).map((p) => p.setY(p.y - 1));
+      }
+      if (placeId === 'apiary') {
+        return (farm.buildings ?? []).filter((b) => b.type === 'hive' || b.type === 'beePavilion')
+          .map((b) => this.farm.buildings.get(b.id)?.door).filter(Boolean);
+      }
+      const ramp = this.coops.get(placeId)?.rampBottom;
+      if (ramp) return [ramp];
+      const door = this.farm.buildings.get(placeId)?.door;
+      return door ? [door] : [];
+    };
+    const taskDefs = data.balance.helper.taskDefs;
     return (farm.helpers ?? []).map((h) => {
-      const duty = h.schedule?.[hour < 13 ? 'morning' : 'afternoon'] ?? 'poultry';
-      return { name: h.name, absentToday: h.absentToday, duty, spots: spotsFor[duty] ?? coopSpots };
+      const now = helperNow(state, data, farm, h);
+      const last = now.list.at(-1);
+      const focus = last ? spotOf(last.placeId) : [];
+      const spots = focus.length ? focus : now.rewir.flatMap(spotOf);
+      return {
+        name: h.name,
+        absentToday: h.absentToday,
+        working: now.working && now.tasks.length > 0 && now.rewir.length > 0,
+        icon: last ? taskDefs[last.task]?.icon ?? null : null,
+        spots,
+      };
     });
   }
 
@@ -447,10 +470,16 @@ export class GameView {
     this.guard('kury', () => this.hens.update(dt, state, data, { daytime, hour, speed, roofPos, lateNight }, (h) => isHenSad(h, data)));
     const marketOpen = isMarketOpen(state);
     const pf = state.farms.find((f) => f.id === this.playerFarmId);
+    // pomocnicy: miejsca i ikonki liczone co ~0,5 s (nie co klatkę)
+    this.helperT = (this.helperT ?? 0) - dt;
+    if (this.helperT <= 0 || !this.helperList) {
+      this.helperT = 0.5;
+      this.guard('pomocnicy', () => { this.helperList = pf ? this.helperDuties(state, data, pf) : []; });
+    }
     this.guard('ludzie', () => this.villagers.update(dt, {
       hour, speed, marketOpen,
       stallHasEggs: (fid) => stallTotal(state.farms.find((f) => f.id === fid) ?? {}) > 0,
-      helpers: pf ? this.helperDuties(pf, hour) : [],
+      helpers: this.helperList ?? [],
       helperDoor: this.world.farmDoors[this.playerFarmId],
     }));
     // pole, obora, chlewik, ciągnik, pogoda (stan sprawdzany co ~0,25 s – przebudowa tylko po zmianie)

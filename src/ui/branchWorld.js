@@ -190,6 +190,19 @@ export function branchEvent(game, e) {
     case 'breedingSet':
       T.show(e.on ? '💕 Para połączona – młode będą się pojawiać, gdy jest miejsce.' : '🚧 Samiec oddzielony – żadnych nowych ciąż, dopóki nie połączysz pary.', 'info', 3500);
       break;
+    // etap 5.1: automatyka, obchód, raport pomocnika
+    case 'deviceBought': {
+      const d = data.automation.devices[e.device];
+      T.show(`${d?.icon ?? '⚙️'} ${d?.name ?? 'Urządzenie'} zamontowane – mniej codziennej roboty.`, 'good', 3000);
+      break;
+    }
+    case 'helperReport': {
+      if (!e.missed?.length) break;
+      const H = data.balance.helper;
+      const why = [...new Set(e.missed.map((m) => H.missedReasons[m.reason] ?? m.reason))].join(', ');
+      T.show(`📋 ${e.name} wczoraj nie zdążył ze wszystkim (${e.missed.length}× – ${why}). Zajrzyj do okna pomocników.`, 'warn', 6000);
+      break;
+    }
     case 'helperRefused':
       T.show(`🙅 ${e.name} nie chce pracować przy ulach: ${ERRORS[e.reason] ?? 'tego nie zrobię'}`, 'info', 4000);
       break;

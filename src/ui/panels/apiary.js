@@ -11,6 +11,7 @@ import {
   findBuilding, hiveHoney, dominantHoney, forageSources, queenDef, maxColonies, freeHiveSlot, calendarOf, dayOf, formatClock,
   isUnlocked, unlockHint,
 } from '../../sim/index.js';
+import { deviceSection } from './automation.js';
 
 /** Nazwa ula: „Ul 2” albo „Pawilon, miejsce 3”. */
 export function hiveLabel(data, farm, h) {
@@ -36,9 +37,10 @@ export function apiaryPanel(game, { buildingId = null, hiveId = null } = {}) {
   const hivesBox = el('div');
   const apiary = el('div');
   const honey = el('div');
+  const dev = deviceSection(game, 'apiary'); // etap 5.1: podkarmiaczki, poidło, siatka antyrojowa
   const t = tabs([
     { id: 'hives', label: '🐝 Ule', body: hivesBox },
-    { id: 'apiary', label: '🏡 Pasieka', body: apiary },
+    { id: 'apiary', label: '🏡 Pasieka', body: el('div', {}, apiary, dev.node) },
     { id: 'honey', label: '🍯 Miód', body: honey },
   ]);
   const queenPick = {}; // hiveId → wybrana rasa nowej matki
@@ -54,6 +56,7 @@ export function apiaryPanel(game, { buildingId = null, hiveId = null } = {}) {
     body: el('div', {}, alert, t.node),
     refresh({ state, data }) {
       const farm = game.player;
+      dev.refresh({ data });
       const now = state.time.minute;
       const cal = calendarOf(now, data);
       const season = cal.season.id;

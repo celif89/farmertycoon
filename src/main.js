@@ -24,6 +24,7 @@ import { menuPanel } from './ui/panels/menu.js';
 import { ordersPanel } from './ui/panels/orders.js';
 import { plotPanel } from './ui/panels/plot.js';
 import { helperPanel } from './ui/panels/helper.js';
+import { AttentionLayer } from './ui/attention.js';
 import { collectorPanel } from './ui/panels/collector.js';
 import { bookPanel } from './ui/panels/book.js';
 import { statsPanel, henCardPanel, beastCardPanel } from './ui/panels/stats.js';
@@ -113,11 +114,14 @@ class Game {
       onTown: () => this.openTown(),
       onBranch: (kind) => this.openBranch(kind),
       onScenario: () => this.openScenario(),
+      onRound: () => this.doRound(),
+      onAttention: () => this.attnLayer.setFilter(!this.attnLayer.filter),
     });
     this.view = new GameView(document.getElementById('scene'), data, FARMS_META, {
       onClick: (pick) => this.onWorldClick(pick),
       onHover: (pick) => this.onWorldHover(pick),
     });
+    this.attnLayer = new AttentionLayer(this); // etap 5.1: ikony „!” nad budynkami
     this.quality = 'auto';
     try { this.quality = localStorage.getItem('kokoszkowo.quality') || 'auto'; } catch { /* brak */ }
     this.setQuality(this.quality);
@@ -606,6 +610,16 @@ class Game {
   }
 
   /** Ważne zdarzenie: przerwij przewijanie i zwolnij do ×1, żeby gracz to zauważył. */
+  /** Etap 5.1: obchód gospodarza – proste czynności jednym kliknięciem (bez decyzji). */
+  doRound() {
+    const r = this.dispatch({ type: 'farmRound' });
+    if (!r.ok) return r;
+    const done = r.events.find((e) => e.type === 'farmRoundDone');
+    const notes = (done?.notes ?? []).map((n) => ERRORS[n] ?? n);
+    this.toasts.show(`🚶 Obchód: ${done?.done ?? 0} ${done?.done === 1 ? 'czynność' : 'czynności'} zrobione${notes.length ? ` · ${notes.join(', ')}` : ''}.`, notes.length ? 'warn' : 'good', 3500);
+    return r;
+  }
+
   attention(reason) {
     if (this.skip) this.stopSkip(reason);
     else if (this.speed > 1) {
@@ -1868,7 +1882,12 @@ class Game {
     const vt = performance.now();
     this.view.update(dt, { ...ctx, speed: this.skip ? 8 : this.speed });
     if (DEBUG && now > 10000 && performance.now() - vt > 200) console.warn(`[strażnik] Widok liczył ${Math.round(performance.now() - vt)} ms.`);
-    this.hud.update(ctx.state, data, this.player, ctx.minute, this.skip ? 99 : this.speed, { holdEggs: this.hold.eggs, holdCash: this.hold.cash, pendingEvents: this.pendingEvents().length, unread: this.toasts.unread });
+    try {
+      this.attnLayer.update(dt);
+    } catch (err) {
+      this.logError('ikony uwagi', err);
+    }
+    this.hud.update(ctx.state, data, this.player, ctx.minute, this.skip ? 99 : this.speed, { holdEggs: this.hold.eggs, holdCash: this.hold.cash, pendingEvents: this.pendingEvents().length, unread: this.toasts.unread, attention: this.attnLayer.count(), attnFilter: this.attnLayer.filter });
     this.tutorial.update(!!this.windows.current);
 
     this.uiTimer = (this.uiTimer ?? 0) - dt;

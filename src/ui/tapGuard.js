@@ -7,7 +7,7 @@
 //    dotrze – strażnik sam „naciska” to, co jest pod palcem: przycisk, pole wyboru albo mapę.
 // 2. Gdy kilka stuknięć z rzędu trafia „w nic” (coś niewidzialnego przykryło ekran) – odblokowanie:
 //    zapomniane gesty kamery, sprzątanie okien, usunięcie zasłony, komunikat dla gracza.
-// 3. Wszystko trafia do dziennika (localStorage `kokoszkowo.touchlog`) – w menu „🩺 Dziennik dotyku”
+// 3. Wszystko trafia do dziennika (localStorage `kokoszkowo.touchlog`) – w menu „🩺 Dziennik problemów” (tam też błędy gry: main.js → logError)
 //    gracz może go skopiować i przesłać, żeby dało się znaleźć prawdziwą przyczynę.
 
 const LOG_KEY = 'kokoszkowo.touchlog';
@@ -178,6 +178,6 @@ export class TapGuard {
       cover.style.pointerEvents = 'none';
     }
     this.log('odblokowanie dotyku', { el: describe(cover) });
-    g.toasts?.show('👆 Odblokowano dotyk. Jeśli to się powtarza – Menu → 🩺 Dziennik dotyku.', 'info', 4000);
+    g.toasts?.show('👆 Odblokowano dotyk. Jeśli to się powtarza – Menu → 🩺 Dziennik problemów.', 'info', 4000);
   }
 }

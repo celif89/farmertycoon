@@ -151,7 +151,7 @@ Szybkie sprawdzanie z F9 (adres z `?debug=1`): „Nowa gra: …” dla każdego 
 | 4.7 | Tablet: budowa – stuknij miejsce, przeciągnij budynek palcem, Obróć, Postaw | Podgląd stoi tam, gdzie palec; „Postaw” stawia budynek | | |
 | 4.8 | Tablet: przesuń palcem od dolnej krawędzi (Dock) albo przełącz aplikację w trakcie przeciągania mapy, wróć do gry | Stuknięcie w kurnik dalej otwiera okno | | |
 | 4.9 | Tablet w pionie i w poziomie, Menu → wielkość interfejsu 140% | Okna mieszczą się na ekranie, × zawsze widoczny | | |
-| 4.10 | Tablet: graj 20–30 minut normalnie (×1–×4), stukaj w okna, które same wyskakują | Każde okno da się zamknąć, przyciski reagują. Jeśli coś „zawiśnie”: stuknij 2–3 razy w mapę – gra sama odblokuje dotyk (komunikat 👆). Potem Menu → 🩺 Dziennik dotyku → Kopiuj i wyślij tekst | | |
+| 4.10 | Tablet: graj 20–30 minut normalnie (×1–×4), stukaj w okna, które same wyskakują | Każde okno da się zamknąć, przyciski reagują. Jeśli coś „zawiśnie”: stuknij 2–3 razy w mapę – gra sama odblokuje dotyk (komunikat 👆). Potem Menu → 🩺 Dziennik problemów → Kopiuj i wyślij tekst | | |
 
 ---
 

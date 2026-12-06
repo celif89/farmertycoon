@@ -26,9 +26,13 @@ export class Effects {
     this.initButterflies();
   }
 
-  spawn(mesh, life, update) {
+  /**
+   * @param ownMaterial – cząsteczka ma własny materiał (kopię) do zwolnienia na końcu; model z createModel (lis) – nie:
+   *   jego materiały są wspólne z innymi modelami, a sam model to grupa brył bez `material`
+   */
+  spawn(mesh, life, update, { ownMaterial = true } = {}) {
     this.scene.add(mesh);
-    this.particles.push({ mesh, life, age: 0, update });
+    this.particles.push({ mesh, life, age: 0, update, ownMaterial });
   }
 
   /** Piórka rozsypujące się przy pojawieniu się kury. */
@@ -76,15 +80,14 @@ export class Effects {
 
   /** Lis przemyka nocą od skraju działki do kurnika i ucieka. */
   foxRun(from, to, createModel) {
+    if (![from.x, from.z, to.x, to.z].every(Number.isFinite)) return;
     const fox = createModel('fox');
     fox.position.copy(from);
-    this.scene.add(fox);
     // ucieczka zawsze w obrębie mapy (dawniej lis potrafił „wybiec” poza mapę)
     const lim = MAP.half - 2;
     const away = from.clone().add(new THREE.Vector3(fx.range(-6, 6), 0, fx.range(4, 8)));
     away.x = THREE.MathUtils.clamp(away.x, -lim, lim);
     away.z = THREE.MathUtils.clamp(away.z, -lim, lim);
-    if (![from.x, from.z, to.x, to.z].every(Number.isFinite)) return;
     const legs = fox.userData.parts.legs;
     let phase = 0;
     this.spawn(fox, 6, (p, dt) => {
@@ -109,7 +112,7 @@ export class Effects {
       fox.rotation.y = Math.atan2(target.x - start.x, target.z - start.z);
       phase += dt * 22;
       legs.forEach((l, i) => (l.rotation.x = Math.sin(phase + (i % 2 ? Math.PI : 0)) * 0.7));
-    });
+    }, { ownMaterial: false });
   }
 
   /** Błysk przy wykluciu rzadkiej kury: słup światła i złote iskry. */
@@ -242,12 +245,21 @@ export class Effects {
       const p = this.particles[i];
       p.age += dt;
       if (p.age >= p.life) {
-        this.scene.remove(p.mesh);
-        p.mesh.material.dispose?.();
+        // BŁĄD Z TABLETU (od etapu 1, widoczny po etapie 5): lis to grupa brył bez `material` – sprzątanie po nim
+        // rzucało wyjątek co klatkę (lis nigdy nie znikał z listy), a cały świat przestawał się rysować (samo niebo)
         this.particles.splice(i, 1);
+        this.scene.remove(p.mesh);
+        if (p.ownMaterial) p.mesh.material?.dispose?.();
         continue;
       }
-      p.update(p, dt);
+      try {
+        p.update(p, dt);
+      } catch (err) {
+        // zepsuta cząsteczka znika, zamiast psuć każdą następną klatkę
+        this.particles.splice(i, 1);
+        this.scene.remove(p.mesh);
+        throw err;
+      }
     }
     // dym z kominów (gęściej wieczorem i zimą)
     this.smokeTimer -= dt;

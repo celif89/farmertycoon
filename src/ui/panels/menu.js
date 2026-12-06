@@ -47,7 +47,7 @@ export function menuPanel(game) {
       btn('⬇️ Eksportuj zapis do pliku', () => game.exportSave()),
       btn('⬆️ Importuj zapis z pliku', () => game.importSave()),
       btn('🎓 Samouczek od nowa', () => game.restartTutorial()),
-      btn('🩺 Dziennik dotyku', () => game.windows.open(touchLogPanel(game))),
+      btn('🩺 Dziennik problemów', () => game.windows.open(touchLogPanel(game))),
     ),
     gameInfoSection(game),
     section(`Poziom trudności: ${current}`, easier.length
@@ -83,7 +83,7 @@ export function menuPanel(game) {
 }
 
 /**
- * Dziennik dotyku (po błędzie z tabletu): co strażnik stuknięć naprawił w locie. Gracz kopiuje tekst
+ * Dziennik problemów (po błędach z tabletu): błędy gry i to, co strażnik stuknięć naprawił w locie. Gracz kopiuje tekst
  * i przesyła go – po nim widać, które okno i który element „zjadał” dotyk.
  */
 export function touchLogPanel(game) {
@@ -91,9 +91,10 @@ export function touchLogPanel(game) {
   const g = game.tapGuard?.stats ?? {};
   const ua = navigator.userAgent;
   const text = [
-    `Kokoszkowo – dziennik dotyku (${new Date().toISOString().slice(0, 16)})`,
+    `Kokoszkowo – dziennik problemów (${new Date().toISOString().slice(0, 16)})`,
     `Urządzenie: ${ua}`,
     `Ekran: ${innerWidth}×${innerHeight}, skala interfejsu ${game.uiScale ?? 1}, grafika ${game.quality}`,
+    `Wersja gry: ${game.buildId ?? '?'}`,
     `Ta sesja: stuknięć ${g.taps ?? 0}, uratowanych kliknięć ${g.rescued ?? 0}, stuknięć „w nic” ${g.lost ?? 0}, odblokowań ${g.unlocks ?? 0}`,
     ...list.map((e) => `${e.at} dz.${e.day ?? '?'} ${e.kind}${e.win ? ` [okno ${e.win}]` : ''}${e.fingers ? ` palce:${e.fingers}` : ''}${e.el ? ` → ${e.el}` : ''}${e.ms ? ` ${e.ms} ms` : ''}`),
   ].join('\n');
@@ -101,15 +102,15 @@ export function touchLogPanel(game) {
   box.value = text;
   const body = el('div', { class: 'menu' },
     el('p', { class: 'note' }, list.length
-      ? 'Tu gra zapisuje, kiedy tablet „zgubił” stuknięcie i co z tym zrobiła. Skopiuj tekst i wyślij go – pomoże znaleźć przyczynę.'
-      : 'Pusto – na razie żadnych kłopotów z dotykiem. 👍'),
+      ? 'Tu gra zapisuje błędy i chwile, gdy tablet „zgubił” stuknięcie. Skopiuj tekst i wyślij go – pomoże znaleźć przyczynę.'
+      : 'Pusto – na razie żadnych kłopotów. 👍'),
     box,
     el('div', { class: 'row buttons center' },
       btn('📋 Kopiuj', async () => {
         const ok = await copyText(text);
-        game.toasts.show(ok ? '📋 Skopiowano dziennik dotyku.' : 'Nie udało się skopiować – zaznacz tekst palcem.', ok ? 'good' : 'info');
+        game.toasts.show(ok ? '📋 Skopiowano dziennik problemów.' : 'Nie udało się skopiować – zaznacz tekst palcem.', ok ? 'good' : 'info');
       }, 'btn-primary'),
       btn('🧹 Wyczyść', () => { clearTouchLog(); game.windows.open(touchLogPanel(game)); }),
       btn('Wróć', () => game.windows.open(menuPanel(game)))));
-  return { kind: 'touchlog', title: '🩺 Dziennik dotyku', body };
+  return { kind: 'touchlog', title: '🩺 Dziennik problemów', body };
 }

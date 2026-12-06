@@ -5,6 +5,7 @@ import { createModel } from './models/registry.js';
 import { getRoadPath, heightAt } from './terrain.js';
 import { fx, damp, angleDamp } from './rand.js';
 import { PLOTS, MARKET, ROAD_BRANCHES } from './layout.js';
+import { removeAndDispose } from './dispose.js';
 
 function nearestIndex(path, p) {
   let best = 0;
@@ -336,7 +337,7 @@ export class VillagersView {
     const names = new Set(helpers.map((h) => h.name));
     for (const [name, actor] of this.helpers) {
       if (!names.has(name)) {
-        this.scene.remove(actor.model);
+        removeAndDispose(this.scene, actor.model);
         this.helpers.delete(name);
       }
     }

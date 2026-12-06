@@ -16,6 +16,7 @@ import { parkSpot, workArea, serpentinePath, plotGate } from '../sim/nav/sites.j
 import { driveRoute, machineTool } from '../sim/farming/work.js';
 import { minuteOfDay } from '../sim/time.js';
 import { isRainy } from '../sim/farming/weather.js';
+import { removeAndDispose } from './dispose.js';
 
 const RIGHT = 0.75; // przesunięcie na prawą stronę drogi (m)
 const HITCH = 1.9; // zaczep za osią ciągnika
@@ -107,7 +108,7 @@ export class TrafficView {
 
   clear() {
     for (const t of this.tractors.values()) {
-      this.scene.remove(t.v.model, t.trailer.model);
+      removeAndDispose(this.scene, t.v.model, t.trailer.model);
     }
     this.tractors.clear();
     this.routes.clear();
@@ -130,13 +131,13 @@ export class TrafficView {
       const cur = this.tractors.get(farm.id);
       if (!tr) {
         if (cur) {
-          this.scene.remove(cur.v.model, cur.trailer.model);
+          removeAndDispose(this.scene, cur.v.model, cur.trailer.model);
           this.tractors.delete(farm.id);
         }
         continue;
       }
       if (cur && cur.modelName === tr.model) continue;
-      if (cur) this.scene.remove(cur.v.model, cur.trailer.model);
+      if (cur) removeAndDispose(this.scene, cur.v.model, cur.trailer.model);
       const model = createModel('tractor', { model: tr.model });
       model.userData.pick = { type: 'tractor', farmId: farm.id };
       const v = new Vehicle(this.scene, model, 0);

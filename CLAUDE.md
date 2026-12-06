@@ -152,6 +152,12 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
   (bez niego, w testach i `npm run sim`, błąd leci dalej; test `tests/robust.test.js`). Kamera z NaN wraca do widoku startowego (`onLost`).
   Build ma mapy źródeł (`sourcemap: 'hidden'`) – miejsce błędu z dziennika da się przełożyć na linię kodu.
   Przyczyna tamtego błędu: lis (`Effects.foxRun`) to grupa brył bez `material` – cząsteczki z modelu `createModel` dają `spawn(..., { ownMaterial: false })`.
+- **Pamięć karty graficznej** (błąd z Safari: „shaderSource must be an instance of WebGLShader” = przeglądarka odebrała grafikę, bo z każdym dniem
+  przybywało brył i tekstur): obiekt zdejmowany ze sceny na dobre → `removeAndDispose(scene, obj)` z `src/view/dispose.js` (zwalnia bryły i `CanvasTexture`;
+  bryły wspólne mają `geometry.userData.shared = true` – wzór królika `makeRabbitShared`, modele .glb; bryły duszków nie są ruszane). Nie pisz gołego `scene.remove`
+  dla obiektów, które już nie wrócą. Pomiar: `renderer.info.memory` (Menu → 🩺 pokazuje „Grafika: brył…, tekstur…”) – przez kolejne dni gry ma stać w miejscu.
+- **Utrata grafiki** (`webglcontextlost`): `GameView.contextLost` (render pomijany), `Game.onGraphicsLost` – zapis, dziennik, po 3 s `view.loseExt.restoreContext()`
+  (rozszerzenie pobrane zawczasu), po 10 s bez grafiki `reloadForGraphics()` – zapis, jakość o stopień niżej, odświeżenie (najwyżej 2 razy na 10 minut).
   Pętla gry zamawia następną klatkę na początku (`frame` → `frameBody`), więc wyjątek jej nie zatrzyma. Zepsute okno (`openPanel`/`refresh`) jest zamykane.
 - Test dotyku: `npm run e2e` (`scripts/tablet-e2e.cjs`, Playwright, iPad i Galaxy Tab w pionie i poziomie) – awanse 2–10 i stukanie po każdym.
 

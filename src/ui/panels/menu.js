@@ -95,6 +95,7 @@ export function touchLogPanel(game) {
     `Urządzenie: ${ua}`,
     `Ekran: ${innerWidth}×${innerHeight}, skala interfejsu ${game.uiScale ?? 1}, grafika ${game.quality}`,
     `Wersja gry: ${game.buildId ?? '?'}`,
+    `Grafika: ${(() => { try { return game.view.gpuStats(); } catch { return '?'; } })()}`,
     `Ta sesja: stuknięć ${g.taps ?? 0}, uratowanych kliknięć ${g.rescued ?? 0}, stuknięć „w nic” ${g.lost ?? 0}, odblokowań ${g.unlocks ?? 0}`,
     ...list.map((e) => `${e.at} dz.${e.day ?? '?'} ${e.kind}${e.win ? ` [okno ${e.win}]` : ''}${e.fingers ? ` palce:${e.fingers}` : ''}${e.el ? ` → ${e.el}` : ''}${e.ms ? ` ${e.ms} ms` : ''}`),
   ].join('\n');

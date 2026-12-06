@@ -41,6 +41,19 @@ export class GameView {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
     this.renderer = renderer;
+    // utrata grafiki (kontekstu WebGL): przeglądarka może ją odebrać, gdy brakuje pamięci karty graficznej.
+    // Three.js sam ją przywraca, gdy przeglądarka odda; gra (main.js) pilnuje, by wróciła – w razie czego odświeża stronę.
+    this.contextLost = false;
+    // rozszerzenie do przywracania trzeba wziąć zawczasu – po utracie przeglądarka już go nie wyda
+    this.loseExt = renderer.getContext().getExtension('WEBGL_lose_context');
+    renderer.domElement.addEventListener('webglcontextlost', () => {
+      this.contextLost = true;
+      this.onContextLost?.();
+    });
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      this.onContextRestored?.();
+    });
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, container.clientWidth / container.clientHeight, 0.5, 600);
@@ -122,6 +135,12 @@ export class GameView {
    * Jakość grafiki: 'high' – ostro (do 2× pikseli), 'balanced' – tablet (1,5×), 'fast' – słabszy sprzęt
    * (1× i mniejsza mapa cieni). Nie wpływa na grę, tylko na wygląd i płynność.
    */
+  /** Ile brył i tekstur trzyma karta graficzna (do dziennika problemów). */
+  gpuStats() {
+    const m = this.renderer.info.memory;
+    return `brył ${m.geometries}, tekstur ${m.textures}, programów ${this.renderer.info.programs?.length ?? '?'}`;
+  }
+
   setQuality(q) {
     const ratio = { high: 2, balanced: 1.5, fast: 1 }[q] ?? 2;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, ratio));
@@ -396,8 +415,8 @@ export class GameView {
     try {
       this.updateParts(dt, { state, data, minute, speed });
     } finally {
-      // rysujemy ZAWSZE – nawet gdy któraś część się wywróciła
-      this.renderer.render(this.scene, this.camera);
+      // rysujemy ZAWSZE – nawet gdy któraś część się wywróciła; tylko bez grafiki (utracony kontekst) nie ma czym
+      if (!this.contextLost && !this.renderer.getContext().isContextLost()) this.renderer.render(this.scene, this.camera);
     }
   }
 

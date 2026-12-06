@@ -34,13 +34,13 @@ function harvestJars(data, h, extractor) {
 
 export function apiaryPanel(game, { buildingId = null, hiveId = null } = {}) {
   const alert = el('div');
-  const hivesBox = el('div');
+  const hivesBox = el('div', { class: 'hive-list' });
   const apiary = el('div');
   const honey = el('div');
   const dev = deviceSection(game, 'apiary'); // etap 5.1: podkarmiaczki, poidło, siatka antyrojowa
   const t = tabs([
     { id: 'hives', label: '🐝 Ule', body: hivesBox },
-    { id: 'apiary', label: '🏡 Pasieka', body: el('div', {}, apiary, dev.node) },
+    { id: 'apiary', label: '🏡 Pasieka', body: el('div', { class: 'split' }, apiary, dev.node) },
     { id: 'honey', label: '🍯 Miód', body: honey },
   ]);
   const queenPick = {}; // hiveId → wybrana rasa nowej matki

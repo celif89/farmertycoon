@@ -2,10 +2,32 @@
 // Każde okno buduje elementy raz, a potem tylko je odświeża (refresh) – przyciski nie „uciekają”.
 // Etap 3: okna są mniejsze, można je przeciągać za nagłówek (pozycja zapamiętana dla rodzaju okna),
 // Esc zamyka, a większe okna mają zakładki (tabs()).
+// Etap 5.1: okno pamięta położenie i ROZMIAR (localStorage `kokoszkowo.windows`, osobno dla każdego rodzaju okna),
+// rozmiar zmienia się przeciągnięciem prawej/dolnej krawędzi albo rogu (mysz i palec); dwuklik w róg = rozmiar domyślny.
 import { el } from './dom.js';
 
-const positions = new Map();
+const LAYOUT_KEY = 'kokoszkowo.windows';
 const MARGIN = 6; // px – okno zawsze w całości na ekranie, z tym odstępem od krawędzi
+const MIN_W = 300;
+const MIN_H = 180;
+
+/** Zapamiętany układ okien: { [rodzaj]: { x, y, w?, h? } } – tylko wygoda gracza (brak pamięci = układ domyślny). */
+const layout = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+})();
+function saveLayout() {
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch { /* prywatne okno – trudno */ }
+}
+/** Menu → „Przywróć układ okien”. */
+export function resetWindowLayout() {
+  for (const k of Object.keys(layout)) delete layout[k];
+  saveLayout();
+}
 
 /**
  * Centralny menedżer okien (etap 4.2).
@@ -82,9 +104,17 @@ export class WindowManager {
     const node = el('div', { class: `window-wrap ${panel.modal ? 'modal' : ''}` }, win);
     // przeciąganie za nagłówek (myszą i palcem); pointercancel też kończy przeciąganie
     const key = (panel.kind ?? '').split(':')[0];
-    const pos = { ...(positions.get(key) ?? { x: 0, y: 0 }) };
+    const saved = layout[key] ?? {};
+    const pos = { x: Number(saved.x) || 0, y: Number(saved.y) || 0 };
     const entry = { panel, node, win, pos, key };
+    const remember = () => {
+      const size = layout[key] ?? {};
+      layout[key] = { ...size, x: Math.round(pos.x), y: Math.round(pos.y) };
+      saveLayout();
+    };
     win.style.translate = `${pos.x}px ${pos.y}px`;
+    if (!panel.modal && saved.w) win.style.width = `${saved.w}px`;
+    if (!panel.modal && saved.h) win.style.height = `${saved.h}px`;
     header.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button') || panel.modal) return;
       e.preventDefault();
@@ -99,12 +129,13 @@ export class WindowManager {
       };
       const up = (ev) => {
         if (ev.pointerId !== e.pointerId) return;
-        positions.set(key, { ...pos });
+        remember();
         for (const t of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) header.removeEventListener(t, t === 'pointermove' ? move : up);
       };
       header.addEventListener('pointermove', move);
       for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) header.addEventListener(t, up);
     });
+    if (!panel.modal) for (const edge of ['r', 'b', 'rb']) win.append(this.resizeHandle(entry, edge, remember));
     this.root.append(node);
     this.current = entry;
     requestAnimationFrame(() => {
@@ -112,6 +143,66 @@ export class WindowManager {
       this.fit(entry);
     });
     panel.onOpen?.();
+  }
+
+  /**
+   * Uchwyt zmiany rozmiaru: prawa krawędź (r), dolna (b), róg (rb). Okno jest wyśrodkowane w poziomie,
+   * więc przy poszerzaniu przesuwamy je o połowę przyrostu – lewa krawędź stoi w miejscu, rośnie tylko prawa.
+   */
+  resizeHandle(entry, edge, remember) {
+    const { win, pos, key } = entry;
+    const h = el('div', { class: `win-resize win-resize-${edge}`, title: 'Przeciągnij, aby zmienić rozmiar (dwuklik w róg – rozmiar domyślny)' });
+    h.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      try { h.setPointerCapture(e.pointerId); } catch { /* starsze przeglądarki */ }
+      const r0 = win.getBoundingClientRect();
+      const z = win.offsetWidth ? r0.width / win.offsetWidth || 1 : 1; // powiększenie interfejsu (zoom)
+      const w0 = win.offsetWidth;
+      const h0 = win.offsetHeight;
+      const x0 = pos.x;
+      const start = { x: e.clientX, y: e.clientY };
+      win.style.maxWidth = '';
+      win.classList.add('resizing');
+      const move = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        if (edge.includes('r')) {
+          const maxW = (innerWidth - 2 * MARGIN) / z;
+          const w = Math.max(MIN_W, Math.min(maxW, w0 + (ev.clientX - start.x) / z));
+          win.style.width = `${Math.round(w)}px`;
+          pos.x = x0 + (w - w0) / 2;
+        }
+        if (edge.includes('b')) {
+          const hh = Math.max(MIN_H, h0 + (ev.clientY - start.y) / z);
+          win.style.height = `${Math.round(hh)}px`;
+          win.style.maxHeight = 'none';
+        }
+        this.fit(entry);
+      };
+      const up = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        win.classList.remove('resizing');
+        for (const t of ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture']) h.removeEventListener(t, t === 'pointermove' ? move : up);
+        layout[key] = { ...(layout[key] ?? {}), x: Math.round(pos.x), y: Math.round(pos.y) };
+        if (edge.includes('r')) layout[key].w = win.offsetWidth;
+        if (edge.includes('b')) layout[key].h = win.offsetHeight;
+        remember();
+      };
+      h.addEventListener('pointermove', move);
+      for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) h.addEventListener(t, up);
+    });
+    h.addEventListener('dblclick', () => {
+      win.style.width = '';
+      win.style.height = '';
+      win.style.maxHeight = '';
+      pos.x = 0;
+      const l = layout[key] ?? {};
+      delete l.w;
+      delete l.h;
+      remember();
+      this.fit(entry);
+    });
+    return h;
   }
 
   /**

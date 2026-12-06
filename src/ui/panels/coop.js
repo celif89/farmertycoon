@@ -52,9 +52,12 @@ export function coopPanel(coopId, game, initialTab) {
   clean.button.append(cleanBtn);
   const careNote = el('div', { class: 'note' });
   const dev = deviceSection(game, coopId); // etap 5.1: sprzęt automatyzujący
-  const careBody = el('div', {},
-    el('div', { class: 'row' }, el('div', {}, '🪺 W gnieździe: ', nestCount), collectBtn), eggsRow, nestNote,
-    el('div', { class: 'care-list' }, feed.row, water.row, clean.row), careNote, dev.node);
+  // etap 5.1: na szerokim oknie opieka i automatyka stoją obok siebie (.split)
+  const careBody = el('div', { class: 'split' },
+    el('div', {},
+      el('div', { class: 'row' }, el('div', {}, '🪺 W gnieździe: ', nestCount), collectBtn), eggsRow, nestNote,
+      el('div', { class: 'care-list' }, feed.row, water.row, clean.row), careNote),
+    dev.node);
 
   // ---------- Zwierzęta ----------
   const animalsTitle = el('div', { class: 'note' });

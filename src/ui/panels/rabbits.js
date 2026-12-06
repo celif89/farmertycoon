@@ -26,7 +26,7 @@ export function rabbitPanel(game, buildingId, { animalId = null } = {}) {
   const shop = el('div');
   const upgrade = el('div');
   const t = tabs([
-    { id: 'care', label: '🧺 Opieka', body: el('div', {}, care, dev.node) },
+    { id: 'care', label: '🧺 Opieka', body: el('div', { class: 'split' }, care, dev.node) },
     { id: 'rabbits', label: '🐇 Króliki', body: list },
     { id: 'buy', label: '🛒 Zakup', body: shop },
     { id: 'build', label: '🔨 Rozbudowa', body: upgrade },

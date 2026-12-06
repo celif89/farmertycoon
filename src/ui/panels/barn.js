@@ -59,7 +59,7 @@ function shedPanel(game, buildingId) {
   const shop = el('div');
   const upgrade = el('div');
   const t = tabs([
-    { id: 'care', label: '🧺 Opieka', body: el('div', {}, care, dev.node) },
+    { id: 'care', label: '🧺 Opieka', body: el('div', { class: 'split' }, care, dev.node) },
     { id: 'animals', label: '🐾 Zwierzęta', body: animals },
     { id: 'buy', label: '🛒 Zakup', body: shop },
     { id: 'build', label: '🔨 Rozbudowa', body: upgrade },

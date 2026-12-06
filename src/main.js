@@ -85,6 +85,10 @@ class Game {
     this.uiScale = 1;
     try { this.uiScale = Number(localStorage.getItem('kokoszkowo.uiScale')) || 1; } catch { /* brak */ }
     this.setUiScale(this.uiScale);
+    // etap 5.1: gęstość okien – „Kompaktowy” (domyślnie na dużym ekranie z myszą) albo „Normalny”
+    let density = null;
+    try { density = localStorage.getItem('kokoszkowo.density'); } catch { /* brak */ }
+    this.setDensity(density === 'compact' || density === 'normal' ? density : (innerWidth >= 1100 && matchMedia('(pointer: fine)').matches ? 'compact' : 'normal'), false);
     this.toasts = new Toasts(document.getElementById('toasts'), document.getElementById('bell-panel'));
     this.toasts.dayLabel = () => (this.sim ? `d${this.sim.calendar.day} ${String(Math.floor(this.sim.calendar.hour)).padStart(2, '0')}:00` : '');
     this.tooltip = new Tooltip(document.getElementById('tooltip'));
@@ -556,6 +560,14 @@ class Game {
       this.canFullscreen ? b('⛶', 'Pełny ekran', () => this.toggleFullscreen(), 'touch-only') : '',
       DEBUG ? b('🛠️', 'Panel testowy (F9)', () => this.openPanel(debugPanel(this))) : '');
     document.body.append(box);
+  }
+
+  /** Tryb gęstości okien (klasa body.dense): mniejsze marginesy, nagłówki i odstępy. */
+  setDensity(mode, remember = true) {
+    this.density = mode;
+    document.body.classList.toggle('dense', mode === 'compact');
+    if (remember) try { localStorage.setItem('kokoszkowo.density', mode); } catch { /* brak */ }
+    this.windows?.fit();
   }
 
   setUiScale(v) {

@@ -820,3 +820,64 @@ body.touch .drag-handle { padding: 8px 10px; font-size: 18px; }
 .device-row .device-text { flex: 1; min-width: 0; }
 .device-row .device-text .note { display: block; }
 .device-row.owned { opacity: 0.85; }
+
+/* ---------- Etap 5.1 (część 5): szersze, kompaktowe okna ---------- */
+/* Na dużym ekranie okna z dużą ilością treści są szersze (do ~88% ekranu), a sekcje układają się w kolumny. */
+@media (min-width: 1000px) {
+  .stats-window, .field-window, .branch-window, .book-window, .farm-window, .holding-window, .orders-window, .coop-window, .build-window {
+    width: min(860px, calc(88vw / var(--ui-scale)));
+  }
+  .window.wide { width: min(1120px, calc(88vw / var(--ui-scale))); }
+}
+/* Sekcje obok siebie, gdy okno jest dość szerokie (także po ręcznym poszerzeniu). Tabele, siatki i luźne elementy – na całą szerokość. */
+.window:not(.modal) :is(.window-paper > div, .tab-body, .tab-body > div):has(> .panel-section ~ .panel-section) {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 0 18px; align-items: start;
+}
+.window:not(.modal) :is(.window-paper > div, .tab-body, .tab-body > div):has(> .panel-section ~ .panel-section) > :not(.panel-section),
+.window:not(.modal) :is(.window-paper > div, .tab-body, .tab-body > div):has(> .panel-section ~ .panel-section) > .panel-section:has(table, .trade, .bed-grid, .tree-grid, .chart, svg) {
+  grid-column: 1 / -1;
+}
+/* zmiana rozmiaru okna: prawa i dolna krawędź, róg */
+.win-resize { position: absolute; z-index: 4; touch-action: none; }
+.win-resize-r { top: 36px; right: 0; bottom: 18px; width: 8px; cursor: ew-resize; }
+.win-resize-b { left: 18px; right: 18px; bottom: 0; height: 8px; cursor: ns-resize; }
+.win-resize-rb { right: 0; bottom: 0; width: 18px; height: 18px; cursor: nwse-resize; border-bottom-right-radius: 10px;
+  background: linear-gradient(135deg, transparent 52%, rgba(255, 246, 228, 0.85) 52% 60%, transparent 60% 70%, rgba(255, 246, 228, 0.85) 70% 78%, transparent 78%); }
+body.touch .win-resize-rb { width: 30px; height: 30px; }
+body.touch .win-resize-r { width: 14px; }
+body.touch .win-resize-b { height: 14px; }
+.window.resizing { transition: none; user-select: none; }
+.window[style*="height"] { max-height: calc(100dvh / var(--ui-scale) - var(--hud-h) - 20px); }
+/* tabele statystyk na wąskim ekranie (tablet w pionie): przewijanie w poziomie, pierwsza kolumna przyklejona */
+@media (max-width: 900px) {
+  .stats-table:not(.kv) { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .stats-table:not(.kv) tr > :first-child { position: sticky; left: 0; background: var(--paper); z-index: 1; }
+  .stats-table:not(.kv) td, .stats-table:not(.kv) th { white-space: nowrap; }
+}
+/* Tryb „Kompaktowy” (Menu → Okna): mniejsze marginesy, nagłówki i odstępy; przyciski na dotyku dalej ≥ 44 px */
+body.dense .window { padding: 4px 6px 6px; }
+body.dense .window-header { padding: 0 4px 4px; }
+body.dense .window-header h2 { font-size: 15px; }
+body.dense .window-paper { padding: 6px 8px; font-size: 12.5px; }
+body.dense .panel-section { padding: 3px 0 5px; }
+body.dense .panel-section h3 { font-size: 12px; margin-bottom: 2px; }
+body.dense .window h4 { margin: 5px 0 2px; }
+body.dense .window p { margin: 3px 0; }
+body.dense .window .note { font-size: 11.5px; }
+body.dense .tabs { margin-bottom: 4px; }
+body.dense:not(.touch) .tab { padding: 3px 8px; font-size: 11.5px; }
+body.dense:not(.touch) .window .btn { padding: 3px 8px; }
+body.dense:not(.touch) .window .btn-small { padding: 2px 6px; }
+body.dense .upgrade-row, body.dense .device-row { padding-top: 2px; padding-bottom: 2px; }
+body.dense .stats-table td, body.dense .stats-table th { padding: 2px 3px; }
+body.dense .sort-item { padding: 1px 4px; }
+/* dwie kolumny obok siebie (opieka | automatyka), gdy okno jest szerokie; na wąskim – jedna pod drugą */
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 18px; align-items: start; }
+.split > .panel-section:first-child, .split > :first-child { border-bottom: 0; }
+.hive-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 8px; align-items: start; }
+.hive-list > :not(.hive-card) { grid-column: 1 / -1; }
+.hive-list .hive-card { margin: 0; }
+.svg-chart { max-height: 220px; }
+@media (min-width: 1000px) {
+  .barn-window { width: min(860px, calc(88vw / var(--ui-scale))); }
+}

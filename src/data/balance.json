@@ -363,7 +363,7 @@
     "cleanStrawCost": 1
   },
   "helper": {
-    "_opis": "Pomocnicy ze wsi (kilku, limit wg poziomu). Każdy ma umiejętności (drób, obora, pole, maszyny) i grafik: rano / po południu. Za niska dniówka → spada zadowolenie i pomocnik odchodzi. Pasieka (bees) to osobna umiejętność – co piąty kandydat jest „pszczelarzem” (beekeeperBonus); bez stroju pszczelarskiego pomocnik odmawia pracy przy ulach.",
+    "_opis": "Pomocnicy ze wsi (kilku, limit wg poziomu). Etap 5.1: każdy ma REWIR (kurniki, budynki, ogródek, pole, pasieka), listę ZADAŃ w kolejności ważności, GODZINY pracy (hours) i budżet czasu: (do−od)×60×workShare minut dziennie; zadanie zajmuje taskDefs.minutes / (0,5 + umiejętność). Czego nie zdąży – trafia do raportu dnia z powodem (noTime, noFeed, noSkill, noSuit). Szablony (templates) ustawiają zadania i rewir jednym kliknięciem. Pasieka (bees) to osobna umiejętność – co piąty kandydat jest „pszczelarzem”; bez stroju pszczelarskiego pomocnik odmawia pracy przy ulach. tasks/slots – stary grafik (migracja zapisów).",
     "names": [
       "Staszek",
       "Jurek",
@@ -387,7 +387,6 @@
     ],
     "absentBase": 0.12,
     "festivalAbsent": 0.5,
-    "taskSkipBase": 0.25,
     "tasks": [
       {
         "id": "poultry",
@@ -434,6 +433,222 @@
         "fieldFrom": 13,
         "fieldTo": 19
       }
+    },
+    "hours": {
+      "morning": {
+        "name": "Rano",
+        "from": 7,
+        "to": 13,
+        "wageFactor": 0.6
+      },
+      "afternoon": {
+        "name": "Po południu",
+        "from": 13,
+        "to": 19,
+        "wageFactor": 0.6
+      },
+      "day": {
+        "name": "Cały dzień",
+        "from": 7,
+        "to": 19,
+        "wageFactor": 1
+      }
+    },
+    "workShare": 0.5,
+    "areaByKind": {
+      "coop": "poultry",
+      "cowshed": "barn",
+      "pig": "barn",
+      "hutch": "barn",
+      "garden": "field",
+      "field": "field",
+      "apiary": "bees"
+    },
+    "taskDefs": {
+      "eggs": {
+        "name": "Zbiór jajek",
+        "icon": "🥚",
+        "minutes": 8,
+        "kinds": [
+          "coop"
+        ],
+        "perDay": 2
+      },
+      "milk": {
+        "name": "Dojenie",
+        "icon": "🥛",
+        "minutes": 5,
+        "perAnimal": true,
+        "kinds": [
+          "cowshed"
+        ],
+        "perDay": 2
+      },
+      "feed": {
+        "name": "Karmienie",
+        "icon": "🌾",
+        "minutes": 10,
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch"
+        ],
+        "perDay": 1
+      },
+      "water": {
+        "name": "Pojenie",
+        "icon": "💧",
+        "minutes": 6,
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch"
+        ],
+        "perDay": 1
+      },
+      "clean": {
+        "name": "Sprzątanie",
+        "icon": "🧹",
+        "minutes": 25,
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch"
+        ],
+        "perDay": 0.6
+      },
+      "scraps": {
+        "name": "Resztki od sąsiadów",
+        "icon": "🪣",
+        "minutes": 30,
+        "kinds": [
+          "pig"
+        ],
+        "perDay": 1
+      },
+      "gardenWater": {
+        "name": "Podlewanie ogródka",
+        "icon": "🚿",
+        "minutes": 3,
+        "perBed": true,
+        "kinds": [
+          "garden"
+        ],
+        "perDay": 0.5
+      },
+      "field": {
+        "name": "Prace z kolejki pola",
+        "icon": "🚜",
+        "minutes": 0,
+        "kinds": [
+          "garden",
+          "field"
+        ],
+        "perDay": 0
+      },
+      "bees": {
+        "name": "Pasieka",
+        "icon": "🐝",
+        "minutes": 12,
+        "perHive": true,
+        "kinds": [
+          "apiary"
+        ],
+        "perDay": 0.3
+      }
+    },
+    "templates": {
+      "drobiarz": {
+        "name": "Drobiarz",
+        "icon": "🐔",
+        "tasks": [
+          "eggs",
+          "feed",
+          "water",
+          "clean"
+        ],
+        "kinds": [
+          "coop"
+        ]
+      },
+      "oborowy": {
+        "name": "Oborowy",
+        "icon": "🐄",
+        "tasks": [
+          "milk",
+          "feed",
+          "water",
+          "clean",
+          "scraps"
+        ],
+        "kinds": [
+          "cowshed",
+          "pig",
+          "hutch"
+        ]
+      },
+      "ogrodnik": {
+        "name": "Ogrodnik",
+        "icon": "🥕",
+        "tasks": [
+          "gardenWater",
+          "field"
+        ],
+        "kinds": [
+          "garden",
+          "field"
+        ]
+      },
+      "pszczelarz": {
+        "name": "Pszczelarz",
+        "icon": "🐝",
+        "tasks": [
+          "bees"
+        ],
+        "kinds": [
+          "apiary"
+        ]
+      },
+      "zlota": {
+        "name": "Złota rączka",
+        "icon": "🔧",
+        "tasks": [
+          "milk",
+          "eggs",
+          "feed",
+          "water",
+          "clean",
+          "scraps",
+          "gardenWater",
+          "bees",
+          "field"
+        ],
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch",
+          "garden",
+          "field",
+          "apiary"
+        ]
+      }
+    },
+    "dutyTemplate": {
+      "poultry": "drobiarz",
+      "barn": "oborowy",
+      "field": "ogrodnik",
+      "bees": "pszczelarz"
+    },
+    "missedReasons": {
+      "noTime": "brak czasu",
+      "noFeed": "brak paszy w magazynie",
+      "noSkill": "brak umiejętności",
+      "noSuit": "brak stroju pszczelarskiego",
+      "noCash": "brak pieniędzy"
     },
     "skillAreas": {
       "poultry": "Drób",

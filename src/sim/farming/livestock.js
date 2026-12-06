@@ -11,6 +11,7 @@ import { recordStat, recordBest } from '../stats.js';
 import { addXp, markFirst } from '../progression.js';
 import { rabbitDailyNeed } from '../branches/rabbits.js';
 import { freePlaces, roomNow, canBreedIn, isNearlyFull } from '../capacity.js';
+import { autoFactor } from '../automation.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -147,7 +148,7 @@ export function addToTrough(data, b, species, item, qty) {
 }
 
 export function troughCapacity(data, b) {
-  return buildingDef(data, b).troughCapacity;
+  return Math.round(buildingDef(data, b).troughCapacity * autoFactor(data, b.auto, 'capacityFactor'));
 }
 
 /** Dzienne zapotrzebowanie budynku w JP. */
@@ -189,7 +190,7 @@ export function livestockMidnight(state, data, farm, events) {
     const count = herd.filter((a) => !(a.role === 'piglet' && a.nurseDays > 0)).length;
     // woda i brud
     b.water = clamp(r3(b.water - param(data, farm, 'waterUse', C[sp === 'cow' ? 'waterUsePerCowDay' : 'waterUsePerPigDay'] * count)), 0, 1);
-    b.dirt = clamp(r3(b.dirt + C[sp === 'cow' ? 'dirtPerCowDay' : 'dirtPerPigDay'] * count * (3 / Math.max(3, cap)) * (count > cap ? 1.5 : 1)), 0, 1);
+    b.dirt = clamp(r3(b.dirt + C[sp === 'cow' ? 'dirtPerCowDay' : 'dirtPerPigDay'] * count * (3 / Math.max(3, cap)) * (count > cap ? 1.5 : 1) * autoFactor(data, b.auto, 'dirtFactor')), 0, 1);
     b.manure = r3((b.manure ?? 0) + herd.reduce((s, a) => s + (a.role === 'piglet' && a.nurseDays > 0 ? 0 : C.manurePerDay * (a.role === 'calf' || a.role === 'piglet' ? 0.5 : 1)), 0));
     // jedzenie z koryta
     const share = sp === 'cow' ? grazeShare : 0;

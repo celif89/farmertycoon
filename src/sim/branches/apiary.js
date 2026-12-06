@@ -13,6 +13,7 @@ import { bedBlooming, bedAreaFactor } from '../farming/fields.js';
 import { todayWeather } from '../farming/weather.js';
 import { recordStat, recordBest } from '../stats.js';
 import { addXp, markFirst } from '../progression.js';
+import { autoFactor } from '../automation.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -208,7 +209,7 @@ export function apiaryMidnight(state, data, farm, events, yesterday = null) {
     // rójka: silna rodzina wiosną/latem
     if (B.swarm.seasons.includes(season) && h.strength >= B.swarm.minStrength && !h.swarmAt) {
       const calm = (h.calmUntil ?? 0) > now ? B.inspect?.swarmFactor ?? 1 : 1; // świeży przegląd ula
-      const chance = param(data, farm, 'swarmChance', B.swarm.chance) * q.swarm * calm;
+      const chance = param(data, farm, 'swarmChance', B.swarm.chance) * q.swarm * calm * autoFactor(data, farm.auto?.apiary, 'swarmFactor');
       if (random(state) < chance) startSwarm(state, data, farm, h, events);
     }
     // rodzina wymarła

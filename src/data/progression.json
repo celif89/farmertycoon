@@ -89,7 +89,8 @@
   },
   "unlocks": {
     "4": [
-      "land"
+      "land",
+      "farmRound"
     ],
     "6": [
       "helper"
@@ -102,6 +103,23 @@
     ]
   },
   "unlockNames": {
+    "farmRound": "Obchód gospodarza",
+    "autoWater": "Poidło z zaworem",
+    "autoFeeder": "Karmnik automatyczny",
+    "slattedFloor": "Podłoga rusztowa",
+    "eggBelt": "Taśma na jajka",
+    "rabbitAuto": "Paśnik i poidło dla królików",
+    "rabbitTray": "Wysuwana kuweta",
+    "pigAuto": "Paśnik zasypowy i poidło dla świń",
+    "pigSlats": "Ruszt w chlewiku",
+    "feedWagon": "Wóz paszowy",
+    "manureScraper": "Zgarniacz obornika",
+    "pipelineMilker": "Dojarka przewodowa",
+    "mulch": "Ściółkowanie",
+    "dripLine": "Linia kroplująca",
+    "sprinkler": "Deszczownia",
+    "beeFeeders": "Podkarmiaczki i poidło",
+    "swarmNet": "Siatka antyrojowa",
     "market": "Targ we wsi",
     "rooster": "Kogut w sklepie",
     "candler": "Owoskop (prześwietlanie jajek)",

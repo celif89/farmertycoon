@@ -284,6 +284,7 @@ describe('pomocnicy', () => {
     const h = farm.helpers[0];
     for (const x of farm.helpers) x.absentToday = false;
     expect(sim.dispatch({ type: 'setHelperTasks', farmId: P, name: h.name, morning: 'field', afternoon: 'field' }).ok).toBe(true);
+    for (const x of farm.helpers.slice(1)) sim.dispatch({ type: 'setHelperTasks', farmId: P, name: x.name, template: 'drobiarz' });
     const beds = homeField(sim);
     sim.dispatch({ type: 'fieldWork', farmId: P, bedIds: beds.map((b) => b.id), action: 'plow' });
     const workers = new Set();

@@ -227,6 +227,8 @@ export function stage51FarmFields() {
   return {
     holding: [], // tymczasowy kojec (src/sim/capacity.js, holding.js) – zwierzęta, które nie zmieściły się w budynkach
     autoSell: {}, // automatyczna sprzedaż nadwyżek (trade.js): { towar: { keep, to: 'skup' | 'market' } }
+    auto: {}, // sprzęt automatyzujący ogródka / pola / pasieki (automation.js): { garden: { dripLine: true } }; kurniki i budynki mają własne .auto
+    actions: null, // pomiar rutyny (automation.js → countAction)
   };
 }
 

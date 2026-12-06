@@ -16,6 +16,7 @@ import { serviceTaskDone } from '../orders.js';
 import { parkSpot, workArea, serpentinePath } from '../nav/sites.js';
 import { measuredRoute, routeMinutes } from '../nav/routes.js';
 import { pointAt, measure } from '../nav/geom.js';
+import { normalizeHelper, helperWorksAt } from '../helpers.js';
 
 export function createWorkState() {
   return { queue: [], nextId: 1 };
@@ -89,15 +90,12 @@ export function workersNow(state, data, farm) {
   const mod = minuteOfDay(state.time.minute, data);
   const h = mod / 60;
   const out = [{ id: 'farmer', field: 1, machines: 1 }];
-  const slots = data.balance.helper.slots;
+  // etap 5.1: pomocnik z zadaniem „field” i polem albo ogródkiem w rewirze – w swoich godzinach pracy
   for (const helper of farm.helpers ?? []) {
-    if (helper.absentToday) continue;
-    for (const [slotId, slot] of Object.entries(slots)) {
-      if (helper.schedule?.[slotId] === 'field' && h >= slot.fieldFrom && h < slot.fieldTo) {
-        out.push({ id: helper.name, field: helper.skills.field, machines: helper.skills.machines, helper });
-        break;
-      }
-    }
+    normalizeHelper(data, farm, helper);
+    if (!helper.tasks.includes('field') || !helper.rewir.some((id) => id === 'field' || id === 'garden')) continue;
+    if (!helperWorksAt(data, helper, h)) continue;
+    out.push({ id: helper.name, field: helper.skills.field, machines: helper.skills.machines, helper });
   }
   return out;
 }

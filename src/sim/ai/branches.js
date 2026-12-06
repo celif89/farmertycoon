@@ -16,6 +16,8 @@ import { allRabbits, rabbitsIn, isRabbitHutch } from '../branches/rabbits.js';
 import { isRipe, treeKind } from '../branches/orchard.js';
 import { gardenBedLimit, gardenBedCount } from '../farming/commands.js';
 import { careLivestock, farmingActive } from './farming.js';
+import { canRound } from './automation.js';
+import { hasDevice, deviceFor } from '../automation.js';
 
 const HONEY = ['honeyRapeseed', 'honeyLime', 'honeyBuckwheat', 'honeyAcacia', 'honeyMulti', 'honeyDew'];
 
@@ -164,10 +166,11 @@ function bees(state, data, farm, p, exec, free) {
   }
   if (!farm.hives.length) return;
   // poidło i przegląd uli (co 2 dni każdy ul, w sezonie rójek częściej – świeży przegląd mniej rójek)
-  if ((farm.beeWater ?? 1) < 0.6) exec({ type: 'waterBees', farmId: fid });
+  if ((farm.beeWater ?? 1) < 0.6 && !canRound(data, farm, p)) exec({ type: 'waterBees', farmId: fid });
   const today = Math.floor(state.time.minute / data.balance.time.minutesPerDay) + 1;
   if (B.inspect.seasons.includes(season) && farm.upgrades.beeSuit) {
-    const every = B.swarm.seasons.includes(season) ? 1 : 3;
+    // siatka antyrojowa (etap 5.1) – rójki rzadsze, więc przegląd wystarczy co 3 dni także w sezonie rójek
+    const every = B.swarm.seasons.includes(season) && !hasDevice(farm, 'apiary', 'swarmNet') ? 1 : 3;
     for (const h of farm.hives) if (today - (h.inspectedDay ?? -99) >= every) exec({ type: 'inspectHive', farmId: fid, hiveId: h.id });
   }
   // miodobranie: gdy w nadstawkach dość miodu (słoiki dokupujemy)
@@ -191,7 +194,7 @@ function bees(state, data, farm, p, exec, free) {
   }
   if (B.feeding.seasons.includes(season)) {
     for (const h of farm.hives) {
-      if (h.stores < B.feeding.winterNeed && free() > B.feeding.syrupCost) exec({ type: 'feedBees', farmId: fid, hiveId: h.id, portions: Math.ceil((B.feeding.winterNeed - h.stores) / B.feeding.storesPerPortion) });
+      if (h.stores < B.feeding.winterNeed && free() > B.feeding.syrupCost && !deviceFor(data, farm, 'apiary', 'feedBees')) exec({ type: 'feedBees', farmId: fid, hiveId: h.id, portions: Math.ceil((B.feeding.winterNeed - h.stores) / B.feeding.storesPerPortion) });
     }
   }
   if (B.threats.miceSeasons.includes(season)) for (const h of farm.hives) if (!h.entranceReduced) exec({ type: 'setEntrance', farmId: fid, hiveId: h.id, reduced: true });
@@ -285,7 +288,8 @@ export function aiBranchesDaily(state, data, farm, p, exec, free) {
 export function aiBranchesNoon(state, data, farm, p, exec) {
   if (farm.swarm) exec({ type: 'catchSwarm', farmId: farm.id });
   const pen = farm.buildings.find((b) => b.type === 'pigPen' || data.buildings[b.type]?.species === 'pig');
-  if (pen) collectScrapsByHouse(farm, pen, exec);
+  if (pen && farm.scraps?.buckets && canRound(data, farm, p)) exec({ type: 'farmRound', farmId: farm.id }); // etap 5.1: obchód zbiera resztki ze wszystkich domów
+  else if (pen) collectScrapsByHouse(farm, pen, exec);
 }
 
 /** Resztki dom po domu – jak gracz stukający w dymki nad domami. */

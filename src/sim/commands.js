@@ -25,6 +25,9 @@ import { enqueueTask } from './farming/work.js';
 import { findBed } from './farming/fields.js';
 import { scenarioForbidsBranch, payDebt as payScenarioDebt } from './scenarios.js';
 
+import { automationHandlers, runFarmRound, countAction } from './automation.js';
+import { feedPlan, syncHelperPlaces } from './helpers.js';
+
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
 const MPD = (data) => data.balance.time.minutesPerDay;
@@ -514,7 +517,10 @@ export const commandHandlers = {
 };
 
 // etap 5.1: handel (skup, stragan każdego towaru, automatyczna sprzedaż) – trade.js
-Object.assign(commandHandlers, farmingHandlers, branchHandlers, holdingHandlers, tradeHandlers);
+Object.assign(commandHandlers, farmingHandlers, branchHandlers, holdingHandlers, tradeHandlers, automationHandlers);
+
+// etap 5.1: obchód gospodarza – proste czynności jednym kliknięciem (każda przez applyCommand, z byRound)
+commandHandlers.farmRound = (state, data, farm) => runFarmRound(state, data, farm, (c) => applyCommand(state, data, c), feedPlan);
 
 const ALLOWED_WHEN_BANKRUPT = new Set(['setDifficulty']);
 
@@ -527,6 +533,10 @@ export function applyCommand(state, data, command) {
   if (farm.bankrupt && !ALLOWED_WHEN_BANKRUPT.has(command.type)) return fail('bankrupt');
   const result = handler(state, data, farm, command);
   if (result.ok && command.byHelper) for (const e of result.events) e.byHelper = true;
+  if (result.ok) {
+    countAction(state, data, farm, command); // pomiar: rutyna vs decyzje (automation.js)
+    if (farm.helpers?.length && !command.byHelper && !command.byMachine && !command.byRound) syncHelperPlaces(data, farm);
+  }
   return result;
 }
 

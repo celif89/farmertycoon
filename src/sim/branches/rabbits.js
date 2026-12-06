@@ -12,6 +12,7 @@ import { recordStat, recordBest } from '../stats.js';
 import { addXp, markFirst } from '../progression.js';
 import { freePlaces, roomNow, canBreedIn, isNearlyFull } from '../capacity.js';
 import { breedingPaused } from '../farming/livestock.js';
+import { autoFactor } from '../automation.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -141,7 +142,7 @@ export function rabbitsMidnight(state, data, farm, events) {
     const crowded = isCrowded(data, farm, b);
     if (b.breedPaused && canBreedIn(data, farm, b, 'rabbit')) b.breedPaused = false; // znów jest miejsce
     b.water = clamp(r3(b.water - param(data, farm, 'waterUse', R.waterUsePerDay * count)), 0, 1);
-    b.dirt = clamp(r3(b.dirt + R.dirtPerDay * count * (4 / Math.max(4, lvl.capacity)) * (crowded ? R.crowdDirt : 1)), 0, 1);
+    b.dirt = clamp(r3(b.dirt + R.dirtPerDay * count * (4 / Math.max(4, lvl.capacity)) * (crowded ? R.crowdDirt : 1) * autoFactor(data, b.auto, 'dirtFactor')), 0, 1);
     b.manure = r3((b.manure ?? 0) + R.manurePerDay * count);
     // wybieg w zagrodzie: część jedzenia to trawa
     const graze = lvl.run && R.runGrazeSeasons.includes(prev.season.id) ? R.runGraze : 0;

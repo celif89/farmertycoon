@@ -10,6 +10,7 @@ import { addXpRaw, legacyRungs } from './progression.js';
 import { createLandState } from './land.js';
 import { createMarketState } from './market.js';
 import { createStatsState, registerAnimal } from './stats.js';
+import { normalizeHelper } from './helpers.js';
 
 export function serializeSave(state, extra = {}) {
   return JSON.stringify({ version: SAVE_VERSION, savedAt: new Date().toISOString(), state, ...extra });
@@ -264,6 +265,8 @@ export function migrateV7toV8(save, data) {
       farm.stall = st;
     }
     Object.assign(farm, { ...stage51FarmFields(), ...farm });
+    // pomocnicy: grafik rano/po południu → godziny, zadania i rewir (helpers.js → normalizeHelper)
+    for (const h of farm.helpers ?? []) normalizeHelper(data, farm, h);
   }
   Object.assign(s, { ...stage51StateFields(), ...s });
   const fresh = createMarketState(data);

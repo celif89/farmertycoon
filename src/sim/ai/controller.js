@@ -12,7 +12,8 @@ import { difficultyParam } from '../params.js';
 import { rarityRank, rarityOf } from '../breeds.js';
 import { canFulfill, animalsForOrder } from '../orders.js';
 import { findFreeSpot, plotsForSale, plotPrice, auctionMinBid, canPlace } from '../land.js';
-import { helperCandidates, expectedWage as helperWage, helperSlots } from '../helpers.js';
+import { helperCandidates, expectedWage as helperWage, helperSlots, templatePlan } from '../helpers.js';
+import { aiRound, aiBuyDevices, canRound } from './automation.js';
 import { aiFarmingDaily, aiMilking, aiAcceptFarmOrder, farmingActive, investSaving } from './farming.js';
 import { rungOrder, aiBranchesDaily, aiBranchesSell, aiBranchesNoon } from './branches.js';
 import { debtReserve, nextInstallment } from '../scenarios.js';
@@ -65,6 +66,11 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   const roll = (chance) => random(state) < chance;
 
   const collect = () => {
+    // etap 5.1: z obchodem jajka zbiera jedno polecenie (razem z resztą prostych czynności)
+    if (canRound(data, farm, p)) {
+      aiRound(state, data, farm, exec, p); // tylko gdy coś wymaga uwagi (np. pełne gniazda)
+      return;
+    }
     for (const c of farm.coops) if (c.nest.length) exec({ type: 'collectEggs', farmId: fid, coopId: c.id });
   };
   const care = () => {
@@ -108,14 +114,19 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   }
   // obchód przed południem (gracz, który częściej zagląda do kurnika)
   if (phase === 'morning') {
-    care();
     breed();
-    collect();
+    // etap 5.1: obchód jednym poleceniem (gdy odblokowany i coś wymaga uwagi) zamiast pojedynczych kliknięć
+    if (!aiRound(state, data, farm, exec, p)) {
+      care();
+      collect();
+    }
     return;
   }
   if (phase === 'evening') {
-    collect();
-    care();
+    if (!aiRound(state, data, farm, exec, p)) {
+      collect();
+      care();
+    }
     doOrders(state, data, farm, p, exec, roll);
     return;
   }
@@ -157,7 +168,7 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
     return;
   }
   if (phase === 'milk') {
-    aiMilking(state, data, farm, exec);
+    if (!aiRound(state, data, farm, exec, p)) aiMilking(state, data, farm, exec);
     return;
   }
   if (phase === 'auction') {
@@ -182,10 +193,11 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
     if (farm.skillPoints <= 0) break;
     if (canLearnSkill(data, farm, id).ok) exec({ type: 'learnSkill', farmId: fid, skillId: id });
   }
-  care();
-
   breed();
-  collect();
+  if (!aiRound(state, data, farm, exec, p)) {
+    care();
+    collect();
+  }
 
   // pasza
   const fs = feedStatus(data, farm, cal.season);
@@ -201,7 +213,7 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
     if (farm.inventory.feed <= 0) break;
     const need = farm.animals.filter((a) => a.coopId === c.id).reduce((s, a) => s + dailyFeedNeed(data, farm, a, cal.season), 0);
     if (p.feedOnlyWhenEmpty && c.feeder >= need) continue;
-    if (feederCapacity(data, farm, c) - c.feeder >= perBag) exec({ type: 'fillFeeder', farmId: fid, coopId: c.id, bags: p.feedOnlyWhenEmpty ? 1 : undefined });
+    if (!canRound(data, farm, p) && feederCapacity(data, farm, c) - c.feeder >= perBag) exec({ type: 'fillFeeder', farmId: fid, coopId: c.id, bags: p.feedOnlyWhenEmpty ? 1 : undefined });
   }
 
   doOrders(state, data, farm, p, exec, roll);
@@ -256,23 +268,24 @@ export function runAiPhase(state, data, farm, phase, exec, profileOverride) {
   }
   // pomocnicy: pierwszy przy dużym stadzie kur, kolejni przy oborze i polu
   const helpers = farm.helpers ?? [];
-  const busy = farm.animals.filter((a) => a.stage === 'adult').length >= 18 || (farm.livestock?.length ?? 0) >= 4 || (farm.beds?.length ?? 0) >= 8;
+  const busy = p.helperEarly || farm.animals.filter((a) => a.stage === 'adult').length >= 18 || (farm.livestock?.length ?? 0) >= 4 || (farm.beds?.length ?? 0) >= 8;
   const wantHelpers = Math.min(helperSlots(data, farm), p.maxHelpers ?? 1, busy ? 1 + ((farm.livestock?.length ?? 0) >= 6 ? 1 : 0) : 0);
-  if (p.helper && helpers.length < wantHelpers && helperCandidates(state, data).length && free() > 100) {
+  if (p.helper && helpers.length < wantHelpers && helperCandidates(state, data).length && free() > (p.helperCashMin ?? 100)) {
     exec({ type: 'hireHelper', farmId: fid });
   }
   if (helpers.length && farm.cash < 0) exec({ type: 'fireHelper', farmId: fid, name: helpers[helpers.length - 1].name });
-  // grafik: pierwszy pomocnik – kury i obora, drugi – pole
+  // przydział (etap 5.1): pierwszy pomocnik – złota rączka (wszystko), drugi – ogrodnik przy polu albo oborowy
   (farm.helpers ?? []).forEach((h, i) => {
     const hasBarn = (farm.livestock?.length ?? 0) > 0;
-    const hasField = (farm.beds?.length ?? 0) > 0;
-    const morning = i === 0 ? (hasBarn ? 'barn' : 'poultry') : hasField ? 'field' : 'poultry';
-    const afternoon = i === 0 ? 'poultry' : hasField ? 'field' : hasBarn ? 'barn' : 'poultry';
-    if (h.schedule.morning !== morning || h.schedule.afternoon !== afternoon) exec({ type: 'setHelperTasks', farmId: fid, name: h.name, morning, afternoon });
+    const hasField = (farm.beds ?? []).some((b) => !b.garden);
+    const template = i === 0 ? 'zlota' : hasField ? 'ogrodnik' : hasBarn ? 'oborowy' : 'drobiarz';
+    const plan = templatePlan(data, farm, template);
+    if (h.template !== template || h.hours !== 'day' || plan.rewir.some((id) => !h.rewir?.includes(id))) exec({ type: 'setHelperTasks', farmId: fid, name: h.name, template, hours: 'day' });
     if (h.wage < helperWage(data, h) * 0.95 && farm.cash > 50) exec({ type: 'setHelperWage', farmId: fid, name: h.name, wage: Math.ceil(helperWage(data, h) * 100) / 100 });
   });
 
   // etap 4: najpierw pole i obora – gdy bot odkłada na budynek albo maszynę, kurniki czekają
+  aiBuyDevices(data, farm, exec, free, p); // etap 5.1: sprzęt automatyzujący
   const farming = farmingActive(data, farm, p) ? aiFarmingDaily(state, data, farm, p, exec, free) : 'none';
   // etap 5: ogródek, króliki, świnka na resztkach, pasieka, sad, stoisko
   aiBranchesDaily(state, data, farm, p, exec, free);

@@ -17,6 +17,7 @@ import { dailySnapshot } from './stats.js';
 import { ranking } from './ranking.js';
 import { farmingMidnight, farmingMinute } from './farming/tick.js';
 import { enforceCapacity, crowdWarnings } from './capacity.js';
+import { automationHourly, automationMidnight } from './automation.js';
 
 export { isHenSad };
 
@@ -39,6 +40,7 @@ function midnight(state, data, cal, events) {
     farmMidnight(state, data, farm, ctx, events);
     if (farm.bankrupt) continue;
     helperMidnight(state, data, farm, events, (f, amount) => spend(f, amount, 'helper'));
+    automationMidnight(state, data, farm, events); // etap 5.1: opłaty za prąd/wodę/paliwo urządzeń
     farm.negativeDays = farm.cash < 0 ? farm.negativeDays + 1 : 0;
     const limit = difficultyParam(state, 'bankruptcyDays');
     if (limit > 0 && farm.negativeDays >= limit) {
@@ -80,6 +82,7 @@ export function stepMinute(state, data, aiDecide) {
   // siatka bezpieczeństwa pojemności (etap 5.1): po wszystkich porodach i wylęgach doby – nadwyżka do kojca
   if (mod === 0) for (const farm of state.farms) enforceCapacity(state, data, farm, events);
   if (mod % 60 === 30) for (const farm of state.farms) crowdWarnings(data, farm, events);
+  if (mod % 60 === 10) for (const farm of state.farms) if (!farm.bankrupt) automationHourly(state, data, farm); // poidła z zaworem, kroplówka
   scenarioTick(state, data, events);
   ordersTick(state, data, events, mod);
   if (mod % 15 === 0) autoSellTick(state, data, events, mod); // etap 5.1: automatyczna sprzedaż nadwyżek

@@ -244,328 +244,9 @@
     "closeHour": 13,
     "batchMinutes": 30,
     "historyDays": 14,
-    "items": {
-      "egg": {
-        "basePrice": 1.8,
-        "demand": 70,
-        "dropPerUnit": 0.02,
-        "minFactor": 0.4,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35
-      },
-      "potato": {
-        "basePrice": 0.24,
-        "demand": 140,
-        "dropPerUnit": 0.0015,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Ziemniaki",
-        "unit": "kg"
-      },
-      "cabbage": {
-        "basePrice": 0.32,
-        "demand": 90,
-        "dropPerUnit": 0.002,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Kapusta",
-        "unit": "kg"
-      },
-      "pumpkin": {
-        "basePrice": 6,
-        "demand": 8,
-        "dropPerUnit": 0.04,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Dynie",
-        "unit": "szt."
-      },
-      "radish": {
-        "basePrice": 0.7,
-        "demand": 40,
-        "dropPerUnit": 0.0037,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Rzodkiewka",
-        "unit": "pęczek"
-      },
-      "carrot": {
-        "basePrice": 0.45,
-        "demand": 80,
-        "dropPerUnit": 0.0019,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Marchew",
-        "unit": "kg"
-      },
-      "lettuce": {
-        "basePrice": 0.9,
-        "demand": 40,
-        "dropPerUnit": 0.0037,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Sałata",
-        "unit": "szt."
-      },
-      "parsley": {
-        "basePrice": 0.8,
-        "demand": 40,
-        "dropPerUnit": 0.0037,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Pietruszka",
-        "unit": "pęczek"
-      },
-      "strawberry": {
-        "basePrice": 4.5,
-        "demand": 40,
-        "dropPerUnit": 0.0037,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Truskawki",
-        "unit": "kg",
-        "seasonFactors": {
-          "spring": 1.5,
-          "summer": 0.85,
-          "autumn": 1.3,
-          "winter": 2.0
-        }
-      },
-      "apple": {
-        "basePrice": 0.8,
-        "demand": 100,
-        "dropPerUnit": 0.0015,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Jabłka",
-        "unit": "kg",
-        "seasonFactors": {
-          "spring": 1.3,
-          "summer": 0.85,
-          "autumn": 0.9,
-          "winter": 1.4
-        }
-      },
-      "pear": {
-        "basePrice": 1.0,
-        "demand": 60,
-        "dropPerUnit": 0.0025,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Gruszki",
-        "unit": "kg",
-        "seasonFactors": {
-          "spring": 1.3,
-          "summer": 0.85,
-          "autumn": 0.9,
-          "winter": 1.4
-        }
-      },
-      "plum": {
-        "basePrice": 0.9,
-        "demand": 60,
-        "dropPerUnit": 0.0025,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Śliwki",
-        "unit": "kg",
-        "seasonFactors": {
-          "spring": 1.3,
-          "summer": 0.85,
-          "autumn": 0.9,
-          "winter": 1.4
-        }
-      },
-      "cherry": {
-        "basePrice": 2.5,
-        "demand": 30,
-        "dropPerUnit": 0.005,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Wiśnie",
-        "unit": "kg",
-        "seasonFactors": {
-          "spring": 1.4,
-          "summer": 1.0,
-          "autumn": 1.2,
-          "winter": 1.6
-        }
-      },
-      "honeyRapeseed": {
-        "basePrice": 19,
-        "demand": 8,
-        "dropPerUnit": 0.0187,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Miód rzepakowy",
-        "unit": "słoik",
-        "seasonFactors": {
-          "spring": 1.0,
-          "summer": 0.9,
-          "autumn": 1.15,
-          "winter": 1.35
-        }
-      },
-      "honeyMulti": {
-        "basePrice": 21,
-        "demand": 10,
-        "dropPerUnit": 0.015,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Miód wielokwiatowy",
-        "unit": "słoik",
-        "seasonFactors": {
-          "spring": 1.0,
-          "summer": 0.9,
-          "autumn": 1.15,
-          "winter": 1.35
-        }
-      },
-      "honeyLime": {
-        "basePrice": 25,
-        "demand": 6,
-        "dropPerUnit": 0.025,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Miód lipowy",
-        "unit": "słoik",
-        "seasonFactors": {
-          "spring": 1.0,
-          "summer": 0.9,
-          "autumn": 1.15,
-          "winter": 1.35
-        }
-      },
-      "honeyBuckwheat": {
-        "basePrice": 25,
-        "demand": 6,
-        "dropPerUnit": 0.025,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Miód gryczany",
-        "unit": "słoik",
-        "seasonFactors": {
-          "spring": 1.0,
-          "summer": 0.9,
-          "autumn": 1.15,
-          "winter": 1.35
-        }
-      },
-      "honeyAcacia": {
-        "basePrice": 29,
-        "demand": 5,
-        "dropPerUnit": 0.03,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Miód akacjowy",
-        "unit": "słoik",
-        "seasonFactors": {
-          "spring": 1.0,
-          "summer": 0.9,
-          "autumn": 1.15,
-          "winter": 1.35
-        }
-      },
-      "honeyDew": {
-        "basePrice": 31,
-        "demand": 5,
-        "dropPerUnit": 0.03,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Miód spadziowy",
-        "unit": "słoik",
-        "seasonFactors": {
-          "spring": 1.0,
-          "summer": 0.9,
-          "autumn": 1.15,
-          "winter": 1.35
-        }
-      },
-      "wax": {
-        "basePrice": 24,
-        "demand": 5,
-        "dropPerUnit": 0.03,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Wosk",
-        "unit": "kg"
-      },
-      "pollen": {
-        "basePrice": 11,
-        "demand": 6,
-        "dropPerUnit": 0.025,
-        "minFactor": 0.45,
-        "recoveryPerDay": 0.15,
-        "maxOverPrice": 1.3,
-        "overflowShare": 0.35,
-        "name": "Pyłek",
-        "unit": "słoiczek"
-      }
-    },
     "qualityRepWeight": 0.004,
     "dumpThreshold": 0.8,
     "fairThreshold": 0.95,
-    "produce": [
-      "potato",
-      "cabbage",
-      "pumpkin",
-      "radish",
-      "carrot",
-      "lettuce",
-      "parsley",
-      "strawberry",
-      "apple",
-      "pear",
-      "plum",
-      "cherry",
-      "honeyRapeseed",
-      "honeyMulti",
-      "honeyLime",
-      "honeyBuckwheat",
-      "honeyAcacia",
-      "honeyDew",
-      "wax",
-      "pollen"
-    ],
     "_opisProduce": "Warzywa na targu: sprzedaż od razu po cenie rynkowej; każda jednostka ponad dzisiejszy popyt zbija cenę o dropPerUnit.",
     "_opisSeason": "seasonFactors (etap 5) – mnożnik ceny towaru w danej porze roku zamiast wspólnego mnożnika jajek (truskawki drogie na początku sezonu i poza nim, miód droższy zimą)."
   },
@@ -682,7 +363,7 @@
     "cleanStrawCost": 1
   },
   "helper": {
-    "_opis": "Pomocnicy ze wsi (kilku, limit wg poziomu). Każdy ma umiejętności (drób, obora, pole, maszyny) i grafik: rano / po południu. Za niska dniówka → spada zadowolenie i pomocnik odchodzi. Pasieka (bees) to osobna umiejętność – co piąty kandydat jest „pszczelarzem” (beekeeperBonus); bez stroju pszczelarskiego pomocnik odmawia pracy przy ulach.",
+    "_opis": "Pomocnicy ze wsi (kilku, limit wg poziomu). Etap 5.1: każdy ma REWIR (kurniki, budynki, ogródek, pole, pasieka), listę ZADAŃ w kolejności ważności, GODZINY pracy (hours) i budżet czasu: (do−od)×60×workShare minut dziennie; zadanie zajmuje taskDefs.minutes / (0,5 + umiejętność). Czego nie zdąży – trafia do raportu dnia z powodem (noTime, noFeed, noSkill, noSuit). Szablony (templates) ustawiają zadania i rewir jednym kliknięciem. Pasieka (bees) to osobna umiejętność – co piąty kandydat jest „pszczelarzem”; bez stroju pszczelarskiego pomocnik odmawia pracy przy ulach. tasks/slots – stary grafik (migracja zapisów).",
     "names": [
       "Staszek",
       "Jurek",
@@ -706,7 +387,6 @@
     ],
     "absentBase": 0.12,
     "festivalAbsent": 0.5,
-    "taskSkipBase": 0.25,
     "tasks": [
       {
         "id": "poultry",
@@ -753,6 +433,222 @@
         "fieldFrom": 13,
         "fieldTo": 19
       }
+    },
+    "hours": {
+      "morning": {
+        "name": "Rano",
+        "from": 7,
+        "to": 13,
+        "wageFactor": 0.6
+      },
+      "afternoon": {
+        "name": "Po południu",
+        "from": 13,
+        "to": 19,
+        "wageFactor": 0.6
+      },
+      "day": {
+        "name": "Cały dzień",
+        "from": 7,
+        "to": 19,
+        "wageFactor": 1
+      }
+    },
+    "workShare": 0.5,
+    "areaByKind": {
+      "coop": "poultry",
+      "cowshed": "barn",
+      "pig": "barn",
+      "hutch": "barn",
+      "garden": "field",
+      "field": "field",
+      "apiary": "bees"
+    },
+    "taskDefs": {
+      "eggs": {
+        "name": "Zbiór jajek",
+        "icon": "🥚",
+        "minutes": 8,
+        "kinds": [
+          "coop"
+        ],
+        "perDay": 2
+      },
+      "milk": {
+        "name": "Dojenie",
+        "icon": "🥛",
+        "minutes": 5,
+        "perAnimal": true,
+        "kinds": [
+          "cowshed"
+        ],
+        "perDay": 2
+      },
+      "feed": {
+        "name": "Karmienie",
+        "icon": "🌾",
+        "minutes": 10,
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch"
+        ],
+        "perDay": 1
+      },
+      "water": {
+        "name": "Pojenie",
+        "icon": "💧",
+        "minutes": 6,
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch"
+        ],
+        "perDay": 1
+      },
+      "clean": {
+        "name": "Sprzątanie",
+        "icon": "🧹",
+        "minutes": 25,
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch"
+        ],
+        "perDay": 0.6
+      },
+      "scraps": {
+        "name": "Resztki od sąsiadów",
+        "icon": "🪣",
+        "minutes": 30,
+        "kinds": [
+          "pig"
+        ],
+        "perDay": 1
+      },
+      "gardenWater": {
+        "name": "Podlewanie ogródka",
+        "icon": "🚿",
+        "minutes": 3,
+        "perBed": true,
+        "kinds": [
+          "garden"
+        ],
+        "perDay": 0.5
+      },
+      "field": {
+        "name": "Prace z kolejki pola",
+        "icon": "🚜",
+        "minutes": 0,
+        "kinds": [
+          "garden",
+          "field"
+        ],
+        "perDay": 0
+      },
+      "bees": {
+        "name": "Pasieka",
+        "icon": "🐝",
+        "minutes": 12,
+        "perHive": true,
+        "kinds": [
+          "apiary"
+        ],
+        "perDay": 0.3
+      }
+    },
+    "templates": {
+      "drobiarz": {
+        "name": "Drobiarz",
+        "icon": "🐔",
+        "tasks": [
+          "eggs",
+          "feed",
+          "water",
+          "clean"
+        ],
+        "kinds": [
+          "coop"
+        ]
+      },
+      "oborowy": {
+        "name": "Oborowy",
+        "icon": "🐄",
+        "tasks": [
+          "milk",
+          "feed",
+          "water",
+          "clean",
+          "scraps"
+        ],
+        "kinds": [
+          "cowshed",
+          "pig",
+          "hutch"
+        ]
+      },
+      "ogrodnik": {
+        "name": "Ogrodnik",
+        "icon": "🥕",
+        "tasks": [
+          "gardenWater",
+          "field"
+        ],
+        "kinds": [
+          "garden",
+          "field"
+        ]
+      },
+      "pszczelarz": {
+        "name": "Pszczelarz",
+        "icon": "🐝",
+        "tasks": [
+          "bees"
+        ],
+        "kinds": [
+          "apiary"
+        ]
+      },
+      "zlota": {
+        "name": "Złota rączka",
+        "icon": "🔧",
+        "tasks": [
+          "milk",
+          "eggs",
+          "feed",
+          "water",
+          "clean",
+          "scraps",
+          "gardenWater",
+          "bees",
+          "field"
+        ],
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch",
+          "garden",
+          "field",
+          "apiary"
+        ]
+      }
+    },
+    "dutyTemplate": {
+      "poultry": "drobiarz",
+      "barn": "oborowy",
+      "field": "ogrodnik",
+      "bees": "pszczelarz"
+    },
+    "missedReasons": {
+      "noTime": "brak czasu",
+      "noFeed": "brak paszy w magazynie",
+      "noSkill": "brak umiejętności",
+      "noSuit": "brak stroju pszczelarskiego",
+      "noCash": "brak pieniędzy"
     },
     "skillAreas": {
       "poultry": "Drób",
@@ -865,5 +761,56 @@
   "capacityRules": {
     "_opis": "Etap 5.1: pojemność to twardy limit. crowdShare – od tego zapełnienia (z młodymi w drodze) jest „ciasno”: więcej chorób (rabbits.crowdSick, livestock.*.crowdSick) i ostrzeżenie.",
     "crowdShare": 0.8
+  },
+  "trade": {
+    "_opis": "Etap 5.1 – handel. Parametry towarów: items.json → trade { cat, skup (udział ceny targowej w skupie), market (model ceny na targu), skupPrice/skupRef (towary spoza targu), animal (zwierzęta) }. Skup w miasteczku kupuje wszystko, zawsze i bez limitu. Pośrednik (bez pomocnika) bierze prowizję od automatycznej sprzedaży.",
+    "categories": [
+      {
+        "id": "animals",
+        "name": "Zwierzęta",
+        "icon": "🐾"
+      },
+      {
+        "id": "eggs",
+        "name": "Jaja",
+        "icon": "🥚"
+      },
+      {
+        "id": "dairy",
+        "name": "Nabiał",
+        "icon": "🥛"
+      },
+      {
+        "id": "veg",
+        "name": "Warzywa",
+        "icon": "🥕"
+      },
+      {
+        "id": "fruit",
+        "name": "Owoce",
+        "icon": "🍎"
+      },
+      {
+        "id": "honey",
+        "name": "Pasieka",
+        "icon": "🍯"
+      },
+      {
+        "id": "grain",
+        "name": "Zboże i pasze",
+        "icon": "🌾"
+      },
+      {
+        "id": "other",
+        "name": "Inne",
+        "icon": "📦"
+      }
+    ],
+    "brokerFee": 0.1,
+    "brokerMarketFee": 2,
+    "autoSellHour": 16,
+    "stepPct": 0.05,
+    "beastSkup": 1,
+    "maxPriceFactor": 3
   }
 }

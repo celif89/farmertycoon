@@ -70,7 +70,7 @@ function runStart(start, seed, days, profile = strategy) {
   const p = sim.player;
   const income = Object.values(p.stats.income ?? {}).reduce((a, b) => a + b, 0);
   return {
-    ...out, wealth: me.wealth, pos: me.position ?? rank.indexOf(me) + 1, level: p.level, bankrupt: Boolean(p.bankrupt),
+    ...out, wealth: me.wealth, actionsByYear: p.actions?.byYear ?? {}, pos: me.position ?? rank.indexOf(me) + 1, level: p.level, bankrupt: Boolean(p.bankrupt),
     honeyShare: income > 0 ? (p.stats.income?.honey ?? 0) / income : 0,
     income, rivalsWealth: rank.filter((r) => r.farm.id !== 'farm1').map((r) => r.wealth),
     rivalsStarts: sim.state.farms.filter((f) => f.id !== 'farm1').map((f) => f.development?.start),
@@ -128,6 +128,24 @@ if (startArg) {
     const honey = mean(rs.map((r) => r.honeyShare));
     log(`\nGracz wszechstronny (start Kurnik, profil allround, ${days * 3} dni): udział miodu w przychodach ${pct(honey)} (cel < 40%), majątek ${f0(median(rs.map((r) => r.wealth)))} zł, wygrane ${pct(rs.filter((r) => r.pos === 1).length / rs.length)}`);
     if (honey >= 0.4) warnings.push(`[wszechstronny] miód to ${pct(honey)} przychodów (cel < 40%).`);
+    // etap 5.1 (4d): rutyna vs decyzje – cel: w 2. roku rutyna < 30% akcji, a decyzji dziennie nie mniej niż w 1. roku
+    const byYear = (y) => {
+      const rows = rs.map((r) => r.actionsByYear[y]).filter(Boolean);
+      const share = mean(rows.map((x) => x.routine / Math.max(1, x.routine + x.decision)));
+      const dpd = mean(rows.map((x) => x.decision / Math.max(1, x.days)));
+      const rpd = mean(rows.map((x) => x.routine / Math.max(1, x.days)));
+      return { share, dpd, rpd, n: rows.length };
+    };
+    const y1 = byYear(1);
+    const y2 = byYear(2);
+    const y3 = byYear(3);
+    log(`Rutyna vs decyzje (wszechstronny): rok 1 – rutyna ${pct(y1.share)}, ${f1(y1.rpd)} rutyn./dzień, ${f1(y1.dpd)} decyzji/dzień; rok 2 – rutyna ${pct(y2.share)}, ${f1(y2.rpd)} / ${f1(y2.dpd)}; rok 3 – rutyna ${pct(y3.share)}, ${f1(y3.rpd)} / ${f1(y3.dpd)} (cel: rok 2 < 30%, decyzji nie mniej)`);
+    const types = {};
+    for (const r of rs) for (const [t, n] of Object.entries(r.actionsByYear[2]?.types ?? {})) types[t] = (types[t] ?? 0) + n / rs.length;
+    const top = Object.entries(types).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    if (top.length) log(`  Najczęstsza rutyna w 2. roku (średnio na grę): ${top.map(([t, n]) => `${t} ${f0(n)}`).join(', ')}`);
+    if (y2.n && y2.share >= 0.3) warnings.push(`[wszechstronny] rutyna w 2. roku to ${pct(y2.share)} akcji (cel < 30%).`);
+    if (y2.n && y2.dpd < y1.dpd * 0.9) warnings.push(`[wszechstronny] decyzji dziennie w 2. roku mniej niż w 1. (${f1(y2.dpd)} < ${f1(y1.dpd)}).`);
   }
   if (starts.length > 1) {
     const avg = mean(Object.values(means));

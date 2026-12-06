@@ -11,6 +11,7 @@ import {
   findBuilding, buildingDef, troughCapacity, dailyNeed, rabbitsIn, rabbitBreed, rabbitSalePrice, rabbitKg, isTownOpen, isMarketOpen,
   isUnlocked, unlockHint, freePlaces, isNearlyFull,
 } from '../../sim/index.js';
+import { deviceSection } from './automation.js';
 
 const PLACES = [
   { id: 'town', icon: '🏘️', name: 'Skup (miasteczko)', note: 'mięso – płaci za wagę, 7:00–17:00' },
@@ -20,11 +21,12 @@ const PLACES = [
 
 export function rabbitPanel(game, buildingId, { animalId = null } = {}) {
   const care = el('div');
+  const dev = deviceSection(game, buildingId); // etap 5.1
   const list = el('div');
   const shop = el('div');
   const upgrade = el('div');
   const t = tabs([
-    { id: 'care', label: '🧺 Opieka', body: care },
+    { id: 'care', label: '🧺 Opieka', body: el('div', { class: 'split' }, care, dev.node) },
     { id: 'rabbits', label: '🐇 Króliki', body: list },
     { id: 'buy', label: '🛒 Zakup', body: shop },
     { id: 'build', label: '🔨 Rozbudowa', body: upgrade },
@@ -48,6 +50,7 @@ export function rabbitPanel(game, buildingId, { animalId = null } = {}) {
       const farm = game.player;
       const b = findBuilding(farm, buildingId);
       if (!b) return game.windows.close();
+      dev.refresh({ data });
       const herd = rabbitsIn(farm, b.id);
       const now = state.time.minute;
       const townOpen = isTownOpen(state, data);

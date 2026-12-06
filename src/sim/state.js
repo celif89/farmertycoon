@@ -11,6 +11,7 @@
 //   weather: { today, ahead, ... }, // pogoda i prognoza (src/sim/farming/weather.js)
 //   town: { grain, pigPrice, ... }, // miasteczko: skup zboża i żywca (src/sim/farming/town.js)
 // }
+import { emptyStall } from './goods.js';
 import { random, pick, seedToUint32, randomInt } from './rng.js';
 import { resolveDifficulty } from './params.js';
 import { createMarketState } from './market.js';
@@ -26,7 +27,7 @@ import { generateWorld, codeToSeed } from './worldgen.js';
 import { applyScenarioWorld, createScenarioState } from './scenarios.js';
 import { applyScenarioSetup } from './starts.js';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export function nextId(state, prefix) {
   const id = `${prefix}${state.nextId}`;
@@ -219,11 +220,15 @@ export function stage5FarmFields() {
 }
 
 /**
- * Pola gospodarstwa z etapu 5.1 (zapis v7). Nowe pola etapu 5.1 dopisuj TU – migracja v6→v7 (save.js) i nowa gra biorą je stąd.
+ * Pola gospodarstwa z etapu 5.1 (zapis v7–v8). Nowe pola etapu 5.1 dopisuj TU – migracje v6→v7 i v7→v8 (save.js)
+ * i nowa gra biorą je stąd (istniejące pola zapisu mają pierwszeństwo).
  */
 export function stage51FarmFields() {
   return {
     holding: [], // tymczasowy kojec (src/sim/capacity.js, holding.js) – zwierzęta, które nie zmieściły się w budynkach
+    autoSell: {}, // automatyczna sprzedaż nadwyżek (trade.js): { towar: { keep, to: 'skup' | 'market' } }
+    auto: {}, // sprzęt automatyzujący ogródka / pola / pasieki (automation.js): { garden: { dripLine: true } }; kurniki i budynki mają własne .auto
+    actions: null, // pomiar rutyny (automation.js → countAction)
   };
 }
 
@@ -260,7 +265,7 @@ export function createFarm(state, data, { id, name, owner, ownerShort, ownerType
     upgrades: { candler: false, fenceUpgrade: false, incubator: false },
     vaccinatedUntil: 0,
     incubator: { eggs: [], hatchAt: 0 },
-    stall: { egg: 0, price: null },
+    stall: emptyStall(), // etap 5.1: { goods: { towar: ilość }, prices: { towar: cena|null }, animals: { towar: [id] } }
     book: {}, // Księga zwierząt: breedId → { firstDay, count } (kury, krowy, świnie)
     ...farmingFields(),
     ...stage5FarmFields(),

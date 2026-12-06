@@ -1,5 +1,5 @@
 {
-  "_opis": "Miasteczko gminne za wsią (drogą na wschód): skup zboża, skup żywca, sklep z maszynami i paliwem, mechanik. Ceny skupu zboża zależą od pory roku (po żniwach tanio, na przednówku drogo) i od tego, ile zboża sprzedano ostatnio. sells = co kupisz w miasteczku (paliwo, nawóz, siano, słoma, pasza).",
+  "_opis": "Miasteczko gminne za wsią (drogą na wschód): skup zboża, skup żywca, sklep z maszynami i paliwem, mechanik. Skup (etap 5.1) kupuje każdy towar – ceny w items.json → trade; tutaj zboże: ceny skupu zboża zależą od pory roku (po żniwach tanio, na przednówku drogo) i od tego, ile zboża sprzedano ostatnio. sells = co kupisz w miasteczku (paliwo, nawóz, siano, słoma, pasza).",
   "name": "Miasteczko Gminne",
   "openHours": [
     7,
@@ -35,26 +35,6 @@
   "pigNoise": 0.04,
   "pigReversion": 0.2,
   "quickSaleFactor": 0.75,
-  "vegetables": {
-    "potato": 0.18,
-    "cabbage": 0.23,
-    "pumpkin": 3.5,
-    "silage": 0.25,
-    "hay": 0.5,
-    "wheat": 0,
-    "barley": 0,
-    "rapeseed": 0,
-    "buckwheat": 0,
-    "carrot": 0.25,
-    "apple": 0.3,
-    "pear": 0.35,
-    "plum": 0.35,
-    "cherry": 0.9,
-    "strawberry": 1.8,
-    "radish": 0.25,
-    "lettuce": 0.3,
-    "parsley": 0.3
-  },
   "dairy": {
     "name": "Zlewnia mleka",
     "pricePerLiter": 0.6,

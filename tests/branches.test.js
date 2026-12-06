@@ -273,8 +273,8 @@ describe('pasieka', () => {
   it('pomocnik bez stroju odmawia pracy przy ulach', () => {
     const { sim, farm } = beeFarm();
     const h = createHelper(sim.state, sim.data, 'Staszek');
-    h.schedule = { morning: 'bees', afternoon: 'bees' };
     farm.helpers = [h];
+    sim.dispatch({ type: 'setHelperTasks', farmId: farm.id, name: h.name, template: 'pszczelarz' });
     const refused = [];
     advanceTo(sim, 6);
     sim.on('helperRefused', (e) => refused.push(e));

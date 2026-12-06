@@ -61,7 +61,7 @@
       "code": "ZMNA22",
       "startDay": 31,
       "days": 10,
-      "cash": 20,
+      "cash": 14,
       "unlocked": false,
       "setup": { "hens": 11, "extraRungs": ["rabbits1", "apiary1"], "hutch": true, "rabbits": [{ "sex": "f", "breed": "rabbitGrey" }, { "sex": "m", "breed": "rabbitGrey" }], "hives": 1, "colonyStrength": 0.25, "inventory": { "feed": 1, "hay": 3, "syrup": 1 } },
       "world": { "year": "frosty" },

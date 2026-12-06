@@ -5,7 +5,7 @@ import { el, setText } from '../dom.js';
 import { tabs, btn } from '../windows.js';
 import { zl, ageText, breedName, rarityInfo, ORIGIN_NAMES, animalColor } from '../texts.js';
 import { chart } from '../charts.js';
-import { categoryRevealed, ranking, calendarOf, findAnimal, hiveHoney, treeKind, isRipe, rabbitsIn, gardenBedCount, gardenBedLimit, isReady, cropDef } from '../../sim/index.js';
+import { categoryRevealed, ranking, calendarOf, findAnimal, hiveHoney, treeKind, isRipe, rabbitsIn, gardenBedCount, gardenBedLimit, isReady, cropDef, routineShare } from '../../sim/index.js';
 
 const BEAST_REASONS = { sold: 'sprzedane', slaughter: 'do rzeźni', order: 'oddane w zamówieniu', old: 'odeszło ze starości', bankrupt: 'bankructwo', sick: 'choroba' };
 const REASONS = { sold: 'sprzedana', fox: 'porwał ją lis', order: 'oddana w zamówieniu', collector: 'sprzedana kolekcjonerowi', soup: 'na rosół', old: 'odeszła ze starości', bankrupt: 'bankructwo' };
@@ -22,6 +22,28 @@ function fill(node, ...children) {
 
 function kvTable(rows) {
   return el('table', { class: 'stats-table kv' }, ...rows.map(([k, v]) => el('tr', {}, el('td', {}, k), el('td', {}, String(v)))));
+}
+
+/**
+ * Etap 5.1: ile z Twoich kliknięć to rutyna (zbieranie, pojenie, sprzątanie…), a ile decyzje (sprzedaż, budowa, siew…).
+ * Akcje pomocników, automatów i obchodu (jako całość – jedna akcja) liczone są osobno, więc rutyna maleje,
+ * gdy gospodarstwo się automatyzuje.
+ */
+function routineBlock(farm) {
+  const a = farm.actions;
+  if (!a) return [];
+  const last7 = routineShare(farm, a.day - 6, a.day);
+  const years = Object.entries(a.byYear ?? {});
+  const rows = [...a.log, { day: a.day, routine: a.routine, decision: a.decision }].slice(-20);
+  return [
+    el('h4', {}, 'Rutyna i decyzje'),
+    kvTable([
+      ['Ostatnie 7 dni', `${Math.round(last7.share * 100)}% rutyny (${last7.routine} rutynowych, ${last7.decision} decyzji)`],
+      ...years.map(([y, v]) => [`Rok ${y}`, `${Math.round((v.routine / Math.max(1, v.routine + v.decision)) * 100)}% rutyny · decyzji dziennie: ${(v.decision / Math.max(1, v.days)).toFixed(1)}`]),
+    ]),
+    rows.length > 1 ? chart({ labels: rows.map((r) => `d${r.day}`), series: [{ name: 'Rutyna', color: '#c99a5a', values: rows.map((r) => r.routine), bars: true }, { name: 'Decyzje', color: '#4f8fc0', values: rows.map((r) => r.decision), bars: true }], height: 120 }) : null,
+    el('p', { class: 'note' }, 'Rutynę zdejmą z Ciebie: automaty w budynkach (⚙️), pomocnik z rewirem i 🚶 Obchód gospodarza.'),
+  ];
 }
 
 /** Etykieta dnia na osi: „d12”. */
@@ -105,6 +127,7 @@ export function statsPanel(game, initialTab) {
           daily.length > 1 ? chart({ labels, series: [{ name: 'Majątek', color: '#4f8fc0', values: daily.map((d) => d.wealth) }, { name: 'Gotówka', color: '#e0a830', values: daily.map((d) => d.cash) }], yUnit: 'zł' }) : null,
           daily.length > 1 ? el('h4', {}, 'Miejsce w rankingu') : null,
           daily.length > 1 ? chart({ labels, series: [{ name: 'Miejsce', color: '#9a6bd0', values: daily.map((d) => d.rank) }], height: 110 }) : null,
+          ...routineBlock(farm),
         ];
       }
       case 'hens':

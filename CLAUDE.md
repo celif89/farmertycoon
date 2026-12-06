@@ -4,6 +4,17 @@ Gra przeglądarkowa: lekki tycoon o polskiej wsi. Three.js + Vite, JavaScript (m
 Autor nie jest programistą: kod pisze Claude. Komentarze najważniejszych miejsc **po polsku**, teksty w grze po polsku.
 Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-programisty”.
 
+## Zasady gry (od etapu 5.1 – pilnuj ich w każdym kolejnym etapie)
+- **Każda powtarzalna czynność ma ścieżkę automatyzacji.** Najpierw gracz robi ją ręcznie (zabawa i nauka), potem może ją
+  przejąć sprzęt (`automation.json → devices`) albo pomocnik (rewir + zadania). Gra przechodzi od „rolnika” do „zarządcy”.
+  Nowa czynność = wpis w `automation.json → routine.commands` (pomiar) + urządzenie lub zadanie pomocnika (`balance.json → helper.taskDefs`).
+- **Każdy produkt ma pewny kanał zbytu.** Skup w miasteczku kupuje każdy towar i każde zwierzę, zawsze i bez limitu (taniej niż targ).
+  Nowy towar = wpis `items.json → trade` (kategoria, skup, targ) – test `tests/trade.test.js` sprawdza cały katalog.
+- **Pojemność jest twardym limitem.** Żaden budynek nie ma więcej zwierząt niż miejsc (także młode, ciąża rezerwuje miejsca);
+  nadwyżka trafia do kojca `farm.holding`, nigdy nie „ściska się” w budynku. Test: `tests/capacity.test.js`.
+- **Każdy towar na rynku działa tak samo** – jeden model ceny (`market.js`), jeden stragan (`stall.goods/prices/animals`),
+  jedna tabela handlu w UI (`src/ui/panels/trade.js`). Żadnych osobnych ścieżek „tylko dla jajek”.
+
 ## Architektura (obowiązkowa)
 
 - `src/sim/` – czysta logika gry (stan, czas/kalendarz, zwierzęta, rynek, zdarzenia, poziomy, boty, cele, zapis).
@@ -48,6 +59,24 @@ Etap 5 – starty, nowe gałęzie, scenariusze:
 - **Boty**: `src/sim/ai/branches.js` (ogródek, króliki, świnka, pasieka, sad, stoisko, konkursy) + `rungOrder` (szczeble ze startu, potem z profilu).
   Profil `allround` (ai.json) – gracz wszechstronny do raportu udziału miodu.
 - Zamówienia gałęzi: `PRODUCE_ITEMS` (warzywa, owoce, miody, wosk, obornik króliczy) i `LIVESTOCK_ORDER_ITEMS` (`rabbit`, `fattener`) w `orders.js`.
+Etap 5.1 – automatyzacja i rynek:
+- **Pojemność** `capacity.js` (miejsca, rezerwacja na ciążę, `enforceCapacity` po wczytaniu i o północy), **kojec** `holding.js`
+  (`farm.holding`, `holdingSell`/`holdingPlace`, `setBreeding` – „Oddziel samca”).
+- **Handel** `goods.js` (katalog towarów z `items.json → trade`), `trade.js` (skup `skupSell`, stragan każdego towaru `marketList`/
+  `marketSetPrice`/`marketWithdraw`, automatyczna sprzedaż nadwyżek `setAutoSell` – pomocnik za darmo, bez niego pośrednik z prowizją),
+  wiersze tabeli handlu `tradeRows`.
+- **Automatyka** `automation.js` + `automation.json`: urządzenia na miejscu (`coop.auto`, `b.auto`, `farm.auto.garden|field|apiary`),
+  odblokowania ze szczebli drzewka (`development.json → unlocks`), opłata dzienna o północy (`spend(..., 'power')`), efekty przez
+  `autoFactor` (pojemność karmnika/koryta, brud, chwasty, rójki) i polecenia maszynowe `deviceCommands` (`byMachine: true`).
+  **Obchód** `farmRound` (od poz. 4; jedna akcja = wszystkie proste czynności poza rewirem pomocników; `byRound: true`),
+  **ikony uwagi** `attentionList` (powód + polecenie jednym stuknięciem), **pomiar** `actionKind`/`countAction`/`routineShare`
+  (`farm.actions`: rutyna vs decyzje dziennie i w latach; akcje pomocnika/maszyny/obchodu się nie liczą).
+- **Pomocnicy** (`helpers.js`): `h.rewir` (miejsca z `workPlaces`), `h.tasks` (kolejność = ważność), `h.template` (`balance.json → helper.templates`),
+  `h.hours` (rano/po południu/cały dzień, dniówka × `wageFactor`), budżet minut (`helperCapacity`, `helperLoad`), raport dnia `h.report`/`h.lastReport`
+  + zdarzenie `helperReport` (powody: noTime, noFeed, noSkill, noSuit, noCash), `h.trade` (zasady handlowe), `h.doing` (gdzie właśnie pracował – dla widoku).
+  Nowe miejsca typu z szablonu same trafiają do rewiru (`syncHelperPlaces`). Boty: `src/sim/ai/automation.js` (obchód, zakup urządzeń).
+- Polecenia 5.1: `skupSell`, `marketList`/`marketSetPrice`/`marketWithdraw` (z `item`), `setAutoSell`, `holdingSell`, `holdingPlace`, `setBreeding`,
+  `buyDevice {placeId, device}`, `farmRound`, `setHelperTasks {name, template, tasks, rewir, hours, trade, buyFeed}`.
 - Symulacja startów i scenariuszy: `scripts/sim-starts.js` (`npm run sim -- --start all --scenario all --runs 50`, `--worlds 200`).
 
 ### Polecenia (commands)
@@ -103,10 +132,11 @@ jako `registerModel('cow', (o) => makeGlbCow(o) ?? makeCow(o))` – brak pliku =
 
 ### Zapis gry
 `{ version, savedAt, state, ui }`. Zmiana struktury stanu → podbij `SAVE_VERSION` w `src/sim/state.js` i dopisz migrację w `src/sim/save.js`
-(+ test w `tests/save.test.js`). Obecnie wersja 6; migracje 1→2→3→4→5→6 (zapis z etapu 2 dostaje działki, wodę/czystość, rasy, zamówienia;
+(+ test w `tests/save.test.js`). Obecnie wersja 8; migracje 1→2→3→4→5→6→7→8 (zapis z etapu 2 dostaje działki, wodę/czystość, rasy, zamówienia;
 z etapu 3 – pole, budynki, maszyny, pogodę, miasteczko i listę pomocników; test w `tests/stage4.test.js`;
 z etapu 4 – miejsce zwierząt `place`/`trip`, pozycję ciągnika i czas dojazdu; test w `tests/save.test.js`;
-z etapu 4.2 – drzewko rozwoju zamiast drabiny poziomów i pola etapu 5).
+z etapu 4.2 – drzewko rozwoju zamiast drabiny poziomów i pola etapu 5; z etapu 5 (v7) – kojec i pola 5.1, przepełnione budynki naprawia `enforceCapacity`;
+v8 – stragan dla każdego towaru, automatyczna sprzedaż, pomocnicy z grafiku rano/po południu → godziny, zadania i rewir (`normalizeHelper`); test w `tests/automation.test.js`).
 
 ### Tablet
 Gra działa na tablecie (dotyk): `cameraController.js` – jeden palec przesuwa (próg 12 px – krótsze dotknięcie to stuknięcie), dwa palce: szczypanie (zoom),
@@ -138,6 +168,21 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
   budynki i grządki w `farmView.js`. Wybór obiektu (`userData.pick`): `building`, `bed`, `tree`, `feature`, `scraps {houseId}`, `swarm`, `beast`.
 - **F9** (etap 5): nowa gra z każdym startem, przewiń do wiosny / rójki / miodobrania, rójka teraz (`debugSwarm`), szerszenie, młode króliki (`debugKits`),
   odblokuj całe drzewko, pokaż kod i ziarno świata, wygraj / przegraj scenariusz (`debugScenarioEnd`).
+
+### Interfejs etapu 5.1
+- **Okno pomocników** `src/ui/panels/helper.js`: karta na pomocnika – godziny, szablony, zadania przeciągane za ☰ (`src/ui/sortable.js`, Pointer Events:
+  mysz i palec; są też strzałki ↑ ↓), rewir (przełączniki miejsc), pasek obciążenia, raport dnia, handel. Wszystko przez `setHelperTasks`.
+- **Automatyka**: `src/ui/panels/automation.js → deviceSection(game, placeId)` w oknach kurnika, obory/chlewika, królików, ogródka, pola, pasieki.
+- **Obchód i uwaga**: przycisk 🚶 w HUD (pulsuje, gdy coś czeka), ❗N – filtr mapy; `src/ui/attention.js` (`AttentionLayer`, warstwa `#attention` –
+  KLIKALNA, osobna od `#fx`) pokazuje ikony nad budynkami (`view.screenPos(placeId)`), stuknięcie = polecenie z `attentionList` albo okno budynku.
+- **Pomocnik na mapie**: `gameView.helperDuties` (co 0,5 s, z `helperNow`) → `HelperActor` w `villagersView.js` chodzi po rewirze, nad głową emoji zadania
+  (`makeIconSprite` w `sprites.js`, jedna tekstura na znak).
+- **Handel**: `src/ui/panels/trade.js → tradeTable` (targ i skup): kategorie, wyszukiwarka, sortowanie, miniwykres 14 dni, własna cena, ilość, auto-sprzedaż.
+- **Okna**: pamiętają położenie i rozmiar (`kokoszkowo.windows`), rozmiar przeciągnięciem prawej/dolnej krawędzi lub rogu (`resizeHandle` w `windows.js`,
+  dwuklik w róg = domyślny); Menu → Okna: **Kompaktowe/Normalne** (`body.dense`, `Game.setDensity`, `kokoszkowo.density`; domyślnie kompaktowe na dużym
+  ekranie z myszą) i „Przywróć układ okien”. Na dużym ekranie okna do ~88% szerokości, sekcje w kolumnach (grid w CSS, `.split` – dwie kolumny).
+  Tabele (`.stats-table`, tabela handlu) na wąskim ekranie przewijają się w poziomie z przyklejoną pierwszą kolumną.
+- Statystyki → Ogólne: „Rutyna i decyzje” (7 dni, lata, wykres).
 
 ### Okna, warstwy efektów i błędy (etap 4.2)
 - `src/ui/windows.js` – **jeden** menedżer okien: jedno okno naraz (`current`), jedna kolejka (`enqueue(factory, isValid)` / `showNext()`; `Game.queueEvent` tylko ją woła).
@@ -182,6 +227,9 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
 5. **Starty, króliki, pasieka, scenariusze** ✅ – drzewko rozwoju (7 gałęzi) zamiast drabiny, ekran nowej gry (tryb, 4 starty, kod wsi, trudność, konkurenci),
    ogródek i króliki, start ze świnką (resztki od sąsiadów), pasieka (6 miodów, rójki, matki, przegląd, poidło), sad, stoisko, generator świata z kodu wsi,
    5 scenariuszy z kłosami i piaskownica, boty w nowych gałęziach, zamówienia gałęzi, raport `--start/--scenario/--worlds` w `docs/BALANS.md`.
+   **5.1 automatyzacja i rynek** ✅ – twarda pojemność (błąd 26 królików w klatce na 6) i kojec, skup każdego towaru i zwierzęcia, targ dla wszystkich
+   towarów (tabela z filtrami i miniwykresami, własna cena, auto-sprzedaż nadwyżek), sprzęt automatyzujący, pomocnicy z rewirem/zadaniami/raportem,
+   obchód gospodarza i ikony uwagi, pomiar rutyny (< 30% w 2. roku), szersze okna z zapamiętanym rozmiarem i tryb kompaktowy.
 6. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
 7. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
 8. Multiplayer i wydanie.

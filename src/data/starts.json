@@ -81,7 +81,7 @@
         "garden1",
         "rabbits1"
       ],
-      "cashBonus": 210,
+      "cashBonus": 200,
       "setup": {
         "gardenBeds": [
           {
@@ -309,7 +309,7 @@
       "freeRungs": [
         "apiary1"
       ],
-      "cashBonus": -40,
+      "cashBonus": -65,
       "setup": {
         "hives": 2,
         "colonyStrength": 0.6,

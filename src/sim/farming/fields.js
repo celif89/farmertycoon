@@ -7,6 +7,7 @@ import { param } from '../params.js';
 import { nextId } from '../state.js';
 import { plotArea, kindFootprint, rotateRect } from '../land.js';
 import { isRainy } from './weather.js';
+import { autoFactor, autoMoisture } from '../automation.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r2 = (v) => Math.round(v * 1000) / 1000;
@@ -121,8 +122,13 @@ export function bedsMidnight(state, data, farm, yesterday, events) {
     const rain = bed.cover ? 0 : wType?.moisture ?? 0;
     const dry = param(data, farm, 'soilDry', bed.cover ? G.cover.dryPerDay : bed.garden ? G.dryPerDay : 0);
     bed.moisture = clamp(r2(bed.moisture + rain - dry), 0, 1);
+    // etap 5.1: linia kroplująca / deszczownia trzyma wilgoć, ściółka spowalnia chwasty (automation.json)
+    const auto = farm.auto?.[bed.garden ? 'garden' : 'field'];
+    const wet = autoMoisture(data, auto);
+    if (wet && bed.moisture < wet) bed.moisture = wet;
+    const weedK = autoFactor(data, auto, 'weedsFactor');
     if (!bed.crop) {
-      if (bed.soil !== 'grass') bed.weeds = clamp(r2(bed.weeds + B.weedsPerDay * 0.5), 0, 1);
+      if (bed.soil !== 'grass') bed.weeds = clamp(r2(bed.weeds + B.weedsPerDay * 0.5 * weedK), 0, 1);
       continue;
     }
     const c = cropDef(data, bed.crop);
@@ -134,7 +140,7 @@ export function bedsMidnight(state, data, farm, yesterday, events) {
       const dry = bed.moisture < B.dryThreshold;
       if (dry) bed.dryDays += 1;
       bed.growth = r2(Math.min(1, bed.growth + (sg / c.growDays) * (dry ? B.dryGrowthFactor : 1)));
-      bed.weeds = clamp(r2(bed.weeds + B.weedsPerDay + (isRainy(data, yesterday?.type) ? B.weedsRainBonus : 0)), 0, 1);
+      bed.weeds = clamp(r2(bed.weeds + (B.weedsPerDay + (isRainy(data, yesterday?.type) ? B.weedsRainBonus : 0)) * weedK), 0, 1);
       bed.weedSum = r2(bed.weedSum + bed.weeds);
       bed.days += 1;
       if (bed.growth >= 1 && !bed.readyDay) {

@@ -2,7 +2,7 @@
 // cel, targ, zamówienia, pomocnik, licytacja.
 import { el, setText } from './dom.js';
 import { zl } from './texts.js';
-import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen, isReady, isRipe, scenarioStatus, dayOf } from '../sim/index.js';
+import { calendarOf, formatClock, totalCapacity, goalProgress, levelProgress, isMarketOpen, nextMarketDay, plotDef, isUnlocked, todayWeather, forecastFor, isTownOpen, isReady, isRipe, scenarioStatus, dayOf, stallQty } from '../sim/index.js';
 
 export class Hud {
   constructor(root, h) {
@@ -41,6 +41,9 @@ export class Hud {
     this.farmBtn = el('button', { class: 'hud-btn', title: 'Gospodarstwo – magazyny, mleko, pogoda, budynki (G)', onclick: () => h.onFarm() }, '🏡');
     this.townBtn = el('button', { class: 'hud-btn', title: 'Miasteczko – skup, paliwo, maszyny (M)', onclick: h.onTown }, '🏘️');
     this.helperBtn = el('button', { class: 'hud-btn', title: 'Pomocnicy', onclick: h.onHelper }, '👨‍🌾');
+    // etap 5.1: obchód gospodarza (proste czynności jednym kliknięciem) i filtr „co wymaga uwagi”
+    this.roundBtn = el('button', { class: 'hud-btn round-btn', title: 'Obchód – zbierz, nakarm, napój, posprzątaj tam, gdzie nie ma pomocnika', onclick: () => h.onRound?.(), style: 'display:none' }, '🚶');
+    this.attnBtn = el('button', { class: 'hud-btn attn-btn', title: 'Co wymaga uwagi – przyciemnia mapę, zostają ikony „!” (stuknij ikonę = akcja)', onclick: () => h.onAttention?.() }, '❗');
     // etap 5: szybkie przyciski gałęzi – widoczne tylko, gdy gracz ma ogródek, króliki, świnkę, ule, sad, stoisko
     this.branchBtns = [
       ['garden', '🥕', 'Ogródek – grządki, podlewanie, zbiór'],
@@ -60,7 +63,7 @@ export class Hud {
       el('div', { class: 'skip-wrap' }, skipBtn, this.skipMenu),
       el('button', { class: 'hud-btn', title: 'Zamówienia mieszkańców (O)', onclick: h.onOrders }, '📜'),
       this.devBtn = el('button', { class: 'hud-btn', title: 'Rozwój gospodarstwa – gałęzie i szczeble (R)', onclick: () => h.onDevelopment() }, '🌳'),
-      this.fieldBtn, this.farmBtn, this.townBtn, this.helperBtn, ...this.branchBtns.map((b) => b.node),
+      this.roundBtn, this.attnBtn, this.fieldBtn, this.farmBtn, this.townBtn, this.helperBtn, ...this.branchBtns.map((b) => b.node),
       el('button', { class: 'hud-btn', title: 'Księga zwierząt', onclick: h.onBook }, '📖'),
       el('button', { class: 'hud-btn', title: 'Statystyki (I)', onclick: () => h.onStats() }, '📊'),
       el('button', { class: 'hud-btn', title: 'Budowa (B)', onclick: h.onBuild }, '🔨'),
@@ -196,12 +199,19 @@ export class Hud {
     }
   }
 
-  update(state, data, farm, minute, speed, { holdEggs = 0, holdCash = 0, pendingEvents = 0, unread = 0 } = {}) {
+  update(state, data, farm, minute, speed, { holdEggs = 0, holdCash = 0, pendingEvents = 0, unread = 0, attention = 0, attnFilter = false } = {}) {
+    // etap 5.1: obchód (od poziomu z progression.json) i licznik spraw wymagających uwagi
+    const roundOn = isUnlocked(data, farm, data.automation.round.unlock);
+    if (this.roundBtn.style.display !== (roundOn ? '' : 'none')) this.roundBtn.style.display = roundOn ? '' : 'none';
+    const attnText = attention ? `❗${attention}` : '❗';
+    if (this.attnBtn.textContent !== attnText) this.attnBtn.textContent = attnText;
+    this.attnBtn.classList.toggle('active', attnFilter);
+    this.roundBtn.classList.toggle('pulse', roundOn && attention > 0);
     setText(this.cash.querySelector('.hud-value'), zl(farm.cash - holdCash));
     this.cash.classList.toggle('negative', farm.cash < 0);
     const eggs = farm.inventory.egg - holdEggs;
     const extra = (farm.inventory.eggPremium ? ` ✨${farm.inventory.eggPremium}` : '') + (farm.inventory.eggGolden ? ` 🌟${farm.inventory.eggGolden}` : '');
-    setText(this.eggs.querySelector('.hud-value'), `${eggs}${farm.stall.egg ? `+${farm.stall.egg}` : ''}${extra}`);
+    setText(this.eggs.querySelector('.hud-value'), `${eggs}${stallQty(farm, 'egg') ? `+${stallQty(farm, 'egg')}` : ''}${extra}`);
     setText(this.feed.querySelector('.hud-value'), farm.inventory.feed);
     const adults = farm.animals.filter((a) => a.stage === 'adult' && a.sex === 'hen').length;
     const chicks = farm.animals.filter((a) => a.stage === 'chick').length;
@@ -289,10 +299,13 @@ export class Hud {
       const top = Math.max(0, ...Object.values(a.bids));
       this.auctionLine.replaceChildren(el('div', { class: 'side-block', style: 'cursor:pointer', onclick: () => this.h.onPlot(a.plotId) }, el('h5', {}, 'Licytacja'), `🔨 ${plotDef(data, a.plotId).name} – ${endCal.weekdayName.toLowerCase()} ${data.balance.land.auctionHour}:00${top ? `, najwyższa: ${zl(top)}${a.bids[farm.id] === top ? ' (Twoja!)' : ''}` : ''}`));
     } else this.auctionLine.replaceChildren();
-    const hsig = (farm.helpers ?? []).map((x) => `${x.name}${x.absentToday}${x.schedule.morning}${x.schedule.afternoon}`).join() + (farm.work?.queue.length ?? 0) + Math.floor(minute / 30);
+    const hsig = (farm.helpers ?? []).map((x) => `${x.name}${x.absentToday}${x.hours}${x.template}${x.tasks?.join()}${Object.keys(x.report?.missed ?? {}).length}`).join() + (farm.work?.queue.length ?? 0) + Math.floor(minute / 30);
     if (this.helperLine.dataset.sig !== hsig) {
       this.helperLine.dataset.sig = hsig;
-      const lines = (farm.helpers ?? []).map((x) => el('div', {}, x.absentToday ? `😴 ${x.name} – dziś nie przyszedł` : `👨‍🌾 ${x.name}: ${TASK_SHORT[x.schedule.morning]} / ${TASK_SHORT[x.schedule.afternoon]}`));
+      // etap 5.1: szablon/zadania i godziny; ⚠️ gdy coś dziś pominął
+      const H = data.balance.helper;
+      const lines = (farm.helpers ?? []).map((x) => el('div', {}, x.absentToday ? `😴 ${x.name} – dziś nie przyszedł`
+        : `👨‍🌾 ${x.name}: ${x.template ? H.templates[x.template]?.name : (x.tasks ?? []).map((t) => H.taskDefs[t]?.icon).join('')} · ${H.hours[x.hours]?.name.toLowerCase() ?? ''}${Object.keys(x.report?.missed ?? {}).length ? ' ⚠️' : ''}`));
       const q = farm.work?.queue ?? [];
       if (q.length) lines.push(el('div', { onclick: (e) => { e.stopPropagation(); this.h.onField(); } }, `🌾 Prace w polu: ${q.length} w kolejce${q.some((t) => t.status === 'running') ? ' (trwa praca)' : ''}`));
       this.helperLine.replaceChildren(lines.length ? el('div', { class: 'side-block', style: 'cursor:pointer', onclick: this.h.onHelper }, el('h5', {}, 'Ludzie i praca'), ...lines) : '');
@@ -301,7 +314,6 @@ export class Hud {
   }
 }
 
-const TASK_SHORT = { poultry: 'kury', barn: 'obora', field: 'pole', none: 'wolne' };
 
 export function itemShort(o) {
   return { egg: 'jaj.', eggPremium: 'jaj. rasowych', eggGolden: 'złotych jaj', chick: 'piskl.', rooster: 'kogut', hen: 'kura', oldHen: 'kura na rosół', milk: 'l mleka', potato: 'kg ziemn.', cabbage: 'kapust', pumpkin: 'dyń', hay: 'bel siana', wheat: 'kg pszen.', barley: 'kg jęczm.', 'service:plow': 'orka',

@@ -759,6 +759,7 @@
       "development": ["garden1", "garden2", "garden3", "pigs1", "pigs2", "dairy1", "garden4", "poultry2", "pigs3", "dairy2", "garden5", "dairy3"]
     },
     "allround": {
+      "automationCashFactor": 2,
       "developmentFirst": true,
       "label": "Gracz-bot wszechstronny (etap 5) – jak ostrożny, ale rozwija wszystkie małe gałęzie: kury, ogródek, pasiekę, świnkę, króliki i sad",
       "dailyHour": 9,

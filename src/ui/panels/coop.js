@@ -7,6 +7,7 @@ import {
   ageLayFactor, isOld, getPrice, buildPrice, isUnlocked, unlockLevel, unlockHint, calendarOf, isCoopDirty, isCoopClean, roostersIn,
   maxBroodEggs, canPlace, rarityRank,
 } from '../../sim/index.js';
+import { deviceSection } from './automation.js';
 
 export function animalStatus(a, data, coop, minute) {
   const daytime = isDaytimeForHens(minute, data);
@@ -50,9 +51,13 @@ export function coopPanel(coopId, game, initialTab) {
   const cleanBtn = btn('Posprzątaj', () => game.cleanCoop(coopId), 'btn-small btn-primary');
   clean.button.append(cleanBtn);
   const careNote = el('div', { class: 'note' });
-  const careBody = el('div', {},
-    el('div', { class: 'row' }, el('div', {}, '🪺 W gnieździe: ', nestCount), collectBtn), eggsRow, nestNote,
-    el('div', { class: 'care-list' }, feed.row, water.row, clean.row), careNote);
+  const dev = deviceSection(game, coopId); // etap 5.1: sprzęt automatyzujący
+  // etap 5.1: na szerokim oknie opieka i automatyka stoją obok siebie (.split)
+  const careBody = el('div', { class: 'split' },
+    el('div', {},
+      el('div', { class: 'row' }, el('div', {}, '🪺 W gnieździe: ', nestCount), collectBtn), eggsRow, nestNote,
+      el('div', { class: 'care-list' }, feed.row, water.row, clean.row), careNote),
+    dev.node);
 
   // ---------- Zwierzęta ----------
   const animalsTitle = el('div', { class: 'note' });
@@ -97,6 +102,7 @@ export function coopPanel(coopId, game, initialTab) {
       const farm = game.player;
       const coop = findCoop(farm, coopId);
       if (!coop) return;
+      dev.refresh({ data });
       const lvl = coopLevelDef(data, coop);
       const idx = farm.coops.indexOf(coop);
       setText(title, `${farm.coops.length > 1 ? `Kurnik ${idx + 1}: ` : ''}${lvl.name}`);

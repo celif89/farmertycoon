@@ -6,6 +6,7 @@ import { getRoadPath, heightAt } from './terrain.js';
 import { fx, damp, angleDamp } from './rand.js';
 import { PLOTS, MARKET, ROAD_BRANCHES } from './layout.js';
 import { removeAndDispose } from './dispose.js';
+import { makeIconSprite } from './sprites.js';
 
 function nearestIndex(path, p) {
   let best = 0;
@@ -208,7 +209,10 @@ class Farmer {
   }
 }
 
-/** Pomocnik ze wsi: krząta się po działce gracza, w porach obchodu chodzi do kurników. */
+/**
+ * Pomocnik ze wsi (etap 5.1): w godzinach pracy chodzi po swoim rewirze – do miejsc, gdzie przed chwilą coś zrobił
+ * (symulacja zapisuje to w h.doing) – a nad głową ma ikonkę zadania. Bez zadań albo bez rewiru zostaje w domu.
+ */
 const HELPER_COATS = ['#6a9a4a', '#5b88b5', '#d9a441', '#8a6bb0'];
 
 class HelperActor {
@@ -216,18 +220,23 @@ class HelperActor {
     this.model = createModel('villager', { seed: 3 + index * 5, woman: /a$/.test(name), coatColor: HELPER_COATS[index % HELPER_COATS.length] });
     this.model.userData.pick = { type: 'helper', name };
     this.parts = this.model.userData.parts;
+    this.icon = makeIconSprite();
+    this.icon.position.set(0, 2.5, 0);
+    this.icon.visible = false;
+    this.model.add(this.icon);
     this.pos = new THREE.Vector3();
     this.heading = 0;
     this.path = [];
     this.phase = 0;
     this.speed = 1.2;
     this.timer = 0;
+    this.spotsKey = '';
     this.model.visible = false;
     scene.add(this.model);
   }
 
-  update(dt, moveDt, { helper, hour, door, spots }) {
-    const working = helper && !helper.absentToday && helper.duty !== 'none' && hour >= 7 && hour < 19 && door;
+  update(dt, moveDt, { helper, door, spots }) {
+    const working = helper && !helper.absentToday && helper.working && door;
     if (!working) {
       this.model.visible = false;
       return;
@@ -235,6 +244,14 @@ class HelperActor {
     if (!this.model.visible) {
       this.model.visible = true;
       this.pos.copy(door);
+      this.path = [];
+    }
+    this.icon.userData.set(helper.icon);
+    // nowe miejsce pracy → idzie od razu, nie czeka na koniec krzątania
+    const key = spots.map((p) => `${p.x.toFixed(1)},${p.z.toFixed(1)}`).join('|');
+    if (key !== this.spotsKey) {
+      this.spotsKey = key;
+      this.timer = 0;
       this.path = [];
     }
     this.timer -= moveDt;
@@ -326,7 +343,7 @@ export class VillagersView {
   }
 
   /**
-   * @param helpers [{ name, absentToday, duty, spots }] – pomocnicy gracza; duty = zajęcie z grafiku teraz
+   * @param helpers [{ name, absentToday, working, icon, spots }] – pomocnicy gracza (gameView.helperDuties)
    */
   update(dt, { hour, speed, marketOpen, stallHasEggs, helpers = [], helperDoor }) {
     this.time += dt;
@@ -343,7 +360,7 @@ export class VillagersView {
     }
     helpers.forEach((h, i) => {
       if (!this.helpers.has(h.name)) this.helpers.set(h.name, new HelperActor(this.scene, h.name, i));
-      this.helpers.get(h.name).update(dt, moveDt, { helper: h, hour, door: helperDoor, spots: h.spots ?? [] });
+      this.helpers.get(h.name).update(dt, moveDt, { helper: h, door: helperDoor, spots: h.spots ?? [] });
     });
     // Krysia kiwa się i czasem macha
     const p = this.krysia.userData.parts;

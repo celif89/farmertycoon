@@ -1,6 +1,6 @@
 // Menu gry: zapis, wczytanie, nowa gra, eksport/import, samouczek, poziom trudności, sterowanie.
 import { el } from '../dom.js';
-import { section, btn } from '../windows.js';
+import { section, btn, resetWindowLayout } from '../windows.js';
 import { saveInfo } from '../storage.js';
 import { copyText, describeLines, worldDescNode } from './newgame.js';
 import { readTouchLog, clearTouchLog } from '../tapGuard.js';
@@ -54,6 +54,11 @@ export function menuPanel(game) {
       ? el('div', { class: 'row buttons' }, ...easier.map((l) => btn(`Obniż na „${l.name}”`, () => { game.dispatch({ type: 'setDifficulty', level: l.id }); game.windows.close(); })))
       : el('p', { class: 'note' }, 'Łatwiej już się nie da. 🙂')),
     section('Wielkość interfejsu', el('div', { class: 'row buttons' }, ...[0.8, 1, 1.2, 1.4].map((v) => btn(`${Math.round(v * 100)}%`, () => { game.setUiScale(v); game.windows.close(); game.windows.open(menuPanel(game)); }, game.uiScale === v ? 'btn-primary' : '')))),
+    section('Okna',
+      el('div', { class: 'row buttons' },
+        ...[['compact', '▤ Kompaktowe'], ['normal', '▢ Normalne']].map(([m, name]) => btn(name, () => { game.setDensity(m); game.windows.close(); game.windows.open(menuPanel(game)); }, game.density === m ? 'btn-primary' : '')),
+        btn('↺ Przywróć układ okien', () => { resetWindowLayout(); game.windows.close(); game.windows.open(menuPanel(game)); })),
+      el('p', { class: 'note' }, 'Okna pamiętają miejsce i rozmiar. Rozmiar zmienisz, ciągnąc za prawą albo dolną krawędź okna (lub róg ◢); dwuklik w róg – rozmiar domyślny.')),
     section('Grafika',
       el('div', { class: 'row buttons' }, ...[['auto', 'Automatycznie'], ['high', 'Ładna'], ['balanced', 'Średnia'], ['fast', 'Szybka']].map(([q, name]) => btn(name, () => { game.setQuality(q); game.windows.close(); game.windows.open(menuPanel(game)); }, game.quality === q ? 'btn-primary' : ''))),
       el('p', { class: 'note' }, 'Gdy gra się tnie (np. na starszym tablecie), wybierz „Średnia” albo „Szybka”. Na wynik gry nie ma to wpływu.'),

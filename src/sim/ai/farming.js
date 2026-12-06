@@ -16,6 +16,7 @@ import { storeRoom } from '../farming/storage.js';
 import { isMarketOpen, marketPrice } from '../market.js';
 import { feedPlan } from '../helpers.js';
 import { isInsured } from '../farming/tick.js';
+import { canRound, aiRound } from './automation.js';
 
 const SHEDS = { cowshed: 'cow', pigsty: 'pig' };
 
@@ -36,10 +37,11 @@ export function aiMilking(state, data, farm, exec) {
 /** Codzienna obsługa zwierząt gospodarskich: woda, sprzątanie, karmienie, zakupy paszy. */
 export function careLivestock(state, data, farm, p, exec) {
   const fid = farm.id;
+  const round = canRound(data, farm, p); // etap 5.1: woda, sprzątanie i koryta – obchodem, bot tylko dokupuje paszę
   for (const b of farm.buildings) {
     if (!data.buildings[b.type]?.species || !beastsIn(farm, b.id).length) continue;
-    if (b.water < 0.7) exec({ type: 'waterBuilding', farmId: fid, buildingId: b.id });
-    if (b.dirt > 0.4) exec({ type: 'cleanBuilding', farmId: fid, buildingId: b.id });
+    if (!round && b.water < 0.7) exec({ type: 'waterBuilding', farmId: fid, buildingId: b.id });
+    if (!round && b.dirt > 0.4) exec({ type: 'cleanBuilding', farmId: fid, buildingId: b.id });
     const herdSize = beastsIn(farm, b.id).length;
     // zapas siana na ok. 3 dni – kupujemy, kiedy miasteczko otwarte, a nie dopiero gdy żłób pusty
     if (b.type === 'cowshed' && isTownOpen(state, data) && (farm.inventory.hay ?? 0) + (farm.inventory.silage ?? 0) < herdSize * 2) {
@@ -53,8 +55,9 @@ export function careLivestock(state, data, farm, p, exec) {
       if (data.buildings[b.type].species === 'pig') exec({ type: 'buy', farmId: fid, item: 'feed', qty: Math.max(1, Math.ceil(beastsIn(farm, b.id).length / 2)) });
       plan = feedPlan(data, farm, b, 1.6);
     }
-    for (const it of plan) exec({ type: 'feedTrough', farmId: fid, buildingId: b.id, item: it.item, qty: it.qty });
+    if (!round) for (const it of plan) exec({ type: 'feedTrough', farmId: fid, buildingId: b.id, item: it.item, qty: it.qty });
   }
+  if (round) aiRound(state, data, farm, exec, p);
 }
 
 function sellIfOpen(state, data, farm, place, item, qty, exec) {

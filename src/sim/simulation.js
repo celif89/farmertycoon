@@ -16,7 +16,8 @@ import { dayOf, hourOf, formatClock, minuteOfDay, calendarOf } from './time.js';
 import { serializeSave, deserializeSave } from './save.js';
 import { aiPhasesAt, runAiPhase, profileOf, aiEventDecision } from './ai/controller.js';
 import { forceEvent } from './events/index.js';
-import { helperRound, machineRound } from './helpers.js';
+import { helperRound, machineRound, feedPlan } from './helpers.js';
+import { deviceCommands } from './automation.js';
 
 export class Simulation {
   /**
@@ -129,6 +130,7 @@ export class Simulation {
     for (const farm of this.state.farms) {
       if (farm.bankrupt) continue;
       for (const cmd of machineRound(this.state, this.data, farm, mod)) this.dispatch(cmd);
+      for (const cmd of deviceCommands(this.state, this.data, farm, mod, feedPlan)) this.dispatch(cmd); // etap 5.1: urządzenia
     }
   }
 

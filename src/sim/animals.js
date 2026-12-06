@@ -6,6 +6,7 @@ import { findCoop, coopLevelDef, createAnimal, growUpChick, scheduleLayTime, coo
 import { addXp, markFirst } from './progression.js';
 import { breedDef, inheritBreed, rarityRank, rarityOf } from './breeds.js';
 import { recordStat, animalLaidEgg, animalOffspring, updateAnimalCard } from './stats.js';
+import { autoFactor } from './automation.js';
 
 const MPD = (data) => data.balance.time.minutesPerDay;
 
@@ -31,7 +32,7 @@ export function dailyFeedNeed(data, farm, animal, season) {
 }
 
 export function feederCapacity(data, farm, coop) {
-  return Math.round(param(data, farm, 'feederCapacity', coopLevelDef(data, coop).feederCapacityPortions));
+  return Math.round(param(data, farm, 'feederCapacity', coopLevelDef(data, coop).feederCapacityPortions) * autoFactor(data, coop.auto, 'capacityFactor'));
 }
 
 export function ageLayFactor(data, animal) {
@@ -139,7 +140,7 @@ export function farmMinute(state, data, farm, ctx, events) {
       const fill = Math.min(1.5, coopOccupancy(farm, coop.id) / coopLevelDef(data, coop).capacity);
       const before = coop.water;
       coop.water = Math.max(0, coop.water - param(data, farm, 'waterUse', (care.waterUseBase + care.waterUsePerFullCoop * fill) / 24));
-      coop.dirt = Math.min(1, coop.dirt + (care.dirtBase + care.dirtPerFullCoop * fill) / 24);
+      coop.dirt = Math.min(1, coop.dirt + (care.dirtBase + care.dirtPerFullCoop * fill) / 24 * autoFactor(data, coop.auto, 'dirtFactor'));
       if (before > 0 && coop.water <= 0) events.push({ type: 'waterEmpty', farmId: farm.id, coopId: coop.id });
     }
   }

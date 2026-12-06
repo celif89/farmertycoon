@@ -1,4 +1,5 @@
 // Ranking gospodarstw na tablicy ogłoszeń: wartość majątku = gotówka + zwierzęta + budynki + zapasy.
+import { marketDef } from './goods.js';
 import { coopLevelDef } from './state.js';
 import { breedDef } from './breeds.js';
 import { farmPlots, plotPrice } from './land.js';
@@ -30,7 +31,12 @@ export function farmWealth(data, farm, state = null) {
     if (c.insulated) v += shop.sells.insulation * 0.5;
   }
   for (const [k, owned] of Object.entries(farm.upgrades)) if (owned) v += (shop.sells[k] ?? 0) * 0.5;
-  v += ((farm.inventory.egg ?? 0) + (farm.stall?.egg ?? 0)) * data.balance.market.items.egg.basePrice * 0.7;
+  // etap 5.1: sprzęt automatyzujący – połowa ceny (jak narzędzia)
+  const devices = (auto) => Object.entries(auto ?? {}).reduce((s, [id, on]) => s + (on ? (data.automation.devices[id]?.cost ?? 0) * 0.5 : 0), 0);
+  for (const c of farm.coops) v += devices(c.auto);
+  for (const b of farm.buildings ?? []) v += devices(b.auto);
+  for (const auto of Object.values(farm.auto ?? {})) v += devices(auto);
+  v += ((farm.inventory.egg ?? 0) + (farm.stall?.goods?.egg ?? 0)) * marketDef(data, 'egg').basePrice * 0.7;
   v += (farm.inventory.feed ?? 0) * shop.sells.feed * 0.8;
   // etap 4: krowy i świnie, budynki gospodarskie, maszyny, zapasy w magazynach, zagony
   for (const a of farm.livestock ?? []) v += a.species === 'rabbit' ? rabbitValue(data, a) : beastValue(data, a, state);

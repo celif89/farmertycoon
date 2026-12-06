@@ -1,14 +1,16 @@
-// Miasteczko gminne (etap 4): skup płodów (zboże tanieje po żniwach), zaopatrzenie (paliwo, nawóz, siano),
-// sklep z maszynami i mechanik. Czynne 7–17, w niedzielę zamknięte.
+// Miasteczko gminne (etap 4): skup, zaopatrzenie (paliwo, nawóz, siano), sklep z maszynami i mechanik.
+// Etap 5.1: SKUP kupuje każdy towar i każde zwierzę – zawsze (tabela handlu z trade.js); sklepy czynne 7–17, w niedzielę zamknięte.
 import { el, setText } from '../dom.js';
 import { section, btn, lockNote, tabs } from '../windows.js';
 import { zl } from '../texts.js';
 import { itemLabel, qtyText, unitOf, qtyButton } from '../farmText.js';
-import { isTownOpen, grainPrice, dairyPrice, isUnlocked, unlockLevel, unlockHint, hasTool, calendarOf } from '../../sim/index.js';
+import { isTownOpen, dairyPrice, isUnlocked, unlockHint, hasTool } from '../../sim/index.js';
+import { tradeTable } from './trade.js';
 
 export function townPanel(game) {
   const status = el('div', { class: 'note' });
-  const sellBox = el('div');
+  const skup = tradeTable(game, { place: 'skup' });
+  const sellBox = el('div', {}, skup.node);
   const buyBox = el('div');
   const machBox = el('div');
   const t = tabs([
@@ -21,30 +23,17 @@ export function townPanel(game) {
   return {
     kind: 'town',
     title: `🏘️ ${game.data.town.name ?? 'Miasteczko'}`,
-    className: 'town-window',
+    className: 'town-window wide',
     body,
-    refresh({ state, data }) {
+    refresh(ctx) {
+      const { state, data } = ctx;
+      skup.refresh(ctx);
       const farm = game.player;
       const open = isTownOpen(state, data);
       const s = JSON.stringify([farm.inventory, Math.floor(farm.cash), farm.level, open, farm.machines, state.town.grain, state.town.pigPrice, Math.floor(state.time.minute / 60)]);
       if (s === sig) return;
       sig = s;
-      const cal = calendarOf(state.time.minute, data);
-      setText(status, open ? `✅ Otwarte do ${data.town.openHours[1]}:00. Skup mleka (zlewnia): ${zl(dairyPrice(state, data))}/l – wóz sam przyjeżdża rano.` : `🔒 Zamknięte. Czynne ${data.town.openHours[0]}:00–${data.town.openHours[1]}:00, w niedzielę nieczynne.`);
-
-      // ---- skup ----
-      const rows = [];
-      for (const item of Object.keys(data.town.grain)) {
-        const price = grainPrice(state, data, item);
-        const base = data.town.grain[item].base;
-        const trend = price < base * 0.9 ? ' 📉 tanio (po żniwach)' : price > base * 1.1 ? ' 📈 drogo' : '';
-        rows.push(sellRow(game, data, farm, item, `${zl(price)}/kg${trend}`, open, 'town'));
-      }
-      for (const [item, price] of Object.entries(data.town.vegetables)) if (price > 0) rows.push(sellRow(game, data, farm, item, `${zl(price)}/${unitOf(item)}`, open, 'town'));
-      sellBox.replaceChildren(
-        el('p', { class: 'note' }, 'Zboże: każdy sprzedany kilogram trochę obniża cenę – po żniwach wszyscy sprzedają naraz. Można przeczekać w spichlerzu. Warzywa i dynie lepiej idą na targu (środa, sobota).'),
-        ...rows,
-        el('p', { class: 'note' }, `Skup żywca: tucznik ${zl(state.town.pigPrice)}/kg – sprzedajesz z okna chlewika lub obory.`));
+      setText(status, `💰 Skup czynny zawsze. ${open ? `✅ Sklepy i mechanik otwarte do ${data.town.openHours[1]}:00.` : `🔒 Sklepy i mechanik zamknięte (czynne ${data.town.openHours[0]}:00–${data.town.openHours[1]}:00, w niedzielę nieczynne).`} Zlewnia płaci ${zl(dairyPrice(state, data))}/l – wóz sam zabiera mleko rano.`);
 
       // ---- zaopatrzenie ----
       buyBox.replaceChildren(
@@ -90,14 +79,6 @@ export function townPanel(game) {
         mech.push(el('div', { class: 'row buttons' }, service, fast, slow));
       } else mech.push(el('div', { class: 'note' }, 'Nie masz ciągnika.'));
       machBox.replaceChildren(section('Ciągniki', ...tractorRows), section('Narzędzia i urządzenia', ...toolRows), section('Mechanik', ...mech));
-      void cal;
     },
   };
-}
-
-function sellRow(game, data, farm, item, priceText, open, place) {
-  const have = Math.floor(farm.inventory[item] ?? 0);
-  return el('div', { class: 'upgrade-row' },
-    el('div', { class: 'upgrade-text' }, el('b', {}, itemLabel(data, item)), el('div', { class: 'note' }, `${priceText} · masz ${qtyText(item, farm.inventory[item] ?? 0)}`)),
-    open ? qtyButton('Sprzedaj', have, (n) => game.dispatch({ type: 'sell', item, qty: Math.min(n, have), place })) : el('span', { class: 'note' }, 'zamknięte'));
 }

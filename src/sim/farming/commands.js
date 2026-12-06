@@ -15,10 +15,12 @@ import {
 } from './livestock.js';
 import { hasTool, tractorReady } from './machines.js';
 import { isTownOpen, sellGrain, grainPrice } from './town.js';
-import { helperCandidates, helperSlots, createHelper, findHelper, expectedWage, helperLearn } from '../helpers.js';
+import { helperCandidates, helperSlots, createHelper, findHelper, expectedWage, helperLearn, normalizeHelper, templatePlan } from '../helpers.js';
+import { workPlaces } from '../automation.js';
 import { marketPrice, isMarketOpen } from '../market.js';
 import { param } from '../params.js';
 import { freePlaces, youngPerBirth } from '../capacity.js';
+import { sellToSkup, tradeHandlers } from '../trade.js';
 
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
@@ -273,7 +275,7 @@ export const farmingHandlers = {
     const a = findBeast(farm, animalId);
     if (!a) return fail('unknownAnimal');
     if (a.species === 'rabbit') return fail('useSellRabbits');
-    if (!isTownOpen(state, data)) return fail('townClosed');
+    // etap 5.1: skup żywca przyjmuje zwierzęta zawsze (siatka bezpieczeństwa)
     if (a.role === 'piglet' && a.nurseDays > 0) return fail('tooYoung');
     const price = beastSalePrice(state, data, a);
     removeBeast(state, data, farm, a, 'sold', price);
@@ -517,7 +519,7 @@ export const farmingHandlers = {
     const free = helperCandidates(state, data);
     const chosen = name && free.includes(name) ? name : free[0];
     if (!chosen) return fail('noHelpers');
-    const h = createHelper(state, data, chosen);
+    const h = createHelper(state, data, chosen, farm);
     farm.helpers.push(h);
     const events = [{ type: 'helperHired', farmId: farm.id, name: chosen }];
     markFirst(data, farm, 'helper', events);
@@ -531,14 +533,55 @@ export const farmingHandlers = {
     return { ok: true, events: [{ type: 'helperFired', farmId: farm.id, name: h.name }] };
   },
 
-  /** Grafik pomocnika: { name, morning, afternoon } – poultry | barn | field | none. Stare: { tasks }. */
-  setHelperTasks(state, data, farm, { name, morning, afternoon, buyFeed }) {
+  /**
+   * Przydział pracy pomocnika (etap 5.1): { name, template?, tasks?, rewir?, hours?, buyFeed?, trade? }.
+   * template – gotowy szablon (zadania + rewir), tasks – lista zadań w kolejności ważności, rewir – id miejsc,
+   * hours – morning | afternoon | day (dniówka zmienia się proporcjonalnie). Stare { morning, afternoon } też działa.
+   */
+  setHelperTasks(state, data, farm, { name, template, tasks, rewir, hours, buyFeed, trade, morning, afternoon }) {
     const h = name ? findHelper(farm, name) : farm.helpers?.[0];
     if (!h) return fail('noHelper');
-    const allowed = data.balance.helper.tasks.map((t) => t.id);
-    if (morning !== undefined) { if (!allowed.includes(morning)) return fail('badCommand'); h.schedule.morning = morning; }
-    if (afternoon !== undefined) { if (!allowed.includes(afternoon)) return fail('badCommand'); h.schedule.afternoon = afternoon; }
+    const H = data.balance.helper;
+    normalizeHelper(data, farm, h);
+    if (morning !== undefined || afternoon !== undefined) {
+      // zgodność ze starym grafikiem: zajęcie → szablon, pory → godziny
+      const m = morning ?? 'none';
+      const a = afternoon ?? 'none';
+      if (![m, a].every((d) => d === 'none' || H.dutyTemplate[d])) return fail('badCommand');
+      template = template ?? H.dutyTemplate[m !== 'none' ? m : a];
+      hours = hours ?? (m !== 'none' && a !== 'none' ? 'day' : m !== 'none' ? 'morning' : 'afternoon');
+      if (m !== 'none' && a !== 'none' && m !== a) template = 'zlota';
+      if (m === 'none' && a === 'none') {
+        template = undefined;
+        tasks = [];
+        h.template = null;
+      }
+    }
+    if (template !== undefined) {
+      const plan = templatePlan(data, farm, template);
+      if (!plan) return fail('unknownTask');
+      Object.assign(h, plan, { template });
+    }
+    if (tasks !== undefined) {
+      if (!Array.isArray(tasks) || tasks.some((t) => !H.taskDefs[t])) return fail('unknownTask');
+      h.tasks = [...new Set(tasks)];
+      if (template === undefined) h.template = null;
+    }
+    if (rewir !== undefined) {
+      const ids = new Set(workPlaces(data, farm).map((p) => p.id));
+      if (!Array.isArray(rewir) || rewir.some((id) => !ids.has(id))) return fail('unknownPlace');
+      h.rewir = [...new Set(rewir)];
+      if (template === undefined) h.template = null;
+    }
+    if (hours !== undefined && hours !== h.hours) {
+      if (!H.hours[hours]) return fail('badCommand');
+      const before = H.hours[h.hours]?.wageFactor ?? 1;
+      h.hours = hours;
+      h.wage = roundMoney(Math.max(1, h.wage * (H.hours[hours].wageFactor / before)));
+    }
+    h.known = workPlaces(data, farm).map((p) => p.id);
     if (typeof buyFeed === 'boolean') h.buyFeed = buyFeed;
+    if (typeof trade === 'boolean') h.trade = trade;
     return { ok: true, events: [{ type: 'helperTasks', farmId: farm.id, name: h.name }] };
   },
 
@@ -583,29 +626,12 @@ export function incomeCategory(data, item) {
 export function sellProduce(state, data, farm, { place, item, qty }) {
   if (!isPositiveInt(qty)) return fail('badQty');
   if ((farm.inventory[item] ?? 0) < qty) return fail('notEnoughItems');
-  let total = 0;
-  if (place === 'town') {
-    if (!isTownOpen(state, data)) return fail('townClosed');
-    if (data.town.grain[item]) total = sellGrain(state, data, farm, item, qty);
-    else if (data.town.vegetables[item]) total = roundMoney(qty * data.town.vegetables[item]);
-    else return fail('cannotSell');
-  } else if (place === 'market') {
-    if (!data.balance.market.produce.includes(item)) return fail('cannotSell');
-    if (!isMarketOpen(state)) return fail('marketClosed');
-    const m = state.market.items[item];
-    const def = data.balance.market.items[item];
-    for (let i = 0; i < qty; i++) {
-      const p = marketPrice(state, data, item);
-      total += param(data, farm, 'marketPrice', p);
-      m.soldToday += 1;
-      m.revenueToday += p;
-      if (m.soldToday > m.demandToday) m.factor = Math.max(def.minFactor, m.factor * (1 - def.dropPerUnit));
-    }
-    total = roundMoney(total);
-  } else if (place === 'shop') {
-    if (!(item in data.balance.shop.buys) || ['egg', 'eggPremium', 'eggGolden', 'oldHen', 'rooster', 'chick'].includes(item)) return fail('cannotSell');
-    total = roundMoney(qty * getPrice(state, data, 'shop', item, farm.id, 'sell'));
-  } else return fail('cannotSell');
+  // etap 5.1: miasteczko = skup (zawsze czynny, każdy towar), targ = stragan po cenie rynkowej (trade.js)
+  if (place === 'town' || place === 'skup') return sellToSkup(state, data, farm, item, qty);
+  if (place === 'market') return tradeHandlers.marketList(state, data, farm, { item, qty });
+  if (place !== 'shop') return fail('cannotSell');
+  if (!(item in data.balance.shop.buys) || ['egg', 'eggPremium', 'eggGolden', 'oldHen', 'rooster', 'chick'].includes(item)) return fail('cannotSell');
+  const total = roundMoney(qty * getPrice(state, data, 'shop', item, farm.id, 'sell'));
   takeItem(farm, item, qty);
   earn(farm, total, incomeCategory(data, item));
   noteSold(data, farm, item, qty);

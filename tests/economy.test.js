@@ -17,7 +17,7 @@ describe('getPrice: sklep i targ', () => {
   it('targ: cena = bazowa × pora roku × podaż; umiejętność „Targowy spryt” +5%', () => {
     const sim = newSim();
     const base = marketPrice(sim.state, sim.data, 'egg');
-    expect(base).toBeCloseTo(gameData.balance.market.items.egg.basePrice * gameData.balance.time.seasons[0].eggPriceFactor, 2);
+    expect(base).toBeCloseTo(gameData.items.egg.trade.market.basePrice * gameData.balance.time.seasons[0].eggPriceFactor, 2);
     player(sim).skills.push('marketWit');
     expect(getPrice(sim.state, sim.data, 'market', 'egg', P)).toBeCloseTo(base * 1.05, 2);
   });
@@ -84,7 +84,7 @@ describe('targ: model ceny', () => {
 
   it('sprzedaż ponad popyt obniża cenę (min. minFactor), a potem cena wraca do bazowej', () => {
     const sim = newSim();
-    const def = gameData.balance.market.items.egg;
+    const def = gameData.items.egg.trade.market;
     const farm = player(sim);
     setLevel(farm, 5);
     openMarket(sim);
@@ -119,7 +119,7 @@ describe('targ: model ceny', () => {
     sim.state.market.session.openMinute = sim.state.time.minute % DAY - 30;
     sim.state.market.session.closeMinute = sim.state.market.session.openMinute + 60;
     marketTick(sim.state, sim.data, [], () => {});
-    expect(a.stall.egg).toBeLessThan(b.stall.egg);
+    expect(a.stall.goods.egg ?? 0).toBeLessThan(b.stall.goods.egg ?? 0);
   });
 
   it('prognoza ceny na najbliższy targ', () => {

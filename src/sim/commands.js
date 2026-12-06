@@ -20,9 +20,13 @@ import { removeBeast } from './farming/livestock.js';
 import { farmingHandlers, sellProduce, buySupplies, noteSold } from './farming/commands.js';
 import { branchHandlers } from './branches/commands.js';
 import { holdingHandlers } from './holding.js';
+import { tradeHandlers } from './trade.js';
 import { enqueueTask } from './farming/work.js';
 import { findBed } from './farming/fields.js';
 import { scenarioForbidsBranch, payDebt as payScenarioDebt } from './scenarios.js';
+
+import { automationHandlers, runFarmRound, countAction } from './automation.js';
+import { feedPlan, syncHelperPlaces } from './helpers.js';
 
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const isPositiveInt = (n) => Number.isInteger(n) && n > 0;
@@ -464,35 +468,6 @@ export const commandHandlers = {
     return { ok: true, events };
   },
 
-  marketList(state, data, farm, { qty, price = undefined }) {
-    if (!isUnlocked(data, farm, 'market')) return fail('locked');
-    if (!isMarketOpen(state)) return fail('marketClosed');
-    if (!isPositiveInt(qty)) return fail('badQty');
-    if (farm.inventory.egg < qty) return fail('notEnoughItems');
-    if (price !== undefined) {
-      const r = setStallPrice(state, data, farm, price);
-      if (!r.ok) return r;
-    }
-    farm.inventory.egg -= qty;
-    farm.stall.egg += qty;
-    return { ok: true, events: [{ type: 'stallListed', farmId: farm.id, qty, price: farm.stall.price }] };
-  },
-
-  marketSetPrice(state, data, farm, { price }) {
-    if (!isUnlocked(data, farm, 'market')) return fail('locked');
-    const r = setStallPrice(state, data, farm, price);
-    if (!r.ok) return r;
-    return { ok: true, events: [{ type: 'stallPrice', farmId: farm.id, price: farm.stall.price }] };
-  },
-
-  marketWithdraw(state, data, farm) {
-    if (farm.stall.egg <= 0) return fail('stallEmpty');
-    const qty = farm.stall.egg;
-    farm.inventory.egg += qty;
-    farm.stall.egg = 0;
-    return { ok: true, events: [{ type: 'stallReturned', farmId: farm.id, qty }] };
-  },
-
   learnSkill(state, data, farm, { skillId }) {
     const check = canLearnSkill(data, farm, skillId);
     if (!check.ok) return fail(check.reason);
@@ -541,19 +516,11 @@ export const commandHandlers = {
   },
 };
 
-Object.assign(commandHandlers, farmingHandlers, branchHandlers, holdingHandlers);
+// etap 5.1: handel (skup, stragan każdego towaru, automatyczna sprzedaż) – trade.js
+Object.assign(commandHandlers, farmingHandlers, branchHandlers, holdingHandlers, tradeHandlers, automationHandlers);
 
-function setStallPrice(state, data, farm, price) {
-  if (price === null) {
-    farm.stall.price = null;
-    return { ok: true };
-  }
-  if (typeof price !== 'number' || !(price > 0) || price > 20) return fail('badPrice');
-  farm.stall.price = roundMoney(price);
-  const P = marketPrice(state, data, 'egg');
-  if (farm.stall.price < P * data.balance.market.dumpThreshold) farm.reputation = Math.max(0, farm.reputation - 1);
-  return { ok: true };
-}
+// etap 5.1: obchód gospodarza – proste czynności jednym kliknięciem (każda przez applyCommand, z byRound)
+commandHandlers.farmRound = (state, data, farm) => runFarmRound(state, data, farm, (c) => applyCommand(state, data, c), feedPlan);
 
 const ALLOWED_WHEN_BANKRUPT = new Set(['setDifficulty']);
 
@@ -566,6 +533,10 @@ export function applyCommand(state, data, command) {
   if (farm.bankrupt && !ALLOWED_WHEN_BANKRUPT.has(command.type)) return fail('bankrupt');
   const result = handler(state, data, farm, command);
   if (result.ok && command.byHelper) for (const e of result.events) e.byHelper = true;
+  if (result.ok) {
+    countAction(state, data, farm, command); // pomiar: rutyna vs decyzje (automation.js)
+    if (farm.helpers?.length && !command.byHelper && !command.byMachine && !command.byRound) syncHelperPlaces(data, farm);
+  }
   return result;
 }
 

@@ -95,7 +95,7 @@ function runOnce(seed, strategy, verbose) {
   };
   sim.on('rareHatched', (e) => noteBreed(e.farmId, e.breed));
   sim.on('collectorBought', (e) => noteBreed(e.farmId, e.breed));
-  const minF = data.balance.market.items.egg.minFactor;
+  const minF = data.items.egg.trade.market.minFactor;
   let sessionMin = 1;
   sim.on('levelUp', (e) => {
     if (e.farmId === 'farm1' && !out.levelDays[e.level]) out.levelDays[e.level] = sim.day;
@@ -136,6 +136,7 @@ function runOnce(seed, strategy, verbose) {
     }
   }
   const pf = sim.farm('farm1');
+  out.actionsByYear = pf.actions?.byYear ?? {};
   out.end = { beds: pf.beds.length, meadows: pf.meadows.length, buildings: pf.buildings.map((b) => `${b.type}${b.level}`), livestock: pf.livestock.length, tractor: pf.machines.tractor?.model ?? '-', tools: Object.keys(pf.machines.tools).length, helpers: pf.helpers.length, income: pf.stats.income, expense: pf.stats.expense, inv: Object.fromEntries(Object.entries(pf.inventory).filter(([, v]) => v > 0)) };
   for (const id of ['farm2', 'farm3']) {
     const f = sim.farm(id);
@@ -204,6 +205,14 @@ for (const strategy of strategies) {
   console.log(`  Zamówienia zrealizowane przez gracza: ${f0((100 * od) / Math.max(1, os))}% wszystkich zamówień we wsi`);
   const apd2 = rs.map((r) => r.actionsY2 / YEAR).filter(() => days > YEAR);
   if (apd2.length) console.log(`  Akcje gracza-bota na dzień (2. rok): mediana ${f2(median(apd2))} (10–90%: ${f2(pct(apd2, 0.1))}–${f2(pct(apd2, 0.9))})`);
+  // etap 5.1 (4d): udział rutyny w akcjach gracza-bota (automation.js → farm.actions.byYear)
+  for (const y of [1, 2, 3]) {
+    const rows = rs.map((r) => r.actionsByYear?.[y]).filter(Boolean);
+    if (!rows.length) continue;
+    const share = rows.reduce((s, x) => s + x.routine / Math.max(1, x.routine + x.decision), 0) / rows.length;
+    const dpd = rows.reduce((s, x) => s + x.decision / Math.max(1, x.days), 0) / rows.length;
+    console.log(`  Rutyna w akcjach gracza-bota (rok ${y}): ${f0(share * 100)}% · decyzji dziennie ${f2(dpd)}`);
+  }
   const cpd2 = rs.map((r) => r.clicksY2 / YEAR).filter(() => days > YEAR);
   if (cpd2.length) console.log(`  Kliknięcia „jak żywy gracz” na dzień (2. rok, polecenia rozbite jak w oknach): mediana ${f2(median(cpd2))} (10–90%: ${f2(pct(cpd2, 0.1))}–${f2(pct(cpd2, 0.9))})`);
   // ---- etap 4: pole i obora ----

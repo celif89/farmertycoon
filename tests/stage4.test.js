@@ -1,4 +1,5 @@
 // Etap 4: pole, łąka, pogoda, magazyny, obora, chlewik, maszyny, miasteczko, pomocnicy, zdarzenia, zapis.
+import { skupPrice } from '../src/sim/trade.js';
 import { describe, it, expect } from 'vitest';
 import { newSim, player, advanceTo, DAY, P, setLevel } from './helpers.js';
 import { findFreeSpot } from '../src/sim/land.js';
@@ -110,7 +111,7 @@ describe('pole: zagony i prace', () => {
     expect(res.stored).toBe(10);
     expect(res.sold).toBe(40);
     expect(farm.cash).toBeGreaterThan(cash);
-    expect(res.total / 40).toBeLessThan(sim.data.town.vegetables.potato);
+    expect(res.total / 40).toBeLessThan(skupPrice(sim.state, sim.data, farm, 'potato')); // od ręki taniej niż skup
   });
 
   it('łąka: koszenie latem daje siano', () => {
@@ -283,6 +284,7 @@ describe('pomocnicy', () => {
     const h = farm.helpers[0];
     for (const x of farm.helpers) x.absentToday = false;
     expect(sim.dispatch({ type: 'setHelperTasks', farmId: P, name: h.name, morning: 'field', afternoon: 'field' }).ok).toBe(true);
+    for (const x of farm.helpers.slice(1)) sim.dispatch({ type: 'setHelperTasks', farmId: P, name: x.name, template: 'drobiarz' });
     const beds = homeField(sim);
     sim.dispatch({ type: 'fieldWork', farmId: P, bedIds: beds.map((b) => b.id), action: 'plow' });
     const workers = new Set();

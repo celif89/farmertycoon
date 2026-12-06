@@ -7,6 +7,8 @@ import { findFreeSpot, findGardenSpot } from '../land.js';
 import { cropDef, canSow } from '../farming/fields.js';
 import { isTownOpen } from '../farming/town.js';
 import { isMarketOpen, marketPrice } from '../market.js';
+import { marketDef } from '../goods.js';
+import { skupPrice, animalsForSale } from '../trade.js';
 import { hiveHoney, maxColonies, freeHiveSlot, forageSources } from '../branches/apiary.js';
 import { scenarioForbidsBranch } from '../scenarios.js';
 import { rungDef } from '../progression.js';
@@ -14,6 +16,8 @@ import { allRabbits, rabbitsIn, isRabbitHutch } from '../branches/rabbits.js';
 import { isRipe, treeKind } from '../branches/orchard.js';
 import { gardenBedLimit, gardenBedCount } from '../farming/commands.js';
 import { careLivestock, farmingActive } from './farming.js';
+import { canRound } from './automation.js';
+import { hasDevice, deviceFor } from '../automation.js';
 
 const HONEY = ['honeyRapeseed', 'honeyLime', 'honeyBuckwheat', 'honeyAcacia', 'honeyMulti', 'honeyDew'];
 
@@ -39,7 +43,7 @@ function bestGardenCrop(state, data, farm, bed) {
     if (!canSow(state, data, id, state.time.minute, bed)) continue;
     if (bed.patch && id !== 'potato') continue;
     const it = c.item ?? id;
-    const price = data.balance.market.items[it]?.basePrice ?? data.town.vegetables[it] ?? data.balance.shop.buys[it] ?? 0.2;
+    const price = marketDef(data, it)?.basePrice ?? data.balance.shop.buys[it] ?? 0.2;
     // dynia jest na dożynki (wielka sztuka), nie na co dzień
     const score = id === 'pumpkin' ? 0 : (c.yield * price) / Math.max(1, c.growDays ?? 6);
     if (score > bestScore) { best = id; bestScore = score; }
@@ -110,8 +114,8 @@ function rabbits(state, data, farm, p, exec, free) {
       exec({ type: 'upgradeBuilding', farmId: fid, buildingId: h.id });
     }
   }
-  // sprzedaż młodych (skup w miasteczku): trzymamy stado rozrodcze, reszta idzie, zanim zrobi się ciasno
-  if (!isTownOpen(state, data)) return;
+  // sprzedaż młodych (skup w miasteczku – czynny zawsze): trzymamy stado rozrodcze, reszta idzie, zanim zrobi się ciasno
+  // (w dzień targowy część młodych bot wystawia na targu – aiBranchesSell)
   const cap = hutches.reduce((s, h) => s + data.buildings[h.type].levels[h.level - 1].capacity, 0);
   const keepDoes = Math.max(2, Math.floor(cap / 6));
   const does = all.filter((a) => a.role === 'doe');
@@ -162,10 +166,11 @@ function bees(state, data, farm, p, exec, free) {
   }
   if (!farm.hives.length) return;
   // poidło i przegląd uli (co 2 dni każdy ul, w sezonie rójek częściej – świeży przegląd mniej rójek)
-  if ((farm.beeWater ?? 1) < 0.6) exec({ type: 'waterBees', farmId: fid });
+  if ((farm.beeWater ?? 1) < 0.6 && !canRound(data, farm, p)) exec({ type: 'waterBees', farmId: fid });
   const today = Math.floor(state.time.minute / data.balance.time.minutesPerDay) + 1;
   if (B.inspect.seasons.includes(season) && farm.upgrades.beeSuit) {
-    const every = B.swarm.seasons.includes(season) ? 1 : 3;
+    // siatka antyrojowa (etap 5.1) – rójki rzadsze, więc przegląd wystarczy co 3 dni także w sezonie rójek
+    const every = B.swarm.seasons.includes(season) && !hasDevice(farm, 'apiary', 'swarmNet') ? 1 : 3;
     for (const h of farm.hives) if (today - (h.inspectedDay ?? -99) >= every) exec({ type: 'inspectHive', farmId: fid, hiveId: h.id });
   }
   // miodobranie: gdy w nadstawkach dość miodu (słoiki dokupujemy)
@@ -189,7 +194,7 @@ function bees(state, data, farm, p, exec, free) {
   }
   if (B.feeding.seasons.includes(season)) {
     for (const h of farm.hives) {
-      if (h.stores < B.feeding.winterNeed && free() > B.feeding.syrupCost) exec({ type: 'feedBees', farmId: fid, hiveId: h.id, portions: Math.ceil((B.feeding.winterNeed - h.stores) / B.feeding.storesPerPortion) });
+      if (h.stores < B.feeding.winterNeed && free() > B.feeding.syrupCost && !deviceFor(data, farm, 'apiary', 'feedBees')) exec({ type: 'feedBees', farmId: fid, hiveId: h.id, portions: Math.ceil((B.feeding.winterNeed - h.stores) / B.feeding.storesPerPortion) });
     }
   }
   if (B.threats.miceSeasons.includes(season)) for (const h of farm.hives) if (!h.entranceReduced) exec({ type: 'setEntrance', farmId: fid, hiveId: h.id, reduced: true });
@@ -227,20 +232,30 @@ export function aiBranchesSell(state, data, farm, p, exec, atMarket = false) {
     + (item === 'pumpkin' && p.contest && beforeDozynki ? 1 : 0)
     + (item === contestHoney ? 1 : 0); // jeden słoik na Święto miodu
   const produce = [...gardenCrops(data).map((id) => cropDef(data, id).item ?? id), ...Object.values(data.orchard.kinds).map((k) => k.item).filter(Boolean), ...HONEY, 'wax', 'pollen'];
+  const priceFactor = p.marketPriceFactor ?? 1;
   for (const item of [...new Set(produce)]) {
     const qty = Math.floor((farm.inventory[item] ?? 0) - keep(item));
     if (qty <= 0) continue;
-    if (atMarket && isMarketOpen(state) && data.balance.market.produce.includes(item)) {
-      // nie zbijamy ceny: najwyżej tyle, ile dziś kupią
+    if (atMarket && isMarketOpen(state) && marketDef(data, item)) {
+      // etap 5.1: towar na stragan (jak jajka); nie zbijamy ceny – najwyżej tyle, ile dziś kupią
       const m = state.market.items[item];
       const n = Math.max(1, Math.min(qty, Math.ceil((m?.demandToday ?? qty) - (m?.soldToday ?? 0))));
-      if (marketPrice(state, data, item) > 0) exec({ type: 'sell', farmId: fid, place: 'market', item, qty: n });
+      const P = marketPrice(state, data, item);
+      if (P > 0) exec({ type: 'marketList', farmId: fid, item, qty: n, price: Math.max(0.05, Math.round(P * priceFactor * 100) / 100) });
       continue;
     }
-    // miód trzyma się długo – czekamy na targ; warzywa i owoce psują się, więc sprzedajemy od ręki
+    // miód trzyma się długo – czekamy na targ; warzywa i owoce psują się, więc sprzedajemy od ręki – tam, gdzie płacą więcej
     if (HONEY.includes(item) || item === 'wax') continue;
-    if (isTownOpen(state, data) && data.town.vegetables[item]) exec({ type: 'sell', farmId: fid, place: 'town', item, qty });
-    else if (item in data.balance.shop.buys) exec({ type: 'sell', farmId: fid, place: 'shop', item, qty });
+    const shop = data.balance.shop.buys[item] ?? 0;
+    if (skupPrice(state, data, farm, item) >= shop) exec({ type: 'skupSell', farmId: fid, item, qty });
+    else exec({ type: 'sell', farmId: fid, place: 'shop', item, qty });
+  }
+  // młode króliki: część na targ (dzieci kupują żywe), reszta czeka na skup
+  if (atMarket && isMarketOpen(state)) {
+    const kits = animalsForSale(data, farm, 'rabbit').filter((a) => a.role === 'kit').length;
+    const m = state.market.items.rabbit;
+    const n = Math.min(Math.floor(kits / 2), Math.max(0, Math.ceil((m?.demandToday ?? 0) / 3 - (m?.soldToday ?? 0))));
+    if (n > 0) exec({ type: 'marketList', farmId: fid, item: 'rabbit', qty: n, price: Math.round(marketPrice(state, data, 'rabbit') * priceFactor * 100) / 100 });
   }
   // stoisko przy drodze: wystawiamy miód
   const stand = farm.buildings.find((b) => b.type === 'roadStand');
@@ -273,7 +288,8 @@ export function aiBranchesDaily(state, data, farm, p, exec, free) {
 export function aiBranchesNoon(state, data, farm, p, exec) {
   if (farm.swarm) exec({ type: 'catchSwarm', farmId: farm.id });
   const pen = farm.buildings.find((b) => b.type === 'pigPen' || data.buildings[b.type]?.species === 'pig');
-  if (pen) collectScrapsByHouse(farm, pen, exec);
+  if (pen && farm.scraps?.buckets && canRound(data, farm, p)) exec({ type: 'farmRound', farmId: farm.id }); // etap 5.1: obchód zbiera resztki ze wszystkich domów
+  else if (pen) collectScrapsByHouse(farm, pen, exec);
 }
 
 /** Resztki dom po domu – jak gracz stukający w dymki nad domami. */

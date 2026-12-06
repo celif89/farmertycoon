@@ -21,6 +21,7 @@ export class CameraController {
     this.distanceGoal = distance;
     this.yaw = Math.PI / 4;
     this.yawGoal = this.yaw;
+    this.home = { target: target.clone(), distance }; // widok startowy – powrót, gdy kamera „zgubi się” (NaN)
     this.keys = new Set();
     this.plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.raycaster = new THREE.Raycaster();
@@ -313,6 +314,16 @@ export class CameraController {
     this.target.x = damp(this.target.x, this.targetGoal.x, 8, dt);
     this.target.z = damp(this.target.z, this.targetGoal.z, 8, dt);
     this.target.y = damp(this.target.y, this.targetGoal.y, 6, dt);
+    // bezpiecznik: zła liczba (NaN – np. obiekt śledzony z błędną pozycją) → cały świat znika z kadru;
+    // wracamy wtedy do widoku startowego zamiast pokazywać samo niebo
+    if (![this.target.x, this.target.y, this.target.z, this.targetGoal.x, this.targetGoal.z, this.distance, this.distanceGoal, this.yaw, this.yawGoal].every(Number.isFinite)) {
+      this.follow = null;
+      this.target.copy(this.home.target);
+      this.targetGoal.copy(this.home.target);
+      this.distance = this.distanceGoal = this.home.distance;
+      this.yaw = this.yawGoal = Math.PI / 4;
+      this.onLost?.();
+    }
     this.apply();
   }
 }

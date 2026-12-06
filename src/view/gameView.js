@@ -225,22 +225,23 @@ export class GameView {
 
   /** Nowy stan gry (nowa gra / wczytanie). */
   reset(state) {
-    this.hens.clear();
-    this.coops.clear();
-    this.farm.clear();
-    this.branches.clear();
-    this.traffic.clear();
+    this.guard('kury', () => this.hens.clear());
+    this.guard('kurniki', () => this.coops.clear());
+    this.guard('gospodarstwo', () => this.farm.clear());
+    this.guard('gałęzie', () => this.branches.clear());
+    this.guard('pojazdy', () => this.traffic.clear());
     this.syncAll(state);
   }
 
+  /** Pełna synchronizacja z symulacją; każda część osobno – jedna zepsuta nie blokuje pozostałych. */
   syncAll(state, popIds) {
-    this.coops.sync(state, this.playerFarmId);
-    this.hens.sync(state, { daytime: isDaytimeForHens(state.time.minute, this.data) }, { popIds });
-    this.plots.sync(state);
-    this.farm.sync(state);
-    this.branches.sync(state);
-    this.traffic.sync(state);
-    this.syncGardenDecor(state);
+    this.guard('kurniki (sync)', () => this.coops.sync(state, this.playerFarmId));
+    this.guard('kury (sync)', () => this.hens.sync(state, { daytime: isDaytimeForHens(state.time.minute, this.data) }, { popIds }));
+    this.guard('działki (sync)', () => this.plots.sync(state));
+    this.guard('gospodarstwo (sync)', () => this.farm.sync(state));
+    this.guard('gałęzie (sync)', () => this.branches.sync(state));
+    this.guard('pojazdy (sync)', () => this.traffic.sync(state));
+    this.guard('ogródek (ozdoby)', () => this.syncGardenDecor(state));
     this.lastState = state;
   }
 
@@ -371,10 +372,36 @@ export class GameView {
   }
 
   /**
+   * Jedna część widoku w osłonie: wyjątek w niej (np. w kurach albo w ulach) nie może zatrzymać reszty świata
+   * ani rysowania. BŁĄD Z TABLETU (po etapie 5): wyjątek w aktualizacji co klatkę → obraz w ogóle się nie rysował
+   * (samo niebo), także po odświeżeniu, bo zapis gry zawierał stan, na którym widok się wywracał.
+   * Pierwszy błąd każdej części idzie do onPartError (main.js → dziennik w menu i komunikat).
+   */
+  guard(part, fn) {
+    try {
+      fn();
+    } catch (err) {
+      this.partErrors ??= new Map();
+      const n = (this.partErrors.get(part) ?? 0) + 1;
+      this.partErrors.set(part, n);
+      if (n === 1 || n % 600 === 0) this.onPartError?.(part, err, n);
+    }
+  }
+
+  /**
    * Jedna klatka.
    * @param frame { state, data, minute (z ułamkiem), speed }
    */
   update(dt, { state, data, minute, speed }) {
+    try {
+      this.updateParts(dt, { state, data, minute, speed });
+    } finally {
+      // rysujemy ZAWSZE – nawet gdy któraś część się wywróciła
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
+  updateParts(dt, { state, data, minute, speed }) {
     this.time += dt;
     this.speed = speed;
     this.lastState = state;
@@ -383,85 +410,87 @@ export class GameView {
     const cal = calendarOf(minute, data);
     const daytime = isDaytimeForHens(minute, data);
 
-    this.cameraCtl.update(dt);
-    const viewSize = this.cameraCtl.distance * 0.75;
-    this.dayNight.update(hour, this.cameraCtl.target, viewSize, cal.season);
-    this.seasons.update(dt, cal, hour, this.camera, this.cameraCtl.target, speed);
-    const L = this.seasons.look;
-    this.world.terrain.update(dt, L.ice);
-    this.effects.winter = L.snow;
-    this.effects.autumn = L.leaves;
-    this.effects.update(dt, this.dayNight.nightFactor, speed);
-    for (const c of this.world.cloths) c.rotation.x = Math.sin(this.time * 2 + c.position.x) * 0.15;
+    this.guard('kamera', () => this.cameraCtl.update(dt));
+    this.guard('niebo i pory roku', () => {
+      const viewSize = this.cameraCtl.distance * 0.75;
+      this.dayNight.update(hour, this.cameraCtl.target, viewSize, cal.season);
+      this.seasons.update(dt, cal, hour, this.camera, this.cameraCtl.target, speed);
+      const L = this.seasons.look;
+      this.world.terrain.update(dt, L.ice);
+      this.effects.winter = L.snow;
+      this.effects.autumn = L.leaves;
+      this.effects.update(dt, this.dayNight.nightFactor, speed);
+      for (const c of this.world.cloths) c.rotation.x = Math.sin(this.time * 2 + c.position.x) * 0.15;
+    });
 
     const roofPos = this.world.churchRoof;
     const lateNight = hour > cal.season.henSleep + 0.6 || hour < cal.season.henWake - 0.2;
-    this.hens.update(dt, state, data, { daytime, hour, speed, roofPos, lateNight }, (h) => isHenSad(h, data));
+    this.guard('kury', () => this.hens.update(dt, state, data, { daytime, hour, speed, roofPos, lateNight }, (h) => isHenSad(h, data)));
     const marketOpen = isMarketOpen(state);
     const pf = state.farms.find((f) => f.id === this.playerFarmId);
-    this.villagers.update(dt, {
+    this.guard('ludzie', () => this.villagers.update(dt, {
       hour, speed, marketOpen,
       stallHasEggs: (fid) => (state.farms.find((f) => f.id === fid)?.stall.egg ?? 0) > 0,
       helpers: pf ? this.helperDuties(pf, hour) : [],
       helperDoor: this.world.farmDoors[this.playerFarmId],
-    });
+    }));
     // pole, obora, chlewik, ciągnik, pogoda (stan sprawdzany co ~0,25 s – przebudowa tylko po zmianie)
     this.farmSyncT = (this.farmSyncT ?? 0) - dt;
     if (this.farmSyncT <= 0) {
       this.farmSyncT = 0.25;
-      this.farm.sync(state);
-      this.branches.sync(state);
-      this.traffic.sync(state);
-      this.syncGardenDecor(state);
+      this.guard('gospodarstwo (sync)', () => this.farm.sync(state));
+      this.guard('gałęzie (sync)', () => this.branches.sync(state));
+      this.guard('pojazdy (sync)', () => this.traffic.sync(state));
+      this.guard('ogródek (ozdoby)', () => this.syncGardenDecor(state));
     }
-    this.farm.update(dt, state, data, { hour, speed, cameraDistance: this.cameraCtl.distance, focus: this.cameraCtl.target, season: cal.season, minute });
-    this.branches.update(dt, state, { hour, speed, cameraDistance: this.cameraCtl.distance, focus: this.cameraCtl.target });
+    this.guard('gospodarstwo', () => this.farm.update(dt, state, data, { hour, speed, cameraDistance: this.cameraCtl.distance, focus: this.cameraCtl.target, season: cal.season, minute }));
+    this.guard('gałęzie', () => this.branches.update(dt, state, { hour, speed, cameraDistance: this.cameraCtl.distance, focus: this.cameraCtl.target }));
     // pojazdy na drogach: ciągniki, wóz ze zlewni, busiki kolekcjonera i hurtownika
-    this.traffic.update(dt, state, data, { minute, speed, focus: this.cameraCtl.target, cameraDistance: this.cameraCtl.distance, hour });
+    this.guard('pojazdy', () => this.traffic.update(dt, state, data, { minute, speed, focus: this.cameraCtl.target, cameraDistance: this.cameraCtl.distance, hour }));
     // budowa: myszą podgląd idzie za kursorem; na tablecie stoi na środku ekranu (przesuwasz mapę palcem)
-    if (this.coops.ghost) this.coops.updateGhost(this.isTouch ? (this.touchGhost ?? this.groundAtCenter()) : this.groundUnderPointer(), state, pf);
-    this.coops.update(dt, state, data, { daytime, cameraDistance: this.cameraCtl.distance });
-    // jajka na straganach i festyn
-    for (const farm of state.farms) {
-      const eggs = this.stallEggs[farm.id];
-      if (!eggs) continue;
-      const n = Math.min(eggs.length, farm.stall.egg > 0 ? Math.ceil(farm.stall.egg / 2) : 0);
-      eggs.forEach((e, i) => (e.visible = i < n));
-    }
-    const festival = state.market.session.festival && marketOpen;
-    this.world.festival.visible = festival || (state.events.festivalDay === cal.day && hour < 19);
-    if (this.world.festival.visible) this.world.festival.children.forEach((c) => c.userData.balloon !== undefined && (c.position.y = 4.6 + Math.sin(this.time * 1.5 + c.userData.balloon) * 0.25));
-    // chore kurniki „bąbelkują”
-    this.bubbleTimer = (this.bubbleTimer ?? 0) - dt;
-    if (this.bubbleTimer <= 0) {
-      this.bubbleTimer = 0.4;
-      for (const farm of state.farms) for (const c of farm.coops) if (c.sickUntil > state.time.minute) {
-        const ref = this.coops.get(c.id);
-        if (ref) this.effects.bubbles(ref.object.position.clone().setY(ref.object.position.y + 2));
+    if (this.coops.ghost) this.guard('podgląd budowy', () => this.coops.updateGhost(this.isTouch ? (this.touchGhost ?? this.groundAtCenter()) : this.groundUnderPointer(), state, pf));
+    this.guard('kurniki', () => this.coops.update(dt, state, data, { daytime, cameraDistance: this.cameraCtl.distance }));
+    this.guard('drobiazgi (stragany, festyn, cienie)', () => {
+      // jajka na straganach i festyn
+      for (const farm of state.farms) {
+        const eggs = this.stallEggs[farm.id];
+        if (!eggs) continue;
+        const n = Math.min(eggs.length, farm.stall.egg > 0 ? Math.ceil(farm.stall.egg / 2) : 0);
+        eggs.forEach((e, i) => (e.visible = i < n));
       }
-    }
-    // z daleka cienie kur i ludzików są niewidoczne – oszczędzamy kartę graficzną
-    const smallShadows = this.cameraCtl.distance < 70;
-    if (smallShadows !== this.smallShadows || this.shadowSyncTimer-- <= 0) {
-      this.smallShadows = smallShadows;
-      this.shadowSyncTimer = 60;
-      const set = (m) => m.traverse((o) => o.isMesh && (o.castShadow = smallShadows));
-      for (const a of this.hens.actors.values()) set(a.model);
-      for (const v of [...this.villagers.villagers, ...this.villagers.farmers]) set(v.model);
-      for (const b of this.farm.beasts.values()) set(b.model);
-      for (const r of this.branches.rabbits.values()) set(r.model);
-    }
-    this.shopMarker.position.y = 9.3 + Math.sin(this.time * 2) * 0.25;
-    this.shopMarker.visible = this.cameraCtl.distance > 12;
+      const festival = state.market.session.festival && marketOpen;
+      this.world.festival.visible = festival || (state.events.festivalDay === cal.day && hour < 19);
+      if (this.world.festival.visible) this.world.festival.children.forEach((c) => c.userData.balloon !== undefined && (c.position.y = 4.6 + Math.sin(this.time * 1.5 + c.userData.balloon) * 0.25));
+      // chore kurniki „bąbelkują”
+      this.bubbleTimer = (this.bubbleTimer ?? 0) - dt;
+      if (this.bubbleTimer <= 0) {
+        this.bubbleTimer = 0.4;
+        for (const farm of state.farms) for (const c of farm.coops) if (c.sickUntil > state.time.minute) {
+          const ref = this.coops.get(c.id);
+          if (ref) this.effects.bubbles(ref.object.position.clone().setY(ref.object.position.y + 2));
+        }
+      }
+      // z daleka cienie kur i ludzików są niewidoczne – oszczędzamy kartę graficzną
+      const smallShadows = this.cameraCtl.distance < 70;
+      if (smallShadows !== this.smallShadows || this.shadowSyncTimer-- <= 0) {
+        this.smallShadows = smallShadows;
+        this.shadowSyncTimer = 60;
+        const set = (m) => m.traverse((o) => o.isMesh && (o.castShadow = smallShadows));
+        for (const a of this.hens.actors.values()) set(a.model);
+        for (const v of [...this.villagers.villagers, ...this.villagers.farmers]) set(v.model);
+        for (const b of this.farm.beasts.values()) set(b.model);
+        for (const r of this.branches.rabbits.values()) set(r.model);
+      }
+      this.shopMarker.position.y = 9.3 + Math.sin(this.time * 2) * 0.25;
+      this.shopMarker.visible = this.cameraCtl.distance > 12;
 
-    // podpowiedź: co jakiś czas sprawdzamy, co jest pod kursorem (kamera i kury się ruszają)
-    this.hoverTimer = (this.hoverTimer ?? 0) - dt;
-    if ((this.hoverDirty || this.hoverTimer <= 0) && this.pointerInside && !this.cameraCtl.drag?.moved) {
-      this.hoverDirty = false;
-      this.hoverTimer = 0.12;
-      this.setHover(this.pick()?.pick ?? null);
-    }
-
-    this.renderer.render(this.scene, this.camera);
+      // podpowiedź: co jakiś czas sprawdzamy, co jest pod kursorem (kamera i kury się ruszają)
+      this.hoverTimer = (this.hoverTimer ?? 0) - dt;
+      if ((this.hoverDirty || this.hoverTimer <= 0) && this.pointerInside && !this.cameraCtl.drag?.moved) {
+        this.hoverDirty = false;
+        this.hoverTimer = 0.12;
+        this.setHover(this.pick()?.pick ?? null);
+      }
+    });
   }
 }

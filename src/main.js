@@ -124,6 +124,15 @@ class Game {
     this.bindTouch();
     // tablet: zgubione kliknięcia i „zawieszony” dotyk naprawiane w locie, z dziennikiem (Menu → 🩺)
     this.tapGuard = new TapGuard(this);
+    // eslint-disable-next-line no-undef
+    this.buildId = typeof __BUILD_ID__ !== 'undefined' ? __BUILD_ID__ : 'dev';
+    // część widoku (kury, pole, ule…) się wywraca: reszta świata dalej się rysuje, błąd do dziennika
+    this.view.onPartError = (part, err, n) => {
+      console.error(`[widok] ${part}:`, err);
+      this.logError(`błąd widoku: ${part}`, err);
+      if (n === 1) this.reportError(err);
+    };
+    this.view.cameraCtl.onLost = () => this.tapGuard.log('kamera zgubiona (NaN) – powrót do widoku startowego');
     // po powrocie do karty pierwsza klatka nie liczy się jako zacięcie
     document.addEventListener('visibilitychange', () => { this.lastTime = 0; });
     this.tutorial = new Tutorial(document.getElementById('tutorial'), {
@@ -180,6 +189,11 @@ class Game {
     this.windows.queue = [];
     this.exitBuildMode();
     this.sim.on('*', (e) => this.onSimEvent(e));
+    // błąd w reakcji na zdarzenie gry (dymek, okno, efekt) nie przerywa minuty symulacji – trafia do dziennika
+    this.sim.onListenerError = (err, e) => {
+      this.logError(`błąd przy zdarzeniu ${e?.type ?? '?'}`, err);
+      this.reportError(err);
+    };
     this.view.reset(sim.state);
     // etap 5: slot zapisu wg trybu (piaskownica ma osobny), samouczek wg startu
     this.slot = sim.state.mode?.type === 'sandbox' ? 'sandbox' : 'main';
@@ -399,6 +413,7 @@ class Game {
    */
   reportError(err) {
     console.error('[gra] Błąd:', err);
+    this.logError('błąd', err);
     const now = performance.now();
     if (now - (this.lastErrorAt ?? -1e9) < 5000) return;
     this.lastErrorAt = now;
@@ -407,6 +422,22 @@ class Game {
     let saved = false;
     try { saved = this.saveGame(false) !== false; } catch { /* nic */ }
     try { this.toasts?.show(saved ? '⚠️ Coś poszło nie tak – zapisano grę.' : '⚠️ Coś poszło nie tak.', 'error', 4000); } catch { /* nic */ }
+  }
+
+  /**
+   * Treść błędu do dziennika (Menu → 🩺 Dziennik problemów): komunikat i kilka linijek „gdzie”.
+   * Ten sam błąd zapisujemy raz na sesję – dziennik ma pokazać przyczynę, a nie tysiąc powtórzeń.
+   */
+  logError(kind, err) {
+    try {
+      const msg = String(err?.message ?? err).slice(0, 200);
+      const key = `${kind}|${msg}`;
+      this.loggedErrors ??= new Set();
+      if (this.loggedErrors.has(key)) return;
+      this.loggedErrors.add(key);
+      const where = String(err?.stack ?? '').split('\n').slice(1, 5).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+/g, '')).join(' ‹ ');
+      this.tapGuard?.log(kind, { el: `${msg}${where ? ` @ ${where}` : ''}` });
+    } catch { /* dziennik nie może sam rzucać błędów */ }
   }
 
   /** Tablet: przytrzymanie palca = podpowiedź; palcem po podglądzie budowy = przesuwanie budynku. */
@@ -1708,13 +1739,8 @@ class Game {
     }
   }
 
-  frameBody(now) {
-    // zacięcie: przerwa między klatkami > 2 s przy widocznej karcie → do dziennika dotyku
-    if (this.lastTime && now > 15000 && now - this.lastTime > 2000 && !document.hidden && this.tapGuard) this.tapGuard.log('zacięcie gry', { ms: Math.round(now - this.lastTime) });
-    const dt = Math.min(0.1, (now - this.lastTime) / 1000);
-    this.lastTime = now;
-    // Stały krok symulacji: 1 minuta gry; liczba kroków zależy od czasu i prędkości.
-    const t0 = performance.now();
+  /** Kroki symulacji na tę klatkę (stały krok = 1 minuta gry); zwraca liczbę kroków. */
+  stepSim(dt) {
     let steps = 0;
     if (this.skip) {
       // przewijanie: dużo minut na klatkę, aż do celu albo ważnego zdarzenia (stopSkip w onSimEvent)
@@ -1737,6 +1763,25 @@ class Game {
       }
       for (let i = 0; i < steps; i++) this.sim.step();
       this.acc -= steps;
+    }
+    return steps;
+  }
+
+  frameBody(now) {
+    // zacięcie: przerwa między klatkami > 2 s przy widocznej karcie → do dziennika dotyku
+    if (this.lastTime && now > 15000 && now - this.lastTime > 2000 && !document.hidden && this.tapGuard) this.tapGuard.log('zacięcie gry', { ms: Math.round(now - this.lastTime) });
+    const dt = Math.min(0.1, (now - this.lastTime) / 1000);
+    this.lastTime = now;
+    // Stały krok symulacji: 1 minuta gry; liczba kroków zależy od czasu i prędkości.
+    const t0 = performance.now();
+    let steps = 0;
+    // symulacja w osłonie: jej błąd idzie do dziennika, a świat i tak się narysuje (niżej view.update)
+    try {
+      steps = this.stepSim(dt);
+    } catch (err) {
+      if (this.skip) this.stopSkip();
+      this.logError('błąd symulacji', err);
+      this.reportError(err);
     }
     // strażnik zawieszeń (tylko w trybie testowym): klatka symulacji > 200 ms → szczegóły w konsoli
     const simMs = performance.now() - t0;

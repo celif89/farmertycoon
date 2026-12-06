@@ -116,7 +116,7 @@ było szczypaniem i nic nie dało się kliknąć): pierwszy palec nowego dotyku 
 **Strażnik stuknięć** (`src/ui/tapGuard.js`, po zgłoszeniu z etapu 5 „okno wyskoczyło i dotyk się zawiesił”): krótkie stuknięcie bez kliknięcia (`click` nie przyszedł w 350 ms)
 → sam naciska przycisk albo mapę pod palcem (spóźnione prawdziwe kliknięcie jest wtedy pomijane); dwa stuknięcia „w nic” (nieznana warstwa) w 8 s → odblokowanie
 (gesty, `sweep()`, zasłona dostaje `pointer-events: none`). Okno nie odświeża się, gdy palec jest na nim (`WindowManager.pressed`). Dziennik: `kokoszkowo.touchlog`,
-w grze Menu → 🩺 Dziennik dotyku (kopiuj i wyślij). Zacięcia > 2 s też trafiają do dziennika. Test: `npm run e2e` (zgubione kliknięcie, zasłona).
+w grze Menu → 🩺 Dziennik problemów (kopiuj i wyślij; jest tam też wersja gry `__BUILD_ID__` z `vite.config.js`). Zacięcia > 2 s i błędy gry (`Game.logError`: komunikat + kilka linijek stosu) też trafiają do dziennika. Test: `npm run e2e` (zgubione kliknięcie, zasłona).
 `lastPointerType` mówi, czy gracz używa palca. Klasa `body.touch` (przyciski ok. 44 px, przyciski kamery `.touch-only` w lewym dolnym rogu).
 Budowa na dotyku: stuknięcie stawia podgląd pod palcem (`view.touchGhost`), przeciąganie go przesuwa, przyciski Obróć / Postaw / Anuluj (`.place-hint` w `<body>`).
 Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS zoom) i pełny ekran; zapis przy `visibilitychange` i `pagehide`;
@@ -145,6 +145,13 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
   Zamykanie: ×, Esc, stuknięcie w puste miejsce mapy. Żadnych liczników „otwartych modali” – blokada (`blocking`) wynika z otwartego okna; `sweep()` usuwa osierocone warstwy.
 - Warstwy efektów (`#fx`, `#toasts`, `#tooltip`: piórka, monety, dymki, toasty) mają zawsze `pointer-events: none` – nie wkładaj tam niczego klikalnego.
 - Globalna obsługa błędów (`Game.reportError`): wyjątek w UI/pętli → zapis gry + toast „Coś poszło nie tak – zapisano grę”, reset gestów, sprzątanie okien.
+- **Świat zawsze się rysuje** (błąd z tabletu po etapie 5: samo niebo, także po odświeżeniu): `GameView.update` liczy każdą część w osłonie `guard(part, fn)`
+  (kamera, niebo, kury, ludzie, gospodarstwo, gałęzie, pojazdy, kurniki…; także `reset`/`syncAll`), a `renderer.render` jest w `finally`.
+  Pierwszy błąd części → `view.onPartError` → dziennik + toast. Kroki symulacji w `Game.stepSim` (w osłonie – błąd symulacji nie blokuje rysowania).
+  Słuchacze zdarzeń: `Simulation.onListenerError` (ustawia `startFrom`) – wyjątek w reakcji UI/widoku na zdarzenie nie przerywa minuty gry
+  (bez niego, w testach i `npm run sim`, błąd leci dalej; test `tests/robust.test.js`). Kamera z NaN wraca do widoku startowego (`onLost`).
+  Build ma mapy źródeł (`sourcemap: 'hidden'`) – miejsce błędu z dziennika da się przełożyć na linię kodu.
+  Przyczyna tamtego błędu: lis (`Effects.foxRun`) to grupa brył bez `material` – cząsteczki z modelu `createModel` dają `spawn(..., { ownMaterial: false })`.
   Pętla gry zamawia następną klatkę na początku (`frame` → `frameBody`), więc wyjątek jej nie zatrzyma. Zepsute okno (`openPanel`/`refresh`) jest zamykane.
 - Test dotyku: `npm run e2e` (`scripts/tablet-e2e.cjs`, Playwright, iPad i Galaxy Tab w pionie i poziomie) – awanse 2–10 i stukanie po każdym.
 

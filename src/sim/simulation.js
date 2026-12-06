@@ -63,8 +63,22 @@ export class Simulation {
 
   emit(events) {
     for (const e of events) {
-      this.listeners.get(e.type)?.forEach((fn) => fn(e, this));
-      this.listeners.get('*')?.forEach((fn) => fn(e, this));
+      this.listeners.get(e.type)?.forEach((fn) => this.callListener(fn, e));
+      this.listeners.get('*')?.forEach((fn) => this.callListener(fn, e));
+    }
+  }
+
+  /**
+   * Słuchacz zdarzeń (widok, okna) nie może zepsuć minuty gry: gdy gra ustawi `onListenerError`,
+   * błąd słuchacza trafia tam, a pozostali słuchacze i reszta kroku działają dalej.
+   * Bez `onListenerError` (testy, npm run sim) błąd leci dalej jak dawniej.
+   */
+  callListener(fn, e) {
+    if (!this.onListenerError) return fn(e, this);
+    try {
+      fn(e, this);
+    } catch (err) {
+      this.onListenerError(err, e);
     }
   }
 

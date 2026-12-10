@@ -71,7 +71,7 @@ static func measure(points, opts: Dictionary = {}) -> Variant:
 	var prev_heading: Variant = null
 	for i in range(1, pts.size()):
 		var seg_len: float = dist(pts[i - 1], pts[i])
-		var h: float = atan2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)
+		var h: float = J.atan2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)
 		var k := 1.0
 		if turn_slow > 0.0 and prev_heading != null and seg_len > 0.0:
 			var d: float = absf(h - prev_heading)
@@ -112,7 +112,7 @@ static func point_at(m, f, by_cost = true) -> Variant:
 	return {
 		"x": a.x + (b.x - a.x) * t,
 		"z": a.z + (b.z - a.z) * t,
-		"heading": atan2(b.x - a.x, b.z - a.z),
+		"heading": J.atan2(b.x - a.x, b.z - a.z),
 		"s": m.cum[lo] + (m.cum[hi] - m.cum[lo]) * t,
 	}
 

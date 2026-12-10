@@ -24,6 +24,11 @@ func test_to_fixed() -> void:
 		check_eq(J.to_fixed(row[0], int(row[1])), row[2], "toFixed(%s, %d)" % [row[0], row[1]])
 
 
+func test_atan2() -> void:
+	for row in fx.atan2:
+		check_eq(J.atan2(row[0], row[1]), row[2], "atan2(%s, %s)" % [row[0], row[1]])
+
+
 func test_hypot() -> void:
 	for row in fx.hypot:
 		check_eq(J.hypot(row[0], row[1]), row[2], "hypot(%s, %s)" % [row[0], row[1]])

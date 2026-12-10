@@ -20,6 +20,11 @@ const out = {
     const y = (r() - 0.5) * 10 ** (r() * 5 - 1);
     return [x, y, Math.hypot(x, y)];
   }),
+  atan2: Array.from({ length: 400 }, (_, i) => {
+    const x = i % 50 === 0 ? 0 : (r() - 0.5) * 10 ** (r() * 5 - 1);
+    const y = i % 70 === 0 ? 0 : (r() - 0.5) * 10 ** (r() * 5 - 1);
+    return [y, x, Math.atan2(y, x)];
+  }),
   rng: (() => {
     const st = { rng: seedToUint32(42) };
     const xs = [];

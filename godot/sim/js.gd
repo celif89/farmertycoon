@@ -1006,3 +1006,114 @@ static func json_str(s: String) -> String:
 			_:
 				out += ("\\u%04x" % code) if code < 0x20 else c
 	return "\"" + out + "\""
+
+
+# --- atan2 jak w V8 (fdlibm, e_atan2.c + s_atan.c) ---
+# Wbudowany atan2 Godota różni się od V8 na ostatnim bicie, a kąt trasy wpływa na stan gry.
+# Stałe zapisane bitami, bo Godot czyta długie literały liczbowe niedokładnie.
+static var _atan_k: Dictionary = {}
+
+
+static func _atan_const() -> Dictionary:
+	if _atan_k.is_empty():
+		var b := func(arr: Array) -> Array: return arr.map(func(v): return _from_bits(v))
+		_atan_k = {
+			"hi": b.call([0x3fddac670561bb4f, 0x3fe921fb54442d18, 0x3fef730bd281f69b, 0x3ff921fb54442d18]),
+			"lo": b.call([0x3c7a2b7f222f65e2, 0x3c81a62633145c07, 0x3c7007887af0cbbd, 0x3c91a62633145c07]),
+			"aT": b.call([0x3fd555555555550d, -0x403666666667143c, 0x3fc24924920083ff, -0x40438e3901dce98f,
+				0x3fb745cdc54c206e, -0x404c4f0d508b6593, 0x3fb10d66a0d03d51, -0x405221d2ad210266,
+				0x3fa97b4b24760deb, -0x405d4bbbd39593d1, 0x3f90ad3ae322da11]),
+			"pi_o_4": _from_bits(0x3fe921fb54442d18),
+			"pi_o_2": _from_bits(0x3ff921fb54442d18),
+			"pi": _from_bits(0x400921fb54442d18),
+			"pi_lo": _from_bits(0x3ca1a62633145c07),
+		}
+	return _atan_k
+
+
+static func _hi_word(x: float) -> int:
+	return _bits_of(x) >> 32
+
+
+static func atan(x: float) -> float:
+	var k := _atan_const()
+	var hx := _hi_word(x)
+	var ix := hx & 0x7fffffff
+	var id := -1
+	if ix >= 0x44100000:
+		if is_nan(x):
+			return x
+		return (k.hi[3] + k.lo[3]) if hx > 0 else (-k.hi[3] - k.lo[3])
+	if ix < 0x3fdc0000:
+		if ix < 0x3e400000:
+			return x
+	else:
+		x = absf(x)
+		if ix < 0x3ff30000:
+			if ix < 0x3fe60000:
+				id = 0
+				x = (2.0 * x - 1.0) / (2.0 + x)
+			else:
+				id = 1
+				x = (x - 1.0) / (x + 1.0)
+		elif ix < 0x40038000:
+			id = 2
+			x = (x - 1.5) / (1.0 + 1.5 * x)
+		else:
+			id = 3
+			x = -1.0 / x
+	var a: Array = k.aT
+	var z := x * x
+	var w := z * z
+	var s1: float = z * (a[0] + w * (a[2] + w * (a[4] + w * (a[6] + w * (a[8] + w * a[10])))))
+	var s2: float = w * (a[1] + w * (a[3] + w * (a[5] + w * (a[7] + w * a[9]))))
+	if id < 0:
+		return x - x * (s1 + s2)
+	var r: float = k.hi[id] - ((x * (s1 + s2) - k.lo[id]) - x)
+	return -r if hx < 0 else r
+
+
+static func atan2(y: float, x: float) -> float:
+	if is_nan(x) or is_nan(y):
+		return NAN
+	var k := _atan_const()
+	var bx := _bits_of(x)
+	var by := _bits_of(y)
+	var hx := bx >> 32
+	var lx := bx & 0xffffffff
+	var ix := hx & 0x7fffffff
+	var hy := by >> 32
+	var ly := by & 0xffffffff
+	var iy := hy & 0x7fffffff
+	if hx == 0x3ff00000 and lx == 0:
+		return J.atan(y)
+	var m := (1 if hy < 0 else 0) | (2 if hx < 0 else 0)
+	if (iy | ly) == 0:
+		if m < 2:
+			return y
+		return k.pi if m == 2 else -k.pi
+	if (ix | lx) == 0:
+		return -k.pi_o_2 if hy < 0 else k.pi_o_2
+	if ix == 0x7ff00000:
+		if iy == 0x7ff00000:
+			return [k.pi_o_4, -k.pi_o_4, 3.0 * k.pi_o_4, -3.0 * k.pi_o_4][m]
+		return [0.0, -0.0, k.pi, -k.pi][m]
+	if iy == 0x7ff00000:
+		return -k.pi_o_2 if hy < 0 else k.pi_o_2
+	var e := (iy - ix) >> 20
+	var z := 0.0
+	if e > 60:
+		z = k.pi_o_2 + 0.5 * k.pi_lo
+		m &= 1
+	elif hx < 0 and e < -60:
+		z = 0.0
+	else:
+		z = J.atan(absf(y / x))
+	match m:
+		0:
+			return z
+		1:
+			return -z
+		2:
+			return k.pi - (z - k.pi_lo)
+	return (z - k.pi_lo) - k.pi

@@ -382,7 +382,7 @@ func update(ctx: Dictionary) -> void:
 
 
 func _set_shadows(n: Node, on: bool) -> void:
-	if n is GeometryInstance3D and not (n is Label3D):
+	if n is GeometryInstance3D and not (n is Label3D) and not (n is SpriteBase3D):
 		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for c in n.get_children():
 		_set_shadows(c, on)

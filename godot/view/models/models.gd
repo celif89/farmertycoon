@@ -71,9 +71,8 @@ static func ensure() -> void:
 		if not ResourceLoader.exists(path):
 			continue
 		var scr: Variant = load(path)
-		if scr is GDScript and (scr as GDScript).has_method("register_all"):
+		# plik z błędem nie może zatrzymać rejestracji pozostałych modeli
+		if scr is GDScript and (scr as GDScript).can_instantiate() and (scr as GDScript).has_method("register_all"):
 			(scr as GDScript).call("register_all")
-		elif scr != null:
-			var inst: Variant = scr.new() if scr is GDScript else null
-			if inst != null and inst.has_method("register_all"):
-				inst.register_all()
+		else:
+			push_error("Modele: nie można wczytać " + path)

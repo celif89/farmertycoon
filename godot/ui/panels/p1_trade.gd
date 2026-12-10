@@ -46,6 +46,7 @@ class TradeTable extends VBoxContainer:
 		add_theme_constant_override("separation", 6)
 		# narzędzia: kategorie, szukaj, „wszystkie towary”
 		chips = HFlowContainer.new()
+		chips.name = "Chips"
 		chips.add_theme_constant_override("h_separation", 4)
 		chips.add_theme_constant_override("v_separation", 4)
 		add_child(chips)

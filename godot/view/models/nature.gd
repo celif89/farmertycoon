@@ -70,7 +70,8 @@ static func geo(geo_name: String) -> ArrayMesh:
 				xf = Transform3D(Basis(Vector3.BACK, (float(i) - 1.5) * 0.25), Vector3.ZERO) * xf
 				xf = Transform3D(Basis(Vector3.UP, float(i) * 1.7), Vector3.ZERO) * xf
 				xf = Transform3D(Basis(), Vector3(cos(i * 2.1) * 0.08, 0, sin(i * 2.1) * 0.08)) * xf
-				st.append_from(Geo.cone(0.06, h, 3), 0, xf)
+				# źdźbło bez dna (otwarty stożek) – dna i tak nie widać, a kępek jest tysiące
+				st.append_from(Geo.cyl(0.0, 0.06, h, 3, true), 0, xf)
 		"flower":
 			_add(st, Geo.cyl(0.015, 0.015, 0.35, 3), Vector3(0, 0.17, 0))
 			_ico_at(st, 0.085, 0, 0.38, 0)

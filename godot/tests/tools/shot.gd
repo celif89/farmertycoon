@@ -83,6 +83,12 @@ func _run() -> void:
 	var img := root.get_viewport().get_texture().get_image()
 	img.save_png(out)
 	print("ZAPISANO ", out, "  (", Engine.get_frames_per_second(), " FPS)")
+	print("Rysowanie: wywołań %d, obiektów %d, trójkątów %d, pamięć grafiki %.0f MB, węzłów %d" % [
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0,
+		root.get_tree().get_node_count()])
 	# wyjście dopiero w następnej klatce – quit() wprost z frame_post_draw zawieszał Godota przy zamykaniu
 	await process_frame
 	quit()

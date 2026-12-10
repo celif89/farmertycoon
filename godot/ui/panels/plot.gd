@@ -51,7 +51,8 @@ func build(b: VBoxContainer) -> void:
 	bid_spin = SpinBox.new()
 	bid_spin.min_value = 1
 	bid_spin.max_value = 1000000
-	bid_spin.step = 5
+	bid_spin.step = 1
+	bid_spin.custom_arrow_step = 5
 	bid_spin.custom_minimum_size.x = 120
 	bid_spin.suffix = "zł"
 	bid_spin.select_all_on_focus = true

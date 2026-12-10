@@ -29,7 +29,7 @@ func kind() -> String:
 
 
 func width() -> float:
-	return 600.0
+	return 660.0
 
 
 func build(b: VBoxContainer) -> void:

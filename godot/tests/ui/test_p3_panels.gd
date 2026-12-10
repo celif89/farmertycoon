@@ -20,11 +20,76 @@ class ErrCatcher extends Logger:
 		pass
 
 
-var ui: Node
+## Udawany interfejs (UIRoot): polecenia idą do gry, komunikaty i otwierane okna są zapisywane.
+## (W run_tests węzły nie dostają _ready – prawdziwy UIRoot nie zbudowałby menedżera okien.)
+class FakeWindows extends RefCounted:
+	var closed := 0
+
+	func close(_replacing: bool = false) -> void:
+		closed += 1
+
+	func refresh(_force: bool = false) -> void:
+		pass
+
+	func is_open(_k: String) -> bool:
+		return false
+
+
+class FakeFx extends RefCounted:
+	var confetti_n := 0
+
+	func confetti(n: int = 60) -> void:
+		confetti_n += n
+
+
+class FakeUI extends Node:
+	var windows := FakeWindows.new()
+	var fx := FakeFx.new()
+	var view: Node = null
+	var touch := false
+	var toasts: Array = []
+	var errors: Array = []
+	var opened: Array = []
+	var started: Array = []
+
+	func dispatch(cmd: Dictionary) -> Dictionary:
+		var r: Dictionary = Game.dispatch(cmd)
+		if not r.get("ok", false):
+			errors.append([cmd.type, r.get("error")])
+		return r
+
+	func toast(text: String, _kind: String = "info", _ms: int = 3600, _quiet: bool = false) -> void:
+		toasts.append(text)
+
+	func open_panel(name: String, args: Dictionary = {}) -> UIPanel:
+		opened.append([name, args])
+		return null
+
+	func start_new_game(opts: Dictionary) -> void:
+		started.append(opts)
+
+	func open_new_game(opts: Dictionary = {}) -> void:
+		opened.append(["newgame", opts])
+
+	func open_scenario_end() -> void:
+		opened.append(["scenario_end", {}])
+
+	func open_scenario_intro() -> void:
+		opened.append(["scenario_intro", {}])
+
+
+var ui: FakeUI
 var catcher: ErrCatcher
+var panels: Array = []
+
+
+func _root() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root
 
 
 func _start(opts: Dictionary, branches: bool = false) -> void:
+	if Game.data.is_empty(): # w run_tests autoload Game nie dostał jeszcze _ready
+		Game.data = SimData.game_data()
 	Game.new_game(opts)
 	Game.started = false # testy nie zapisują gry
 	Game.set_speed(0.0)
@@ -33,27 +98,46 @@ func _start(opts: Dictionary, branches: bool = false) -> void:
 	DebugTools.skip_time(Game, 4 * 60)
 	catcher = ErrCatcher.new()
 	OS.add_logger(catcher)
-	ui = load("res://ui/ui_root.gd").new()
-	(Engine.get_main_loop() as SceneTree).root.add_child(ui)
+	ui = FakeUI.new()
+	_root().add_child(ui)
 
 
 func _stop() -> void:
 	OS.remove_logger(catcher)
 	check(catcher.errors.is_empty(), "błędy skryptu: %s" % str(catcher.errors.slice(0, 5)))
+	for p in panels:
+		var p2: UIPanel = p
+		if is_instance_valid(p2.body):
+			p2.body.get_parent().remove_child(p2.body)
+			p2.body.free()
+		p2.free()
+	panels.clear()
 	if ui != null:
-		ui.windows.close(true)
-		ui.get_parent().remove_child(ui)
+		if OS.get_environment("P3_DEBUG") != "":
+			print("  polecenia z błędem: ", ui.errors, "\n  komunikaty: ", ui.toasts, "\n  okna: ", ui.opened.map(func(o: Array) -> String: return o[0]))
+		_root().remove_child(ui)
 		ui.free()
 		ui = null
 	Game.started = false
 
 
 func _open(name: String, args: Dictionary = {}) -> UIPanel:
-	var p: UIPanel = ui.open_panel(name, args)
-	check(p != null, "okno %s się nie otworzyło" % name)
-	if p != null:
-		ui.windows.refresh(true)
-		check(p.title() != "", "%s: pusty tytuł" % name)
+	var s: GDScript = load("res://ui/panels/%s.gd" % name)
+	if not check(s != null and s.can_instantiate(), "okno %s się nie wczytuje" % name):
+		return null
+	var p: UIPanel = s.new()
+	p.ui = ui
+	p.args = args
+	p.panel_name = name
+	p.body = VBoxContainer.new()
+	p.body.custom_minimum_size.x = 560
+	_root().add_child(p.body)
+	panels.append(p)
+	check(p.title() != "", "%s: pusty tytuł" % name)
+	p.build(p.body)
+	p.on_open()
+	p.refresh()
+	p.refresh()
 	return p
 
 
@@ -62,7 +146,9 @@ func _find(node: Node, part: String) -> Button:
 	for c in node.get_children():
 		if c.is_queued_for_deletion():
 			continue
-		if c is Button and (c as Button).text.contains(part) and (c as Button).is_visible_in_tree():
+		if c is CanvasItem and not (c as CanvasItem).visible:
+			continue # ukryte (np. inna zakładka)
+		if c is Button and (c as Button).text.contains(part):
 			return c
 		var r := _find(c, part)
 		if r != null:
@@ -78,7 +164,7 @@ func _press(p: UIPanel, part: String, must: bool = false) -> bool:
 	if b == null or b.disabled:
 		return false
 	b.pressed.emit()
-	ui.windows.refresh(true)
+	p.refresh()
 	return true
 
 
@@ -103,21 +189,22 @@ func test_rabbits_panel() -> void:
 		check(p.title().contains("🐇"), "tytuł z królikiem")
 		var t: Variant = p.get("tabs")
 		check_eq(t.current, "rabbits", "z animalId – zakładka Króliki")
+		_press(p, "Hodowca")
+		_press(p, "Skup")
+		t.select("care")
 		_press(p, "Nalej wody")
 		_press(p, "Posprzątaj")
 		_press(p, "Siano ×")
 		_press(p, "Oddziel samca", true)
 		check(not J.truthy(_building("hutch").get("breeding", true)), "samiec oddzielony")
 		_press(p, "Połącz parę", true)
-		_press(p, "Hodowca")
-		_press(p, "Skup")
 		t.select("buy")
 		var before: int = Game.sim.player().livestock.size()
 		_press(p, "♀ Samica")
 		check(Game.sim.player().livestock.size() >= before, "zakup królika")
 		t.select("build")
 		_press(p, "Rozbuduj")
-		ui.windows.refresh(true)
+		p.refresh()
 	_stop()
 
 
@@ -252,6 +339,8 @@ func test_scenario_panels() -> void:
 
 
 func test_helpers() -> void:
+	if Game.data.is_empty():
+		Game.data = SimData.game_data()
 	var d: Dictionary = Game.data
 	check_eq(P3.mods_text([{"param": "marketPrice", "op": "mul", "value": 0.85}, {"param": "x", "op": "add", "value": 2.0}]), "ceny na targu −15%, x +2")
 	check(P3.rarity_tag(d, "common") == null, "zwykła rasa bez plakietki")

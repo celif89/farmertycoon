@@ -71,7 +71,8 @@ func build(b: VBoxContainer) -> void:
 		pay_spin = SpinBox.new()
 		pay_spin.min_value = 1
 		pay_spin.max_value = 1000000
-		pay_spin.step = 10
+		pay_spin.step = 1
+		pay_spin.custom_arrow_step = 10
 		pay_spin.value = 10
 		pay_spin.suffix = "zł"
 		pay_spin.select_all_on_focus = true

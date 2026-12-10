@@ -120,7 +120,9 @@ func refresh() -> void:
 		var right: VBoxContainer = parts[1]
 		var nm := UIKit.label("%s %s%s" % [K.icon if K != null else "🌳", K.name if K != null else t.kind, " (stare drzewo)" if J.truthy(t.get("old")) else ""], "Bold")
 		text.add_child(nm)
-		text.add_child(UIKit.para(_tree_status(d, farm, t, season, year), "Note"))
+		var status := _tree_status(d, farm, t, season, year)
+		if status != "":
+			text.add_child(UIKit.para(status, "Note"))
 		if yields and float(J.nz(t.get("fruit"), 0.0)) > 0.0 and not ripe:
 			P3.bar(text, "dojrzewanie", float(J.nz(t.get("ripe"), 0.0)), "", 90.0)
 		var tid: String = t.id

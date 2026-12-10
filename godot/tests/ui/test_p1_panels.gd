@@ -54,6 +54,9 @@ func _root() -> Node:
 
 
 func _new_game(start: String = "kurnik") -> void:
+	# w testach bez sceny _ready autoloadu Game może jeszcze nie wczytać danych
+	if Game.data.is_empty():
+		Game.data = SimData.game_data()
 	Game.new_game({"start": start, "seed": 7.0, "mode": "free"})
 	Game.set_speed(0.0)
 
@@ -94,16 +97,38 @@ func _buttons(n: Node, out: Array) -> Array:
 	return out
 
 
-## Naciska każdy widoczny, włączony przycisk (po każdym – odświeżenie okna). Zwraca liczbę naciśniętych.
-func _press_all(p: UIPanel, skip: Array = []) -> int:
+## Widoczny w obrębie okna (bez sprawdzania samego okna-korzenia – w testach bez ekranu nie jest „widoczne”).
+func _shown(c: Node, top: Node) -> bool:
+	var n: Node = c
+	while n != null and n != top:
+		if n is CanvasItem and not (n as CanvasItem).visible:
+			return false
+		n = n.get_parent()
+	return n == top
+
+
+## Naciska po kolei widoczne, włączone przyciski (po każdym – odświeżenie okna i nowa lista, bo okno mogło się przebudować).
+## Pomija zakładki, kategorie tabeli handlu i przyciski o tekstach ze `skip`. Zwraca liczbę naciśniętych.
+func _press_all(p: UIPanel, skip: Array = [], root: Control = null, refresh: Callable = Callable()) -> int:
+	var top: Control = root if root != null else p.body
 	var n := 0
-	for b in _buttons(p.body, []):
-		var btn: Button = b
-		if not is_instance_valid(btn) or not btn.is_inside_tree() or not btn.is_visible_in_tree() or btn.disabled or skip.has(btn.text):
-			continue
-		btn.pressed.emit()
+	var i := 0
+	while i < 80:
+		var list: Array = []
+		for b in _buttons(top, []):
+			var btn: Button = b
+			if not _shown(btn, top) or btn.disabled or skip.has(btn.text) or btn.theme_type_variation.begins_with("Tab") or btn.get_parent().name == "Chips":
+				continue
+			list.append(btn)
+		if i >= list.size():
+			break
+		(list[i] as Button).pressed.emit()
 		n += 1
-		p.refresh()
+		i += 1
+		if refresh.is_valid():
+			refresh.call()
+		elif p != null:
+			p.refresh()
 	return n
 
 
@@ -117,6 +142,8 @@ func _check_results(where: String) -> void:
 
 
 func _ok_count(type: String) -> int:
+	if OS.has_environment("P1_DEBUG"):
+		print("  wyniki: ", _ui.results.map(func(x: Dictionary) -> String: return "%s=%s" % [x.cmd.get("type"), "ok" if x.r.get("ok", false) else x.r.get("error")]))
 	var n := 0
 	for x in _ui.results:
 		if x.cmd.get("type") == type and x.r.get("ok", false):
@@ -163,7 +190,11 @@ func test_coop_panel() -> void:
 		check(p.kind() == "coop:" + coop_id)
 		_close(p)
 	var p2 := _open("coop", {"id": coop_id})
-	check(_press_all(p2, ["👀 Pokaż na mapie"]) > 0, "są przyciski do naciśnięcia")
+	var pressed := 0
+	for tab in ["care", "animals", "breed", "build"]:
+		p2.get("t").call("select", tab)
+		pressed += _press_all(p2, ["👀 Pokaż na mapie"])
+	check(pressed > 0, "są przyciski do naciśnięcia")
 	check(_ok_count("collectEggs") + _ok_count("fillFeeder") + _ok_count("refillWater") + _ok_count("cleanCoop") > 0, "opieka działa")
 	_check_results("kurnik")
 	_close(p2)
@@ -172,7 +203,9 @@ func test_coop_panel() -> void:
 	DebugTools.skip_time(Game, 20 * 60)
 	for c in Game.sim.player().coops:
 		var p3 := _open("coop", {"id": c.id, "tab": "animals"})
-		_press_all(p3, ["👀 Pokaż na mapie"])
+		for tab in ["animals", "care", "breed", "build"]:
+			p3.get("t").call("select", tab)
+			_press_all(p3, ["👀 Pokaż na mapie"])
 		_check_results("kurnik (duże gospodarstwo)")
 		_close(p3)
 	# kurnik, którego nie ma – okno nie wywraca się
@@ -247,13 +280,13 @@ func test_trade_table_skup() -> void:
 	var tt: Control = T.create(host, "skup")
 	box.add_child(tt)
 	tt.call("refresh")
-	var n := 0
-	for b in _buttons(tt, []):
-		var btn: Button = b
-		if btn.is_inside_tree() and btn.is_visible_in_tree() and not btn.disabled:
-			btn.pressed.emit()
-			tt.call("refresh")
-			n += 1
+	# kategorie (każda raz), potem z powrotem „Wszystko”
+	for b in _buttons(tt.get("chips"), []):
+		(b as Button).pressed.emit()
+	tt.set("cat", "all")
+	tt.set("_sig", "")
+	tt.call("refresh")
+	var n := _press_all(null, [], tt, func() -> void: tt.call("refresh"))
 	check(n > 0, "tabela skupu ma przyciski")
 	check(_ok_count("skupSell") > 0, "sprzedaż do skupu")
 	_check_results("skup")

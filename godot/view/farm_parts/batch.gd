@@ -17,7 +17,8 @@ func _init(parent_node: Node3D, m: Mesh, mat: Material, cast_shadow: bool = true
 	parent = parent_node
 	mesh = m
 	material = mat
-	shadow = cast_shadow
+	# na telefonie/tablecie (renderer „mobile”) drobne rośliny bez cieni – cień to drugie rysowanie tysięcy brył
+	shadow = cast_shadow and RenderingServer.get_current_rendering_method() == "forward_plus"
 
 
 func begin() -> void:

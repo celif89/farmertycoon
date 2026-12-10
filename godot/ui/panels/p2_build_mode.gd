@@ -142,7 +142,7 @@ func _update_text() -> void:
 
 
 func _layout() -> void:
-	var vp := ui.get_viewport_rect().size if ui != null else get_viewport_rect().size
+	var vp: Vector2 = ui.get_viewport_rect().size if ui != null else get_viewport_rect().size
 	var w := minf(vp.x - 32.0, 560.0)
 	_text.custom_minimum_size.x = maxf(200.0, w - 40.0)
 	size = Vector2(w, 0)

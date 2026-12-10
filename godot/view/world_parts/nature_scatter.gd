@@ -103,7 +103,7 @@ func build(is_free: Callable, half: float = 97.0) -> Node3D:
 	tuft_mat.set_shader_parameter("snow", 1.0)
 	tuft_mat.set_shader_parameter("wind_amount", 0.072)
 	tuft_mat.set_shader_parameter("wind_max_h", 0.6)
-	_instanced("Tufts", Nature.geo("tuft"), tuft_mat, tufts, tuft_cols, false)
+	_instanced_chunks("Tufts", Nature.geo("tuft"), tuft_mat, tufts, tuft_cols, 6, 95.0)
 
 	# --- kwiatki (w gromadkach) ---
 	var fl: Array = []
@@ -176,6 +176,34 @@ func _col(c: Color, jitter: float = 0.04) -> Color:
 	var dl := (_rnd.next() - 0.5) * jitter
 	var out := Color.from_hsv(fposmod(c.h + dh, 1.0), c.s, c.v)
 	return out.lightened(dl * 2.0) if dl > 0.0 else out.darkened(-dl * 2.0)
+
+
+## Jak _instanced, ale w siatce chunks×chunks kawałków: kamera pomija kawałki poza kadrem,
+## a dalej niż `far` metrów kępki znikają (z daleka i tak ich nie widać) – mniej trójkątów na tablecie.
+func _instanced_chunks(node_name: String, mesh: Mesh, mat: Material, xfs: Array, cols: Array, chunks: int, far: float) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = node_name
+	root.add_child(holder)
+	var half := ViewLayout.half()
+	var groups := {}
+	for k in xfs.size():
+		var o: Vector3 = (xfs[k] as Transform3D).origin
+		var cx := clampi(int((o.x + half) / (2.0 * half) * chunks), 0, chunks - 1)
+		var cz := clampi(int((o.z + half) / (2.0 * half) * chunks), 0, chunks - 1)
+		var key := cx * chunks + cz
+		if not groups.has(key):
+			groups[key] = [[], []]
+		groups[key][0].append(xfs[k])
+		groups[key][1].append(cols[k])
+	var saved := root
+	root = holder
+	for key in groups:
+		var mmi := _instanced("%s%d" % [node_name, key], mesh, mat, groups[key][0], groups[key][1], false)
+		mmi.visibility_range_end = far
+		mmi.visibility_range_end_margin = 10.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	root = saved
+	return holder
 
 
 func _instanced(node_name: String, mesh: Mesh, mat: Material, xfs: Array, cols: Array, shadow: bool) -> MultiMeshInstance3D:

@@ -155,7 +155,7 @@ static func str(v: Variant) -> String:
 		TYPE_ARRAY:
 			var parts := PackedStringArray()
 			for x in v:
-				parts.append("" if x == null else str(x))
+				parts.append("" if x == null else J.str(x))
 			return ",".join(parts)
 		TYPE_DICTIONARY:
 			return "[object Object]"
@@ -514,7 +514,7 @@ static func fill_text(text: String, vars: Dictionary) -> String:
 		out += text.substr(pos, m.get_start() - pos)
 		var k := m.get_string(1)
 		var v: Variant = vars.get(k)
-		out += ("{" + k + "}") if v == null else str(v)
+		out += ("{" + k + "}") if v == null else J.str(v)
 		pos = m.get_end()
 	return out + text.substr(pos)
 

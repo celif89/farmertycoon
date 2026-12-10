@@ -445,7 +445,7 @@ static func cmd_buy_livestock(state: Dictionary, data: Dictionary, farm: Diction
 	})
 	# kupiona krowa daje mleko od razu (dziś ten sam udój co jutro)
 	if a.get("role") == "cow":
-		a.yieldToday = J.round(Params.param(data, farm, "milkYield", data.livestock.cow.milkPerDay * a.lactation * Livestock.beast_breed(data, a.breed).milk) * 10.0) / 10.0
+		a["yieldToday"] = J.round(Params.param(data, farm, "milkYield", data.livestock.cow.milkPerDay * a.lactation * Livestock.beast_breed(data, a.breed).milk) * 10.0) / 10.0
 	var events: Array = [{"type": "livestockBought", "farmId": farm.id, "animalId": a.id, "kind": kind, "breed": b0, "price": price, "buildingId": b.id, "name": a.get("name")}]
 	return {"ok": true, "events": events}
 
@@ -767,8 +767,8 @@ static func cmd_hire_helper(state: Dictionary, data: Dictionary, farm: Dictionar
 		farm["helpers"] = []
 	if float(farm.helpers.size()) >= Helpers.helper_slots(data, farm):
 		return _fail("tooManyHelpers")
-	var free: Array = Helpers.helper_candidates(state, data)
-	var chosen: Variant = name if J.truthy(name) and J.includes(free, name) else J.at(free, 0)
+	var free_list: Array = Helpers.helper_candidates(state, data)
+	var chosen: Variant = name if J.truthy(name) and J.includes(free_list, name) else J.at(free_list, 0)
 	if not J.truthy(chosen):
 		return _fail("noHelpers")
 	var h: Dictionary = Helpers.create_helper(state, data, chosen, farm)

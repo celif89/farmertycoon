@@ -73,7 +73,7 @@ static func cmd_holding_place(state: Dictionary, data: Dictionary, farm: Diction
 	if place == null or not J.eq(Capacity.species_of_place(data, place), holding_species(entry)):
 		return _fail("unknownBuilding")
 	# kogut nie zajmuje miejsca kur (własna grzęda) – limit kogutów pilnuje moveAnimal; tu prosto: kury i pisklęta
-	var takes_place := not (entry.get("kind") == "hen" and entry.animal.get("sex") == "rooster" and entry.animal.get("stage") == "adult")
+	var takes_place: bool = not (entry.get("kind") == "hen" and entry.animal.get("sex") == "rooster" and entry.animal.get("stage") == "adult")
 	if takes_place and Capacity.used_places(farm, place) >= Capacity.capacity_of(data, place):
 		return _fail("coopFull" if Capacity.is_coop_place(place) else "shedFull")
 	var a: Dictionary = entry.animal

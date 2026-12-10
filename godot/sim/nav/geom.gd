@@ -70,18 +70,18 @@ static func measure(points, opts: Dictionary = {}) -> Variant:
 	var cost: Array = [0.0]
 	var prev_heading: Variant = null
 	for i in range(1, pts.size()):
-		var len: float = dist(pts[i - 1], pts[i])
+		var seg_len: float = dist(pts[i - 1], pts[i])
 		var h: float = atan2(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z)
 		var k := 1.0
-		if turn_slow > 0.0 and prev_heading != null and len > 0.0:
+		if turn_slow > 0.0 and prev_heading != null and seg_len > 0.0:
 			var d: float = absf(h - prev_heading)
 			if d > PI:
 				d = PI * 2.0 - d
-			k += turn_slow * minf(3.0, d / maxf(0.3, len))
-		if len > 0.0:
+			k += turn_slow * minf(3.0, d / maxf(0.3, seg_len))
+		if seg_len > 0.0:
 			prev_heading = h
-		cum.append(cum[i - 1] + len)
-		cost.append(cost[i - 1] + len * k)
+		cum.append(cum[i - 1] + seg_len)
+		cost.append(cost[i - 1] + seg_len * k)
 	return {"pts": pts, "cum": cum, "cost": cost, "length": cum.back(), "totalCost": cost.back()}
 
 

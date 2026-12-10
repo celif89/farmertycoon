@@ -27,10 +27,10 @@ static func road_graph(data: Dictionary) -> Variant:
 		var a: String = ed[0]
 		var b: String = ed[1]
 		var kind = ed[2]
-		var len = NavGeom.dist(nodes.get(a), nodes.get(b))
-		adj[a].append({"to": b, "len": len, "kind": kind})
-		adj[b].append({"to": a, "len": len, "kind": kind})
-		edges.append({"a": a, "b": b, "kind": kind, "len": len})
+		var seg_len = NavGeom.dist(nodes.get(a), nodes.get(b))
+		adj[a].append({"to": b, "len": seg_len, "kind": kind})
+		adj[b].append({"to": a, "len": seg_len, "kind": kind})
+		edges.append({"a": a, "b": b, "kind": kind, "len": seg_len})
 	var g := {"nodes": nodes, "adj": adj, "edges": edges, "town": roads.get("town"), "west": roads.get("west")}
 	if _cache.size() >= _CACHE_MAX:
 		_cache.pop_front()

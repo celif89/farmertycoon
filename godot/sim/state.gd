@@ -171,7 +171,7 @@ static func remove_animal(state: Dictionary, data: Dictionary, farm, animal, rea
 
 ## Dorosłe pisklę: płeć i imię (rasa jest od wyklucia).
 static func grow_up_chick(state: Dictionary, data: Dictionary, farm, chick) -> Dictionary:
-	var rooster := SimRng.random(state) < data.balance.hens.roosterShare
+	var rooster: bool = SimRng.random(state) < data.balance.hens.roosterShare
 	chick["sex"] = "rooster" if rooster else "hen"
 	chick["stage"] = "adult"
 	chick["name"] = _random_name(state, data, farm, chick.sex)

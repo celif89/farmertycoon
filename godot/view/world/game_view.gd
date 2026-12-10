@@ -17,10 +17,18 @@ signal hover_changed(info: Dictionary)
 signal ground_clicked(pos: Vector3, screen_pos: Vector2)
 signal long_pressed(info: Dictionary, screen_pos: Vector2)
 
+## Zdarzenia, po których wszystkie warstwy od razu dopasowują się do stanu (jak syncAll w gameView.js).
+const SYNC_EVENTS := [
+	"henBought", "plotBought", "auctionWon", "auctionAnnounced", "auctionFailed", "collectorBought", "collectorSold",
+	"orderDone", "animalMoved", "coopUpgraded", "coopBuilt", "upgradeBought", "chickGrown", "broodHatched",
+	"incubatorHatched", "animalSold", "buildingBuilt", "buildingUpgraded", "livestockBought", "livestockSold",
+	"livestockMoved", "calfGrown", "pigletsWeaned", "bedBuilt", "bedRemoved", "calfBorn", "pigletsBorn",
+	"machineBought", "fieldLaidOut", "meadowSet", "rareHatched", "fieldWorkDone", "weatherDamage", "cropLost",
+]
+
 ## Warstwy w kolejności aktualizacji. Brakujący plik (jeszcze nieprzeniesiony) jest pomijany.
 const LAYER_SCRIPTS := [
 	["world", "res://view/layers/world_layer.gd"], # teren, drogi, staw, wieś, kościół, sklep, targ, natura
-	["probe", "res://view/layers/_probe_layer.gd"], # TYMCZASOWE – próba fundamentu
 	["seasons", "res://view/layers/seasons_layer.gd"], # śnieg, liście, odcienie pór roku, deszcz
 	["effects", "res://view/layers/effects_layer.gd"], # piórka, iskry, dym z kominów, chmury, świetliki, motyle
 	["plots", "res://view/layers/plots_layer.gd"], # działki, tabliczki „na sprzedaż”, licytacje
@@ -121,6 +129,28 @@ func _on_sim_event(e: Dictionary) -> void:
 	var st: Dictionary = Game.sim.state
 	for layer in layers:
 		layer.on_event(e, st)
+	if SYNC_EVENTS.has(e.get("type", "")):
+		sync_all()
+
+
+## Natychmiastowe dopasowanie wszystkich warstw do stanu (po zdarzeniach zmieniających gospodarstwa).
+func sync_all() -> void:
+	if Game.sim == null:
+		return
+	var st: Dictionary = Game.sim.state
+	_sync_t = 0.25
+	for layer in layers:
+		layer.sync(st)
+
+
+## Efekt z warstwy efektów, np. view.fx("sparkle", [pos, 8, Color("#fff2c0")]).
+## Bezpieczne, gdy warstwy efektów (jeszcze) nie ma albo nie zna tej nazwy.
+## Nazwy: feathers(pos, count), sparkle(pos, count, color), burst(pos, color, count), bubbles(pos, color),
+##        rare_flash(pos, color), fox_run(from, to), puff(pos), set_chimneys(list of Vector3)
+func fx(method: String, args: Array = []) -> void:
+	var e: Node = _layer_by_name.get("effects")
+	if e != null and e.has_method(method):
+		e.callv(method, args)
 
 
 ## Kontekst klatki dla warstw:

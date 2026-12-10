@@ -14,6 +14,8 @@ static var _ready := false
 const MODEL_SCRIPTS := [
 	"res://view/models/nature.gd",
 	"res://view/models/buildings.gd",
+	"res://view/models/coop.gd",
+	"res://view/models/people.gd",
 	"res://view/models/creatures.gd",
 	"res://view/models/farm.gd",
 	"res://view/models/plants.gd",

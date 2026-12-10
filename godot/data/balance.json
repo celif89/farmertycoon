@@ -1,0 +1,816 @@
+{
+  "_opis": "Liczby balansu gry. Zmieniaj tutaj, nie w kodzie. Czas: 1 rok = 4 pory × 7 dni.",
+  "time": {
+    "minutesPerDay": 1440,
+    "realSecondsPerDayAtSpeed1": 240,
+    "speeds": [
+      0,
+      1,
+      2,
+      4,
+      8
+    ],
+    "debugSpeeds": [
+      16,
+      64
+    ],
+    "startHour": 7,
+    "daysPerSeason": 10,
+    "weekdays": [
+      "Poniedziałek",
+      "Wtorek",
+      "Środa",
+      "Czwartek",
+      "Piątek",
+      "Sobota",
+      "Niedziela"
+    ],
+    "weekdaysShort": [
+      "pon",
+      "wt",
+      "śr",
+      "czw",
+      "pt",
+      "sob",
+      "nd"
+    ],
+    "seasons": [
+      {
+        "id": "spring",
+        "name": "Wiosna",
+        "icon": "🌱",
+        "sunrise": 5.5,
+        "sunset": 20.0,
+        "henWake": 6.0,
+        "henSleep": 19.5,
+        "layFactor": 1.1,
+        "feedFactor": 1.0,
+        "broodyChance": 0.035,
+        "eggPriceFactor": 1.0,
+        "demandFactor": 1.0
+      },
+      {
+        "id": "summer",
+        "name": "Lato",
+        "icon": "☀️",
+        "sunrise": 4.6,
+        "sunset": 21.0,
+        "henWake": 5.5,
+        "henSleep": 20.4,
+        "layFactor": 1.0,
+        "feedFactor": 1.0,
+        "broodyChance": 0.02,
+        "eggPriceFactor": 0.95,
+        "demandFactor": 1.0
+      },
+      {
+        "id": "autumn",
+        "name": "Jesień",
+        "icon": "🍂",
+        "sunrise": 6.5,
+        "sunset": 18.6,
+        "henWake": 7.0,
+        "henSleep": 18.0,
+        "layFactor": 0.8,
+        "feedFactor": 1.1,
+        "broodyChance": 0.01,
+        "eggPriceFactor": 1.05,
+        "demandFactor": 1.0
+      },
+      {
+        "id": "winter",
+        "name": "Zima",
+        "icon": "❄️",
+        "sunrise": 7.5,
+        "sunset": 16.6,
+        "henWake": 8.0,
+        "henSleep": 16.0,
+        "layFactor": 0.55,
+        "feedFactor": 1.3,
+        "broodyChance": 0.0,
+        "eggPriceFactor": 1.2,
+        "demandFactor": 1.0
+      }
+    ],
+    "holidays": [
+      {
+        "id": "easter",
+        "name": "Wielkanoc",
+        "season": 0,
+        "days": [
+          9,
+          10
+        ],
+        "eggPriceFactor": 1.6,
+        "demandFactor": 1.8
+      },
+      {
+        "id": "dozynki",
+        "name": "Dożynki",
+        "season": 2,
+        "days": [
+          3
+        ],
+        "eggPriceFactor": 1.1,
+        "demandFactor": 1.6
+      },
+      {
+        "id": "christmas",
+        "name": "Święta",
+        "season": 3,
+        "days": [
+          9,
+          10
+        ],
+        "eggPriceFactor": 1.5,
+        "demandFactor": 1.6
+      }
+    ],
+    "_opis": "Rok = 4 pory × daysPerSeason dni."
+  },
+  "start": {
+    "seed": 20240601,
+    "inventory": {
+      "egg": 0,
+      "feed": 3
+    },
+    "hens": 2,
+    "eggsInNest": 2,
+    "feederPortions": 0,
+    "hensAlreadyFed": true,
+    "playerColor": "#4f8fc0",
+    "playerName": "Twoje gospodarstwo",
+    "playerPlotId": "plot1"
+  },
+  "hens": {
+    "eggChancePerDay": 0.8,
+    "feedPortionsPerDay": 1,
+    "chickFeedShare": 0.25,
+    "layWindowStartHour": 7,
+    "layWindowEndHour": 11,
+    "nestWalkMinutes": 60,
+    "nestSitMinutes": 20,
+    "sadAfterHungryDays": 3,
+    "boughtAgeDays": 20,
+    "layDeclineStartDays": 80,
+    "layStopDays": 200,
+    "oldAgeDays": 120,
+    "chickGrowDays": 7,
+    "roosterShare": 0.45,
+    "overcrowdLayFactor": 0.6,
+    "maxBroodEggs": 6,
+    "broodGiveUpDays": 3,
+    "broodyMinNestEggs": 3,
+    "homegrownFeedFactor": 0.85,
+    "maxRoostersPerCoop": 2
+  },
+  "eggs": {
+    "spoilAfterDays": 2,
+    "fertileChance": 0.7
+  },
+  "hatching": {
+    "days": 3,
+    "broodyRate": 0.8,
+    "incubatorRate": 0.7,
+    "incubatorCapacity": 12,
+    "incubatorPowerPerDay": 1.5
+  },
+  "feed": {
+    "portionsPerBag": 40
+  },
+  "shop": {
+    "openHour": 6,
+    "eggDailyLimit": 20,
+    "farmLimitBase": 6,
+    "farmLimitPerRep": 0.08,
+    "creditLimit": -40,
+    "villagerEggPrice": 1.9,
+    "buys": {
+      "egg": 1.2,
+      "oldHen": 6,
+      "rooster": 18,
+      "chick": 7,
+      "eggPremium": 2.8,
+      "eggGolden": 18,
+      "potato": 0.12,
+      "cabbage": 0.15,
+      "pumpkin": 3,
+      "radish": 0.35,
+      "carrot": 0.22,
+      "lettuce": 0.45,
+      "parsley": 0.4,
+      "strawberry": 2.2,
+      "apple": 0.35,
+      "pear": 0.45,
+      "plum": 0.4,
+      "cherry": 1.1,
+      "honeyRapeseed": 11,
+      "honeyMulti": 12,
+      "honeyLime": 13,
+      "honeyBuckwheat": 13,
+      "honeyAcacia": 15,
+      "honeyDew": 15,
+      "wax": 12,
+      "pollen": 6
+    },
+    "sells": {
+      "feed": 8,
+      "hen": 15,
+      "rooster": 35,
+      "candler": 60,
+      "fenceUpgrade": 80,
+      "vaccination": 30,
+      "incubator": 150,
+      "insulation": 60,
+      "fuel": 0.7,
+      "fertilizer": 4.5,
+      "jar": 0.5,
+      "slugPellets": 6,
+      "syrup": 5,
+      "beeSuit": 40,
+      "wateringCan": 8,
+      "hay": 1.1,
+      "smoker": 15
+    },
+    "vetPrice": 25,
+    "premiumEggDailyLimit": 14
+  },
+  "market": {
+    "openWeekdays": [
+      2,
+      5
+    ],
+    "openHour": 6,
+    "closeHour": 13,
+    "batchMinutes": 30,
+    "historyDays": 14,
+    "qualityRepWeight": 0.004,
+    "dumpThreshold": 0.8,
+    "fairThreshold": 0.95,
+    "_opisProduce": "Warzywa na targu: sprzedaż od razu po cenie rynkowej; każda jednostka ponad dzisiejszy popyt zbija cenę o dropPerUnit.",
+    "_opisSeason": "seasonFactors (etap 5) – mnożnik ceny towaru w danej porze roku zamiast wspólnego mnożnika jajek (truskawki drogie na początku sezonu i poza nim, miód droższy zimą)."
+  },
+  "reputation": {
+    "start": 50,
+    "roofRescue": 5,
+    "contestWin": 8,
+    "healthyWeek": 1,
+    "fairSalePerEgg": 0.03,
+    "dumpPerEgg": -0.08,
+    "sickSalePerEgg": -0.1,
+    "orderDone": 1
+  },
+  "goals": [
+    {
+      "id": "sixHens",
+      "type": "henCount",
+      "target": 6,
+      "title": "Zbierz 6 kur",
+      "message": "Brawo! Masz już 6 kur – kurnik pełen gdakania. Sąsiedzi zaczynają gadać o nowym gospodarzu!"
+    },
+    {
+      "id": "market50",
+      "type": "stat",
+      "stat": "eggsSoldMarket",
+      "target": 50,
+      "title": "Sprzedaj 50 jajek na targu",
+      "message": "Twoje jajka znają już na całym targu. Kupcy pytają, czy będziesz w sobotę!"
+    },
+    {
+      "id": "orders5",
+      "type": "stat",
+      "stat": "ordersDone",
+      "target": 5,
+      "title": "Zrealizuj 5 zamówień od sąsiadów",
+      "message": "Wieś wie, że na tobie można polegać. Zamówień będzie coraz więcej!"
+    },
+    {
+      "id": "firstChicks",
+      "type": "stat",
+      "stat": "chicksHatched",
+      "target": 1,
+      "title": "Wychowaj pierwsze pisklęta",
+      "message": "Pip-pip! Żółte kuleczki biegają po wybiegu. Kwoka jest z siebie bardzo dumna."
+    },
+    {
+      "id": "firstPedigree",
+      "type": "bookRarity",
+      "target": 1,
+      "rarity": "pedigree",
+      "title": "Wyhoduj albo kup rasową kurę",
+      "message": "Pierwsza rasowa kura w gospodarstwie! Zajrzyj do Księgi kur – to dopiero początek kolekcji."
+    },
+    {
+      "id": "coopLevel2",
+      "type": "coopLevel",
+      "target": 2,
+      "title": "Rozbuduj kurnik do poziomu 2",
+      "message": "Nowy, większy kurnik stoi! Teraz zmieści się tu porządne stado."
+    },
+    {
+      "id": "firstPotatoes",
+      "type": "stat",
+      "stat": "potatoesHarvested",
+      "target": 1,
+      "title": "Zbierz pierwsze ziemniaki",
+      "message": "Pierwsze własne ziemniaki! Pachną ziemią i latem. Część na targ, część dla świń – a może na placki?"
+    },
+    {
+      "id": "beatHeniek",
+      "type": "wealthAbove",
+      "farmId": "farm2",
+      "target": 1,
+      "title": "Wyprzedź Heńka w rankingu",
+      "message": "Heniek drapie się po głowie – jesteś przed nim na tablicy ogłoszeń! Cała wieś o tym mówi."
+    },
+    {
+      "id": "firstMilk",
+      "type": "stat",
+      "stat": "milkSold",
+      "target": 1,
+      "title": "Sprzedaj pierwszy litr mleka",
+      "message": "Wóz ze zlewni zatrąbił pod twoją bramą. Bańki pełne – obora zaczyna na siebie zarabiać!"
+    },
+    {
+      "id": "hayForWinter",
+      "type": "inventory",
+      "item": "hay",
+      "target": 30,
+      "title": "Napełnij stodołę sianem przed zimą (30 kostek)",
+      "message": "Stodoła pachnie sianem. Krowy mogą spokojnie czekać na wiosnę."
+    },
+    {
+      "id": "pumpkinContest",
+      "type": "stat",
+      "stat": "pumpkinWins",
+      "target": 1,
+      "title": "Wygraj konkurs na największą dynię",
+      "message": "Twoja dynia jest najcięższa na dożynkach! Zdjęcie trafi do gazetki gminnej."
+    }
+  ],
+  "coopCare": {
+    "_opis": "Woda i czystość kurnika. water/dirt to 0..1. Zużycie na dzień = base + perFullCoop × zajętość.",
+    "waterUseBase": 0.1,
+    "waterUsePerFullCoop": 0.6,
+    "noWaterLayFactor": 0.5,
+    "dirtBase": 0.12,
+    "dirtPerFullCoop": 0.38,
+    "dirtyThreshold": 0.7,
+    "cleanThreshold": 0.3,
+    "dirtyDiseaseFactor": 2.2,
+    "cleanLayBonus": 1.06,
+    "cleanRepPerDay": 0.05,
+    "cleanStrawCost": 1
+  },
+  "helper": {
+    "_opis": "Pomocnicy ze wsi (kilku, limit wg poziomu). Etap 5.1: każdy ma REWIR (kurniki, budynki, ogródek, pole, pasieka), listę ZADAŃ w kolejności ważności, GODZINY pracy (hours) i budżet czasu: (do−od)×60×workShare minut dziennie; zadanie zajmuje taskDefs.minutes / (0,5 + umiejętność). Czego nie zdąży – trafia do raportu dnia z powodem (noTime, noFeed, noSkill, noSuit). Szablony (templates) ustawiają zadania i rewir jednym kliknięciem. Pasieka (bees) to osobna umiejętność – co piąty kandydat jest „pszczelarzem”; bez stroju pszczelarskiego pomocnik odmawia pracy przy ulach. tasks/slots – stary grafik (migracja zapisów).",
+    "names": [
+      "Staszek",
+      "Jurek",
+      "Zośka",
+      "Bartek",
+      "Kasia",
+      "Antek",
+      "Wojtek",
+      "Marysia",
+      "Franek"
+    ],
+    "wageBase": 3,
+    "wagePerSkill": 3,
+    "startSkill": 0.3,
+    "skillPerDay": 0.02,
+    "rounds": [
+      7,
+      10,
+      14,
+      18
+    ],
+    "absentBase": 0.12,
+    "festivalAbsent": 0.5,
+    "tasks": [
+      {
+        "id": "poultry",
+        "name": "Kury (jajka, pasza, woda, sprzątanie)",
+        "area": "poultry"
+      },
+      {
+        "id": "barn",
+        "name": "Obora i chlewik (dojenie, karmienie, woda, sprzątanie)",
+        "area": "barn"
+      },
+      {
+        "id": "field",
+        "name": "Pole (prace z kolejki)",
+        "area": "field"
+      },
+      {
+        "id": "bees",
+        "name": "Pasieka (rój, miód, dokarmianie, wylotki)",
+        "area": "bees"
+      },
+      {
+        "id": "none",
+        "name": "Wolne",
+        "area": null
+      }
+    ],
+    "slots": {
+      "morning": {
+        "name": "Rano",
+        "rounds": [
+          7,
+          10
+        ],
+        "fieldFrom": 7,
+        "fieldTo": 13
+      },
+      "afternoon": {
+        "name": "Po południu",
+        "rounds": [
+          14,
+          18
+        ],
+        "fieldFrom": 13,
+        "fieldTo": 19
+      }
+    },
+    "hours": {
+      "morning": {
+        "name": "Rano",
+        "from": 7,
+        "to": 13,
+        "wageFactor": 0.6
+      },
+      "afternoon": {
+        "name": "Po południu",
+        "from": 13,
+        "to": 19,
+        "wageFactor": 0.6
+      },
+      "day": {
+        "name": "Cały dzień",
+        "from": 7,
+        "to": 19,
+        "wageFactor": 1
+      }
+    },
+    "workShare": 0.5,
+    "areaByKind": {
+      "coop": "poultry",
+      "cowshed": "barn",
+      "pig": "barn",
+      "hutch": "barn",
+      "garden": "field",
+      "field": "field",
+      "apiary": "bees"
+    },
+    "taskDefs": {
+      "eggs": {
+        "name": "Zbiór jajek",
+        "icon": "🥚",
+        "minutes": 8,
+        "kinds": [
+          "coop"
+        ],
+        "perDay": 2
+      },
+      "milk": {
+        "name": "Dojenie",
+        "icon": "🥛",
+        "minutes": 5,
+        "perAnimal": true,
+        "kinds": [
+          "cowshed"
+        ],
+        "perDay": 2
+      },
+      "feed": {
+        "name": "Karmienie",
+        "icon": "🌾",
+        "minutes": 10,
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch"
+        ],
+        "perDay": 1
+      },
+      "water": {
+        "name": "Pojenie",
+        "icon": "💧",
+        "minutes": 6,
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch"
+        ],
+        "perDay": 1
+      },
+      "clean": {
+        "name": "Sprzątanie",
+        "icon": "🧹",
+        "minutes": 25,
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch"
+        ],
+        "perDay": 0.6
+      },
+      "scraps": {
+        "name": "Resztki od sąsiadów",
+        "icon": "🪣",
+        "minutes": 30,
+        "kinds": [
+          "pig"
+        ],
+        "perDay": 1
+      },
+      "gardenWater": {
+        "name": "Podlewanie ogródka",
+        "icon": "🚿",
+        "minutes": 3,
+        "perBed": true,
+        "kinds": [
+          "garden"
+        ],
+        "perDay": 0.5
+      },
+      "field": {
+        "name": "Prace z kolejki pola",
+        "icon": "🚜",
+        "minutes": 0,
+        "kinds": [
+          "garden",
+          "field"
+        ],
+        "perDay": 0
+      },
+      "bees": {
+        "name": "Pasieka",
+        "icon": "🐝",
+        "minutes": 12,
+        "perHive": true,
+        "kinds": [
+          "apiary"
+        ],
+        "perDay": 0.3
+      }
+    },
+    "templates": {
+      "drobiarz": {
+        "name": "Drobiarz",
+        "icon": "🐔",
+        "tasks": [
+          "eggs",
+          "feed",
+          "water",
+          "clean"
+        ],
+        "kinds": [
+          "coop"
+        ]
+      },
+      "oborowy": {
+        "name": "Oborowy",
+        "icon": "🐄",
+        "tasks": [
+          "milk",
+          "feed",
+          "water",
+          "clean",
+          "scraps"
+        ],
+        "kinds": [
+          "cowshed",
+          "pig",
+          "hutch"
+        ]
+      },
+      "ogrodnik": {
+        "name": "Ogrodnik",
+        "icon": "🥕",
+        "tasks": [
+          "gardenWater",
+          "field"
+        ],
+        "kinds": [
+          "garden",
+          "field"
+        ]
+      },
+      "pszczelarz": {
+        "name": "Pszczelarz",
+        "icon": "🐝",
+        "tasks": [
+          "bees"
+        ],
+        "kinds": [
+          "apiary"
+        ]
+      },
+      "zlota": {
+        "name": "Złota rączka",
+        "icon": "🔧",
+        "tasks": [
+          "milk",
+          "eggs",
+          "feed",
+          "water",
+          "clean",
+          "scraps",
+          "gardenWater",
+          "bees",
+          "field"
+        ],
+        "kinds": [
+          "coop",
+          "cowshed",
+          "pig",
+          "hutch",
+          "garden",
+          "field",
+          "apiary"
+        ]
+      }
+    },
+    "dutyTemplate": {
+      "poultry": "drobiarz",
+      "barn": "oborowy",
+      "field": "ogrodnik",
+      "bees": "pszczelarz"
+    },
+    "missedReasons": {
+      "noTime": "brak czasu",
+      "noFeed": "brak paszy w magazynie",
+      "noSkill": "brak umiejętności",
+      "noSuit": "brak stroju pszczelarskiego",
+      "noCash": "brak pieniędzy"
+    },
+    "skillAreas": {
+      "poultry": "Drób",
+      "barn": "Obora",
+      "field": "Pole",
+      "machines": "Maszyny",
+      "bees": "Pasieka"
+    },
+    "skillPerTask": 0.004,
+    "satisfaction": {
+      "start": 0.7,
+      "lowWage": 0.9,
+      "dropPerDay": 0.12,
+      "riseDaily": 0.04,
+      "quitBelow": 0.15,
+      "expectedPerSkill": 4
+    },
+    "beekeeperBonus": 0.35,
+    "beekeeperSkill": 0.5
+  },
+  "land": {
+    "_opis": "Działki na sprzedaż: cena = powierzchnia × pricePerM2 × mnożnik terenu × (przy drodze ? roadsideFactor : 1).",
+    "pricePerM2": 0.22,
+    "roadsideFactor": 1.4,
+    "terrainFactor": {
+      "łąka": 1.0,
+      "nieużytek": 0.7,
+      "skraj lasu": 0.85
+    },
+    "grid": 1,
+    "auctionEveryDays": [
+      12,
+      18
+    ],
+    "auctionNoticeDays": 3,
+    "auctionHour": 12,
+    "auctionMinFactor": 0.6
+  },
+  "collector": {
+    "buys": {
+      "hen": {
+        "common": 0,
+        "pedigree": 45,
+        "rare": 140,
+        "legendary": 600
+      },
+      "rooster": {
+        "common": 0,
+        "pedigree": 55,
+        "rare": 160,
+        "legendary": 700
+      },
+      "eggPremium": 3.5,
+      "eggGolden": 28
+    },
+    "sells": [
+      {
+        "breed": "greenleg",
+        "sex": "rooster",
+        "price": 95
+      },
+      {
+        "breed": "yellowleg",
+        "sex": "rooster",
+        "price": 90
+      },
+      {
+        "breed": "greenleg",
+        "sex": "hen",
+        "price": 70
+      },
+      {
+        "breed": "yellowleg",
+        "sex": "hen",
+        "price": 65
+      },
+      {
+        "breed": "crested",
+        "sex": "hen",
+        "price": 240,
+        "chance": 0.25
+      }
+    ],
+    "offersPerVisit": 2,
+    "openHour": 8,
+    "closeHour": 18
+  },
+  "orders": {
+    "targetActive": 4,
+    "maxTakenPerFarm": 2,
+    "fattenerMinWeight": 0.9,
+    "urgentHours": 30,
+    "urgentBonus": 1.3,
+    "failRep": -2,
+    "generateHour": 7,
+    "deliverHour": 8
+  },
+  "stand": {
+    "_opis": "Stoisko przy drodze (etap 5): przechodnie co godzinę (hours) kupują wystawione towary – szansa rośnie z reputacją. Cena = cena bazowa z targu × priceFactor.",
+    "hours": [
+      8,
+      19
+    ],
+    "chancePerHour": 0.4,
+    "repBonus": 0.004,
+    "priceFactor": 0.95,
+    "maxPerVisit": 2,
+    "maxPerSlot": 30
+  },
+  "capacityRules": {
+    "_opis": "Etap 5.1: pojemność to twardy limit. crowdShare – od tego zapełnienia (z młodymi w drodze) jest „ciasno”: więcej chorób (rabbits.crowdSick, livestock.*.crowdSick) i ostrzeżenie.",
+    "crowdShare": 0.8
+  },
+  "trade": {
+    "_opis": "Etap 5.1 – handel. Parametry towarów: items.json → trade { cat, skup (udział ceny targowej w skupie), market (model ceny na targu), skupPrice/skupRef (towary spoza targu), animal (zwierzęta) }. Skup w miasteczku kupuje wszystko, zawsze i bez limitu. Pośrednik (bez pomocnika) bierze prowizję od automatycznej sprzedaży.",
+    "categories": [
+      {
+        "id": "animals",
+        "name": "Zwierzęta",
+        "icon": "🐾"
+      },
+      {
+        "id": "eggs",
+        "name": "Jaja",
+        "icon": "🥚"
+      },
+      {
+        "id": "dairy",
+        "name": "Nabiał",
+        "icon": "🥛"
+      },
+      {
+        "id": "veg",
+        "name": "Warzywa",
+        "icon": "🥕"
+      },
+      {
+        "id": "fruit",
+        "name": "Owoce",
+        "icon": "🍎"
+      },
+      {
+        "id": "honey",
+        "name": "Pasieka",
+        "icon": "🍯"
+      },
+      {
+        "id": "grain",
+        "name": "Zboże i pasze",
+        "icon": "🌾"
+      },
+      {
+        "id": "other",
+        "name": "Inne",
+        "icon": "📦"
+      }
+    ],
+    "brokerFee": 0.1,
+    "brokerMarketFee": 2,
+    "autoSellHour": 16,
+    "stepPct": 0.05,
+    "beastSkup": 1,
+    "maxPriceFactor": 3
+  }
+}

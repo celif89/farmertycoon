@@ -1,0 +1,55 @@
+{
+  "_opis": "Miasteczko gminne za wsią (drogą na wschód): skup zboża, skup żywca, sklep z maszynami i paliwem, mechanik. Skup (etap 5.1) kupuje każdy towar – ceny w items.json → trade; tutaj zboże: ceny skupu zboża zależą od pory roku (po żniwach tanio, na przednówku drogo) i od tego, ile zboża sprzedano ostatnio. sells = co kupisz w miasteczku (paliwo, nawóz, siano, słoma, pasza).",
+  "name": "Miasteczko Gminne",
+  "openHours": [
+    7,
+    17
+  ],
+  "closedWeekdays": [
+    6
+  ],
+  "grain": {
+    "wheat": {
+      "base": 0.55
+    },
+    "barley": {
+      "base": 0.46
+    },
+    "rapeseed": {
+      "base": 1.05
+    },
+    "buckwheat": {
+      "base": 0.95
+    }
+  },
+  "grainSeason": {
+    "spring": 1.25,
+    "summer": 0.8,
+    "autumn": 0.95,
+    "winter": 1.1
+  },
+  "supplyDropPerKg": 0.0004,
+  "supplyRecovery": 0.12,
+  "minSupplyFactor": 0.55,
+  "pigPricePerKg": 1.0,
+  "pigNoise": 0.04,
+  "pigReversion": 0.2,
+  "quickSaleFactor": 0.75,
+  "dairy": {
+    "name": "Zlewnia mleka",
+    "pricePerLiter": 0.6,
+    "truckHour": 9.5,
+    "bonusFactor": 1.3,
+    "truckSpeed": 6,
+    "truckStopMin": 8
+  },
+  "fertilizerPrice": 4,
+  "seedsFromShop": true,
+  "sells": {
+    "fuel": 0.6,
+    "fertilizer": 4,
+    "hay": 0.9,
+    "straw": 0.5,
+    "feed": 7.5
+  }
+}

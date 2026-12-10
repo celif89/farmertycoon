@@ -1,0 +1,54 @@
+{
+  "_opis": "Etap 5.1: sprzęt automatyzujący rutynę (ulepszenia budynków). place: coop | hutch | pig (chlewik i zagroda świnki) | cowshed | garden (wszystkie grządki ogródka) | field (zagony pola) | apiary (wszystkie ule). task: czynność, którą urządzenie przejmuje (feed, water, eggs, clean, milk, weed, feedBees, swarm). cost – zakup, fee – opłata dzienna (prąd, woda, paliwo), unlock – nazwa funkcji z drzewka rozwoju (development.json → unlocks). capacityFactor – zasobnik: karmnik/koryto mieści tyle razy więcej (pasza na kilka dni). dirtFactor – brud przybywa wolniej. fromStore – wóz paszowy sam zadaje paszę z zapasów. moistureMin – ziemia nie schnie poniżej. weedsFactor – chwasty rosną wolniej. swarmFactor – rzadsze rójki.",
+  "devices": {
+    "coopHopper": { "name": "Karmnik automatyczny", "icon": "🌾", "place": "coop", "task": "feed", "cost": 45, "fee": 0, "unlock": "autoFeeder", "capacityFactor": 4, "desc": "Zasobnik paszy na kilka dni – wsypujesz kilka worków raz na tydzień zamiast codziennie." },
+    "coopValve": { "name": "Poidło z zaworem", "icon": "🚰", "place": "coop", "task": "water", "cost": 30, "fee": 0.15, "unlock": "autoWater", "desc": "Woda dolewa się sama (mała opłata za wodę)." },
+    "eggBelt": { "name": "Taśma na jajka", "icon": "🥚", "place": "coop", "task": "eggs", "cost": 80, "fee": 0.2, "unlock": "eggBelt", "desc": "Jajka z gniazd zjeżdżają do skrzynki i co godzinę trafiają do magazynu (prąd)." },
+    "slattedFloor": { "name": "Podłoga rusztowa", "icon": "🪵", "place": "coop", "task": "clean", "cost": 55, "fee": 0, "unlock": "slattedFloor", "dirtFactor": 0.35, "desc": "Odchody spadają pod ruszt – sprzątasz kilka razy rzadziej." },
+    "rabbitRack": { "name": "Paśnik", "icon": "🌾", "place": "hutch", "task": "feed", "cost": 20, "fee": 0, "unlock": "rabbitAuto", "capacityFactor": 3, "desc": "Paśnik z zasobnikiem – siano i pasza na kilka dni." },
+    "nippleDrinker": { "name": "Poidło smoczkowe", "icon": "🚰", "place": "hutch", "task": "water", "cost": 15, "fee": 0.05, "unlock": "rabbitAuto", "desc": "Króliki piją ze smoczków podłączonych do zbiornika – woda zawsze jest." },
+    "rabbitTray": { "name": "Wysuwana kuweta", "icon": "🧹", "place": "hutch", "task": "clean", "cost": 20, "fee": 0, "unlock": "rabbitTray", "dirtFactor": 0.4, "desc": "Kuwetę się wysuwa i wysypuje – sprzątanie rzadziej." },
+    "pigHopper": { "name": "Paśnik zasypowy", "icon": "🌾", "place": "pig", "task": "feed", "cost": 50, "fee": 0, "unlock": "pigAuto", "capacityFactor": 3, "desc": "Zasyp na kilka dni – świnie same się obsługują." },
+    "pigDrinker": { "name": "Poidło dla świń", "icon": "🚰", "place": "pig", "task": "water", "cost": 25, "fee": 0.1, "unlock": "pigAuto", "desc": "Poidło z zaworem – woda dolewa się sama." },
+    "pigSlats": { "name": "Ruszt", "icon": "🪵", "place": "pig", "task": "clean", "cost": 60, "fee": 0, "unlock": "pigSlats", "dirtFactor": 0.4, "desc": "Podłoga rusztowa – sprzątasz rzadziej." },
+    "cowDrinker": { "name": "Poidła miskowe", "icon": "🚰", "place": "cowshed", "task": "water", "cost": 40, "fee": 0.15, "unlock": "cowshed", "desc": "Krowa naciska pyskiem i woda leci – bez noszenia wiader." },
+    "feedWagon": { "name": "Wóz paszowy", "icon": "🚜", "place": "cowshed", "task": "feed", "cost": 180, "fee": 0.6, "unlock": "feedWagon", "capacityFactor": 2, "fromStore": true, "desc": "Co rano sam zadaje paszę z zapasów (kiszonka, siano, zboże). Paliwo – opłata dzienna." },
+    "pipelineMilker": { "name": "Dojarka przewodowa", "icon": "🥛", "place": "cowshed", "task": "milk", "cost": 260, "fee": 0.5, "unlock": "pipelineMilker", "desc": "Mleko płynie rurami prosto do zbiornika – dojenie samo na początku każdego dojenia." },
+    "manureScraper": { "name": "Zgarniacz obornika", "icon": "🧹", "place": "cowshed", "task": "clean", "cost": 120, "fee": 0.2, "unlock": "manureScraper", "dirtFactor": 0.3, "desc": "Zgarniacz sam wypycha obornik z korytarza – sprzątasz kilka razy rzadziej." },
+    "dripLine": { "name": "Linia kroplująca", "icon": "💧", "place": "garden", "task": "water", "cost": 70, "fee": 0.2, "unlock": "dripLine", "moistureMin": 0.5, "desc": "Wąż z kroplownikami wzdłuż grządek – ogródek nie schnie." },
+    "mulch": { "name": "Ściółkowanie", "icon": "🍂", "place": "garden", "task": "weed", "cost": 25, "fee": 0, "unlock": "mulch", "weedsFactor": 0.35, "desc": "Słoma i kora między roślinami – chwasty rosną kilka razy wolniej." },
+    "sprinkler": { "name": "Deszczownia", "icon": "💦", "place": "field", "task": "water", "cost": 240, "fee": 0.8, "unlock": "sprinkler", "moistureMin": 0.4, "desc": "Deszczownia na polu – susza nie niszczy zagonów." },
+    "beeFeeders": { "name": "Podkarmiaczki", "icon": "🍯", "place": "apiary", "task": "feedBees", "cost": 40, "fee": 0, "unlock": "beeFeeders", "desc": "Jesienią syrop sam trafia do uli, które mają za mało zapasów (płacisz za syrop)." },
+    "beeTrough": { "name": "Poidło z pływakiem", "icon": "🚰", "place": "apiary", "task": "water", "cost": 20, "fee": 0.05, "unlock": "beeFeeders", "desc": "Poidło dla pszczół napełnia się samo." },
+    "swarmNet": { "name": "Siatka antyrojowa", "icon": "🕸️", "place": "apiary", "task": "swarm", "cost": 60, "fee": 0, "unlock": "swarmNet", "swarmFactor": 0.4, "desc": "Kraty odgrodowe i siatka – rójki zdarzają się rzadziej." }
+  },
+  "places": {
+    "coop": { "name": "Kurnik", "icon": "🐔" },
+    "hutch": { "name": "Króliki", "icon": "🐇" },
+    "pig": { "name": "Świnie", "icon": "🐖" },
+    "cowshed": { "name": "Obora", "icon": "🐄" },
+    "garden": { "name": "Ogródek", "icon": "🥕" },
+    "field": { "name": "Pole", "icon": "🌾" },
+    "apiary": { "name": "Pasieka", "icon": "🐝" }
+  },
+  "round": {
+    "_opis": "Obchód gospodarza (przycisk 🚶): jednym kliknięciem proste czynności w miejscach bez pomocnika – zbiór, karmienie i pojenie z zapasów, sprzątanie, dojenie, resztki od sąsiadów. Nie sprzedaje, nie sieje, nie rozmnaża. unlock – funkcja z progression.json → unlocks.",
+    "unlock": "farmRound",
+    "cleanAbove": 0.5,
+    "waterBelow": 0.6
+  },
+  "attention": {
+    "_opis": "Ikony uwagi nad budynkami: kiedy coś wymaga ręki gospodarza. feedDays – pasza w karmniku/korycie na mniej niż tyle dni; nestShare – gniazda zapełnione w takiej części (pełne gniazdo); dirt i water – progi.",
+    "feedDays": 0.5,
+    "nestShare": 0.5,
+    "dirt": 0.7,
+    "water": 0.25
+  },
+  "routine": {
+    "_opis": "Pomiar (4d): które polecenia gracza to rutyna (codzienne obejście), a które decyzje. Reszta poleceń = decyzja. fieldWork liczy się jako rutyna tylko dla akcji z routineFieldActions. Polecenia pomocników, maszyn i obchodu (byHelper, byMachine, byRound) nie liczą się – sam obchód to jedna akcja rutynowa.",
+    "commands": ["collectEggs", "fillFeeder", "refillWater", "cleanCoop", "milk", "feedTrough", "waterBuilding", "cleanBuilding", "collectScraps", "feedBees", "waterBees", "setEntrance", "inspectHive", "farmRound"],
+    "routineFieldActions": ["water", "weed"],
+    "ignore": ["setHelperTasks", "setHelperWage", "setAutoSell", "marketSetPrice", "helperRefuse", "eventChoice", "setDifficulty"],
+    "historyDays": 60
+  }
+}

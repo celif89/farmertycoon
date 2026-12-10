@@ -1,0 +1,253 @@
+{
+  "_opis": "Doświadczenie (PD), poziomy i odblokowania. Próg na kolejny poziom = base × poziom^exponent.",
+  "xpCurve": {
+    "base": 65,
+    "exponent": 1.4
+  },
+  "maxLevel": 16,
+  "xp": {
+    "eggCollected": 4,
+    "eggSoldShop": 3,
+    "eggSoldMarket": 4,
+    "eggSoldWholesale": 1,
+    "chickHatched": 15,
+    "chickGrown": 10,
+    "goalCompleted": 150,
+    "eventResolved": 25,
+    "miniTask": 50,
+    "contestWin": 80,
+    "contestEntry": 15,
+    "henBought": 15,
+    "coopUpgraded": 80,
+    "coopBuilt": 80,
+    "upgradeBought": 30,
+    "firstTime": 60,
+    "orderDone": 40,
+    "careTask": 2,
+    "rareHatched": 60,
+    "legendaryHatched": 300,
+    "collectorTrade": 20,
+    "plotBought": 60,
+    "bedSown": 8,
+    "bedHarvested": 14,
+    "hayMown": 20,
+    "milked": 3,
+    "calfBorn": 40,
+    "pigSold": 18,
+    "machineBought": 40,
+    "buildingBuilt": 60,
+    "serviceDone": 30,
+    "fieldWork": 3,
+    "contestWinPumpkin": 80,
+    "kitsBorn": 10,
+    "rabbitsSold": 4,
+    "honeyHarvested": 6,
+    "swarmCaught": 40,
+    "treePlanted": 15,
+    "fruitPicked": 2,
+    "scrapsCollected": 3, "hiveInspected": 5,
+    "standSale": 1
+  },
+  "firsts": {
+    "collectEggs": "Pierwsze zebrane jajka",
+    "fillFeeder": "Pierwsze karmienie",
+    "sellShop": "Pierwsza sprzedaż u Krysi",
+    "sellMarket": "Pierwsza sprzedaż na targu",
+    "buyHen": "Pierwsza kupiona kura",
+    "buyRooster": "Pierwszy kogut",
+    "candle": "Pierwsze prześwietlanie",
+    "hatch": "Pierwszy wylęg",
+    "upgradeCoop": "Pierwsza rozbudowa",
+    "buildCoop": "Drugi kurnik",
+    "order": "Pierwsze zamówienie",
+    "pedigree": "Pierwsza kura rasowa",
+    "plot": "Pierwsza kupiona działka",
+    "helper": "Pierwszy pomocnik",
+    "clean": "Pierwsze sprzątanie kurnika",
+    "plowBed": "Pierwsza orka",
+    "sowBed": "Pierwszy siew",
+    "harvest": "Pierwsze żniwa",
+    "mow": "Pierwsze koszenie",
+    "milk": "Pierwsze dojenie",
+    "sellMilk": "Pierwszy litr mleka w zlewni",
+    "pigSold": "Pierwszy tucznik sprzedany",
+    "calf": "Pierwsze cielę",
+    "tractor": "Własny ciągnik",
+    "mill": "Pierwsza pasza z własnego zboża",
+    "fertilize": "Pierwsze nawożenie",
+    "gardenBed": "Pierwsza grządka",
+    "greenhouse": "Pierwszy tunel foliowy",
+    "kits": "Pierwsze króliczęta",
+    "rabbit": "Pierwszy królik",
+    "rabbitSold": "Pierwszy sprzedany królik",
+    "scraps": "Pierwsze resztki od sąsiadów",
+    "colony": "Pierwsza rodzina pszczela",
+    "honey": "Pierwszy miód",
+    "swarm": "Pierwszy złapany rój", "inspect": "Pierwszy przegląd ula", "beeWater": "Pierwsze poidło dla pszczół",
+    "tree": "Pierwsze posadzone drzewo",
+    "fruit": "Pierwsze owoce z sadu"
+  },
+  "unlocks": {
+    "4": [
+      "land",
+      "farmRound"
+    ],
+    "6": [
+      "helper"
+    ],
+    "9": [
+      "helper2"
+    ],
+    "13": [
+      "helper3"
+    ]
+  },
+  "unlockNames": {
+    "farmRound": "Obchód gospodarza",
+    "autoWater": "Poidło z zaworem",
+    "autoFeeder": "Karmnik automatyczny",
+    "slattedFloor": "Podłoga rusztowa",
+    "eggBelt": "Taśma na jajka",
+    "rabbitAuto": "Paśnik i poidło dla królików",
+    "rabbitTray": "Wysuwana kuweta",
+    "pigAuto": "Paśnik zasypowy i poidło dla świń",
+    "pigSlats": "Ruszt w chlewiku",
+    "feedWagon": "Wóz paszowy",
+    "manureScraper": "Zgarniacz obornika",
+    "pipelineMilker": "Dojarka przewodowa",
+    "mulch": "Ściółkowanie",
+    "dripLine": "Linia kroplująca",
+    "sprinkler": "Deszczownia",
+    "beeFeeders": "Podkarmiaczki i poidło",
+    "swarmNet": "Siatka antyrojowa",
+    "market": "Targ we wsi",
+    "rooster": "Kogut w sklepie",
+    "candler": "Owoskop (prześwietlanie jajek)",
+    "fenceUpgrade": "Mocny płot",
+    "coopLevel2": "Rozbudowa kurnika do poziomu 2",
+    "secondCoop": "Drugi kurnik",
+    "vaccination": "Szczepienia kur",
+    "incubator": "Inkubator",
+    "coopLevel3": "Rozbudowa kurnika do poziomu 3",
+    "insulation": "Ocieplenie kurnika",
+    "land": "Kupowanie działek i licytacje",
+    "helper": "Pomocnik ze wsi",
+    "field": "Pole: zagony, orka i siew ręcznie",
+    "meadow": "Łąka: koszenie siana i pastwisko",
+    "cellar": "Piwniczka na ziemniaki i warzywa",
+    "granary": "Spichlerz na zboże",
+    "tractor": "Stary ciągnik (miasteczko)",
+    "plow": "Pług do ciągnika",
+    "barn": "Stodoła na siano i kiszonkę",
+    "mill": "Śrutownik – pasza z własnego zboża",
+    "cowshed": "Obora i krowy",
+    "dairy": "Zlewnia mleka",
+    "helper2": "Drugi pomocnik",
+    "pigsty": "Chlewik i tucz świń",
+    "seeder": "Siewnik",
+    "trailer": "Przyczepa z rozrzutnikiem",
+    "mower": "Kosiarka",
+    "sprayer": "Opryskiwacz",
+    "sow": "Maciora i prosięta",
+    "bull": "Byk w oborze",
+    "barn2": "Większe magazyny",
+    "milker": "Dojarka",
+    "combine": "Kombajn",
+    "cowshed2": "Rozbudowa obory",
+    "pigsty2": "Rozbudowa chlewika",
+    "newTractor": "Nowy ciągnik",
+    "helper3": "Trzeci pomocnik",
+    "cowshed3": "Duża obora",
+    "pigsty3": "Duży chlewik",
+    "coop": "Kurnik",
+    "poultryBreeds": "Rasowe kury",
+    "garden": "Ogródek (grządki)",
+    "garden2": "Więcej grządek",
+    "greenhouse": "Szklarnia foliowa",
+    "rabbits": "Króliki w klatkach",
+    "rabbitPen": "Zagroda z wybiegiem",
+    "rabbitBreeds": "Rasowe króliki",
+    "rabbitHall": "Duża króliczarnia",
+    "pigPen": "Zagroda dla świnki",
+    "scraps": "Resztki od sąsiadów",
+    "bees": "Ule i pszczoły",
+    "apiary": "Pasieka (do 6 uli)",
+    "roadStand": "Stoisko przy drodze",
+    "extractor": "Miodarka",
+    "beePavilion": "Pawilon pszczeli",
+    "queens": "Matki od hodowcy",
+    "orchard": "Sad: zbiór owoców",
+    "saplings": "Nowe nasadzenia",
+    "fruitStand": "Lepsza cena owoców",
+    "potatoPatch": "Zagon ziemniaków"
+  },
+  "legacyUnlocks": {
+    "2": [
+      "market",
+      "rooster"
+    ],
+    "3": [
+      "candler",
+      "fenceUpgrade"
+    ],
+    "4": [
+      "coopLevel2",
+      "land"
+    ],
+    "5": [
+      "secondCoop",
+      "vaccination"
+    ],
+    "6": [
+      "incubator",
+      "helper"
+    ],
+    "7": [
+      "coopLevel3",
+      "insulation",
+      "field",
+      "meadow",
+      "cellar",
+      "granary"
+    ],
+    "8": [
+      "tractor",
+      "plow",
+      "barn",
+      "mill"
+    ],
+    "9": [
+      "cowshed",
+      "dairy",
+      "helper2"
+    ],
+    "10": [
+      "pigsty",
+      "seeder",
+      "trailer"
+    ],
+    "11": [
+      "mower",
+      "sprayer",
+      "sow",
+      "bull",
+      "barn2"
+    ],
+    "12": [
+      "milker",
+      "combine",
+      "cowshed2",
+      "pigsty2"
+    ],
+    "13": [
+      "newTractor",
+      "helper3"
+    ],
+    "14": [
+      "cowshed3",
+      "pigsty3"
+    ]
+  },
+  "_opisLegacy": "legacyUnlocks – stara drabina odblokowań (do etapu 4). Używana tylko przy migracji zapisu: stara gra dostaje szczeble rozwoju odpowiadające poziomowi.",
+  "_opisUnlocks": "Od etapu 5 poziom gospodarza odblokowuje tylko wspólne rzeczy (działki, pomocnicy). Resztę – gałęzie gospodarstwa – wybiera gracz w drzewku rozwoju (development.json)."
+}

@@ -1,0 +1,468 @@
+{
+  "_opis": "Starty nowej gry (etap 5). freeRungs – szczeble drzewka rozwoju za darmo; setup – z czym zaczynasz (czyta src/sim/starts.js); tutorial – 3–5 dymków (anchor = obiekt w świecie, doneOn = zdarzenie symulacji kończące krok, doneIf – dodatkowe pola zdarzenia); goals – własne pierwsze cele w HUD, then – wspólne cele z balance.json → goals dopisane po nich. aiRungs – kolejność kupowania szczebli przez bota z tym startem (przed listą z profilu ai.json); cashBonus wyrównuje siłę startów (balans: docs/BALANS.md). Boty wybierają start wg charakteru: ai.json → profiles.*.starts.",
+  "order": [
+    "kurnik",
+    "ogrodek",
+    "swinka",
+    "pasieka"
+  ],
+  "default": "kurnik",
+  "starts": {
+    "kurnik": {
+      "name": "Kurnik",
+      "icon": "🐔",
+      "branch": "poultry",
+      "difficulty": 1,
+      "summary": "2 kury i mały kurnik",
+      "rhythm": "Codzienny drobny dochód, dużo małych decyzji, targ od pierwszego dnia.",
+      "aiRungs": ["poultry2", "garden1", "poultry3", "garden2", "rabbits1", "poultry4"],
+      "freeRungs": [
+        "poultry1"
+      ],
+      "cashBonus": 20,
+      "setup": {
+        "coop": true,
+        "hens": 3,
+        "eggsInNest": 2,
+        "inventory": {
+          "feed": 3
+        }
+      },
+      "tutorial": [
+        {
+          "anchor": "playerCoop",
+          "title": "Witaj w Kokoszkowie!",
+          "text": "Masz dwie kury i mały kurnik (z niebieską tabliczką). Kury zniosły już jajka – kliknij kurnik i zbierz je.",
+          "doneOn": "eggsCollected"
+        },
+        {
+          "anchor": "playerCoop",
+          "title": "Nakarm kury",
+          "text": "Karmnik jest pusty! Głodne kury nie znoszą jajek. W oknie kurnika wsyp worek paszy do karmnika.",
+          "doneOn": "feederFilled"
+        },
+        {
+          "anchor": "shop",
+          "title": "Do sklepu!",
+          "text": "Zanieś jajka do sklepu „U Krysi” we wsi (ten z koszykiem nad dachem) i sprzedaj je.",
+          "doneOn": "sold"
+        },
+        {
+          "anchor": "shop",
+          "title": "Więcej kur = więcej jajek",
+          "text": "Za uzbierane pieniądze kup w sklepie nową kurę. Twój cel: 6 kur! Każdy poziom daje punkt rozwoju (🌳) – możesz zacząć nową gałąź gospodarstwa.",
+          "doneOn": "henBought"
+        }
+      ],
+      "goals": [],
+      "then": [
+        "sixHens",
+        "market50",
+        "orders5",
+        "firstChicks",
+        "firstPedigree",
+        "coopLevel2",
+        "firstPotatoes",
+        "beatHeniek",
+        "firstMilk",
+        "hayForWinter",
+        "pumpkinContest"
+      ]
+    },
+    "ogrodek": {
+      "name": "Ogródek i króliki",
+      "icon": "🥕",
+      "branch": "garden",
+      "difficulty": 2,
+      "summary": "4 grządki 2×2 m z marchewką i rzodkiewką, 2 króliki w klatce, konewka",
+      "rhythm": "Sezonowo: pogoda, podlewanie, zbiory. Marchew sprzedać czy dać królikom? Króliki szybko się mnożą.",
+      "aiRungs": ["garden2", "rabbits2", "poultry1", "rabbits3", "garden3", "poultry2", "apiary1", "orchard1"],
+      "freeRungs": [
+        "garden1",
+        "rabbits1"
+      ],
+      "cashBonus": 200,
+      "setup": {
+        "gardenBeds": [
+          {
+            "crop": "radish",
+            "growth": 0.45
+          },
+          {
+            "crop": "radish",
+            "growth": 0.35
+          },
+          {
+            "crop": "carrot",
+            "growth": 0.25
+          },
+          {
+            "crop": "carrot",
+            "growth": 0.2
+          }
+        ],
+        "hutch": true,
+        "rabbits": [
+          {
+            "sex": "f",
+            "breed": "rabbitGrey"
+          },
+          {
+            "sex": "m",
+            "breed": "rabbitWhite"
+          }
+        ],
+        "inventory": {
+          "hay": 6,
+          "carrot": 4
+        },
+        "upgrades": {
+          "wateringCan": true
+        },
+        "hens": 0
+      },
+      "tutorial": [
+        {
+          "anchor": "playerGarden",
+          "title": "Twój ogródek",
+          "text": "Cztery grządki: rzodkiewka i marchew już kiełkują. W suche dni ziemia wysycha – kliknij grządkę i podlej ją konewką.",
+          "doneOn": "fieldWorkDone",
+          "doneIf": {
+            "action": "water"
+          }
+        },
+        {
+          "anchor": "playerHutch",
+          "title": "Króliki",
+          "text": "W klatce mieszka para królików. Kliknij klatkę i daj im siana albo marchewki do żłobu, i nalej wody.",
+          "doneOn": "troughFilled"
+        },
+        {
+          "anchor": "playerGarden",
+          "title": "Zbiory",
+          "text": "Rzodkiewka rośnie bardzo szybko. Gdy dojrzeje, zbierz ją – część zostaw królikom, resztę sprzedaj.",
+          "doneOn": "fieldWorkDone",
+          "doneIf": {
+            "action": "harvest"
+          }
+        },
+        {
+          "anchor": "shop",
+          "title": "Sprzedaż",
+          "text": "Warzywa kupi Krysia w sklepie, a na targu (środa i sobota) dostaniesz więcej. Młode króliki sprzedasz w skupie w miasteczku.",
+          "doneOn": "sold"
+        },
+        {
+          "anchor": "playerHutch",
+          "title": "Uwaga na tłok!",
+          "text": "Króliki mnożą się bardzo szybko. Pilnuj miejsca w klatce – w ścisku chorują. Za punkt rozwoju (🌳) zbudujesz zagrodę z wybiegiem.",
+          "doneOn": "kitsBorn"
+        }
+      ],
+      "goals": [
+        {
+          "id": "firstRadish",
+          "type": "stat",
+          "stat": "gardenKg",
+          "target": 5,
+          "title": "Zbierz 5 kg warzyw z ogródka",
+          "message": "Pierwsze własne warzywa! Rzodkiewka chrupie, marchewka słodka – sąsiedzi już pytają, czy coś sprzedasz."
+        },
+        {
+          "id": "firstKits",
+          "type": "stat",
+          "stat": "kitsBorn",
+          "target": 1,
+          "title": "Doczekaj się pierwszych króliczków",
+          "message": "W budce coś się rusza – małe króliczki! Za kilka dni będą kicać po klatce."
+        },
+        {
+          "id": "rabbitsSold5",
+          "type": "stat",
+          "stat": "rabbitsSold",
+          "target": 5,
+          "title": "Sprzedaj 5 królików",
+          "message": "Skup w miasteczku chętnie bierze twoje króliki. Ogródek i klatki zaczynają na siebie zarabiać!"
+        },
+        {
+          "id": "eightBeds",
+          "type": "gardenBeds",
+          "target": 8,
+          "title": "Powiększ ogródek do 8 grządek",
+          "message": "Ogródek rośnie! Teraz możesz uprawiać więcej warzyw i dla siebie, i dla królików."
+        }
+      ],
+      "then": [
+        "orders5",
+        "beatHeniek",
+        "firstPotatoes",
+        "hayForWinter",
+        "pumpkinContest"
+      ]
+    },
+    "swinka": {
+      "name": "Świnka",
+      "icon": "🐷",
+      "branch": "pigs",
+      "difficulty": 1,
+      "summary": "1 warchlak w małej zagrodzie i zagonek ziemniaków",
+      "rhythm": "Mało decyzji, ale duże: cierpliwy tucz i jednorazowy duży zarobek. Codziennie resztki od sąsiadów.",
+      "aiRungs": ["garden1", "pigs2", "poultry1", "garden2", "pigs3", "poultry2", "pigs4", "garden3"],
+      "freeRungs": [
+        "pigs1"
+      ],
+      "cashBonus": 0,
+      "setup": {
+        "pigPen": true,
+        "piglets": 1,
+        "pigletWeight": 15,
+        "potatoPatch": [
+          {
+            "crop": "potato",
+            "growth": 0.1
+          },
+          {
+            "crop": "potato",
+            "growth": 0.05
+          }
+        ],
+        "inventory": {
+          "potato": 12,
+          "feed": 2
+        },
+        "hens": 0
+      },
+      "tutorial": [
+        {
+          "anchor": "playerPigPen",
+          "title": "Twoja świnka",
+          "text": "W zagrodzie mieszka mały warchlak. Kliknij zagrodę i nasyp mu ziemniaków do koryta, nalej wody.",
+          "doneOn": "troughFilled"
+        },
+        {
+          "anchor": "scraps",
+          "title": "Resztki od sąsiadów",
+          "text": "Rano sąsiedzi wystawiają przed domy wiadra z resztkami (dymki nad dachami). Zbierz je – to darmowa pasza i lepsza opinia we wsi.",
+          "doneOn": "scrapsCollected"
+        },
+        {
+          "anchor": "playerPatch",
+          "title": "Zagonek ziemniaków",
+          "text": "Ziemniaki na zagonku urosną do lata. Pielić i podlewać trzeba tylko od czasu do czasu.",
+          "doneOn": "fieldWorkDone"
+        },
+        {
+          "anchor": "playerPigPen",
+          "title": "Cierpliwość popłaca",
+          "text": "Świnka przybiera z każdym dniem. Tucznik powyżej 100 kg to duży zarobek w skupie w miasteczku – a za punkt rozwoju (🌳) postawisz chlewik.",
+          "doneOn": "levelUp"
+        }
+      ],
+      "goals": [
+        {
+          "id": "scraps7",
+          "type": "stat",
+          "stat": "scrapsCollected",
+          "target": 7,
+          "title": "Zbierz 7 wiader resztek od sąsiadów",
+          "message": "Sąsiedzi już wiedzą, że resztki nie pójdą na zmarnowanie. Świnka jest wdzięczna!"
+        },
+        {
+          "id": "pig60",
+          "type": "pigWeight",
+          "target": 60,
+          "title": "Wykarm świnkę do 60 kg",
+          "message": "Świnka nabiera ciała! Jeszcze trochę i będzie z niej porządny tucznik."
+        },
+        {
+          "id": "firstPigSale",
+          "type": "stat",
+          "stat": "pigsSold",
+          "target": 1,
+          "title": "Sprzedaj pierwszego tucznika",
+          "message": "Wielki dzień! Skup zapłacił za tucznika – pierwsza duża wypłata z gospodarstwa."
+        },
+        {
+          "id": "firstPotatoesPig",
+          "type": "stat",
+          "stat": "potatoesHarvested",
+          "target": 1,
+          "title": "Zbierz ziemniaki z zagonka",
+          "message": "Ziemniaki w piwnicy – zima nie straszna ani tobie, ani świnkom."
+        }
+      ],
+      "then": [
+        "orders5",
+        "beatHeniek",
+        "hayForWinter",
+        "pumpkinContest"
+      ]
+    },
+    "pasieka": {
+      "name": "Pasieka",
+      "icon": "🐝",
+      "branch": "apiary",
+      "difficulty": 3,
+      "summary": "2 ule z pszczołami, kombinezon, podkurzacz i łąka z kwiatami",
+      "rhythm": "Spokojnie, ale z wyczuciem pory roku: miodobranie, rójki, zimowanie. Miód jest drogi i długo się trzyma.",
+      "aiRungs": ["garden1", "apiary2", "orchard1", "apiary3", "poultry1", "orchard2", "apiary4", "apiary5", "garden2"],
+      "freeRungs": [
+        "apiary1"
+      ],
+      "cashBonus": -65,
+      "setup": {
+        "hives": 2,
+        "colonyStrength": 0.6,
+        "upgrades": {
+          "beeSuit": true,
+          "smoker": true
+        },
+        "inventory": {
+          "jar": 12,
+          "syrup": 1,
+          "honeyMulti": 4
+        },
+        "feature": "flowerMeadow",
+        "hens": 0
+      },
+      "tutorial": [
+        {
+          "anchor": "playerHives",
+          "title": "Twoja pasieka",
+          "text": "Dwa ule pełne pszczół! Kliknij ul: zobaczysz siłę rodziny, matkę, zapasy i miód w nadstawkach.",
+          "doneOn": "panelOpened",
+          "doneIf": {
+            "panel": "hive"
+          }
+        },
+        {
+          "anchor": "playerHives",
+          "title": "Pora roku to wszystko",
+          "text": "Wiosną rodziny rosną i mogą się roić – złap rój do pustego ula! Latem odbierasz miód, jesienią dokarmiasz syropem, zimą pszczoły śpią.",
+          "doneOn": "dayStarted"
+        },
+        {
+          "anchor": "playerHives",
+          "title": "Miodobranie",
+          "text": "Gdy w ulu zbierze się miód, odbierz go (potrzebne słoiki ze sklepu). Rodzaj miodu zależy od tego, co kwitnie w okolicy.",
+          "doneOn": "honeyHarvested"
+        },
+        {
+          "anchor": "market",
+          "title": "Miód na targu",
+          "text": "Miód sprzedasz na targu, w zamówieniach i na stoisku przy drodze. Długo się trzyma – zimą jest droższy.",
+          "doneOn": "sold"
+        }
+      ],
+      "goals": [
+        {
+          "id": "firstHoney",
+          "type": "stat",
+          "stat": "honeyJars",
+          "target": 5,
+          "title": "Odbierz 5 słoików miodu",
+          "message": "Złoty, pachnący miód w słoikach! Pierwsze miodobranie za tobą."
+        },
+        {
+          "id": "threeHives",
+          "type": "hiveCount",
+          "target": 3,
+          "title": "Miej 3 rodziny pszczele",
+          "message": "Trzy ule brzęczą w ogrodzie. Pasieka rośnie!"
+        },
+        {
+          "id": "twoHoneys",
+          "type": "honeyTypes",
+          "target": 2,
+          "title": "Zbierz 2 rodzaje miodu",
+          "message": "Dwa różne miody w Księdze miodów! Okolica ma więcej do zaoferowania, niż myślisz."
+        },
+        {
+          "id": "winterBees",
+          "type": "stat",
+          "stat": "wintersSurvived",
+          "target": 1,
+          "title": "Przezimuj pszczoły",
+          "message": "Wiosna! Pszczoły wylatują z uli – rodziny przetrwały zimę. Jesteś prawdziwym pszczelarzem."
+        }
+      ],
+      "then": [
+        "orders5",
+        "beatHeniek",
+        "firstPotatoes",
+        "pumpkinContest"
+      ]
+    }
+  },
+  "rivals": {
+    "_opis": "Konkurenci: classic – Heniek i Grażyna z ai.json → farms (start wg charakteru); random – losowi sąsiedzi z puli (imię, kolor, charakter = profil bota, start losowy).",
+    "classicStarts": {
+      "farm2": [
+        "swinka",
+        "kurnik"
+      ],
+      "farm3": [
+        "kurnik",
+        "pasieka"
+      ]
+    },
+    "pool": [
+      {
+        "owner": "Zdzisiek Kowal",
+        "ownerShort": "Zdzisiek",
+        "color": "#c7783a",
+        "profile": "aggressive",
+        "trait": "Lubi się targować i zbija ceny.",
+        "name": "Gospodarstwo Zdziśka"
+      },
+      {
+        "owner": "Pani Halinka",
+        "ownerShort": "Halinka",
+        "color": "#c86b98",
+        "profile": "careful",
+        "trait": "Ostrożna, wszystko liczy dwa razy.",
+        "name": "Gospodarstwo pani Halinki"
+      },
+      {
+        "owner": "Młody Kacper",
+        "ownerShort": "Kacper",
+        "color": "#4aa3a0",
+        "profile": "mixed",
+        "trait": "Wrócił z miasta i chce mieć wszystkiego po trochu.",
+        "name": "Gospodarstwo Kacpra"
+      },
+      {
+        "owner": "Stary Wacław",
+        "ownerShort": "Wacław",
+        "color": "#7d8b45",
+        "profile": "farmer",
+        "trait": "Całe życie na polu – zboże i ziemniaki.",
+        "name": "Gospodarstwo Wacława"
+      },
+      {
+        "owner": "Pani Basia",
+        "ownerShort": "Basia",
+        "color": "#b5555f",
+        "profile": "orders",
+        "trait": "Zna całą wieś i bierze każde zamówienie.",
+        "name": "Gospodarstwo pani Basi"
+      },
+      {
+        "owner": "Rysiek Hodowca",
+        "ownerShort": "Rysiek",
+        "color": "#6f6fb3",
+        "profile": "breeder",
+        "trait": "Kolekcjonuje rasowe zwierzęta.",
+        "name": "Gospodarstwo Ryśka"
+      },
+      {
+        "owner": "Pani Jola",
+        "ownerShort": "Jola",
+        "color": "#a08a3c",
+        "profile": "dairy",
+        "trait": "Marzy o pełnej oborze krów.",
+        "name": "Gospodarstwo pani Joli"
+      }
+    ]
+  }
+}

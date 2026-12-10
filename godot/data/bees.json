@@ -1,0 +1,224 @@
+{
+  "_opis": "Pasieka (etap 5). Rodziny pszczele: farm.hives[] (ul albo miejsce w pawilonie). strength 0..1 – siła rodziny, stores – zapas na zimę (kg), honey – miód w nadstawkach {rodzaj: kg}, mood 0..1. Pożytek (forage) = dzikie kwiaty wg pory roku + kwitnące uprawy/drzewa/cechy działki i wsi; dzielą go wszystkie ule. Dni = dni gry (rok 40 dni).",
+  "maxColonies": {
+    "bees": 2,
+    "apiary": 6,
+    "beePavilion": 12
+  },
+  "honeyTypes": {
+    "rapeseed": {
+      "name": "Rzepakowy",
+      "item": "honeyRapeseed",
+      "color": "#f3e7a6",
+      "icon": "🌼",
+      "desc": "Jasny, szybko krystalizuje. Z kwitnącego rzepaku wiosną."
+    },
+    "lime": {
+      "name": "Lipowy",
+      "item": "honeyLime",
+      "color": "#e9d56a",
+      "icon": "🌳",
+      "desc": "Pachnący lipą, lekko miętowy. Gdy w pobliżu kwitną lipy."
+    },
+    "buckwheat": {
+      "name": "Gryczany",
+      "item": "honeyBuckwheat",
+      "color": "#7a4a22",
+      "icon": "🌾",
+      "desc": "Ciemny i mocny. Z gryki latem."
+    },
+    "acacia": {
+      "name": "Akacjowy",
+      "item": "honeyAcacia",
+      "color": "#f8f0c8",
+      "icon": "🌸",
+      "desc": "Najjaśniejszy i najsłodszy, długo płynny. Z akacji (robinii) późną wiosną."
+    },
+    "multiflower": {
+      "name": "Wielokwiatowy",
+      "item": "honeyMulti",
+      "color": "#e8a830",
+      "icon": "🌻",
+      "desc": "Z łąk, sadów i ogródków – każdy słoik trochę inny."
+    },
+    "honeydew": {
+      "name": "Spadziowy",
+      "item": "honeyDew",
+      "color": "#4a3a28",
+      "icon": "🌲",
+      "desc": "Prawie czarny, leśny. Tylko gdy pasieka stoi przy lesie, późnym latem."
+    }
+  },
+  "dominantShare": 0.45,
+  "forage": {
+    "wild": {
+      "spring": 0.35,
+      "summer": 0.45,
+      "autumn": 0.15,
+      "winter": 0
+    },
+    "perBed": 0.1,
+    "perTree": {
+      "apple": 0.05,
+      "pear": 0.05,
+      "plum": 0.05,
+      "cherry": 0.05,
+      "lime": 0.18,
+      "acacia": 0.18
+    },
+    "treeBloom": {
+      "apple": "spring",
+      "pear": "spring",
+      "plum": "spring",
+      "cherry": "spring",
+      "lime": "summer",
+      "acacia": "spring"
+    },
+    "treeHoney": {
+      "apple": "multiflower",
+      "pear": "multiflower",
+      "plum": "multiflower",
+      "cherry": "multiflower",
+      "lime": "lime",
+      "acacia": "acacia"
+    },
+    "features": {
+      "flowerMeadow": {
+        "multiflower": {
+          "spring": 0.35,
+          "summer": 0.35
+        }
+      },
+      "forestEdge": {
+        "honeydew": {
+          "summer": [
+            0.8,
+            9,
+            10
+          ],
+          "autumn": [
+            0.6,
+            1,
+            4
+          ]
+        }
+      },
+      "oldOrchard": {
+        "multiflower": {
+          "spring": 0.15
+        }
+      }
+    },
+    "perColonyNeed": 0.22,
+    "wildPreference": 0.4,
+    "minNeed": 0.45,
+    "max": 1.6
+  },
+  "colony": {
+    "startStrength": 0.55,
+    "growth": {
+      "spring": 0.035,
+      "summer": 0.012,
+      "autumn": -0.012,
+      "winter": -0.006
+    },
+    "honeyPerDay": 0.75,
+    "eatPerDay": {
+      "spring": 0.05,
+      "summer": 0.05,
+      "autumn": 0.15,
+      "winter": 0.35
+    },
+    "rainFly": 0.25,
+    "moodRecover": 0.1,
+    "maxStores": 20
+  },
+  "inspect": {
+    "_opis": "Przegląd ula (polecenie inspectHive): raz dziennie na ul, od wiosny do jesieni. Na kilka dni zmniejsza szansę rójki (swarmFactor), pokazuje miód, siłę i choroby. Pszczoły trochę się denerwują (moodDrop; podkurzacz o połowę mniej).",
+    "seasons": ["spring", "summer", "autumn"],
+    "days": 3,
+    "swarmFactor": 0.4,
+    "moodDrop": 0.12
+  },
+  "water": {
+    "_opis": "Poidło dla pszczół (polecenie waterBees). W ciepłe pory spada o perDay dziennie (staw na działce – param waterUse – wolniej). Puste poidło: miód × dryHoney i gorszy nastrój.",
+    "seasons": ["spring", "summer", "autumn"],
+    "perDay": 0.5,
+    "dryHoney": 0.8,
+    "dryMood": 0.1
+  },
+  "swarm": {
+    "seasons": [
+      "spring",
+      "summer"
+    ],
+    "minStrength": 0.8,
+    "chance": 0.07,
+    "catchHours": 5,
+    "leave": 0.5,
+    "newStrength": 0.4
+  },
+  "harvest": {
+    "seasons": [
+      "spring",
+      "summer",
+      "autumn"
+    ],
+    "minKg": 1,
+    "handFactor": 0.75,
+    "extractorFactor": 1.0,
+    "waxPerKg": 0.06,
+    "leaveKg": 0.5,
+    "jarKg": 1
+  },
+  "pollen": {
+    "perDayStrong": 0.08,
+    "seasons": [
+      "spring",
+      "summer"
+    ]
+  },
+  "feeding": {
+    "seasons": [
+      "autumn",
+      "winter"
+    ],
+    "syrupCost": 5,
+    "storesPerPortion": 4,
+    "winterNeed": 10
+  },
+  "winter": {
+    "lossBase": 0.12,
+    "starveLoss": 0.5,
+    "deadBelow": 0.08
+  },
+  "queen": {
+    "weakAfterDays": 80,
+    "weakFactor": 0.75,
+    "maxAgeDays": 160
+  },
+  "threats": {
+    "hornetSeasons": [
+      "summer",
+      "autumn"
+    ],
+    "hornetLoss": 0.12,
+    "diseaseChance": 0.008,
+    "diseaseLoss": 0.04,
+    "treatCost": 10,
+    "miceSeasons": [
+      "autumn",
+      "winter"
+    ],
+    "miceChance": 0.04,
+    "miceStores": 3
+  },
+  "pollinationBonus": 0.25,
+  "prices": {
+    "colony": 80,
+    "beeSuit": 40,
+    "jar": 0.5,
+    "extractor": 0
+  },
+  "helperNeedsSuit": true
+}

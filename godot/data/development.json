@@ -1,0 +1,70 @@
+{
+  "_opis": "Rozwój gospodarstwa (etap 5): gałęzie ze szczeblami. Każdy poziom gospodarza daje pointsPerLevel punktów rozwoju. Szczebel kosztuje punkty (points) i złotówki (cash), wymaga poprzedniego szczebla tej gałęzi oraz warunków z requires: { rung } – inny szczebel, { anyOf: [...] } – którykolwiek z warunków, { item, qty } – towar w magazynie. unlocks = nazwy funkcji sprawdzane przez isUnlocked(); effects = modyfikatory parametrów jak w umiejętnościach. Gałąź startowa ma pierwszy szczebel za darmo (starts.json → freeRungs). Funkcji spoza drzewka pilnuje poziom gospodarza (progression.json → unlocks).",
+  "pointsPerLevel": 1,
+  "branches": [
+    {
+      "id": "poultry", "name": "Drób", "icon": "🐔", "color": "#d9a441",
+      "rungs": [
+        { "id": "poultry1", "name": "Kurnik", "desc": "Mały kurnik, kury nioski i kogut – codzienny drobny dochód z jajek.", "points": 1, "cash": 0, "unlocks": ["coop", "rooster"] },
+        { "id": "poultry2", "name": "Rozbudowa kurnika", "desc": "Większy kurnik, mocny płot przeciw lisom i szczepienia kur.", "points": 1, "cash": 40, "unlocks": ["coopLevel2", "fenceUpgrade", "vaccination", "autoWater"] },
+        { "id": "poultry3", "name": "Wylęg", "desc": "Owoskop do prześwietlania jajek i drugi kurnik na pisklęta.", "points": 1, "cash": 60, "unlocks": ["candler", "secondCoop", "autoFeeder", "slattedFloor"] },
+        { "id": "poultry4", "name": "Inkubator", "desc": "Inkubator wylęga pisklęta także zimą. Kurnik poziom 3 i ocieplenie.", "points": 1, "cash": 100, "unlocks": ["incubator", "coopLevel3", "insulation", "eggBelt"] },
+        { "id": "poultry5", "name": "Rasy", "desc": "Hodowla rasowych kur: rzadkie pisklęta wykluwają się częściej, kolekcjoner płaci więcej.", "points": 1, "cash": 150, "unlocks": ["poultryBreeds"], "effects": [{ "param": "rareHatchChance", "op": "mul", "value": 1.5 }, { "param": "collectorPrice", "op": "mul", "value": 1.15 }] }
+      ]
+    },
+    {
+      "id": "garden", "name": "Ogród i pole", "icon": "🥕", "color": "#7aa84e",
+      "rungs": [
+        { "id": "garden1", "name": "Grządki", "desc": "Ogródek na podwórku: grządki 2×2 m, motyka, konewka i grabie. Rzodkiewka, marchew, sałata, pietruszka, truskawki.", "points": 1, "cash": 0, "unlocks": ["garden", "mulch"] },
+        { "id": "garden2", "name": "Szklarnia foliowa", "desc": "Więcej grządek i szklarnia – uprawy ruszają wcześniej wiosną i rosną do późnej jesieni.", "points": 1, "cash": 60, "unlocks": ["garden2", "greenhouse", "dripLine"] },
+        { "id": "garden3", "name": "Zagony i łąka", "desc": "Zagony 8×8 m na działce (orka, siew, żniwa ręcznie), łąka na siano, piwniczka i spichlerz. Rzepak i gryka.", "points": 1, "cash": 80, "unlocks": ["field", "meadow", "cellar", "granary"] },
+        { "id": "garden4", "name": "Ciągnik", "desc": "Stary ciągnik z pługiem, siewnikiem i przyczepą, stodoła i śrutownik.", "points": 1, "cash": 120, "unlocks": ["tractor", "plow", "seeder", "trailer", "mill", "barn", "sprinkler"] },
+        { "id": "garden5", "name": "Kombajn", "desc": "Kombajn, kosiarka, opryskiwacz, nowy ciągnik i większe magazyny.", "points": 1, "cash": 200, "unlocks": ["combine", "mower", "sprayer", "newTractor", "barn2"] }
+      ]
+    },
+    {
+      "id": "rabbits", "name": "Króliki", "icon": "🐇", "color": "#b38a6a",
+      "rungs": [
+        { "id": "rabbits1", "name": "Klatki", "desc": "Klatki na króliki. Króliki jedzą marchew, siano, trawę i warzywa z ogródka – i szybko się mnożą.", "points": 1, "cash": 0, "unlocks": ["rabbits", "rabbitAuto"] },
+        { "id": "rabbits2", "name": "Zagroda z wybiegiem", "desc": "Zagroda z wybiegiem na 20 królików: kicają, kopią i chowają się w budce. Mniej chorób.", "points": 1, "cash": 60, "unlocks": ["rabbitPen", "rabbitTray"] },
+        { "id": "rabbits3", "name": "Rasy", "desc": "Duża króliczarnia i rasowe króliki od hodowcy: królik polski, baran francuski, olbrzym belgijski.", "points": 1, "cash": 120, "unlocks": ["rabbitBreeds", "rabbitHall"], "effects": [{ "param": "rabbitRareChance", "op": "mul", "value": 1.5 }] }
+      ]
+    },
+    {
+      "id": "pigs", "name": "Świnie", "icon": "🐖", "color": "#e39a9a",
+      "rungs": [
+        { "id": "pigs1", "name": "Świnka", "desc": "Mała zagroda na 2 świnki. Codzienne resztki od sąsiadów to darmowa pasza i lepsza reputacja. Zagon ziemniaków przy chlewiku.", "points": 1, "cash": 0, "unlocks": ["pigPen", "scraps", "potatoPatch", "pigAuto"] },
+        { "id": "pigs2", "name": "Chlewik", "desc": "Chlewik na 6 tuczników.", "points": 1, "cash": 60, "unlocks": ["pigsty"] },
+        { "id": "pigs3", "name": "Maciora", "desc": "Maciora i prosięta, rozbudowa chlewika.", "points": 1, "cash": 100, "unlocks": ["sow", "pigsty2", "pigSlats"] },
+        { "id": "pigs4", "name": "Tucz na skalę", "desc": "Duży chlewik; tuczniki przybierają szybciej.", "points": 1, "cash": 160, "unlocks": ["pigsty3"], "effects": [{ "param": "pigGain", "op": "mul", "value": 1.1 }] }
+      ]
+    },
+    {
+      "id": "dairy", "name": "Obora", "icon": "🐄", "color": "#8a6a4a",
+      "rungs": [
+        { "id": "dairy1", "name": "Krowa", "desc": "Obora i pierwsze krowy, zlewnia mleka. Wymaga łąki (Ogród i pole: Zagony i łąka) albo 10 kostek siana w magazynie.", "points": 1, "cash": 100, "unlocks": ["cowshed", "dairy"], "requires": [{ "anyOf": [{ "rung": "garden3" }, { "item": "hay", "qty": 10 }] }] },
+        { "id": "dairy2", "name": "Byk i większa obora", "desc": "Własny byk kryje krowy, obora na więcej sztuk.", "points": 1, "cash": 120, "unlocks": ["bull", "cowshed2", "feedWagon"] },
+        { "id": "dairy3", "name": "Dojarka", "desc": "Dojarka doi krowy sama, rano i wieczorem.", "points": 1, "cash": 150, "unlocks": ["milker", "manureScraper"] },
+        { "id": "dairy4", "name": "Cielęta i duża obora", "desc": "Duża obora; cielęta rodzą się zdrowsze.", "points": 1, "cash": 200, "unlocks": ["cowshed3", "pipelineMilker"], "effects": [{ "param": "livestockDisease", "op": "mul", "value": 0.8 }] }
+      ]
+    },
+    {
+      "id": "apiary", "name": "Pasieka", "icon": "🐝", "color": "#e3b23c",
+      "rungs": [
+        { "id": "apiary1", "name": "Ul", "desc": "Do 2 uli z rodzinami pszczelimi, kombinezon i podkurzacz. Miód zbierasz ręcznie (mniej).", "points": 1, "cash": 0, "unlocks": ["bees"] },
+        { "id": "apiary2", "name": "Pasieka", "desc": "Do 6 uli i stoisko przy drodze (miód, owoce i warzywa sprzedają się same).", "points": 1, "cash": 80, "unlocks": ["apiary", "roadStand", "beeFeeders"] },
+        { "id": "apiary3", "name": "Miodarka", "desc": "Miodarka: z każdego miodobrania więcej miodu i wosku.", "points": 1, "cash": 120, "unlocks": ["extractor"] },
+        { "id": "apiary4", "name": "Pawilon", "desc": "Pawilon pszczeli (lepsze zimowanie) i do 12 uli.", "points": 1, "cash": 180, "unlocks": ["beePavilion", "swarmNet"] },
+        { "id": "apiary5", "name": "Rasy matek", "desc": "Matki od hodowcy: środkowoeuropejska (odporna na zimę) i Buckfast (wydajna).", "points": 1, "cash": 150, "unlocks": ["queens"], "effects": [{ "param": "queenRareChance", "op": "mul", "value": 1.5 }] }
+      ]
+    },
+    {
+      "id": "orchard", "name": "Sad", "icon": "🍎", "color": "#c95b4a",
+      "rungs": [
+        { "id": "orchard1", "name": "Stare drzewa", "desc": "Zbiór owoców i przycinanie drzew; sadzonki jabłoni i śliw.", "points": 1, "cash": 0, "unlocks": ["orchard"] },
+        { "id": "orchard2", "name": "Nowe nasadzenia", "desc": "Grusze, wiśnie i lipy (miód lipowy!). Młode drzewa szybciej owocują.", "points": 1, "cash": 60, "unlocks": ["saplings"], "effects": [{ "param": "treeGrowth", "op": "mul", "value": 1.3 }] },
+        { "id": "orchard3", "name": "Przetwory", "desc": "Na razie: lepsza cena owoców (skrzynki, sortowanie). Soki i dżemy w następnych etapach.", "points": 1, "cash": 100, "unlocks": ["fruitStand"], "effects": [{ "param": "fruitPrice", "op": "mul", "value": 1.25 }] }
+      ]
+    }
+  ]
+}

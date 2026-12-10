@@ -1,0 +1,75 @@
+{
+  "hen": {
+    "name": "Kura",
+    "variants": [
+      "white",
+      "brown",
+      "speckled",
+      "black"
+    ],
+    "names": [
+      "Halinka",
+      "Zenobia",
+      "Grażynka",
+      "Jadzia",
+      "Krysia",
+      "Bożenka",
+      "Stefcia",
+      "Gienia",
+      "Helenka",
+      "Wiesia",
+      "Basia",
+      "Zosia",
+      "Danusia",
+      "Marysia",
+      "Kazia",
+      "Tereska",
+      "Czesia",
+      "Lodzia",
+      "Irenka",
+      "Agatka",
+      "Józefina",
+      "Bronia",
+      "Franka",
+      "Genowefa",
+      "Leokadia",
+      "Walentyna",
+      "Pelagia",
+      "Eugenia",
+      "Rozalia",
+      "Apolonia",
+      "Mirka",
+      "Wandzia",
+      "Ziutka",
+      "Hela",
+      "Jagoda",
+      "Kunegunda",
+      "Florentyna",
+      "Sabina",
+      "Klotylda",
+      "Teodora"
+    ]
+  },
+  "rooster": {
+    "name": "Kogut",
+    "variants": [
+      "white",
+      "brown",
+      "black"
+    ],
+    "names": [
+      "Kazimierz",
+      "Bolek",
+      "Zbyszek",
+      "Mietek",
+      "Gucio",
+      "Waldek",
+      "Janusz",
+      "Stefan",
+      "Ryszard",
+      "Edek",
+      "Tadzio",
+      "Leon"
+    ]
+  }
+}

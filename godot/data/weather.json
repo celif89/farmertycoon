@@ -1,0 +1,120 @@
+{
+  "_opis": "Pogoda dzienna. Losowana z wyprzedzeniem (prognoza 3-dniowa). weights = szanse typów w danej porze roku, repeat = szansa, że jutro będzie jak dziś. moisture = zmiana wilgotności pól w ciągu dnia.",
+  "types": {
+    "sun": {
+      "name": "Słonecznie",
+      "icon": "☀️",
+      "moisture": -0.1,
+      "desc": "Rośliny rosną, ziemia powoli przesycha."
+    },
+    "cloudy": {
+      "name": "Pochmurno",
+      "icon": "⛅",
+      "moisture": -0.04,
+      "desc": "Spokojny dzień – dobry do prac w polu."
+    },
+    "rain": {
+      "name": "Deszcz",
+      "icon": "🌧️",
+      "moisture": 0.4,
+      "rainy": true,
+      "desc": "Deszcz podlewa zagony, ale chwasty rosną szybciej, a siano w drewnianej stodole może zawilgnąć."
+    },
+    "storm": {
+      "name": "Burza",
+      "icon": "⛈️",
+      "moisture": 0.5,
+      "rainy": true,
+      "desc": "Burza! Może sypnąć gradem – ubezpieczenie się przyda."
+    },
+    "drought": {
+      "name": "Upał i susza",
+      "icon": "🔥",
+      "moisture": -0.22,
+      "desc": "Upał i susza – zagony wysychają, plon spada. Pomoże beczkowóz z wodą."
+    },
+    "frost": {
+      "name": "Przymrozek",
+      "icon": "🥶",
+      "moisture": -0.02,
+      "desc": "Przymrozek nad ranem – młode, nieodporne rośliny mogą zmarznąć."
+    },
+    "snow": {
+      "name": "Śnieg",
+      "icon": "🌨️",
+      "moisture": 0,
+      "desc": "Śnieg – w polu nic nie zrobisz."
+    }
+  },
+  "seasons": {
+    "spring": {
+      "weights": {
+        "sun": 0.38,
+        "cloudy": 0.25,
+        "rain": 0.32,
+        "storm": 0.05
+      }
+    },
+    "summer": {
+      "weights": {
+        "sun": 0.5,
+        "cloudy": 0.14,
+        "rain": 0.23,
+        "storm": 0.13
+      }
+    },
+    "autumn": {
+      "weights": {
+        "sun": 0.3,
+        "cloudy": 0.35,
+        "rain": 0.33,
+        "storm": 0.02
+      }
+    },
+    "winter": {
+      "weights": {
+        "sun": 0.25,
+        "cloudy": 0.35,
+        "snow": 0.4
+      }
+    }
+  },
+  "repeat": 0.3,
+  "drought": {
+    "seasons": [
+      "summer"
+    ],
+    "startChance": 0.05,
+    "days": [
+      3,
+      6
+    ]
+  },
+  "frost": {
+    "seasons": [
+      "spring"
+    ],
+    "maxDayInSeason": 6,
+    "chance": 0.12
+  },
+  "hailChance": 0.35,
+  "forecast": {
+    "days": 3,
+    "accuracy": 0.72,
+    "dropPerDay": 0.1
+  },
+  "insurance": {
+    "pricePerSeason": 15,
+    "payout": 0.8,
+    "covers": [
+      "hail",
+      "drought",
+      "frost"
+    ]
+  },
+  "waterTanker": {
+    "costPerBed": 1.5,
+    "moisture": 0.7
+  },
+  "pondMoisture": 0.0
+}

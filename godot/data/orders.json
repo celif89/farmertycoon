@@ -1,0 +1,1068 @@
+{
+  "_opis": "Szablony zamówień od mieszkańców. item: egg | eggPremium | eggGolden | chick | rooster | hen | oldHen. price – za sztukę (null = mnożnik ceny rynkowej priceFactor). Etap 4: item może być też milk | potato | cabbage | pumpkin | hay | wheat (z magazynu); subscription = liczba codziennych dostaw (o deliverHour); service = praca u sąsiada (np. orka), serviceFor = zleceniodawca; unlock = zamówienie pojawia się, gdy ktoś ma odblokowaną funkcję. Etap 5: zamówienia z ogródka (warzywa, truskawki), królików (rabbitManure, żywe króliki: item rabbit – najpierw podrośnięte młode, para rozpłodowa zostaje), świnki (fattener – tucznik ≥ 90% docelowej wagi; potato z zagonu), pasieki (miody, wosk) i sadu (owoce).",
+  "templates": [
+    {
+      "id": "cake",
+      "client": "Pani Zosia",
+      "icon": "🎂",
+      "text": "potrzebuje {qty} jajek – robi sernik na urodziny wnuczki.",
+      "item": "egg",
+      "qty": [
+        8,
+        16
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "priceFactor": 1.15,
+      "xp": 35,
+      "rep": 1,
+      "weight": 4
+    },
+    {
+      "id": "bakery",
+      "client": "Piekarnia „Pod Kłosem”",
+      "icon": "🥖",
+      "text": "zamawia {qty} jajek do drożdżówek.",
+      "item": "egg",
+      "qty": [
+        15,
+        25
+      ],
+      "days": [
+        3,
+        5
+      ],
+      "priceFactor": 1.08,
+      "xp": 40,
+      "rep": 1,
+      "weight": 3
+    },
+    {
+      "id": "easter",
+      "client": "Ksiądz proboszcz",
+      "icon": "⛪",
+      "text": "prosi o {qty} jajek do święconki dla dzieci.",
+      "item": "egg",
+      "qty": [
+        20,
+        30
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.08,
+      "xp": 50,
+      "rep": 5,
+      "weight": 6,
+      "seasons": [
+        "spring"
+      ],
+      "beforeHoliday": "easter"
+    },
+    {
+      "id": "wigilia",
+      "client": "Koło Gospodyń",
+      "icon": "🎄",
+      "text": "szykuje Wigilię dla całej wsi – potrzebuje {qty} jajek.",
+      "item": "egg",
+      "qty": [
+        20,
+        30
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.08,
+      "xp": 50,
+      "rep": 4,
+      "weight": 6,
+      "seasons": [
+        "winter"
+      ],
+      "beforeHoliday": "christmas"
+    },
+    {
+      "id": "rooster",
+      "client": "Sąsiad Mietek",
+      "icon": "🐓",
+      "text": "szuka koguta – jego zginął w zeszłym tygodniu.",
+      "item": "rooster",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        3,
+        5
+      ],
+      "price": 28,
+      "xp": 30,
+      "rep": 2,
+      "weight": 2
+    },
+    {
+      "id": "chicks",
+      "client": "Pani Grażyna",
+      "icon": "🐥",
+      "text": "chce kupić {qty} piskląt do swojego stada.",
+      "item": "chick",
+      "qty": [
+        3,
+        5
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 11,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "notFor": "farm3"
+    },
+    {
+      "id": "chicksHeniek",
+      "client": "Tani Heniek",
+      "icon": "🐥",
+      "text": "kupi {qty} piskląt, „byle tanio”.",
+      "item": "chick",
+      "qty": [
+        4,
+        6
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 9,
+      "xp": 25,
+      "rep": 0,
+      "weight": 1,
+      "notFor": "farm2"
+    },
+    {
+      "id": "soup",
+      "client": "Babcia Jadzia",
+      "icon": "🍲",
+      "text": "potrzebuje kury na niedzielny rosół.",
+      "item": "oldHen",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "price": 14,
+      "xp": 20,
+      "rep": 1,
+      "weight": 2
+    },
+    {
+      "id": "restaurant",
+      "client": "Restauracja „Pod Lipami”",
+      "icon": "🍳",
+      "text": "chce {qty} jajek od kur rasowych do swojego menu.",
+      "item": "eggPremium",
+      "qty": [
+        6,
+        12
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 3.4,
+      "xp": 45,
+      "rep": 2,
+      "weight": 2,
+      "minDay": 8
+    },
+    {
+      "id": "collectorGreen",
+      "client": "Kolekcjoner z miasta",
+      "icon": "🎩",
+      "text": "szuka zielononóżki kuropatwianej – płaci jak za zboże!",
+      "item": "hen",
+      "breed": "greenleg",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        5,
+        8
+      ],
+      "price": 80,
+      "xp": 60,
+      "rep": 2,
+      "weight": 1,
+      "minDay": 12
+    },
+    {
+      "id": "collectorYellow",
+      "client": "Kolekcjoner z miasta",
+      "icon": "🎩",
+      "text": "kupi kogucika żółtonóżki do swojej woliery.",
+      "item": "rooster",
+      "breed": "yellowleg",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        5,
+        8
+      ],
+      "price": 85,
+      "xp": 60,
+      "rep": 2,
+      "weight": 1,
+      "minDay": 12
+    },
+    {
+      "id": "teacher",
+      "client": "Pani nauczycielka",
+      "icon": "🍎",
+      "text": "prosi o {qty} jajek na szkolny piknik.",
+      "item": "egg",
+      "qty": [
+        10,
+        14
+      ],
+      "days": [
+        1,
+        2
+      ],
+      "priceFactor": 1.25,
+      "xp": 35,
+      "rep": 2,
+      "weight": 2,
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "milkZosia",
+      "client": "Pani Zosia",
+      "icon": "🥛",
+      "text": "chce {qty} l mleka codziennie przez tydzień – wnuki przyjechały na wakacje.",
+      "item": "milk",
+      "qty": [
+        4,
+        6
+      ],
+      "subscription": 7,
+      "days": [
+        2,
+        3
+      ],
+      "price": 1.1,
+      "xp": 70,
+      "rep": 3,
+      "weight": 3,
+      "unlock": "cowshed"
+    },
+    {
+      "id": "milkCafe",
+      "client": "Kawiarnia w miasteczku",
+      "icon": "☕",
+      "text": "zamawia {qty} l świeżego mleka do kawy.",
+      "item": "milk",
+      "qty": [
+        10,
+        20
+      ],
+      "days": [
+        1,
+        2
+      ],
+      "price": 0.85,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "cowshed"
+    },
+    {
+      "id": "cabbageKGW",
+      "client": "Koło Gospodyń",
+      "icon": "🥬",
+      "text": "kisi kapustę na zimę – potrzebuje {qty} kg kapusty.",
+      "item": "cabbage",
+      "qty": [
+        20,
+        40
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.5,
+      "xp": 45,
+      "rep": 3,
+      "weight": 3,
+      "unlock": "field",
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "potatoSchool",
+      "client": "Szkoła w Kokoszkowie",
+      "icon": "🏫",
+      "text": "stołówka potrzebuje {qty} kg ziemniaków.",
+      "item": "potato",
+      "qty": [
+        50,
+        90
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.4,
+      "xp": 45,
+      "rep": 3,
+      "weight": 3,
+      "unlock": "field",
+      "seasons": [
+        "summer",
+        "autumn",
+        "winter"
+      ]
+    },
+    {
+      "id": "pumpkinKids",
+      "client": "Przedszkole „Biedronka”",
+      "icon": "🎃",
+      "text": "szuka {qty} dyń do jesiennej dekoracji.",
+      "item": "pumpkin",
+      "qty": [
+        2,
+        4
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 9,
+      "xp": 35,
+      "rep": 2,
+      "weight": 2,
+      "unlock": "field",
+      "seasons": [
+        "autumn"
+      ]
+    },
+    {
+      "id": "hayStable",
+      "client": "Stadnina pana Zbyszka",
+      "icon": "🐴",
+      "text": "kupi {qty} bel siana dla koni.",
+      "item": "hay",
+      "qty": [
+        8,
+        15
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 4.2,
+      "xp": 35,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "meadow",
+      "seasons": [
+        "autumn",
+        "winter"
+      ]
+    },
+    {
+      "id": "plowHeniek",
+      "client": "Tani Heniek",
+      "icon": "🚜",
+      "text": "prosi o zaoranie {qty} zagonów – jego ciągnik znowu stoi.",
+      "item": "service:plow",
+      "service": "plow",
+      "serviceFor": "farm2",
+      "qty": [
+        2,
+        4
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "price": 20,
+      "xp": 50,
+      "rep": 2,
+      "weight": 4,
+      "unlock": "plow",
+      "notFor": "farm2",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "radishCanteen",
+      "client": "Stołówka szkolna",
+      "icon": "🏫",
+      "text": "kupi {qty} pęczków rzodkiewki – dzieci mają jeść witaminy, a nie chipsy.",
+      "item": "radish",
+      "qty": [
+        8,
+        15
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "priceFactor": 1.4,
+      "xp": 30,
+      "rep": 1,
+      "weight": 3,
+      "unlock": "garden",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "carrotSoup",
+      "client": "Bar „Pod Kogutem”",
+      "icon": "🍲",
+      "text": "gotuje zupę marchewkową i potrzebuje {qty} kg marchwi.",
+      "item": "carrot",
+      "qty": [
+        15,
+        30
+      ],
+      "days": [
+        3,
+        5
+      ],
+      "priceFactor": 1.4,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "garden",
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "lettuceDiet",
+      "client": "Pani Hela z plebanii",
+      "icon": "🥗",
+      "text": "szuka {qty} główek sałaty – ksiądz proboszcz przeszedł na dietę.",
+      "item": "lettuce",
+      "qty": [
+        5,
+        10
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "priceFactor": 1.5,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "garden",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "parsleyBroth",
+      "client": "Babcia Stasia",
+      "icon": "🍜",
+      "text": "gotuje rosół dla całej rodziny – potrzeba {qty} pęczków pietruszki.",
+      "item": "parsley",
+      "qty": [
+        5,
+        10
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "priceFactor": 1.5,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "garden",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "strawberryCake",
+      "client": "Cukiernia „Słodka Krysia”",
+      "icon": "🍰",
+      "text": "na torty truskawkowe weźmie {qty} kg truskawek.",
+      "item": "strawberry",
+      "qty": [
+        4,
+        8
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "priceFactor": 1.3,
+      "xp": 40,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "garden",
+      "seasons": [
+        "spring",
+        "summer"
+      ]
+    },
+    {
+      "id": "carrotDoctor",
+      "client": "Pani doktor z miasta",
+      "icon": "👩‍⚕️",
+      "text": "chce {qty} kg marchwi „prosto z grządki, bez żadnej chemii”.",
+      "item": "carrot",
+      "qty": [
+        5,
+        12
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.8,
+      "xp": 30,
+      "rep": 2,
+      "weight": 2,
+      "unlock": "garden",
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "manureRoses",
+      "client": "Pani Danusia",
+      "icon": "🌹",
+      "text": "kupi {qty} wiader obornika króliczego – jej róże mają w tym roku wygrać konkurs.",
+      "item": "rabbitManure",
+      "qty": [
+        2,
+        4
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 4,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "rabbits",
+      "seasons": [
+        "spring",
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "rabbitKids",
+      "client": "Państwo Nowakowie",
+      "icon": "👨‍👩‍👧",
+      "text": "szukają {qty} króliczków dla dzieci – „ale takich, co nie gryzą”.",
+      "item": "rabbit",
+      "qty": [
+        1,
+        2
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 18,
+      "xp": 40,
+      "rep": 2,
+      "weight": 2,
+      "unlock": "rabbits"
+    },
+    {
+      "id": "rabbitBreeder",
+      "client": "Hodowca z miasteczka",
+      "icon": "🐇",
+      "text": "kupi {qty} młode króliki do swojej hodowli.",
+      "item": "rabbit",
+      "qty": [
+        2,
+        4
+      ],
+      "days": [
+        4,
+        7
+      ],
+      "price": 16,
+      "xp": 45,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "rabbits"
+    },
+    {
+      "id": "manureAllotments",
+      "client": "Działkowcy z „Malwy”",
+      "icon": "🧑‍🌾",
+      "text": "wezmą {qty} wiader obornika króliczego pod wiosenne grządki.",
+      "item": "rabbitManure",
+      "qty": [
+        4,
+        8
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 3.5,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "rabbits",
+      "seasons": [
+        "spring",
+        "autumn"
+      ]
+    },
+    {
+      "id": "rabbitPetShop",
+      "client": "Sklep zoologiczny „Pazurek”",
+      "icon": "🎀",
+      "text": "przed świętami weźmie {qty} królików na wystawę.",
+      "item": "rabbit",
+      "qty": [
+        2,
+        3
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "price": 20,
+      "xp": 45,
+      "rep": 2,
+      "weight": 2,
+      "unlock": "rabbits",
+      "seasons": [
+        "winter"
+      ]
+    },
+    {
+      "id": "butcherZenek",
+      "client": "Masarnia „U Zenka”",
+      "icon": "🥓",
+      "text": "kupi {qty} tucznika (ładnego, koło setki) na kiełbasę.",
+      "item": "fattener",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        4,
+        8
+      ],
+      "price": 118,
+      "xp": 60,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "pigPen"
+    },
+    {
+      "id": "weddingPig",
+      "client": "Wesele u Kowalskich",
+      "icon": "💒",
+      "text": "na weselu musi być prosię z jabłkiem! Potrzebny {qty} tucznik.",
+      "item": "fattener",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        5,
+        9
+      ],
+      "price": 125,
+      "xp": 70,
+      "rep": 3,
+      "weight": 2,
+      "unlock": "pigPen",
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "christmasPig",
+      "client": "Sołtysowa",
+      "icon": "🎄",
+      "text": "na wigilię sołectwa szuka {qty} tucznika – „byle nie za tłusty”.",
+      "item": "fattener",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        4,
+        8
+      ],
+      "price": 122,
+      "xp": 60,
+      "rep": 2,
+      "weight": 2,
+      "unlock": "pigPen",
+      "seasons": [
+        "winter"
+      ]
+    },
+    {
+      "id": "potatoPancakes",
+      "client": "Pan Romek",
+      "icon": "🥞",
+      "text": "smaży placki ziemniaczane na festyn – potrzebuje {qty} kg ziemniaków.",
+      "item": "potato",
+      "qty": [
+        20,
+        40
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.6,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "potatoPatch",
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "potatoKgw",
+      "client": "Koło Gospodyń Wiejskich",
+      "icon": "👵",
+      "text": "lepi pyzy na dożynki: {qty} kg ziemniaków, i to szybko!",
+      "item": "potato",
+      "qty": [
+        15,
+        30
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "priceFactor": 1.7,
+      "xp": 30,
+      "rep": 2,
+      "weight": 2,
+      "unlock": "potatoPatch",
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "honeyCold",
+      "client": "Przychodnia pani doktor",
+      "icon": "🤧",
+      "text": "poleca pacjentom miód lipowy na przeziębienie – kupi {qty} słoików.",
+      "item": "honeyLime",
+      "qty": [
+        2,
+        4
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.25,
+      "xp": 40,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "bees",
+      "seasons": [
+        "autumn",
+        "winter"
+      ]
+    },
+    {
+      "id": "honeyCafe",
+      "client": "Kawiarnia na rynku",
+      "icon": "☕",
+      "text": "kupi {qty} słoików miodu wielokwiatowego do herbaty.",
+      "item": "honeyMulti",
+      "qty": [
+        2,
+        5
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.2,
+      "xp": 35,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "bees"
+    },
+    {
+      "id": "waxCandles",
+      "client": "Pan kościelny",
+      "icon": "🕯️",
+      "text": "zamawia {qty} kg wosku na świece – „pszczeli, nie parafinę!”.",
+      "item": "wax",
+      "qty": [
+        1,
+        1
+      ],
+      "days": [
+        5,
+        9
+      ],
+      "priceFactor": 1.3,
+      "xp": 35,
+      "rep": 1,
+      "weight": 1,
+      "unlock": "bees",
+      "seasons": [
+        "autumn",
+        "winter"
+      ]
+    },
+    {
+      "id": "honeyGingerbread",
+      "client": "Piekarnia Pana Romka",
+      "icon": "🍪",
+      "text": "do pierników potrzebuje {qty} słoików miodu gryczanego.",
+      "item": "honeyBuckwheat",
+      "qty": [
+        2,
+        4
+      ],
+      "days": [
+        4,
+        7
+      ],
+      "priceFactor": 1.3,
+      "xp": 40,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "bees",
+      "seasons": [
+        "autumn",
+        "winter"
+      ]
+    },
+    {
+      "id": "honeyAcaciaKids",
+      "client": "Przedszkole „Biedronka”",
+      "icon": "🐞",
+      "text": "prosi o {qty} słoiki akacjowego – „bo dzieci lubią jasny i słodki”.",
+      "item": "honeyAcacia",
+      "qty": [
+        1,
+        3
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.25,
+      "xp": 40,
+      "rep": 2,
+      "weight": 2,
+      "unlock": "bees",
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "honeyDewForester",
+      "client": "Leśniczy Bartek",
+      "icon": "🌲",
+      "text": "kolekcjonuje miody – weźmie {qty} słoik(i) spadziowego.",
+      "item": "honeyDew",
+      "qty": [
+        1,
+        2
+      ],
+      "days": [
+        4,
+        8
+      ],
+      "priceFactor": 1.4,
+      "xp": 45,
+      "rep": 1,
+      "weight": 1,
+      "unlock": "bees"
+    },
+    {
+      "id": "honeyRapeseedShop",
+      "client": "Sklep „Zdrowa Spiżarnia”",
+      "icon": "🥄",
+      "text": "kupi {qty} słoików kremowanego miodu rzepakowego.",
+      "item": "honeyRapeseed",
+      "qty": [
+        3,
+        6
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.2,
+      "xp": 35,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "bees",
+      "seasons": [
+        "spring",
+        "summer"
+      ]
+    },
+    {
+      "id": "appleCharlotte",
+      "client": "Bar „Pod Kogutem”",
+      "icon": "🥧",
+      "text": "piecze szarlotkę: potrzeba {qty} kg jabłek.",
+      "item": "apple",
+      "qty": [
+        10,
+        20
+      ],
+      "days": [
+        3,
+        5
+      ],
+      "priceFactor": 1.4,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "orchard",
+      "seasons": [
+        "summer",
+        "autumn"
+      ]
+    },
+    {
+      "id": "plumJam",
+      "client": "Pani Zosia",
+      "icon": "🫙",
+      "text": "smaży powidła – kupi {qty} kg śliwek węgierek.",
+      "item": "plum",
+      "qty": [
+        10,
+        20
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.4,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "orchard",
+      "seasons": [
+        "autumn"
+      ]
+    },
+    {
+      "id": "cherryLiqueur",
+      "client": "Pan Tadek",
+      "icon": "🍒",
+      "text": "weźmie {qty} kg wiśni „na nalewkę, ale to tajemnica”.",
+      "item": "cherry",
+      "qty": [
+        3,
+        6
+      ],
+      "days": [
+        2,
+        4
+      ],
+      "priceFactor": 1.3,
+      "xp": 35,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "orchard",
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "id": "pearSchool",
+      "client": "Szkoła podstawowa",
+      "icon": "🍐",
+      "text": "kupi {qty} kg gruszek na drugie śniadanie dla uczniów.",
+      "item": "pear",
+      "qty": [
+        8,
+        15
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.4,
+      "xp": 30,
+      "rep": 2,
+      "weight": 2,
+      "unlock": "orchard",
+      "seasons": [
+        "autumn"
+      ]
+    },
+    {
+      "id": "appleWinter",
+      "client": "Sklep „U Krysi”",
+      "icon": "🍎",
+      "text": "zimą brakuje jabłek – weźmie {qty} kg z twojej piwniczki.",
+      "item": "apple",
+      "qty": [
+        10,
+        25
+      ],
+      "days": [
+        3,
+        6
+      ],
+      "priceFactor": 1.5,
+      "xp": 30,
+      "rep": 1,
+      "weight": 2,
+      "unlock": "orchard",
+      "seasons": [
+        "winter"
+      ]
+    }
+  ]
+}

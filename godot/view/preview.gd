@@ -196,8 +196,8 @@ func _refresh() -> void:
 	var txt := ""
 	for r in rows:
 		var f: Dictionary = r.farm
-		var who := "[b]%s[/b]" % f.name if f.ownerType == "player" else f.name
-		txt += "%s. %s – %s zł majątku, gotówka %s zł, poziom %s, kury %d\n" % [J.str(r.get("position", 0)), who, J.to_fixed(r.wealth, 0), J.to_fixed(f.cash, 0), J.str(f.level), f.animals.size()]
+		var who: String = "[b]%s[/b]" % f.name if f.ownerType == "player" else f.name
+		txt += "%s. %s – %s zł majątku, gotówka %s zł, kury %s\n" % [J.str(r.get("position", 0)), who, J.to_fixed(r.wealth, 0), J.to_fixed(f.cash, 0), J.str(r.hens)]
 	ranking_box.text = txt
 	var lines := PackedStringArray()
 	var ev: Array = Game.event_log

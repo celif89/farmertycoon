@@ -298,7 +298,7 @@ func _render_buildings(farm: Dictionary) -> void:
 		var look := button("👀", func() -> void:
 			ui.windows.close()
 			if ui.view != null and ui.view.has_method("focus_on"):
-				ui.view.focus_on(id, 26.0), "tiny", "Pokaż na mapie")
+				ui.view.focus_on(id, 26.0), "small", "Pokaż na mapie")
 		look.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(look)
 

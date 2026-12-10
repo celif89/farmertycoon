@@ -26,6 +26,14 @@ func _run() -> void:
 	DebugTools.skip_to_season_day(g, 1, 2, 9.0)
 	DebugTools.grow(g, 0.7)
 	var p: Dictionary = g.sim.player()
+	DebugTools.unlock_tree(g)
+	p["cash"] = float(p.cash) + 20000.0
+	for k in ["barn", "hutch", "pigPen", "greenhouse"]:
+		var spot: Variant = Land.find_free_spot(g.sim.state, g.data, p, 1.0, k)
+		if spot != null:
+			g.sim.dispatch({"type": "build", "farmId": p.id, "kind": k, "plotId": spot.plotId, "x": spot.x, "z": spot.z, "rot": J.nz(spot.get("rot"), 0.0)})
+	p.inventory["hay"] = 35.0
+	p.inventory["straw"] = 12.0
 	# kilka zagonów gotowych, kilka suchych grządek – żeby było widać wszystkie stany kafelków
 	var i := 0
 	for b in p.beds:

@@ -34,7 +34,7 @@ func title() -> String:
 
 
 func width() -> float:
-	return 560.0 if mode == "shed" else 470.0
+	return 780.0 if mode == "shed" else 470.0
 
 
 func build(body_box: VBoxContainer) -> void:

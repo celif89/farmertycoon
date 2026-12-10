@@ -1,8 +1,21 @@
 # CLAUDE.md – zasady projektu „Kokoszkowo” (farmertycoon)
 
-Gra przeglądarkowa: lekki tycoon o polskiej wsi. Three.js + Vite, JavaScript (moduły ES), UI w HTML/CSS.
+Lekki tycoon o polskiej wsi. **Od etapu 6a główną wersją jest Godot 4** (folder `godot/`, GDScript ze statycznym typowaniem,
+bez C#; Windows, macOS, Android, iOS). Wersja przeglądarkowa (Three.js + Vite, `src/`) zostaje jako **wzorzec dla testu zgodności –
+bez nowych funkcji**. Błąd w logice gry naprawiamy w obu wersjach i sprawdzamy `npm run parity`.
 Autor nie jest programistą: kod pisze Claude. Komentarze najważniejszych miejsc **po polsku**, teksty w grze po polsku.
 Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-programisty”.
+
+## Godot (etap 6a) – szczegóły w `docs/GODOT.md`
+- `godot/sim/` – logika 1:1 z `src/sim/` (klasy ze statycznymi funkcjami, bez węzłów i rysowania); tabela modułów i **pułapki tłumaczenia**
+  (liczby zawsze `float`, `J.round`/`J.str`/`J.keys`/`J.sort`/`J.eq`/`J.atan2`, `d["k"] = v`, `undefined` vs `null`) w `docs/GODOT.md`.
+  `godot/sim/js.gd` (`J`) odtwarza zachowanie JS co do bitu. Losowość tylko `SimRng` (mulberry32, stan w `state.rng`) w tej samej kolejności co JS.
+- `godot/data/` – kopia `src/data/` (jedno źródło: `src/data`; `npm run sync-data`, test `tests/godotData.test.js` i CI).
+- `godot/game/game.gd` – autoload `Game` (symulacja, `dispatch`, czas, zapis `user://zapis.json` w formacie z przeglądarki, import).
+- `godot/view/` – tymczasowy podgląd 2D (etap 6b: widok 3D i okna). `godot/export_presets.cfg` – Windows/macOS/Android/iOS.
+- Testy: `npm run godot:test` (własny framework `godot/tests/test_case.gd`), `npm run parity` (35 przypadków × 80 dni, Godot = JS
+  dzień po dniu, raport pierwszego różnego pola; złotych przebiegów nie zmieniamy pod Godota), `npm run godot:sim` (raport balansu = JS).
+  CI: `.github/workflows/godot.yml`.
 
 ## Zasady gry (od etapu 5.1 – pilnuj ich w każdym kolejnym etapie)
 - **Każda powtarzalna czynność ma ścieżkę automatyzacji.** Najpierw gracz robi ją ręcznie (zabawa i nauka), potem może ją
@@ -210,7 +223,7 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
 - Moduły ES, 2 spacje, średniki, pojedyncze cudzysłowy.
 - Nazwy w kodzie po angielsku, komentarze i teksty po polsku.
 - Kwoty zaokrąglaj `roundMoney()`.
-- Przed commitem: `npm test`, `npm run sim`, `npm run build`.
+- Przed commitem: `npm test`, `npm run sim`, `npm run build`; przy zmianach logiki także `npm run godot:test` i `npm run parity`.
 - Paleta ciepła i miękka, bez czystej czerni. Gra ma wyglądać jak zabawkowa diorama i „żyć”.
 
 ## Plan etapów
@@ -230,6 +243,9 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
    **5.1 automatyzacja i rynek** ✅ – twarda pojemność (błąd 26 królików w klatce na 6) i kojec, skup każdego towaru i zwierzęcia, targ dla wszystkich
    towarów (tabela z filtrami i miniwykresami, własna cena, auto-sprzedaż nadwyżek), sprzęt automatyzujący, pomocnicy z rewirem/zadaniami/raportem,
    obchód gospodarza i ikony uwagi, pomiar rutyny (< 30% w 2. roku), szersze okna z zapamiętanym rozmiarem i tryb kompaktowy.
+6a. **Godot – fundament** ✅ – projekt Godota 4, cała logika `src/sim` przeniesiona 1:1 do `godot/sim`, test zgodności 35/35 (100%),
+   dane z jednego źródła, zapis i import z przeglądarki, podgląd 2D, testy i raport balansu w Godocie, CI, eksport na 4 platformy.
+6b. Godot – widok 3D i wszystkie okna interfejsu (lista w podsumowaniu etapu 6a).
 6. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
 7. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
 8. Multiplayer i wydanie.
@@ -237,7 +253,9 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
 Nie implementuj rzeczy z przyszłych etapów „przy okazji” – ale projektuj tak, by łatwo je dodać.
 
 ## Komendy
-- `npm run dev` – gra lokalnie, `npm run build` – wersja produkcyjna (`base: /farmertycoon/`).
+- Godot: otwórz `godot/project.godot`, F5. `npm run godot:test`, `npm run parity [-- --case X --jobs 4 --fresh]`, `npm run godot:sim`,
+  `npm run sync-data` (po zmianie `src/data`). Skrypty szukają Godota w `$GODOT`, w PATH i w `/Applications/Godot.app`.
+- `npm run dev` – gra lokalnie (wersja wzorcowa JS), `npm run build` – wersja produkcyjna (`base: /farmertycoon/`).
 - `npm run e2e` – test dotyku w Playwright (tablety; sam startuje serwer Vite; nie jest w CI).
 - `npm test` – Vitest, `npm run sim [-- --days N --seed S --runs 50 --difficulty hard --strategy careful|aggressive|breeder|orders|farmer|dairy|mixed|all]` – symulacja i raport balansu.
 - `npm run sim -- --start all --scenario all --runs 50` – starty i scenariusze etapu 5; `--worlds 200` – 200 wsi × 4 starty (poziom 5 w pierwszym roku).

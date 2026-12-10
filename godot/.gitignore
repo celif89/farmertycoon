@@ -1,0 +1,9 @@
+# Pliki tymczasowe Godota
+.godot/
+*.import
+/android/
+/build/
+# Złote przebiegi testu zgodności generuje JS (npm run parity) – nie trzymamy ich w repo
+tests/parity/golden/
+tests/parity/out/
+tests/_tmp_*

@@ -1,0 +1,51 @@
+# Etap 6a: wersja Godot – testy, test zgodności z wersją JS (100% przypadków), raport balansu.
+# Godot 4 bez okna (--headless) na Linuksie.
+name: Godot
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.7.2
+
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Dane Godota = src/data (jedno źródło)
+        run: node scripts/sync-data.js --check
+      - name: Godot ${{ env.GODOT_VERSION }}
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+      - if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSL -o godot.zip "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 godot
+      - run: echo "GODOT=$HOME/godot/godot" >> "$GITHUB_ENV"
+      - name: Kompilacja wszystkich skryptów
+        run: node scripts/godot.js --import && node scripts/godot.js --script res://tests/compile_all.gd
+      - name: Testy Godota
+        run: npm run godot:test
+      - name: Test zgodności JS ↔ Godot
+        run: npm run parity -- --jobs 4
+      - name: Raport balansu (Godot) zgodny z JS
+        run: npm run godot:sim
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-out
+          path: godot/tests/parity/out/

@@ -10,7 +10,11 @@
     "preview": "vite preview",
     "sim": "node scripts/simulate.js",
     "test": "vitest run",
-    "e2e": "node scripts/tablet-e2e.cjs"
+    "e2e": "node scripts/tablet-e2e.cjs",
+    "sync-data": "node scripts/sync-data.js",
+    "parity": "node scripts/parity.js",
+    "godot:test": "node scripts/godot-test.js",
+    "godot:sim": "node scripts/godot-sim.js"
   },
   "engines": {
     "node": ">=20.19"

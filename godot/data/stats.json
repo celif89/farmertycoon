@@ -1,0 +1,656 @@
+{
+  "_opis": "Statystyki gospodarstwa gracza. type: counter (licznik), sum (suma zł), record (rekord z datą). Kategoria pojawia się, gdy któraś z jej wartości reveal > 0.",
+  "categories": [
+    {
+      "id": "general",
+      "name": "Ogólne",
+      "icon": "📒",
+      "reveal": null
+    },
+    {
+      "id": "hens",
+      "name": "Kury",
+      "icon": "🐔",
+      "reveal": null
+    },
+    {
+      "id": "eggs",
+      "name": "Jajka i sprzedaż",
+      "icon": "🥚",
+      "reveal": "eggsLaid"
+    },
+    {
+      "id": "finance",
+      "name": "Finanse",
+      "icon": "💰",
+      "reveal": "moneyEarned"
+    },
+    {
+      "id": "breeding",
+      "name": "Hodowla",
+      "icon": "🐣",
+      "reveal": "hatches"
+    },
+    {
+      "id": "field",
+      "name": "Pole",
+      "icon": "🌾",
+      "reveal": "bedsSown"
+    },
+    {
+      "id": "barn",
+      "name": "Obora i chlewik",
+      "icon": "🐄",
+      "reveal": "livestockBought"
+    },
+    {
+      "id": "garden",
+      "name": "Ogród",
+      "icon": "🥕",
+      "reveal": "gardenKg"
+    },
+    {
+      "id": "rabbits",
+      "name": "Króliki",
+      "icon": "🐇",
+      "reveal": "rabbitsBought"
+    },
+    {
+      "id": "apiary",
+      "name": "Pasieka",
+      "icon": "🐝",
+      "reveal": "honeyJars"
+    },
+    {
+      "id": "orchard",
+      "name": "Sad",
+      "icon": "🍎",
+      "reveal": "fruitKg"
+    },
+    {
+      "id": "village",
+      "name": "Zamówienia i wieś",
+      "icon": "🏘️",
+      "reveal": "villageActivity"
+    },
+    {
+      "id": "records",
+      "name": "Rekordy",
+      "icon": "🏆",
+      "reveal": "eggsLaid"
+    }
+  ],
+  "stats": [
+    {
+      "id": "eggsLaid",
+      "category": "eggs",
+      "name": "Zniesione jajka",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggsCollected",
+      "category": "eggs",
+      "name": "Zebrane jajka",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggsSpoiled",
+      "category": "eggs",
+      "name": "Zepsute jajka",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggsStolen",
+      "category": "eggs",
+      "name": "Ukradzione przez kota",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "soldShop",
+      "category": "eggs",
+      "name": "Sprzedane u Krysi",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "soldMarket",
+      "category": "eggs",
+      "name": "Sprzedane na targu",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "soldOrders",
+      "category": "eggs",
+      "name": "Sprzedane w zamówieniach",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "soldCollector",
+      "category": "eggs",
+      "name": "Sprzedane kolekcjonerowi i hurtownikowi",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggRevenue",
+      "category": "eggs",
+      "name": "Przychód z jajek",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "moneyEarned",
+      "category": "finance",
+      "name": "Przychody razem",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "moneySpent",
+      "category": "finance",
+      "name": "Wydatki razem",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "hatches",
+      "category": "breeding",
+      "name": "Wylęgi",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "hatchEggs",
+      "category": "breeding",
+      "name": "Jajka do wylęgu",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "chicksHatched",
+      "category": "breeding",
+      "name": "Wyklute pisklęta",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "broodyEggs",
+      "category": "breeding",
+      "name": "Jajka pod kwoką",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "broodyChicks",
+      "category": "breeding",
+      "name": "Pisklęta spod kwoki",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "incubatorEggs",
+      "category": "breeding",
+      "name": "Jajka w inkubatorze",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "incubatorChicks",
+      "category": "breeding",
+      "name": "Pisklęta z inkubatora",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggsCandled",
+      "category": "breeding",
+      "name": "Prześwietlone jajka",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "eggsFertileFound",
+      "category": "breeding",
+      "name": "Zapłodnione (prześwietlone)",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "rareHatched",
+      "category": "breeding",
+      "name": "Rasowe i rzadkie pisklęta",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "ordersDone",
+      "category": "village",
+      "name": "Zrealizowane zamówienia",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "ordersFailed",
+      "category": "village",
+      "name": "Spóźnione zamówienia",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "contestsWon",
+      "category": "village",
+      "name": "Wygrane konkursy",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "foxes",
+      "category": "village",
+      "name": "Wizyty lisa",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "diseases",
+      "category": "village",
+      "name": "Choroby",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "miniTasks",
+      "category": "village",
+      "name": "Mini-zadania",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "villageActivity",
+      "category": "village",
+      "name": "Sprawy we wsi",
+      "unit": "",
+      "type": "counter"
+    },
+    {
+      "id": "maxEggsDay",
+      "category": "records",
+      "name": "Najwięcej jajek jednego dnia",
+      "unit": "szt.",
+      "type": "record"
+    },
+    {
+      "id": "biggestMarketDay",
+      "category": "records",
+      "name": "Największa sprzedaż na targu (jeden targ)",
+      "unit": "zł",
+      "type": "record"
+    },
+    {
+      "id": "biggestSale",
+      "category": "records",
+      "name": "Najlepsza pojedyncza transakcja",
+      "unit": "zł",
+      "type": "record"
+    },
+    {
+      "id": "priciestAnimalSold",
+      "category": "records",
+      "name": "Najdroższe sprzedane zwierzę",
+      "unit": "zł",
+      "type": "record"
+    },
+    {
+      "id": "bedsSown",
+      "category": "field",
+      "name": "Obsiane zagony",
+      "unit": "zag.",
+      "type": "counter"
+    },
+    {
+      "id": "harvests",
+      "category": "field",
+      "name": "Zbiory z zagonów",
+      "unit": "razy",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_wheat",
+      "category": "field",
+      "name": "Pszenica",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_barley",
+      "category": "field",
+      "name": "Jęczmień",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_potato",
+      "category": "field",
+      "name": "Ziemniaki",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_silage",
+      "category": "field",
+      "name": "Kiszonka z kukurydzy",
+      "unit": "jedn.",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_cabbage",
+      "category": "field",
+      "name": "Kapusta",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "harvest_pumpkin",
+      "category": "field",
+      "name": "Dynie",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "hayMown",
+      "category": "field",
+      "name": "Siano z łąk",
+      "unit": "bel",
+      "type": "counter"
+    },
+    {
+      "id": "feedMilled",
+      "category": "field",
+      "name": "Pasza ze śrutownika",
+      "unit": "worków",
+      "type": "counter"
+    },
+    {
+      "id": "cropRevenue",
+      "category": "field",
+      "name": "Sprzedaż płodów",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "livestockBought",
+      "category": "barn",
+      "name": "Kupione zwierzęta gospodarskie",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "milkLiters",
+      "category": "barn",
+      "name": "Udojone mleko",
+      "unit": "l",
+      "type": "counter"
+    },
+    {
+      "id": "milkSold",
+      "category": "barn",
+      "name": "Sprzedane mleko",
+      "unit": "l",
+      "type": "counter"
+    },
+    {
+      "id": "milkRevenue",
+      "category": "barn",
+      "name": "Zlewnia mleka",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "calves",
+      "category": "barn",
+      "name": "Urodzone cielęta",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "piglets",
+      "category": "barn",
+      "name": "Urodzone prosięta",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "pigsSold",
+      "category": "barn",
+      "name": "Sprzedane tuczniki",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "pigKg",
+      "category": "barn",
+      "name": "Żywiec sprzedany",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "bestCowMilk",
+      "category": "records",
+      "name": "Najlepsza krowa (mleko)",
+      "unit": "l",
+      "type": "record"
+    },
+    {
+      "id": "biggestPumpkin",
+      "category": "records",
+      "name": "Największa dynia",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "contestPumpkin",
+      "category": "records",
+      "name": "Dynia z dożynek",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "heaviestPig",
+      "category": "records",
+      "name": "Najcięższy tucznik",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "bestBed_potato",
+      "category": "records",
+      "name": "Najlepszy zagon ziemniaków",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "bestBed_wheat",
+      "category": "records",
+      "name": "Najlepszy zagon pszenicy",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "gardenKg",
+      "category": "garden",
+      "name": "Zebrane z ogródka",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "rabbitsBought",
+      "category": "rabbits",
+      "name": "Kupione króliki",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "kits",
+      "category": "rabbits",
+      "name": "Urodzone młode",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "rabbitsSold",
+      "category": "rabbits",
+      "name": "Sprzedane króliki",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "honeyJars",
+      "category": "apiary",
+      "name": "Słoiki miodu z miodobrania",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "honeyJarsSold",
+      "category": "apiary",
+      "name": "Sprzedane słoiki miodu",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "swarms",
+      "category": "apiary",
+      "name": "Rójki",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "swarmsCaught",
+      "category": "apiary",
+      "name": "Złapane roje",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "coloniesLost",
+      "category": "apiary",
+      "name": "Stracone rodziny",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "wintersSurvived",
+      "category": "apiary",
+      "name": "Przezimowane zimy",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "honeyWins",
+      "category": "apiary",
+      "name": "Wygrane konkursy miodów",
+      "unit": "szt.",
+      "type": "counter"
+    },
+    {
+      "id": "fruitKg",
+      "category": "orchard",
+      "name": "Zebrane owoce",
+      "unit": "kg",
+      "type": "counter"
+    },
+    {
+      "id": "scraps",
+      "category": "barn",
+      "name": "Resztki od sąsiadów",
+      "unit": "wiader",
+      "type": "counter"
+    },
+    {
+      "id": "standRevenue",
+      "category": "village",
+      "name": "Utarg ze stoiska przy drodze",
+      "unit": "zł",
+      "type": "sum"
+    },
+    {
+      "id": "bestHive",
+      "category": "records",
+      "name": "Najlepszy ul (miód razem)",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "bestTree",
+      "category": "records",
+      "name": "Najlepsze drzewo (jeden zbiór)",
+      "unit": "kg",
+      "type": "record"
+    },
+    {
+      "id": "biggestLitter",
+      "category": "records",
+      "name": "Największy miot królików",
+      "unit": "szt.",
+      "type": "record"
+    },
+    {
+      "id": "honeySeason",
+      "category": "records",
+      "name": "Najwięcej miodu w jednej porze roku",
+      "unit": "słoików",
+      "type": "record"
+    },
+    {
+      "id": "rabbitFamily",
+      "category": "records",
+      "name": "Największa rodzina królików",
+      "unit": "szt.",
+      "type": "record"
+    }
+  ],
+  "financeCategories": {
+    "income": {
+      "eggs": "Jajka",
+      "animals": "Zwierzęta",
+      "orders": "Zamówienia",
+      "prizes": "Nagrody",
+      "other": "Inne",
+      "crops": "Płody rolne",
+      "milk": "Mleko",
+      "livestock": "Krowy i świnie",
+      "services": "Usługi",
+      "insurance": "Odszkodowania",
+      "garden": "Ogródek",
+      "rabbits": "Króliki",
+      "honey": "Pasieka",
+      "fruit": "Sad"
+    },
+    "expense": {
+      "feed": "Pasza",
+      "animals": "Zwierzęta",
+      "build": "Budowa",
+      "upgrades": "Narzędzia i ulepszenia",
+      "vet": "Weterynarz",
+      "helper": "Pomocnik",
+      "land": "Działki",
+      "power": "Prąd",
+      "care": "Słoma i opieka",
+      "other": "Inne",
+      "seeds": "Nasiona i nawozy",
+      "fuel": "Paliwo",
+      "machines": "Maszyny i mechanik",
+      "livestock": "Krowy i świnie",
+      "insurance": "Ubezpieczenie",
+      "crops": "Pole (beczkowóz)",
+      "services": "Usługi"
+    }
+  },
+  "historyDays": 60,
+  "maxDepartedHens": 150
+}

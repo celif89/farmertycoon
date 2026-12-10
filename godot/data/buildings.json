@@ -1,0 +1,652 @@
+{
+  "coop": {
+    "name": "Kurnik",
+    "levels": [
+      {
+        "level": 1,
+        "name": "Mały kurnik",
+        "capacity": 6,
+        "nestCapacity": 24,
+        "feederCapacityPortions": 80,
+        "cost": 0,
+        "value": 60,
+        "unlock": null,
+        "run": [
+          -4.5,
+          2.3,
+          5.5,
+          11.5
+        ],
+        "footprint": [
+          -4.5,
+          -1.6,
+          5.5,
+          11.5
+        ]
+      },
+      {
+        "level": 2,
+        "name": "Średni kurnik",
+        "capacity": 12,
+        "nestCapacity": 36,
+        "feederCapacityPortions": 160,
+        "cost": 120,
+        "value": 130,
+        "unlock": "coopLevel2",
+        "run": [
+          -5.5,
+          2.6,
+          6.5,
+          12.8
+        ],
+        "footprint": [
+          -5.5,
+          -1.9,
+          6.5,
+          12.8
+        ]
+      },
+      {
+        "level": 3,
+        "name": "Duży kurnik",
+        "capacity": 24,
+        "nestCapacity": 60,
+        "feederCapacityPortions": 320,
+        "cost": 300,
+        "value": 340,
+        "unlock": "coopLevel3",
+        "run": [
+          -6.5,
+          3.0,
+          7.0,
+          14.2
+        ],
+        "footprint": [
+          -6.5,
+          -2.2,
+          7.0,
+          14.2
+        ]
+      }
+    ],
+    "_opis": "footprint = prostokąt zajmowany przez kurnik z wybiegiem względem środka kurnika (przed obrotem), w metrach.",
+    "unlock": "secondCoop",
+    "buildCost": 150
+  },
+  "shop": {
+    "name": "Sklep spożywczy „U Krysi”"
+  },
+  "market": {
+    "name": "Targ we wsi"
+  },
+  "_opisEtap4": "Budynki etapu 4 stawiane na siatce jak kurnik: footprint względem środka (przed obrotem), w metrach. capacity – miejsca dla zwierząt albo pojemność magazynu (store).",
+  "cowshed": {
+    "name": "Obora",
+    "icon": "🐄",
+    "species": "cow",
+    "unlock": "cowshed",
+    "levels": [
+      {
+        "level": 1,
+        "name": "Mała obora",
+        "capacity": 3,
+        "cost": 160,
+        "value": 220,
+        "unlock": "cowshed",
+        "footprint": [
+          -5,
+          -3.5,
+          5,
+          9
+        ],
+        "troughCapacity": 20,
+        "body": {
+          "w": 8,
+          "d": 6,
+          "h": 2.4
+        }
+      },
+      {
+        "level": 2,
+        "name": "Obora",
+        "capacity": 6,
+        "cost": 220,
+        "value": 480,
+        "unlock": "cowshed2",
+        "footprint": [
+          -6,
+          -4,
+          6,
+          10.5
+        ],
+        "troughCapacity": 40,
+        "body": {
+          "w": 10,
+          "d": 7,
+          "h": 2.6
+        }
+      },
+      {
+        "level": 3,
+        "name": "Duża obora",
+        "capacity": 10,
+        "cost": 380,
+        "value": 900,
+        "unlock": "cowshed3",
+        "footprint": [
+          -7.5,
+          -4.5,
+          7.5,
+          12
+        ],
+        "troughCapacity": 70,
+        "body": {
+          "w": 13,
+          "d": 8,
+          "h": 2.8
+        }
+      }
+    ]
+  },
+  "pigsty": {
+    "name": "Chlewik",
+    "icon": "🐖",
+    "species": "pig",
+    "unlock": "pigsty",
+    "levels": [
+      {
+        "level": 1,
+        "name": "Mały chlewik",
+        "capacity": 4,
+        "cost": 100,
+        "value": 140,
+        "unlock": "pigsty",
+        "footprint": [
+          -3.5,
+          -2.5,
+          3.5,
+          6.5
+        ],
+        "troughCapacity": 30,
+        "body": {
+          "w": 5.4,
+          "d": 4.2,
+          "h": 1.8
+        }
+      },
+      {
+        "level": 2,
+        "name": "Chlewik",
+        "capacity": 8,
+        "cost": 160,
+        "value": 320,
+        "unlock": "pigsty2",
+        "footprint": [
+          -4.5,
+          -3,
+          4.5,
+          7.5
+        ],
+        "troughCapacity": 60,
+        "body": {
+          "w": 7.4,
+          "d": 5,
+          "h": 2
+        }
+      },
+      {
+        "level": 3,
+        "name": "Duży chlewik",
+        "capacity": 12,
+        "cost": 260,
+        "value": 600,
+        "unlock": "pigsty3",
+        "footprint": [
+          -5.5,
+          -3,
+          5.5,
+          8.5
+        ],
+        "troughCapacity": 90,
+        "body": {
+          "w": 9.4,
+          "d": 5,
+          "h": 2.1
+        }
+      }
+    ]
+  },
+  "barn": {
+    "name": "Stodoła",
+    "icon": "🛖",
+    "unlock": "barn",
+    "store": [
+      "hay",
+      "straw",
+      "silage"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "name": "Drewniana stodoła",
+        "capacity": 70,
+        "cost": 110,
+        "value": 150,
+        "unlock": "barn",
+        "footprint": [
+          -4.5,
+          -3.5,
+          4.5,
+          3.5
+        ],
+        "dampRot": 0.03,
+        "body": {
+          "w": 8,
+          "d": 6,
+          "h": 3.2
+        }
+      },
+      {
+        "level": 2,
+        "name": "Murowana stodoła",
+        "capacity": 180,
+        "cost": 180,
+        "value": 380,
+        "unlock": "barn2",
+        "footprint": [
+          -5.5,
+          -4,
+          5.5,
+          4
+        ],
+        "dampRot": 0.004,
+        "body": {
+          "w": 10,
+          "d": 7,
+          "h": 3.6
+        }
+      }
+    ]
+  },
+  "granary": {
+    "name": "Spichlerz",
+    "icon": "🏛️",
+    "unlock": "granary",
+    "store": [
+      "wheat",
+      "barley"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "name": "Mały spichlerz",
+        "capacity": 500,
+        "cost": 90,
+        "value": 130,
+        "unlock": "granary",
+        "footprint": [
+          -2.5,
+          -2.5,
+          2.5,
+          2.5
+        ],
+        "body": {
+          "w": 4,
+          "d": 4,
+          "h": 2.2
+        }
+      },
+      {
+        "level": 2,
+        "name": "Spichlerz",
+        "capacity": 1400,
+        "cost": 160,
+        "value": 330,
+        "unlock": "barn2",
+        "footprint": [
+          -3,
+          -3,
+          3,
+          3
+        ],
+        "body": {
+          "w": 5,
+          "d": 5,
+          "h": 2.6
+        }
+      }
+    ]
+  },
+  "cellar": {
+    "name": "Piwniczka",
+    "icon": "🚪",
+    "unlock": "cellar",
+    "store": [
+      "potato",
+      "cabbage",
+      "pumpkin"
+    ],
+    "levels": [
+      {
+        "level": 1,
+        "name": "Piwniczka",
+        "capacity": 600,
+        "cost": 80,
+        "value": 120,
+        "unlock": "cellar",
+        "footprint": [
+          -2,
+          -2,
+          2,
+          2.5
+        ],
+        "spoilFactor": 1,
+        "body": {
+          "w": 3.4,
+          "d": 3.6,
+          "h": 1.2
+        }
+      },
+      {
+        "level": 2,
+        "name": "Duża piwniczka",
+        "capacity": 1500,
+        "cost": 150,
+        "value": 300,
+        "unlock": "barn2",
+        "footprint": [
+          -2.5,
+          -2.5,
+          2.5,
+          3
+        ],
+        "spoilFactor": 0.7,
+        "body": {
+          "w": 4.2,
+          "d": 4.4,
+          "h": 1.4
+        }
+      }
+    ]
+  },
+  "storage": {
+    "_opis": "Magazyn domowy bez budynków (spiżarnia, strych) i psucie się zapasów. pumpkinKg – ile miejsca zajmuje jedna dynia. spoilPerDay – część zapasu, która psuje się dziennie (w piwniczce × spoilFactor, poza nią × outsideFactor).",
+    "home": {
+      "hay": 15,
+      "straw": 10,
+      "silage": 0,
+      "wheat": 60,
+      "barley": 60,
+      "potato": 150,
+      "cabbage": 80,
+      "pumpkin": 30
+    },
+    "pumpkinKg": 15,
+    "spoilPerDay": {
+      "potato": 0.006,
+      "cabbage": 0.012,
+      "pumpkin": 0.01,
+      "silage": 0.002,
+      "hay": 0,
+      "straw": 0,
+      "wheat": 0,
+      "barley": 0
+    },
+    "outsideFactor": 4,
+    "millGrainPerBag": 14
+  },
+  "bed": {
+    "name": "Zagon",
+    "footprint": [
+      -4,
+      -4,
+      4,
+      4
+    ]
+  },
+  "_opisEtap5": "Etap 5: grządka (gardenBed) i drzewo (tree) – tylko prostokąty na siatce. Budynki: szklarnia, klatki/zagroda dla królików (hutch, species: rabbit), zagroda dla świnki (pigPen, species: pig – działa jak mały chlewik), ul (hive – 1 rodzina), pawilon pszczeli (8 rodzin), stoisko przy drodze. buildable – można postawić poleceniem build.",
+  "gardenBed": {
+    "name": "Grządka",
+    "footprint": [
+      -1,
+      -1,
+      1,
+      1
+    ]
+  },
+  "tree": {
+    "name": "Drzewo",
+    "footprint": [
+      -1.2,
+      -1.2,
+      1.2,
+      1.2
+    ]
+  },
+  "greenhouse": {
+    "name": "Szklarnia foliowa",
+    "icon": "🫧",
+    "unlock": "greenhouse",
+    "buildable": true,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Tunel foliowy",
+        "cost": 90,
+        "value": 120,
+        "unlock": "greenhouse",
+        "footprint": [
+          -2.4,
+          -4.4,
+          2.4,
+          4.4
+        ],
+        "beds": [
+          [
+            -1.1,
+            -2.1
+          ],
+          [
+            1.1,
+            -2.1
+          ],
+          [
+            -1.1,
+            2.1
+          ],
+          [
+            1.1,
+            2.1
+          ]
+        ],
+        "body": {
+          "w": 4.4,
+          "d": 8.4,
+          "h": 2.4
+        }
+      }
+    ]
+  },
+  "hutch": {
+    "name": "Klatki dla królików",
+    "icon": "🐇",
+    "species": "rabbit",
+    "unlock": "rabbits",
+    "buildable": true,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Klatki",
+        "capacity": 6,
+        "cost": 30,
+        "value": 40,
+        "unlock": "rabbits",
+        "footprint": [
+          -1.8,
+          -1.2,
+          1.8,
+          1.2
+        ],
+        "troughCapacity": 8,
+        "body": {
+          "w": 3.2,
+          "d": 1.6,
+          "h": 1.4
+        }
+      },
+      {
+        "level": 2,
+        "name": "Zagroda z wybiegiem",
+        "capacity": 16,
+        "cost": 80,
+        "value": 120,
+        "unlock": "rabbitPen",
+        "footprint": [
+          -3.2,
+          -3.1,
+          3.2,
+          3.1
+        ],
+        "troughCapacity": 20,
+        "run": true,
+        "body": {
+          "w": 6.1,
+          "d": 5.9,
+          "h": 2.5
+        }
+      },
+      {
+        "level": 3,
+        "name": "Króliczarnia",
+        "capacity": 30,
+        "cost": 160,
+        "value": 260,
+        "unlock": "rabbitHall",
+        "footprint": [
+          -4.2,
+          -4.2,
+          4.2,
+          4.2
+        ],
+        "troughCapacity": 40,
+        "run": true,
+        "body": {
+          "w": 8.1,
+          "d": 8.0,
+          "h": 3.2
+        }
+      }
+    ]
+  },
+  "pigPen": {
+    "name": "Zagroda dla świnki",
+    "icon": "🐷",
+    "species": "pig",
+    "unlock": "pigPen",
+    "buildable": true,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Zagroda z budką",
+        "capacity": 2,
+        "cost": 40,
+        "value": 50,
+        "unlock": "pigPen",
+        "footprint": [
+          -2.5,
+          -1.5,
+          2.5,
+          4.5
+        ],
+        "troughCapacity": 12,
+        "body": {
+          "w": 2.6,
+          "d": 2.0,
+          "h": 1.4
+        }
+      }
+    ]
+  },
+  "hive": {
+    "name": "Ul",
+    "icon": "🐝",
+    "unlock": "bees",
+    "buildable": true,
+    "colonies": 1,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Ul",
+        "cost": 35,
+        "value": 30,
+        "unlock": "bees",
+        "footprint": [
+          -0.6,
+          -0.6,
+          0.6,
+          0.6
+        ],
+        "body": {
+          "w": 0.7,
+          "d": 0.7,
+          "h": 1
+        }
+      }
+    ]
+  },
+  "beePavilion": {
+    "name": "Pawilon pszczeli",
+    "icon": "🏠",
+    "unlock": "beePavilion",
+    "buildable": true,
+    "colonies": 8,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Pawilon pszczeli",
+        "cost": 220,
+        "value": 250,
+        "unlock": "beePavilion",
+        "footprint": [
+          -3,
+          -1.5,
+          3,
+          1.5
+        ],
+        "winterLoss": 0.5,
+        "body": {
+          "w": 4.4,
+          "d": 2.45,
+          "h": 2.55
+        }
+      }
+    ]
+  },
+  "roadStand": {
+    "name": "Stoisko przy drodze",
+    "icon": "🧺",
+    "unlock": "roadStand",
+    "buildable": true,
+    "levels": [
+      {
+        "level": 1,
+        "name": "Stoisko",
+        "cost": 45,
+        "value": 40,
+        "unlock": "roadStand",
+        "footprint": [
+          -1.3,
+          -0.8,
+          1.3,
+          0.8
+        ],
+        "slots": 4,
+        "body": {
+          "w": 2.3,
+          "d": 1.4,
+          "h": 2.1
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+; Kokoszkowo – projekt Godota 4 (etap 6a).
+; Plik ustawień projektu. Edytuj w Godocie: Projekt → Ustawienia projektu.
+
+config_version=5
+
+[application]
+
+config/name="Kokoszkowo"
+config/description="Lekki tycoon o polskiej wsi – od dwóch kur do potęgi gospodarza."
+run/main_scene="res://view/preview.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Game="*res://game/game.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=6
+
+[gui]
+
+theme/default_font_multichannel_signed_distance_field=true
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+rendering_device/fallback_to_opengl3=true
+textures/vram_compression/import_etc2_astc=true

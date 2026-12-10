@@ -45,6 +45,13 @@ static func create(model_name: String, opts: Dictionary = {}) -> Node3D:
 	return obj
 
 
+## Czyści rejestr (przy wyjściu z gry). Lambdy w statycznym słowniku zostawione do końca
+## wywracały Godota przy zamykaniu („corrupted size vs. prev_size”).
+static func clear() -> void:
+	_factories.clear()
+	_ready = false
+
+
 static func names() -> Array:
 	ensure()
 	var ks := _factories.keys()
@@ -57,6 +64,9 @@ static func ensure() -> void:
 	if _ready:
 		return
 	_ready = true
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null and not tree.root.tree_exiting.is_connected(clear):
+		tree.root.tree_exiting.connect(clear)
 	for path in MODEL_SCRIPTS:
 		if not ResourceLoader.exists(path):
 			continue

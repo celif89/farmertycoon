@@ -7,9 +7,9 @@ extends SceneTree
 var exit_code := 1
 
 
-func _init() -> void:
+func _initialize() -> void:
 	# Cała praca w osobnej funkcji: błąd skryptu przerywa tylko ją, a quit() i tak się wykona
-	# (inaczej Godot bez okna „wisi” po błędzie).
+	# (inaczej Godot bez okna „wisi” po błędzie). _initialize (nie _init): autoload Game już jest – testy interfejsu go używają.
 	_run()
 	quit(exit_code)
 
@@ -20,10 +20,14 @@ func _run() -> void:
 	if args.size() > 0:
 		filter = args[0]
 	var files: Array[String] = []
-	for f in DirAccess.get_files_at("res://tests"):
-		if f.begins_with("test_") and f.ends_with(".gd") and f != "test_case.gd" and (filter == "" or f.contains(filter)):
-			files.append(f)
-	files.sort()
+	# testy logiki (res://tests) i interfejsu (res://tests/ui)
+	for dir in ["res://tests", "res://tests/ui"]:
+		var dir_files: Array[String] = []
+		for f in DirAccess.get_files_at(dir):
+			if f.begins_with("test_") and f.ends_with(".gd") and f != "test_case.gd" and (filter == "" or f.contains(filter)):
+				dir_files.append(("ui/" if dir.ends_with("/ui") else "") + f)
+		dir_files.sort()
+		files.append_array(dir_files)
 	var total := 0
 	var failed := 0
 	var t0 := Time.get_ticks_msec()
@@ -39,7 +43,7 @@ func _run() -> void:
 			if not name.begins_with("test_"):
 				continue
 			total += 1
-			inst.current = f.get_basename() + "." + name
+			inst.current = f.get_file().get_basename() + "." + name
 			var before := inst.failures.size()
 			var t := Time.get_ticks_msec()
 			inst.call(name)

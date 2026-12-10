@@ -1,0 +1,193 @@
+extends RefCounted
+## Dodatkowe narzędzia panelu testowego F9 (main.js → debug*), których nie ma w game/debug_tools.gd.
+## Zmieniają stan gry poza zasadami – tylko do testów (panel F9 w wersji deweloperskiej).
+
+
+static func _sync(ui: Node) -> void:
+	if ui.view != null and ui.view.has_method("sync_all"):
+		ui.view.call("sync_all")
+
+
+static func skip(ui: Node, minutes: int) -> void:
+	DebugTools.skip_time(Game, minutes)
+	_sync(ui)
+
+
+static func to_next_market(ui: Node) -> void:
+	var mpd := int(Game.data.balance.time.minutesPerDay)
+	for i in mpd * 8:
+		if Game.sim.state.market.session.get("open", false):
+			break
+		Game.sim.step()
+	_sync(ui)
+
+
+static func to_season(ui: Node, idx: int) -> void:
+	ui.windows.close()
+	DebugTools.skip_to_season_day(Game, idx, 1, 9.0)
+	_sync(ui)
+
+
+static func xp(_ui: Node, n: float) -> void:
+	var events := []
+	Progression.add_xp_raw(Game.data, Game.sim.player(), n, "debug", events)
+	Game.sim.emit(events)
+
+
+static func swarm_now(ui: Node) -> void:
+	var p: Dictionary = Game.sim.player()
+	var events: Array = Apiary.debug_swarm(Game.sim.state, Game.data, p)
+	if events.is_empty():
+		ui.toast("Rój już siedzi na drzewie – złap go!" if J.truthy(p.get("swarm")) else "Nie masz uli z pszczołami.", "warn")
+		return
+	Game.sim.emit(events)
+	ui.toast("🐝 Rójka! Rój siedzi na drzewie – złap go do pustego ula, zanim odleci.", "good", 5000)
+
+
+static func kits_now(ui: Node) -> void:
+	var events: Array = Rabbits.debug_kits(Game.sim.state, Game.data, Game.sim.player())
+	if events.is_empty():
+		ui.toast("Brak samicy królika w klatce.", "warn")
+		return
+	Game.sim.emit(events)
+	_sync(ui)
+	var n: Variant = 0
+	for e in events:
+		if e.type == "kitsBorn":
+			n = e.get("count", 0)
+	ui.toast("🐇 Króliczki! %s młodych w klatce." % J.str(n), "good", 4000)
+
+
+static func scenario_end(ui: Node, result: String) -> void:
+	if Game.sim.state.get("scenario") == null:
+		ui.toast("To nie jest scenariusz – zacznij go z ekranu nowej gry.", "warn")
+		return
+	var events: Variant = Scenarios.force_scenario_end(Game.sim.state, Game.data, result)
+	if not (events is Array) or (events as Array).is_empty():
+		ui.toast("Scenariusz już się skończył.", "warn")
+		return
+	ui.windows.close()
+	Game.sim.emit(events)
+
+
+static func unlock_farm(ui: Node) -> void:
+	DebugTools.level(Game, 10)
+	var p: Dictionary = Game.sim.player()
+	p["cash"] = float(p.cash) + 600.0
+	ui.toast("🔓 Pole, ciągnik, obora i chlewik odblokowane (+600 zł). Wytycz pole: P, budynki: B.", "good", 5000)
+
+
+static func give_tractor(ui: Node) -> void:
+	DebugTools.give_tractor(Game)
+	_sync(ui)
+	ui.toast("🚜 Masz ciągnik z pługiem, siewnikiem, przyczepą, kosiarką i opryskiwaczem (+60 l paliwa).", "good", 4000)
+
+
+static func grow(ui: Node, amount: float) -> void:
+	DebugTools.grow(Game, amount)
+	_sync(ui)
+	ui.toast("🌾 Wszystko dojrzało – żniwa! (okno Pole → Gotowe → Zbiór)" if amount >= 1.0 else "🌱 Uprawy podrosły.", "good")
+
+
+static func weather(_ui: Node, kind: String) -> void:
+	var st: Dictionary = Game.sim.state
+	var p: Dictionary = Game.sim.player()
+	if kind == "drought":
+		for b in p.beds:
+			b["moisture"] = minf(float(b.moisture), 0.1)
+		DebugTools.weather(Game, kind)
+		Game.sim.force_event("drought", p.id)
+	elif kind == "hail":
+		for b in p.beds:
+			if b.get("crop") != null:
+				b["growth"] = maxf(float(b.growth), 0.3)
+		DebugTools.weather(Game, kind)
+		var e: Variant = FarmTick.weather_damage(st, Game.data, p, "hail")
+		if e != null:
+			Game.sim.emit([e])
+	else:
+		DebugTools.weather(Game, kind)
+
+
+static func cow_birth(ui: Node) -> void:
+	var p: Dictionary = Game.sim.player()
+	var find_cow := func() -> Variant:
+		for a in p.get("livestock", []):
+			if a.get("role") == "cow":
+				return a
+		return null
+	var cow: Variant = find_cow.call()
+	if cow == null:
+		DebugTools.level(Game, 9)
+		p["cash"] = float(p.cash) + 500.0
+		var shed: Variant = null
+		for b in p.buildings:
+			if b.type == "cowshed":
+				shed = b
+		if shed == null:
+			var spot: Variant = Land.find_free_spot(Game.sim.state, Game.data, p, 1.0, "cowshed")
+			if spot is Dictionary:
+				var cmd := {"type": "build", "farmId": p.id, "kind": "cowshed"}
+				cmd.merge(spot)
+				Game.sim.dispatch(cmd)
+			for b in p.buildings:
+				if b.type == "cowshed":
+					shed = b
+		if shed != null:
+			Game.sim.dispatch({"type": "buyLivestock", "farmId": p.id, "kind": "cow", "breed": "polishRed", "buildingId": shed.id})
+		cow = find_cow.call()
+	if cow == null:
+		ui.toast("Nie udało się postawić obory – brak miejsca na działce.", "warn")
+		return
+	cow["pregnantDays"] = 1.0
+	cow["sireBreed"] = cow.breed
+	var mpd := int(Game.data.balance.time.minutesPerDay)
+	skip(ui, mpd - int(Game.sim.state.time.minute) % mpd + 5)
+
+
+static func big_farm(ui: Node) -> void:
+	ui.windows.close()
+	DebugTools.big_farm(Game)
+	_sync(ui)
+	var p: Dictionary = Game.sim.player()
+	var hens := 0
+	for a in p.animals:
+		if a.stage == "adult" and a.sex == "hen":
+			hens += 1
+	ui.toast("🏭 Rozbudowane gospodarstwo: %d kur, %d zwierząt w oborze i chlewiku, %d zagonów." % [hens, p.get("livestock", []).size(), p.beds.size()], "good", 6000)
+
+
+static func _free_hen() -> Variant:
+	for a in Game.sim.player().animals:
+		if a.sex == "hen" and a.stage == "adult" and a.get("brood") == null:
+			return a
+	return null
+
+
+static func brood(ui: Node) -> void:
+	var hen: Variant = _free_hen()
+	if hen == null:
+		return
+	var eggs: Array = []
+	for i in 5:
+		eggs.append({"fertile": true})
+	Animals.start_brood(Game.sim.state, Game.data, hen, eggs)
+	hen.brood["hatchAt"] = float(Game.sim.state.time.minute) + 120.0
+	ui.toast("%s wysiaduje 5 jajek – pisklęta za 2 godziny gry." % hen.name, "good")
+
+
+static func rare_hatch(ui: Node, breed: String) -> void:
+	var hen: Variant = _free_hen()
+	if hen == null:
+		return
+	Animals.start_brood(Game.sim.state, Game.data, hen, [{"fertile": true, "breed": breed, "sire": breed, "motherId": hen.id}])
+	hen.brood["hatchAt"] = float(Game.sim.state.time.minute) + 30.0
+	ui.toast("%s wysiaduje jajko rasy %s – wylęg za pół godziny gry." % [hen.name, UITexts.breed_name(Game.data, breed)], "good")
+
+
+static func give_breed(ui: Node, breed: String) -> void:
+	var p: Dictionary = Game.sim.player()
+	if p.coops.is_empty():
+		return
+	SimState.create_animal(Game.sim.state, Game.data, p, p.coops[0].id, {"breed": breed, "origin": "collector"})
+	_sync(ui)

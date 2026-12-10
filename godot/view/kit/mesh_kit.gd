@@ -100,17 +100,17 @@ static func _collect(root: Node3D, node: Node, xf: Transform3D, shallow: bool, o
 			_collect(root, child, cxf, shallow, out, include_keep)
 
 
+## Bez współrzędnych UV: bryły z UV (box, cyl) i bez (ico, extrude) muszą mieć ten sam format w jednej siatce,
+## a materiały low-poly i tak nie używają tekstur.
 static func _append(st: SurfaceTool, m: Mesh, xf: Transform3D, color: Color) -> void:
 	var arrays := m.surface_get_arrays(0)
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var cols: Variant = arrays[Mesh.ARRAY_COLOR]
-	var uvs: Variant = arrays[Mesh.ARRAY_TEX_UV]
 	var idx: Variant = arrays[Mesh.ARRAY_INDEX]
 	var basis := xf.basis
 	var nbasis := basis.inverse().transposed()
 	var has_cols: bool = cols is PackedColorArray and (cols as PackedColorArray).size() == verts.size()
-	var has_uv: bool = uvs is PackedVector2Array and (uvs as PackedVector2Array).size() == verts.size()
 	var order: PackedInt32Array
 	if idx is PackedInt32Array and (idx as PackedInt32Array).size() > 0:
 		order = idx
@@ -126,8 +126,6 @@ static func _append(st: SurfaceTool, m: Mesh, xf: Transform3D, color: Color) -> 
 				c = color * (cols as PackedColorArray)[i]
 			st.set_color(c)
 			st.set_normal((nbasis * normals[i]).normalized())
-			if has_uv:
-				st.set_uv((uvs as PackedVector2Array)[i])
 			st.add_vertex(xf * verts[i])
 
 

@@ -184,19 +184,114 @@ static func big_farm(g: Node) -> void:
 	p.inventory["barley"] = float(p.inventory.get("barley", 0.0)) + 60.0
 
 
-## Gospodarstwo z każdą gałęzią etapu 5 (ogródek, króliki, pasieka, sad, stoisko) – do zrzutów widoku gałęzi.
+## Gospodarstwo z każdą gałęzią etapu 5 – do zrzutów widoku gałęzi: ogródek (grządki z warzywami), króliczarnia z wybiegiem
+## i królikami (dorosłe różnych ras i młode), ule z rodzinami, zagroda dla świnki, tunel foliowy, stragan, a na dokupionej
+## działce obok: stary sad, młode drzewa (jabłoń, grusza, śliwa, wiśnia, lipa, akacja), staw, łąka kwietna, ruina stodoły
+## i skraj lasu. Zmienia stan poza zasadami (debug) – drzewa i cechy działki wstawia wprost.
 static func all_branches(g: Node) -> void:
 	var st: Dictionary = g.sim.state
 	var data: Dictionary = g.data
 	var p: Dictionary = g.sim.player()
 	unlock_tree(g)
-	p["cash"] = float(p.cash) + 20000.0
-	for kind in ["hutch", "hive", "hive", "pigPen", "greenhouse", "roadStand"]:
-		var spot: Variant = Land.find_free_spot(st, data, p, 1.0, kind)
-		if spot != null:
-			var cmd: Dictionary = {"type": "build", "farmId": p.id, "kind": kind}
+	p["cash"] = float(p.cash) + 50000.0
+	var go := func(cmd: Dictionary) -> bool:
+		cmd["farmId"] = p.id
+		return bool(g.sim.dispatch(cmd).get("ok", false))
+	var count := func(kind: String) -> int:
+		var n := 0
+		for b in p.get("buildings", []):
+			if b.type == kind:
+				n += 1
+		return n
+	# budynki gałęzi na działce domowej (tyle, ile brakuje)
+	for want in [["hutch", 1], ["hive", 3], ["pigPen", 1], ["roadStand", 1], ["greenhouse", 1]]:
+		var kind: String = want[0]
+		while count.call(kind) < int(want[1]):
+			var spot: Variant = Land.find_free_spot(st, data, p, 2.0 if kind == "hutch" else 1.0, kind, {"plots": [p.plotId]})
+			if spot == null:
+				break
+			var cmd: Dictionary = {"type": "build", "kind": kind}
 			cmd.merge(spot)
-			g.sim.dispatch(cmd)
+			if not go.call(cmd):
+				break
+	# króliczarnia z wybiegiem (poziom 2) i króliki różnych ras, także młode
+	var hutch := _building(p, "hutch")
+	if not hutch.is_empty():
+		while int(hutch.level) < 2 and go.call({"type": "upgradeBuilding", "buildingId": hutch.id}):
+			pass
+		for r in [["rabbitGrey", "doe"], ["rabbitWhite", "buck"], ["rabbitLop", "doe"], ["rabbitGrey", "kit"], ["rabbitWhite", "kit"], ["rabbitGrey", "kit"]]:
+			if Capacity.free_places(data, p, hutch) < 1.0:
+				break
+			Rabbits.create_rabbit(st, data, p, hutch.id, {"breed": r[0], "role": r[1], "origin": "start", "ageDays": 14.0 if r[1] == "kit" else null})
+	# rodziny pszczele w ulach (silne – dużo pszczół w powietrzu)
+	for i in 4:
+		if not go.call({"type": "buyColony"}):
+			break
+	for h in p.get("hives", []):
+		h["strength"] = 0.9
+	# grządki w ogródku z warzywami
+	var garden_crops: Array = []
+	for id in data.crops.crops:
+		if data.crops.crops[id].get("garden", false):
+			garden_crops.append(id)
+	for i in 6:
+		var spot: Variant = Land.find_garden_spot(st, data, p)
+		if spot == null or not go.call({"type": "buildBed", "garden": true, "plotId": spot.plotId, "x": spot.x, "z": spot.z}):
+			break
+	var k := 0
+	for b in p.beds:
+		if b.get("garden", false) and b.get("crop") == null and not garden_crops.is_empty():
+			b["soil"] = "sown"
+			b["crop"] = garden_crops[k % garden_crops.size()]
+			b["growth"] = 0.45 + 0.1 * float(k % 5)
+			b["sownDay"] = g.sim.calendar().day
+			k += 1
+	# druga działka (najbliższa wolna): sad, staw, łąka kwietna, ruina stodoły i skraj lasu
+	var home: Array = Land.plot_def(data, p.plotId).rect
+	var hc := Vector2((home[0] + home[2]) / 2.0, (home[1] + home[3]) / 2.0)
+	var best: Variant = null
+	var best_d := INF
+	var auction: Variant = st.land.get("auction")
+	for id in Land.plots_for_sale(st, data):
+		if auction != null and auction.get("plotId") == id:
+			continue
+		var r: Array = Land.plot_def(data, id).rect
+		var d := hc.distance_to(Vector2((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0))
+		if d < best_d and r[2] - r[0] >= 28.0 and r[3] - r[1] >= 22.0:
+			best = id
+			best_d = d
+	if best == null or not go.call({"type": "buyPlot", "plotId": best}):
+		return
+	var pr: Array = Land.plot_def(data, best).rect
+	var x0: float = pr[0]
+	var z0: float = pr[1]
+	var add_feature := func(type: String, x: float, z: float, w: float, d: float, with_rect: bool) -> void:
+		var f := {"id": "feat%d" % int(st.nextId), "type": type, "plotId": best, "x": x, "z": z, "w": w, "d": d}
+		st["nextId"] = float(st.nextId) + 1.0
+		if with_rect:
+			f["rect"] = [x - w / 2.0, z - d / 2.0, x + w / 2.0, z + d / 2.0]
+		p.features.append(f)
+	add_feature.call("ruinedBarn", x0 + 6.5, z0 + 5.5, 9.0, 7.0, true)
+	add_feature.call("pond", x0 + 16.5, z0 + 5.0, 7.0, 5.0, true)
+	add_feature.call("flowerMeadow", x0 + 25.5, z0 + 5.0, 9.0, 6.0, true)
+	add_feature.call("oldOrchard", x0 + 8.0, z0 + 15.5, 10.0, 8.0, false)
+	var edge := {"id": "feat%d" % int(st.nextId), "type": "forestEdge", "plotId": best, "edge": "back"}
+	st["nextId"] = float(st.nextId) + 1.0
+	p.features.append(edge)
+	var kinds: Dictionary = data.orchard.kinds
+	# stary sad: cztery stare jabłonie i śliwa
+	var old := [["apple", 5.0, 13.5], ["apple", 11.0, 13.5], ["plum", 5.0, 18.0], ["apple", 11.0, 18.0]]
+	for t in old:
+		Orchard.create_tree(st, data, p, {"kind": t[0], "plotId": best, "x": x0 + t[1], "z": z0 + t[2], "age": 320.0, "old": true})
+	# młode drzewa różnych gatunków (dorosłe – kwitną i owocują)
+	var young := ["apple", "pear", "plum", "cherry", "lime", "acacia"]
+	for i in young.size():
+		var kd: String = young[i]
+		if not kinds.has(kd):
+			continue
+		var tx: float = x0 + 17.0 + (i % 3) * 4.5
+		var tz: float = z0 + 13.0 + floorf(i / 3.0) * 5.0
+		Orchard.create_tree(st, data, p, {"kind": kd, "plotId": best, "x": tx, "z": tz, "age": float(kinds[kd].fullDays)})
 
 
 static func _building(p: Dictionary, kind: String) -> Dictionary:

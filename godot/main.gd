@@ -2,11 +2,23 @@ extends Node
 ## Główna scena gry (etap 6b): świat 3D (GameView3D) + interfejs (warstwa CanvasLayer).
 ## Interfejs: res://ui/ui_root.gd (HUD, okna, menu). Dopóki go nie ma – prosty pasek awaryjny.
 
+const UISettings := preload("res://ui/settings.gd")
+
 var view: GameView3D
 var ui: CanvasLayer
 
 
 func _ready() -> void:
+	# gra: zapis z poprzedniego uruchomienia (przed interfejsem – UIRoot pokaże „Wczytano…” albo ekran nowej gry)
+	# (najpierw ostatnio grany slot: zwykła gra albo piaskownica – user://ui.json → "slot")
+	if Game.sim == null:
+		var first: String = UISettings.get_value("slot", "main")
+		for s in [first, "sandbox" if first == "main" else "main"]:
+			if Game.has_save(Game.slot_path(s)):
+				var err := Game.load_game(Game.slot_path(s))
+				if err == "":
+					break
+				push_warning("Nie udało się wczytać zapisu: " + err)
 	view = GameView3D.new()
 	view.name = "World"
 	add_child(view)
@@ -20,11 +32,7 @@ func _ready() -> void:
 		ui.add_child(root)
 	else:
 		_fallback_bar()
-	# gra: zapis z poprzedniego uruchomienia, inaczej interfejs pokaże ekran nowej gry
-	if Game.sim == null:
-		if Game.has_save() and Game.load_game() == "":
-			pass
-		elif not ResourceLoader.exists("res://ui/ui_root.gd"):
+		if Game.sim == null:
 			Game.new_game({"start": "kurnik"})
 
 

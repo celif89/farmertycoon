@@ -68,7 +68,7 @@ static func ensure_weather(state: Dictionary, data: Dictionary) -> Variant:
 	var today := GameTime.day_of(state.time.minute, data)
 	while w.ahead.size() > 0 and w.ahead[0].day < today:
 		w.ahead.pop_front()
-	if not J.truthy(w.get("today")) or not J.eq(w.today.day, today):
+	if not J.truthy(w.get("today")) or not J.eq(w.today.get("day"), today):
 		var first: Variant = J.at(w.ahead, 0)
 		if first != null and J.eq(first.day, today):
 			w["today"] = w.ahead.pop_front()
@@ -85,7 +85,7 @@ static func ensure_weather(state: Dictionary, data: Dictionary) -> Variant:
 static func weather_midnight(state: Dictionary, data: Dictionary, events) -> Variant:
 	var w: Dictionary = state.weather
 	if J.truthy(w.get("today")):
-		w.history.append({"day": w.today.day, "type": w.today.type, "hail": w.today.hail})
+		w.history.append({"day": w.today.get("day"), "type": w.today.get("type"), "hail": w.today.get("hail")})
 		while w.history.size() > 14:
 			w.history.pop_front()
 	var today: Dictionary = ensure_weather(state, data)

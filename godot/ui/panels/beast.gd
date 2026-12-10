@@ -75,7 +75,8 @@ func refresh() -> void:
 	hv.add_theme_constant_override("separation", 2)
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(hv)
-	var nm := UIKit.label(str(card.get("name", "")), "Title")
+	var nm := UIKit.label(str(card.get("name", "")), "Heading")
+	nm.add_theme_font_size_override("font_size", 20)
 	hv.add_child(nm)
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 6)

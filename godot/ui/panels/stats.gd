@@ -407,6 +407,8 @@ func _herd_cell(h: Dictionary, c: String) -> Variant:
 
 func _lb_name(breed: Variant) -> String:
 	var b: Variant = data.livestock.breeds.get(breed)
+	if b == null:
+		b = J.nz(data.breeds.get("rabbits"), {}).get(breed) # króliki też mają karty w playerStats.herd
 	return b.name if b != null else str(breed)
 
 

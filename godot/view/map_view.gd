@@ -74,7 +74,8 @@ func _draw() -> void:
 			var a: Array = nodes[e[0]]
 			var b: Array = nodes[e[1]]
 			draw_line(to_px(a[0], a[1]), to_px(b[0], b[1]), C_ROAD_MAIN if e[2] == "main" else C_ROAD, maxf(2.0, s * (3.0 if e[2] == "main" else 1.8)))
-	# działki (kolor właściciela)
+	# działki (kolor właściciela); podpisy rysujemy na końcu, nad budynkami
+	var labels: Array = []
 	for plot_id in data.map.plots.keys():
 		var p: Dictionary = data.map.plots[plot_id]
 		var r: Array = p.rect
@@ -88,7 +89,7 @@ func _draw() -> void:
 		draw_rect(rect, col)
 		draw_rect(rect, Color(C_TEXT, 0.4), false, 1.0)
 		var label: String = farm.name if farm != null else p.get("name", plot_id)
-		draw_string(font, rect.position + Vector2(4, 14), label, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 6, 12, C_TEXT)
+		labels.append([rect, label])
 	# miasteczko: sklep i targ
 	var places: Dictionary = data.map.places
 	if places.has("market"):
@@ -97,6 +98,10 @@ func _draw() -> void:
 		draw_string(font, to_px(mr[0], mr[1]) + Vector2(2, 12), "Targ", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C_TEXT)
 	for farm in st.farms:
 		_draw_farm(farm, s)
+	# podpisy działek pod dolną krawędzią prostokąta (nie zasłaniają kurników)
+	for lb in labels:
+		var rect: Rect2 = lb[0]
+		draw_string(font, rect.position + Vector2(4, rect.size.y - 5), lb[1], HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 6, 12, C_TEXT)
 
 
 func _draw_farm(farm: Dictionary, s: float) -> void:

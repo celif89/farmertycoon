@@ -64,9 +64,11 @@ func _top_bar() -> Control:
 	bar.add_theme_constant_override("separation", 10)
 	date_label = Label.new()
 	date_label.custom_minimum_size = Vector2(330, 0)
+	date_label.add_theme_color_override("font_color", Color("#4a3020"))
 	bar.add_child(date_label)
 	cash_label = Label.new()
 	cash_label.custom_minimum_size = Vector2(140, 0)
+	cash_label.add_theme_color_override("font_color", Color("#4a3020"))
 	bar.add_child(cash_label)
 	for s in [[0.0, "⏸"], [1.0, "×1"], [4.0, "×4"], [8.0, "×8"]]:
 		var b := Button.new()
@@ -83,7 +85,7 @@ func _top_bar() -> Control:
 	for item in [["🌱 Nowa gra", func() -> void: new_game_panel.show()],
 			["💾 Zapisz", func() -> void: _status("Zapisano grę." if Game.save_game() else "Nie udało się zapisać.")],
 			["📂 Wczytaj", func() -> void: _load_result(Game.load_game())],
-			["⬇ Importuj zapis z przeglądarki", func() -> void: import_dialog.popup_centered_ratio(0.7)]]:
+			["⬇ Import z przeglądarki", func() -> void: import_dialog.popup_centered_ratio(0.7)]]:
 		var b := Button.new()
 		b.text = item[0]
 		b.custom_minimum_size = Vector2(0, 36)
@@ -196,7 +198,7 @@ func _refresh() -> void:
 	var txt := ""
 	for r in rows:
 		var f: Dictionary = r.farm
-		var who: String = "[b]%s[/b]" % f.name if f.ownerType == "player" else f.name
+		var who: String = "[color=#2f6b1f]★ %s[/color]" % f.name if f.ownerType == "player" else f.name
 		txt += "%s. %s\n    majątek %s zł · gotówka %s zł\n" % [J.str(r.get("position", 0)), who, J.to_fixed(r.wealth, 0), J.to_fixed(f.cash, 0)]
 	ranking_box.text = txt
 	var lines := PackedStringArray()

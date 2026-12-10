@@ -57,7 +57,7 @@ func kind() -> String:
 
 
 func width() -> float:
-	return 560.0
+	return 720.0
 
 
 ## Pasek z opisem (woda / czystość / karmnik): ikona, tekst nad paskiem, przyciski po prawej.

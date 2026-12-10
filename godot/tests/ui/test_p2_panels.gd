@@ -108,7 +108,7 @@ func _press_all(p: UIPanel, skip: Array = []) -> int:
 	var n := 0
 	for b in _buttons(p.body, []):
 		var btn: Button = b
-		if not is_instance_valid(btn) or btn.is_queued_for_deletion() or not btn.is_inside_tree() or not btn.is_visible_in_tree() or btn.disabled:
+		if not is_instance_valid(btn) or btn.is_queued_for_deletion() or not _shown(btn, p.body) or btn.disabled:
 			continue
 		if skip.any(func(t: String) -> bool: return btn.text.begins_with(t)):
 			continue
@@ -116,6 +116,16 @@ func _press_all(p: UIPanel, skip: Array = []) -> int:
 		n += 1
 		p.refresh()
 	return n
+
+
+## Czy przycisk jest widoczny w oknie (w teście węzły nie zawsze są w drzewie sceny – sprawdzamy rodziców po kolei).
+func _shown(n: Node, top: Node) -> bool:
+	var x: Node = n
+	while x != null and x != top:
+		if x is CanvasItem and not (x as CanvasItem).visible:
+			return false
+		x = x.get_parent()
+	return x == top
 
 
 ## Każdy błąd polecenia ma polski tekst.
@@ -151,7 +161,6 @@ func test_field_panel() -> void:
 	_close(p0)
 	DebugTools.big_farm(Game)
 	DebugTools.give_tractor(Game)
-	DebugTools.skip_to_season_day(Game, 1, 3, 9.0)
 	DebugTools.grow(Game, 1.0)
 	var beds: Array = Game.sim.player().beds
 	check(beds.size() > 0, "big_farm ma zagony")
@@ -173,7 +182,6 @@ func test_field_panel() -> void:
 
 func test_garden_panel() -> void:
 	_new_game("ogrodek")
-	DebugTools.skip_to_season_day(Game, 0, 4, 9.0)
 	var p := _open("garden")
 	check(p.kind() == "garden")
 	var beds: Array = (Game.sim.player().beds as Array).filter(func(b: Dictionary) -> bool: return J.truthy(b.get("garden")))
@@ -203,7 +211,10 @@ func test_building_panels() -> void:
 	_new_game()
 	DebugTools.big_farm(Game)
 	DebugTools.all_branches(Game)
-	DebugTools.skip_to_season_day(Game, 1, 2, 6.0) # pora dojenia
+	DebugTools.unlock_tree(Game)
+	Game.sim.player()["cash"] = 50000.0
+	for k in ["hutch", "greenhouse", "barn", "pigPen"]:
+		BuildMode.place_building(_fake_ui(), k)
 	var seen := {}
 	var redirected := {}
 	for b in Game.sim.player().buildings:
@@ -230,7 +241,6 @@ func test_building_panels() -> void:
 func test_milking_and_care() -> void:
 	_new_game()
 	DebugTools.big_farm(Game)
-	DebugTools.skip_to_season_day(Game, 1, 2, 6.0)
 	var cowshed: Variant = null
 	for b in Game.sim.player().buildings:
 		if b.type == "cowshed":
@@ -238,7 +248,7 @@ func test_milking_and_care() -> void:
 	if not check(cowshed != null, "jest obora"):
 		return
 	var p := _open("building", {"id": cowshed.id})
-	_press_all(p, ["👀", "🔎"])
+	_press_all(p, ["👀", "🔎", "🐾", "🛒", "🔨"]) # bez przełączania zakładek – zostajemy na „Opiece”
 	var t := _types()
 	check(t.has("milk") or t.has("waterBuilding") or t.has("feedTrough") or t.has("cleanBuilding"), "opieka w oborze działa: %s" % str(t))
 	_check_results("obora – opieka")
@@ -261,7 +271,6 @@ func test_beast_card() -> void:
 func test_town_panel() -> void:
 	_new_game()
 	DebugTools.big_farm(Game)
-	DebugTools.skip_to_season_day(Game, 1, 2, 10.0)
 	var p := _open("town")
 	check(p.wide(), "miasteczko jest szerokim oknem")
 	_press_all(p, ["Wszystko", "Sprzedaj"])

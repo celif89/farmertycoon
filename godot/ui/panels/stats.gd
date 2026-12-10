@@ -261,7 +261,7 @@ func _general(box: VBoxContainer, st: Dictionary, farm: Dictionary, daily: Array
 	var routine_rows := _routine_block(right, farm)
 	if daily.size() > 1:
 		_h4(box, "Majątek i gotówka (ostatnie dni)")
-		_chart(box, {"labels": labels, "series": [{"name": "Majątek", "color": "#4f8fc0", "values": _col(daily, "wealth")}, {"name": "Gotówka", "color": "#e0a830", "values": _col(daily, "cash")}], "y_unit": "zł", "height": 170.0})
+		_chart(box, {"labels": labels, "series": [{"name": "Majątek", "color": "#4f8fc0", "values": _col(daily, "wealth")}, {"name": "Gotówka", "color": "#e0a830", "values": _col(daily, "cash")}], "y_unit": "zł", "height": 150.0, "zero": false})
 		var c2 := UIKit.columns(box, 330.0)
 		var l2 := VBoxContainer.new()
 		c2.add_child(l2)

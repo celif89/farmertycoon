@@ -230,7 +230,7 @@ class TradeTable extends VBoxContainer:
 					_sig = ""
 					refresh()
 					if open_item != "":
-						K.scroll_to(detail), "soft tiny" if open_item == item else "ghost tiny", "Pokaż wykres ceny")
+						K.scroll_to(detail), "soft small" if open_item == item else "ghost small", "Pokaż wykres ceny")
 				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 				b.clip_text = true
 				b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

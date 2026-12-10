@@ -39,7 +39,7 @@ func build(b: VBoxContainer) -> void:
 	apiary_box = VBoxContainer.new()
 	honey_box = VBoxContainer.new()
 	honey_box.add_theme_constant_override("separation", 8)
-	var ap_tab := UIKit.columns(null, 320.0)
+	var ap_tab := UIKit.columns(null, 420.0) # szerokie przyciski – druga kolumna dopiero w dużym oknie
 	ap_tab.add_child(apiary_box)
 	dev = P3.device_section(self, ap_tab, "apiary") # etap 5.1: podkarmiaczki, poidło, siatka antyrojowa
 	tabs = UIKit.tabs([

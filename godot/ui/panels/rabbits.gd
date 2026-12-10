@@ -46,7 +46,7 @@ func build(b: VBoxContainer) -> void:
 	upgrade = VBoxContainer.new()
 	for c in [care, list, shop, upgrade]:
 		(c as VBoxContainer).add_theme_constant_override("separation", 6)
-	var care_tab := UIKit.columns(null, 320.0)
+	var care_tab := UIKit.columns(null, 300.0)
 	care_tab.add_child(care)
 	dev = P3.device_section(self, care_tab, _bid())
 	tabs = UIKit.tabs([

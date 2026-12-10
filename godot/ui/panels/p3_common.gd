@@ -6,6 +6,7 @@ extends UIPanel
 ## w ui/panels to UIPanel) go przyjął. Użycie: const P3 := preload("res://ui/panels/p3_common.gd")
 
 const AUTOMATION_SECTION := "res://ui/panels/automation_section.gd"
+const BUILD_MODE := "res://ui/panels/p2_build_mode.gd"
 
 const PARAM_NAMES := {"marketPrice": "ceny na targu", "standTraffic": "kupcy przy stoisku", "rabbitPrice": "ceny królików", "shopPrice": "ceny w sklepie"}
 
@@ -247,13 +248,14 @@ static func focus(ui: Node, id: Variant, dist: float) -> void:
 		v.call("focus_on", id, dist)
 
 
-## Postaw budynek (game.placeBuilding w JS). Jeśli interfejs ma tryb stawiania – od razu, inaczej okno budowy.
+## Postaw budynek (game.placeBuilding w JS): tryb budowy z podglądem (p2_build_mode.gd), a gdy go nie ma – okno budowy.
 static func place_building(ui: Node, kind: String) -> void:
-	if ui.has_method("place_building"):
-		ui.windows.close()
-		ui.call("place_building", kind)
-	else:
-		ui.open_panel("build", {"kind": kind})
+	if ResourceLoader.exists(BUILD_MODE):
+		var bm: Variant = load(BUILD_MODE)
+		if bm != null and (bm as Script).can_instantiate():
+			bm.call("place_building", ui, kind)
+			return
+	ui.open_panel("build", {"kind": kind})
 
 
 ## Sekcja automatyki (deviceSection) – jeśli już jest w projekcie (pisze ją inny etap). Zwraca węzeł albo null.

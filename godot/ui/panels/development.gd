@@ -67,6 +67,7 @@ func build(b: VBoxContainer) -> void:
 		var col := W.framed(cols, Color("#fbf4e4"), color, 14, 0, Vector4(6, 6, 6, 8))
 		var sb := col.get_theme_stylebox("panel") as StyleBoxFlat
 		sb.border_width_top = 6
+		sb.border_color = color
 		if br.id == focus:
 			sb.border_width_left = 3
 			sb.border_width_right = 3
@@ -135,7 +136,8 @@ func _rung_card(parent: VBoxContainer, br: Dictionary, r: Dictionary, i: int, co
 	for q in J.nz(r.get("requires"), []):
 		reqs.append(requirement_text(data, q))
 	if not reqs.is_empty():
-		var rq := UIKit.para("Warunek: " + "; ".join(reqs), "NoteWarn")
+		var rq := UIKit.para("Warunek: " + "; ".join(reqs), "Note")
+		rq.add_theme_font_override("font", UITheme.font("bold"))
 		rq.add_theme_font_size_override("font_size", 11)
 		v.add_child(rq)
 	var un := UIKit.para("🔓 " + ", ".join(Progression.rung_unlock_names(data, r.id)), "Note")

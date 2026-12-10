@@ -31,7 +31,7 @@ func title() -> String:
 
 
 func width() -> float:
-	return 520.0
+	return 700.0
 
 
 func build(b: VBoxContainer) -> void:

@@ -170,7 +170,7 @@ static func stop_glow(node: CanvasItem) -> void:
 ## Wykres liniowy / słupkowy (charts.js → chart), ładniejszy niż w przeglądarce:
 ## wypełnienie pod linią, zaokrąglone słupki, legenda u góry, kropki i dymek z wartościami pod kursorem/palcem.
 ## set_data({labels, series: [{name, color, values, bars?}], y_unit, height, format: Callable, invert: bool (1 na górze – miejsce w rankingu),
-##   integer: bool (podziałka co 1)})
+##   integer: bool (podziałka co 1), zero: bool (oś od zera; domyślnie tak)})
 class Chart extends Control:
 	var labels: Array = []
 	var series: Array = []
@@ -182,7 +182,7 @@ class Chart extends Control:
 	var _min := 0.0
 	var _max := 1.0
 	var _ticks: Array = []
-	const PAD_L := 50.0
+	var PAD_L := 50.0
 	const PAD_R := 14.0
 	const PAD_B := 24.0
 	const LEGEND_H := 22.0
@@ -212,13 +212,30 @@ class Chart extends Control:
 		if invert:
 			_min = 1.0
 			_max = maxf(hi, 2.0)
-		else:
+		elif opts.get("zero", true):
 			_min = minf(0.0, lo)
-			_max = maxf(hi, _min + 0.0001)
+			_max = maxf(hi, _min + (1.0 if integer else 0.0001))
+			if _max - _min < 0.001:
+				_max = _min + 1.0
+		else:
+			# bez zera na osi (majątek, gotówka) – widać zmiany, a nie płaską linię
+			var pad := (hi - lo) * 0.15
+			if pad <= 0.0:
+				pad = maxf(1.0, absf(hi) * 0.05)
+			_min = lo - pad
+			_max = hi + pad
+			if lo >= 0.0:
+				_min = maxf(0.0, _min)
 		_ticks = _nice_ticks(_min, _max)
 		if not invert:
 			_min = minf(_min, _ticks[0])
 			_max = maxf(_max, _ticks[_ticks.size() - 1])
+		# lewy margines na najdłuższy podpis osi Y
+		var f := UITheme.font("regular")
+		var w := 24.0
+		for t in _ticks:
+			w = maxf(w, f.get_string_size(_format(float(t)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x)
+		PAD_L = w + 16.0
 		queue_redraw()
 
 	func _nice_ticks(lo: float, hi: float) -> Array:
@@ -233,11 +250,12 @@ class Chart extends Control:
 			step = maxf(1.0, ceilf(step))
 		var out: Array = []
 		var t := floorf(lo / step) * step if not invert else lo
-		while t <= hi + step * 0.001 and out.size() < 12:
-			out.append(t)
+		out.append(t)
+		while t < hi - step * 0.001 and out.size() < 12:
 			t += step
-		if out.size() < 2:
 			out.append(t)
+		if out.size() < 2:
+			out.append(t + step)
 		return out
 
 	func _pad_t() -> float:
@@ -339,7 +357,7 @@ class Chart extends Control:
 			while x < size.x - PAD_R:
 				draw_line(Vector2(x, y), Vector2(minf(x + 4.0, size.x - PAD_R), y), Color("#e6d3ae"), 1.0)
 				x += 7.0
-			draw_string(f, Vector2(2, y + 4), _format(float(v)), HORIZONTAL_ALIGNMENT_RIGHT, PAD_L - 8, fs, ink)
+			draw_string(f, Vector2(4, y + 4), _format(float(v)), HORIZONTAL_ALIGNMENT_RIGHT, PAD_L - 12, fs, ink)
 		# zero (gdy są ujemne wartości)
 		if _min < 0.0 and not invert:
 			draw_line(Vector2(PAD_L, _y(0.0)), Vector2(size.x - PAD_R, _y(0.0)), Color("#c9a978"), 1.5)
@@ -382,6 +400,7 @@ class Chart extends Control:
 					sb.corner_radius_top_right = 0
 				draw_style_box(sb, r)
 		# linie z wypełnieniem
+		var filled := false
 		for s in series:
 			if s.get("bars", false):
 				continue
@@ -399,8 +418,9 @@ class Chart extends Control:
 					cols.append(Color(col, 0.22 if not invert else 0.12))
 				cols.append(Color(col, 0.02))
 				cols.append(Color(col, 0.02))
-				if series.size() <= 2:
+				if not filled:
 					draw_polygon(poly, cols)
+					filled = true
 				draw_polyline(pts, Color(col.darkened(0.05)), 2.6, true)
 				var last := pts[pts.size() - 1]
 				draw_circle(last, 4.6, Color("#fffaf0"))

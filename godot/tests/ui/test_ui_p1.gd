@@ -315,6 +315,7 @@ func test_collector_board_orders_holding() -> void:
 	Game.sim.player().inventory["eggPremium"] = 2.0
 	var p3 := _open("collector")
 	_press_all(p3)
+	check(_ok_count("collectorTrade") > 0, "handel z kolekcjonerem")
 	_check_results("kolekcjoner")
 	_close(p3)
 

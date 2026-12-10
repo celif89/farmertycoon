@@ -94,8 +94,10 @@ func test_is_open_and_blocking() -> void:
 
 func test_panel_registry_files_are_panels() -> void:
 	# każde okno w res://ui/panels to UIPanel z tytułem (registry dla ui.open_panel)
+	# pliki pomocnicze okien (p1_…, p2_… – klocki wspólne dla kilku okien, automation_section) nie są oknami
+	var helper := RegEx.create_from_string("^p\\d+_")
 	for f in DirAccess.get_files_at("res://ui/panels"):
-		if not f.ends_with(".gd"):
+		if not f.ends_with(".gd") or helper.search(f) != null or f == "automation_section.gd":
 			continue
 		var s: GDScript = load("res://ui/panels/" + f)
 		check(s != null and s.can_instantiate(), "okno %s się nie wczytuje" % f)

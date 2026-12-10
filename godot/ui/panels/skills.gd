@@ -16,8 +16,8 @@ func kind() -> String:
 	return "skills"
 
 
-func width() -> float:
-	return 860.0
+func wide() -> bool:
+	return true
 
 
 func build(b: VBoxContainer) -> void:
@@ -40,6 +40,7 @@ func build(b: VBoxContainer) -> void:
 		var card := W.framed(cols, Color("#fbf4e4"), col, 14, 0, Vector4(8, 6, 8, 8))
 		var sb := card.get_theme_stylebox("panel") as StyleBoxFlat
 		sb.border_width_top = 6
+		sb.border_color = col
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 4)
 		card.add_child(v)
@@ -73,7 +74,7 @@ func refresh() -> void:
 
 ## Siatka węzłów jednej gałęzi z liniami wymagań (odpowiednik .skill-grid + SVG z liniami).
 class SkillTree extends Control:
-	const CELL_H := 128.0
+	const CELL_H := 140.0
 	var defs: Array = []
 	var buttons := {}
 	var owned := {}
@@ -110,7 +111,7 @@ class SkillTree extends Control:
 			b.add_child(v)
 			var nm := UIKit.para(n.name, "Bold")
 			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			nm.add_theme_font_size_override("font_size", 12)
+			nm.add_theme_font_size_override("font_size", 12 if str(n.name).length() <= 11 else 11)
 			nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(nm)
 			var ds := UIKit.para(n.desc, "Note")
@@ -134,9 +135,9 @@ class SkillTree extends Control:
 	func _layout() -> void:
 		for n in defs:
 			var b: Button = buttons[n.id]
-			var r := _cell(n).grow(-4.0)
-			r.position.y += 6.0
-			r.size.y -= 12.0
+			var r := _cell(n).grow(-3.0)
+			r.position.y += 5.0
+			r.size.y -= 10.0
 			b.position = r.position
 			b.size = r.size
 		queue_redraw()
@@ -183,8 +184,8 @@ class SkillTree extends Control:
 			queue_redraw()
 
 	func _style(b: Button, st: String) -> void:
-		var bg := Color("#fffaf0")
-		var edge := Color("#e4d2ae")
+		var bg := Color("#fffaf0") if st == "waiting" else Color("#f5eedf")
+		var edge := Color("#e4d2ae") if st == "waiting" else Color("#e8dcc4")
 		match st:
 			"owned":
 				bg = Color("#dff0d0")
@@ -204,7 +205,9 @@ class SkillTree extends Control:
 		b.add_theme_stylebox_override("hover", h if st == "available" else n)
 		b.add_theme_stylebox_override("pressed", p)
 		b.add_theme_stylebox_override("hover_pressed", p)
-		b.modulate = Color(1, 1, 1, 1.0 if st in ["owned", "available"] else 0.85 if st == "waiting" else 0.45)
+		# tło zostaje kryjące (linie nie prześwitują), przygasza się tylko treść węzła
+		var content: Control = b.get_child(0)
+		content.modulate = Color(1, 1, 1, 1.0 if st in ["owned", "available"] else 0.8 if st == "waiting" else 0.5)
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if st == "available" else Control.CURSOR_ARROW
 		if st == "available":
 			W.glow(b)

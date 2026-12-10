@@ -72,7 +72,7 @@ void fragment() {
 	float foam = smoothstep(0.86, 0.98, radial) * (0.55 + 0.45 * sin(t * 1.3 + radial * 30.0 + ang * 3.0)) * calm;
 	col = mix(col, foam_color.rgb, foam * 0.55);
 	// lód: matowy, z pęknięciami (ciemniejsze linie) i śniegiem przy brzegu
-	float crack = (1.0 - smoothstep(0.0, 0.06, cell_edge(p * 0.55))) * 0.22;
+	float crack = (1.0 - smoothstep(0.0, 0.035, cell_edge(p * 0.42))) * 0.13;
 	vec3 icec = ice_color.rgb * (1.0 - crack);
 	icec = mix(icec, snow_color.rgb, smoothstep(0.7, 1.0, radial) * snow_amount);
 	col = mix(col, icec, ice);

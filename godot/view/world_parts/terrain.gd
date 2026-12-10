@@ -367,7 +367,7 @@ static func build_pond() -> Dictionary:
 	return {"group": group, "water": water, "material": water_mat}
 
 
-static func _tri_uv(t: Tris, u0: float, u1: float) -> PackedVector2Array:
+static func _tri_uv(t: Tris, _u0: float, _u1: float) -> PackedVector2Array:
 	# UV.x = odległość od środka (0..1) – z promienia wierzchołka
 	var out := PackedVector2Array()
 	var n := t.v.size()

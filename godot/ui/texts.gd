@@ -221,7 +221,7 @@ static func zl(v: Variant) -> String:
 			out = s[i] + out
 			cnt += 1
 			if cnt % 3 == 0 and i > 0:
-				out = " " + out
+				out = "\u00a0" + out
 		s = out
 	return "%s%s,%02d zł" % ["-" if neg and cents > 0 else "", s, frac]
 

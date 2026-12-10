@@ -9,12 +9,13 @@ extends ViewLayer
 const SNOW_SHADER := preload("res://view/world_parts/snowfall.gdshader")
 const LEAVES_SHADER := preload("res://view/world_parts/leaves.gdshader")
 
-## Wygląd każdej pory (kolejność jak w balance.json: wiosna, lato, jesień, zima) – liczby z JS.
+## Wygląd każdej pory (kolejność jak w balance.json: wiosna, lato, jesień, zima) – liczby z JS
+## (zima: liście trochę bardziej przygaszone i brunatne niż w JS – zielone korony na śniegu wyglądały sztucznie).
 const LOOKS := [
 	{"foliage": [0.98, 1.1, 0.85], "ground": [1.0, 1.07, 0.92], "rust": 0.0, "snow": 0.0, "flowers": 1.0, "leaves": 0.0, "snowfall": 0.0, "ice": 0.0},
 	{"foliage": [1.05, 1.0, 0.85], "ground": [1.04, 1.0, 0.86], "rust": 0.0, "snow": 0.0, "flowers": 0.8, "leaves": 0.0, "snowfall": 0.0, "ice": 0.0},
 	{"foliage": [1.75, 0.98, 0.42], "ground": [1.18, 0.98, 0.66], "rust": 0.85, "snow": 0.0, "flowers": 0.15, "leaves": 1.0, "snowfall": 0.0, "ice": 0.0},
-	{"foliage": [0.85, 0.78, 0.7], "ground": [0.92, 0.94, 0.98], "rust": 0.0, "snow": 0.92, "flowers": 0.0, "leaves": 0.0, "snowfall": 1.0, "ice": 1.0},
+	{"foliage": [0.8, 0.74, 0.64], "ground": [0.92, 0.94, 0.98], "rust": 0.3, "snow": 0.92, "flowers": 0.0, "leaves": 0.0, "snowfall": 1.0, "ice": 1.0},
 ]
 ## Siła wiatru wg pogody dnia (w JS stała 1 – tu żywiej: burza szarpie drzewami, w upał cisza).
 const WIND_BY_WEATHER := {"sun": 0.8, "cloudy": 1.1, "rain": 1.45, "storm": 2.4, "drought": 0.55, "frost": 0.7, "snow": 1.2}

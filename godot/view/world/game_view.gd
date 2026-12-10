@@ -116,7 +116,7 @@ func _on_game_loaded() -> void:
 	elif plot.has("rect"):
 		home = Vector3((plot.rect[0] + plot.rect[2]) / 2.0, 0.0, (plot.rect[1] + plot.rect[3]) / 2.0)
 	camera.set_home(home, 46.0)
-	_picks.clear()
+	# _picks nie czyścimy: obiekty usuwane z drzewa same wypisują się (tree_exiting), a te z setup() mają zostać
 	for layer in layers:
 		layer.reset(st)
 	for layer in layers:

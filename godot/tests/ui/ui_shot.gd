@@ -9,6 +9,15 @@ extends SceneTree
 ## uruchomienia), sizes=lista WxH, start=kurnik…, touch=1 (tryb dotykowy), frames=12 (klatki przed zrzutem), big=1, branches=1,
 ## toast=1 (kilka komunikatów), quality=fast (szybciej na programowym Vulkanie).
 
+const PANEL_ARGS := {
+	"newgame": {"first": false},
+	"levelup": {"e": {"type": "levelUp", "level": 3.0, "devPoints": 1.0, "unlocks": [{"name": "Targ w środy i soboty"}, {"name": "Kogut i wylęg"}]}},
+	"event": {"e": {"type": "eventHappened", "defId": "fox", "eventId": "x1", "title": "Lis w kurniku!", "icon": "🦊", "text": "W nocy lis podkopał się pod płotem i porwał kurę. Trzeba wzmocnić ogrodzenie."}},
+	"message": {"title": "🎉 Cel osiągnięty!", "text": "Masz 6 kur! Odblokowano targ – w środy i soboty sprzedasz jajka drożej.", "button": "Hura!"},
+	"confirm": {"title": "🍲 Na rosół?", "text": "Halinka jest jeszcze młoda i dobrze się niesie. Na pewno sprzedać ją za grosze na rosół?"},
+}
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -42,6 +51,16 @@ func _run() -> void:
 	if a.has("toast"):
 		ui.toast("🌾 Wsypano 1 worek paszy do karmnika.", "good")
 		ui.toast("⚠️ Za mało pieniędzy.", "error")
+	if a.has("run"):
+		# gra „na żywo” (×8) – sprawdza reakcje interfejsu na zdarzenia symulacji
+		g.set_speed(8.0)
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < int(float(a.run) * 1000.0):
+			await process_frame
+		g.set_speed(0.0)
+		print("Po biegu: dzień %s, %s, toastów w historii %d, okien w kolejce %d, problemów %d" % [g.sim.day(), g.sim.clock(), ui.toasts.history.size(), ui.windows.queue.size(), g.problems.size()])
+		for pr in g.problems:
+			print("  PROBLEM: ", pr)
 	var frames := int(a.get("frames", "12"))
 	for size_s in str(a.get("sizes", "1280x800")).split(","):
 		var wh := size_s.split("x")
@@ -58,9 +77,20 @@ func _run() -> void:
 				ui.windows.close(true)
 				ui.message("🧪 Test", "Pierwsze okno w kolejce.", "OK", Callable(), true)
 				ui.message("🧪 Test 2", "Drugie okno w kolejce.", "OK", Callable(), true)
+			elif shot == "bell":
+				ui.windows.close(true)
+				ui.hud.call("_toggle_bell")
+			elif shot == "skip":
+				ui.windows.close(true)
+				ui.hud.bell.visible = false
+				ui.hud.call("_toggle_popup", ui.hud.skip_menu, ui.hud.btns.skip)
+			elif shot == "attn":
+				ui.windows.close(true)
+				ui.hud.skip_menu.visible = false
+				ui.attention_layer.set_filter(true)
 			else:
 				ui.windows.close(true)
-				ui.open_panel(shot, {} if shot != "newgame" else {"first": false})
+				ui.open_panel(shot, PANEL_ARGS.get(shot, {}))
 			for i in frames:
 				await process_frame
 			await RenderingServer.frame_post_draw

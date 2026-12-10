@@ -51,11 +51,24 @@ func _attach(s: Simulation) -> void:
 	game_loaded.emit()
 
 
+## Drobne zdarzenia (kura idzie do gniazda, PD…) – tylko dla widoku, nie do dziennika.
+const QUIET := ["henToNest", "henNesting", "henLeftNest", "eggLaid", "henAte", "xpGained", "roosterCrow", "animalMoved",
+	"livestockMoved", "workStarted", "workQueued", "dayStarted", "weatherChanged", "cloudy", "marketBatch", "henSad"]
+## Ważne zdarzenia (jak IMPORTANT w src/main.js) – w dzienniku także dla innych gospodarstw.
+const IMPORTANT := ["levelUp", "rareHatched", "henBroody", "auctionAnnounced", "goalCompleted", "farmBankrupt", "tractorBroken",
+	"calfBorn", "pigletsBorn", "helperQuit", "weatherDamage", "cropLost", "scenarioEnded"]
+
+
 func _on_sim_event(e: Dictionary, _s: Simulation) -> void:
+	sim_event.emit(e)
+	if QUIET.has(e.type):
+		return
+	var fid: Variant = e.get("farmId")
+	if fid != null and fid != sim.player_id() and not IMPORTANT.has(e.type):
+		return
 	event_log.append({"day": sim.day(), "clock": sim.clock(), "type": e.type, "farmId": e.get("farmId"), "text": describe(e)})
 	if event_log.size() > LOG_SIZE:
 		event_log.pop_front()
-	sim_event.emit(e)
 
 
 ## Jedyne wejście dla akcji gracza z interfejsu.
@@ -140,6 +153,23 @@ func _notification(what: int) -> void:
 
 # ---------- teksty ----------
 
+## Polskie nazwy częstych zdarzeń (pełne teksty okien – etap 6b).
+const EVENT_NAMES := {
+	"eggsCollected": "zebrano jajka", "sold": "sprzedaż", "bought": "zakup", "levelUp": "nowy poziom",
+	"henBought": "kupiono kurę", "goalCompleted": "cel osiągnięty", "orderNew": "nowe zamówienie", "orderDone": "zamówienie wykonane",
+	"orderFailed": "zamówienie nieudane", "marketOpened": "targ otwarty", "marketClosed": "targ zamknięty", "waterEmpty": "brak wody",
+	"fieldWorkDone": "praca w polu skończona", "cropReady": "plon gotowy", "cropLost": "plon stracony", "weatherDamage": "szkody po pogodzie",
+	"tractorBroken": "ciągnik zepsuty", "milkCollected": "zlewnia odebrała mleko", "calfBorn": "urodziło się cielę",
+	"pigletsBorn": "urodziły się prosięta", "kitsBorn": "urodziły się króliczki", "buildingBuilt": "nowy budynek",
+	"livestockBought": "kupiono zwierzę", "helperHired": "zatrudniono pomocnika", "helperReport": "raport pomocnika",
+	"auctionAnnounced": "licytacja działki", "farmBankrupt": "bankructwo", "rareHatched": "rzadkie pisklę",
+	"honeyHarvested": "miodobranie", "swarm": "rójka!", "fruitRipe": "owoce dojrzały", "scrapsReady": "resztki od sąsiada",
+	"rungBought": "nowy szczebel rozwoju", "skupSell": "sprzedaż w skupie", "farmRoundDone": "obchód gospodarstwa",
+	"henBroody": "kura chce wysiadywać", "chickGrown": "pisklę dorosło", "broodHatched": "wykluły się pisklęta",
+	"scenarioEnded": "koniec scenariusza", "debtInstallment": "rata długu",
+}
+
+
 ## Krótki opis zdarzenia do dziennika (pełne teksty okien – etap 6b).
 func describe(e: Dictionary) -> String:
 	for k in ["text", "message", "title", "name"]:
@@ -150,4 +180,5 @@ func describe(e: Dictionary) -> String:
 		var f: Variant = sim.farm(e.farmId)
 		if f != null:
 			farm_name = f.name
-	return ("%s: %s" % [farm_name, e.type]) if farm_name != "" else e.type
+	var what: String = EVENT_NAMES.get(e.type, e.type)
+	return ("%s: %s" % [farm_name, what]) if farm_name != "" else what

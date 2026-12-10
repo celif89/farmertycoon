@@ -102,13 +102,97 @@ Wyniki muszą być **identyczne co do bitu** – inaczej test zgodności się ro
     Wynik polecenia: `{"ok": true, "events": [...]}` albo `{"ok": false, "error": "kod"}`.
 14. **Stałe modułu** (`export const X = [...]`) → `const X := [...]` (tylko do odczytu!) albo `static var`, gdy kod je zmienia.
     Pamięć podręczna modułu (`const cache = new Map()`) → `static var _cache := {}`.
+15. **Nowy klucz w słowniku: `d["klucz"] = v`**, nie `d.klucz = v` – zapis kropką brakującego klucza tworzy klucz typu `StringName`
+    (`&"klucz"`), a nie `String`. `has`/`get` działają, ale to inny typ klucza niż ten z JSON-a.
+16. **`Math.atan2` → `J.atan2`** (algorytm fdlibm, jak w V8). Wbudowany `atan2` Godota różni się na ostatnim bicie,
+    a kąt wpływa na długość tras (minuty dojazdu w stanie gry).
+17. **Wewnątrz klasy `J`** funkcje o nazwach jak wbudowane (`str`, `round`, `atan`) trzeba wołać z przedrostkiem `J.` –
+    goła nazwa to funkcja Godota. (Tak powstał błąd „10.0 kg” zamiast „10 kg” w tekstach zdarzeń.)
+18. **`undefined` a `null`.** Pole, którego JS nie ustawia, ma w GDScript **nie istnieć** (`has()` = fałsz); pole ustawione
+    na `null` w JS – istnieje z `null`. Warunki typu `a.pregnantDays !== null` tłumaczymy wiernie
+    (`a.has("pregnantDays") and a.pregnantDays != null` albo odwrotnie – zależnie od tego, co robi JS dla brakującego pola).
 
-## Test zgodności
+## Test zgodności (`npm run parity`)
 
-`npm run parity` (szczegóły w sekcji poniżej, po etapie 6a-3).
+Najważniejszy test etapu 6a: **Godot i JS grają te same gry i mają wyjść identyczne co do bitu.**
+
+1. **Złote przebiegi (JS).** `scripts/parity/cases.js` – 35 przypadków po 80 dni (2 lata gry):
+   4 starty × 3 trudności × 2 ziarna (konkurenci klasyczni/losowi, gracz-bot z różnymi profilami: careful, aggressive, breeder,
+   orders, farmer, dairy, mixed, allround), 5 scenariuszy, piaskownica, własna trudność, „rozbudowane gospodarstwo”
+   (duża farma z każdym budynkiem i urządzeniem), zapis JS → wczytanie → 30 dni, oraz dwa prawdziwe zapisy z przeglądarki
+   (wersja 4 i 6 – przechodzą przez migracje). `scripts/parity/golden.js` gra je w JS i zapisuje dla każdego dnia:
+   skrót całego stanu, skróty części stanu (każdy klucz, każde gospodarstwo osobno), kluczowe liczby gospodarstw, ceny,
+   listę wszystkich poleceń (minuta, polecenie, wynik) i zdarzeń. Złote pliki trafiają do `godot/tests/parity/golden/`
+   (nie są w repozytorium – generują się same, gdy zmieni się `src/sim`, `src/data` albo skrypty).
+2. **Godot (headless).** `godot/tests/parity_runner.gd` gra te same przypadki i porównuje **dzień po dniu**.
+   Gracza prowadzi ten sam autopilot (bot) co w JS – a więc porównujemy też jego decyzje (listę poleceń).
+3. **Raport różnicy.** Przy pierwszej różnicy: numer dnia, pierwsze różne polecenie albo liczba, lista różnych części stanu,
+   a skrypt dogrywa JS do tego dnia i wypisuje **„PIERWSZE RÓŻNE POLE”** – ścieżkę w stanie i obie wartości
+   (zrzut stanu Godota: `godot/tests/parity/out/<przypadek>.day<N>.json`).
+4. **Skrót stanu** (`J.canon` = `scripts/parity/canon.js`): klucze posortowane, pola `null` pominięte,
+   liczby jako `Math.round(x × 10⁶)`, SHA-1. Ten sam algorytm po obu stronach.
+
+Opcje: `npm run parity -- --case kurnik` (filtr), `--jobs 4` (procesy Godota naraz), `--fresh` (nowe złote przebiegi),
+`--golden-only`, `--no-diff`. Wynik: `godot/tests/parity/out/summary.json`. **Złotych przebiegów nigdy nie zmieniamy pod Godota** –
+różnica to błąd tłumaczenia (albo błąd w JS – wtedy poprawka w obu wersjach).
+
+Stan na koniec etapu 6a: **35/35 przypadków, 2650 dni gry zgodnych co do bitu.**
+
+## Pozostałe testy i narzędzia
+
+- **Framework testów: własny, mały** (`godot/tests/test_case.gd` + `run_tests.gd`, ~100 linii). Dlaczego nie GUT/gdUnit4:
+  testujemy czystą logikę (bez scen), potrzebne są tylko asercje i uruchamianie w trybie headless z kodem wyjścia dla CI;
+  zero zależności = nic do instalowania, nic się nie rozjedzie przy aktualizacji Godota. Testy: `godot/tests/test_*.gd`,
+  metody `test_*`. Uruchomienie: `npm run godot:test` (albo `npm run godot:test -- test_capacity`).
+- `godot/tests/compile_all.gd` – sprawdza, że każdy skrypt się kompiluje (pierwszy krok CI).
+- **Raport balansu**: `npm run godot:sim` – odpowiednik `npm run sim -- --start all --scenario all`, liczony w Godocie
+  (`godot/tests/balance_report.gd`) i porównany z JS przebieg po przebiegu.
+- **Dane**: `npm run sync-data` kopiuje `src/data` → `godot/data`; `npm test` (`tests/godotData.test.js`) i CI sprawdzają, że kopie są identyczne.
+- **CI**: `.github/workflows/godot.yml` – pobiera Godota, sprawdza dane, kompiluje, testy, test zgodności, raport balansu.
+
+## Renderer
+
+Bazowy renderer: **Mobile** (Vulkan/Metal), z automatycznym powrotem do **Compatibility (OpenGL)** na sprzęcie bez Vulkana
+(`rendering_device/fallback_to_opengl3`). Powody: gra ma działać na tabletach i telefonach (Android, iPad) oraz na komputerach;
+Mobile daje dobre cienie i światło dla dioramy low-poly przy niskim koszcie, działa na Metalu (Mac, iOS) i Vulkanie (Windows, Android).
+Forward+ jest cięższy i nie jest potrzebny do stylu „zabawkowej dioramy”; Compatibility zostaje jako zapas dla starych urządzeń.
+
+## Zapis gry i import z przeglądarki
+
+- Zapis: `user://zapis.json` (na Macu: `~/Library/Application Support/Godot/app_userdata/Kokoszkowo/`), format **identyczny jak w przeglądarce**:
+  `{ version, savedAt, state, ui }`, te same migracje (`godot/sim/save.gd`). Zapis automatyczny co 60 s i przy zamknięciu.
+- **Import**: w podglądzie „Importuj zapis z przeglądarki” – plik z gry w przeglądarce (Menu → „⬇️ Eksportuj zapis do pliku”, `kokoszkowo-zapis-dzien-N.json`).
+  Test zgodności sprawdza: zapis JS → wczytanie w Godocie → 30 dni = 30 dni w JS (przypadki `zapis-js`, `zapis-v4`, `zapis-v6`).
+
+## Eksport
+
+`godot/export_presets.cfg`: Windows, macOS, Android, iOS. Każdy preset dołącza `data/*.json` (to nie są „zasoby” Godota)
+i pomija `tests/`. Do eksportu trzeba pobrać w Godocie szablony eksportu (Editor → Manage Export Templates);
+Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_team_id`).
 
 ## Jak dodawać nowe rzeczy
 
 1. Najpierw logika w `godot/sim` + test w `godot/tests/test_*.gd`.
 2. Potem widok (`godot/view`) i interfejs (`godot/ui`) – tylko czytają stan i wysyłają polecenia przez `Game.dispatch`.
-3. Nowe liczby balansu – do `src/data/*.json`, potem `npm run sync-data` (CI pilnuje zgodności kopii).
+3. Liczby balansu – w `src/data/*.json` (jedno źródło), potem `npm run sync-data` (CI pilnuje zgodności kopii).
+4. Wersja JS nie dostaje nowych funkcji. Błąd logiki naprawiamy w obu wersjach i sprawdzamy `npm run parity`.
+   Nowa mechanika tylko w Godocie, która zmienia przebieg gry, musi być wyłączona w przypadkach zgodności
+   (opcja gry / dane) – wtedy test dalej pilnuje całej przeniesionej części.
+
+## Na Macu – instrukcja dla autora
+
+1. **Godot**: pobierz Godot 4.7 (Standard, nie .NET) z godotengine.org i przeciągnij do Programów
+   (masz już: `/Applications/Godot.app`).
+2. **Otwórz projekt**: uruchom Godota → „Import” → wskaż plik `godot/project.godot` w folderze repozytorium → „Import & Edit”.
+   Pierwsze otwarcie chwilę trwa (Godot importuje pliki).
+3. **Uruchom grę: F5** (albo ▶ w prawym górnym rogu). Otworzy się podgląd.
+4. **Testy** (w Terminalu, w folderze repozytorium; potrzebny Node.js jak dla wersji przeglądarkowej):
+   - `export GODOT=/Applications/Godot.app/Contents/MacOS/Godot` (skrypty same też szukają Godota w tym miejscu),
+   - `npm run godot:test` – testy jednostkowe Godota,
+   - `npm run parity` – test zgodności (pierwszy raz kilka–kilkanaście minut; na końcu „Zgodność: 35/35”),
+   - `npm run godot:sim` – raport balansu z Godota porównany z JS.
+5. **Co pokazuje podgląd** (tymczasowy – prawdziwa grafika 3D i okna przyjdą w etapie 6b):
+   - górny pasek: data (rok, pora roku, dzień, godzina), gotówka, prędkość ⏸ ×1 ×4 ×8, Nowa gra, Zapisz, Wczytaj, Importuj zapis z przeglądarki;
+   - mapa wsi z góry: działki w kolorach właścicieli, drogi, targ, kurniki z kurami (białe kropki), budynki, zwierzęta, grządki, drzewa, ule, ciągnik;
+   - po prawej: ranking gospodarstw (majątek, gotówka) i dziennik ważnych zdarzeń;
+   - „Nowa gra”: wybór startu (kurnik, ogródek, świnka, pasieka), trudności i kodu wsi.

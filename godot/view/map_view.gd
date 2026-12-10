@@ -2,7 +2,6 @@ extends Control
 ## Mapa wsi z góry (tymczasowy podgląd etapu 6a – pełny widok 3D w etapie 6b).
 ## Tylko CZYTA stan symulacji (Game.sim.state); nic nie zmienia.
 
-const WORLD := 110.0 # współrzędne świata: −WORLD..WORLD
 const C_GRASS := Color("#cfe3a6")
 const C_ROAD_MAIN := Color("#c9b48a")
 const C_ROAD := Color("#dccba4")
@@ -30,15 +29,35 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 
+## Prostokąt świata do pokazania: wszystkie działki, miejsca i węzły dróg (+ margines).
+var _bounds := Rect2()
+
+
+func world_bounds() -> Rect2:
+	if _bounds.has_area():
+		return _bounds
+	var map: Dictionary = Game.data.map
+	var r := Rect2(-10.0, -10.0, 20.0, 20.0)
+	for p in map.plots.values():
+		r = r.expand(Vector2(p.rect[0], p.rect[1])).expand(Vector2(p.rect[2], p.rect[3]))
+	for pl in map.get("places", {}).values():
+		if pl is Dictionary and pl.has("rect"):
+			r = r.expand(Vector2(pl.rect[0], pl.rect[1])).expand(Vector2(pl.rect[2], pl.rect[3]))
+	_bounds = r.grow(6.0)
+	return _bounds
+
+
 ## Świat (x, z) → piksele kontrolki.
 func to_px(x: float, z: float) -> Vector2:
-	var s := minf(size.x, size.y) / (2.0 * WORLD)
-	var off := (size - Vector2(2.0 * WORLD, 2.0 * WORLD) * s) / 2.0
-	return off + Vector2((x + WORLD) * s, (z + WORLD) * s)
+	var b := world_bounds()
+	var s := scale_px()
+	var off := (size - b.size * s) / 2.0
+	return off + (Vector2(x, z) - b.position) * s
 
 
 func scale_px() -> float:
-	return minf(size.x, size.y) / (2.0 * WORLD)
+	var b := world_bounds()
+	return minf(size.x / b.size.x, size.y / b.size.y)
 
 
 func _draw() -> void:

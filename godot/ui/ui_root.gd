@@ -686,6 +686,8 @@ func focus_home() -> void:
 func on_world_click(info: Dictionary) -> void:
 	if Game.sim == null:
 		return
+	if build_mode:
+		return # tryb budowy: klik obsługuje pasek budowy (ui/panels/p2_build_mode.gd – stawia albo przenosi podgląd)
 	if info.is_empty():
 		if not windows.current.is_empty() and not windows.blocking:
 			windows.close()

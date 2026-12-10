@@ -99,4 +99,6 @@ func _run() -> void:
 			img.save_png(path)
 			print("ZAPISANO %s  ui=%s hud=%s bar=%s side=%s okno=%s" % [path, str(ui.size), str(ui.hud.size), str(ui.hud.bar.get_rect()), str(ui.hud.side.get_rect()),
 				str(ui.windows.current.get("frame").get_rect()) if not ui.windows.current.is_empty() else "-"])
+	# wyjście w następnej klatce – quit() zaraz po frame_post_draw zawieszał Godota
+	await process_frame
 	quit()

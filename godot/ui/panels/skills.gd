@@ -1,0 +1,212 @@
+extends UIPanel
+## Drzewko umiejętności gospodarza (klawisz K; skills.js): gałęzie z skills.json, węzły na siatce 3 kolumn
+## połączone liniami (zielone od wykupionego węzła), wymagania i koszt w punktach. Kliknięcie = learnSkill.
+
+const W := preload("res://ui/panels/p4_widgets.gd")
+
+var points: Label
+var trees: Array = []
+
+
+func title() -> String:
+	return "🌳 Drzewko umiejętności"
+
+
+func kind() -> String:
+	return "skills"
+
+
+func width() -> float:
+	return 860.0
+
+
+func build(b: VBoxContainer) -> void:
+	var head := W.framed(b, Color("#fff6dc"), UITheme.GOLD, 12, 2, Vector4(12, 6, 12, 6))
+	var hr := HBoxContainer.new()
+	hr.add_theme_constant_override("separation", 8)
+	head.add_child(hr)
+	hr.add_child(UIKit.label("⭐ Punkty umiejętności do wydania:"))
+	points = UIKit.label("0", "Bold")
+	points.add_theme_font_size_override("font_size", 18)
+	points.add_theme_color_override("font_color", UITheme.WOOD_DARK)
+	hr.add_child(points)
+	var n := UIKit.para("(1 punkt za każdy poziom gospodarza)", "Note")
+	hr.add_child(n)
+	var cols := UIKit.columns(b, 250.0)
+	(cols as Container).set("v_gap", 12.0)
+	for br in data.skills.branches:
+		var defs: Array = data.skills.nodes.filter(func(x: Dictionary) -> bool: return x.branch == br.id)
+		var col := Color(br.color)
+		var card := W.framed(cols, Color("#fbf4e4"), col, 14, 0, Vector4(8, 6, 8, 8))
+		var sb := card.get_theme_stylebox("panel") as StyleBoxFlat
+		sb.border_width_top = 6
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 4)
+		card.add_child(v)
+		var h := UIKit.label("%s %s" % [br.icon, br.name], "Heading")
+		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		h.add_theme_color_override("font_color", col.darkened(0.25))
+		v.add_child(h)
+		var tree := SkillTree.new()
+		tree.setup(defs, func(id: String) -> void: _learn(id))
+		v.add_child(tree)
+		trees.append(tree)
+	note(b, "Najedź na umiejętność (albo przytrzymaj palec), aby zobaczyć opis. Złota ramka = możesz ją wykupić teraz.")
+
+
+func _learn(id: String) -> void:
+	var r := dispatch({"type": "learnSkill", "skillId": id})
+	if r.get("ok", false):
+		var def: Variant = Progression.skill_node(data, id)
+		if def != null:
+			toast("⭐ Nowa umiejętność: %s" % def.name, "good")
+
+
+func refresh() -> void:
+	var farm := player
+	if farm.is_empty():
+		return
+	UIKit.set_text(points, J.str(farm.get("skillPoints", 0.0)))
+	for t in trees:
+		(t as SkillTree).update_state(data, farm)
+
+
+## Siatka węzłów jednej gałęzi z liniami wymagań (odpowiednik .skill-grid + SVG z liniami).
+class SkillTree extends Control:
+	const CELL_H := 128.0
+	var defs: Array = []
+	var buttons := {}
+	var owned := {}
+	var states := {}
+	var rows := 1
+	var _on_learn: Callable
+
+	func setup(p_defs: Array, on_learn: Callable) -> void:
+		defs = p_defs
+		_on_learn = on_learn
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		rows = 1
+		for n in defs:
+			rows = maxi(rows, int(n.row) + 1)
+		custom_minimum_size = Vector2(220, rows * CELL_H)
+		for n in defs:
+			var b := Button.new()
+			b.focus_mode = Control.FOCUS_NONE
+			b.clip_contents = true
+			b.tooltip_text = "%s\n%s%s" % [n.name, n.desc, ("\nKoszt: %s pkt" % J.str(n.cost)) if float(n.get("cost", 1.0)) != 1.0 else ""]
+			b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			var id: String = n.id
+			b.pressed.connect(func() -> void: _on_learn.call(id))
+			var v := VBoxContainer.new()
+			v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.alignment = BoxContainer.ALIGNMENT_CENTER
+			v.add_theme_constant_override("separation", 2)
+			v.set_anchors_preset(Control.PRESET_FULL_RECT)
+			v.offset_left = 5
+			v.offset_right = -5
+			v.offset_top = 5
+			v.offset_bottom = -5
+			b.add_child(v)
+			var nm := UIKit.para(n.name, "Bold")
+			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			nm.add_theme_font_size_override("font_size", 12)
+			nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(nm)
+			var ds := UIKit.para(n.desc, "Note")
+			ds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			ds.add_theme_font_size_override("font_size", 10)
+			ds.add_theme_constant_override("line_spacing", -2)
+			ds.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(ds)
+			add_child(b)
+			buttons[id] = b
+			_style(b, "locked")
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			_layout()
+
+	func _cell(n: Dictionary) -> Rect2:
+		var cw := size.x / 3.0
+		return Rect2(float(n.col) * cw, float(n.row) * CELL_H, cw, CELL_H)
+
+	func _layout() -> void:
+		for n in defs:
+			var b: Button = buttons[n.id]
+			var r := _cell(n).grow(-4.0)
+			r.position.y += 6.0
+			r.size.y -= 12.0
+			b.position = r.position
+			b.size = r.size
+		queue_redraw()
+
+	func _draw() -> void:
+		for n in defs:
+			for req in n.requires:
+				var p: Variant = null
+				for x in defs:
+					if x.id == req:
+						p = x
+				if p == null:
+					continue
+				var a := _cell(p).get_center()
+				var c := _cell(n).get_center()
+				var on: bool = owned.get(req, false)
+				var col := UITheme.GREEN if on else Color("#d8c39c")
+				draw_line(a, c, col, 5.0, true)
+				draw_circle(a, 2.5, col)
+				draw_circle(c, 2.5, col)
+
+	## Stany węzłów (owned / available / waiting / locked) i kolory linii.
+	func update_state(data: Dictionary, farm: Dictionary) -> void:
+		var skills: Array = farm.get("skills", [])
+		var lines_changed := false
+		for n in defs:
+			var id: String = n.id
+			var own := skills.has(id)
+			if owned.get(id, false) != own:
+				owned[id] = own
+				lines_changed = true
+			var can: Dictionary = Progression.can_learn_skill(data, farm, id)
+			var req_ok := true
+			for r in n.requires:
+				if not skills.has(r):
+					req_ok = false
+			var st := "owned" if own else "available" if can.get("ok", false) else "waiting" if req_ok else "locked"
+			var b: Button = buttons[id]
+			b.disabled = not can.get("ok", false)
+			if states.get(id, "") != st:
+				states[id] = st
+				_style(b, st)
+		if lines_changed:
+			queue_redraw()
+
+	func _style(b: Button, st: String) -> void:
+		var bg := Color("#fffaf0")
+		var edge := Color("#e4d2ae")
+		match st:
+			"owned":
+				bg = Color("#dff0d0")
+				edge = UITheme.GREEN
+			"available":
+				bg = Color("#fff3c8")
+				edge = UITheme.GOLD
+		var n := UITheme.box(bg, 12, 3, edge, Vector4(4, 4, 4, 4))
+		if st == "available":
+			UITheme._shadow(n, 8, Vector2.ZERO, Color(UITheme.GOLD, 0.55))
+		var h := n.duplicate() as StyleBoxFlat
+		h.bg_color = bg.lightened(0.3)
+		var p := n.duplicate() as StyleBoxFlat
+		p.bg_color = bg.darkened(0.05)
+		for k in ["normal", "disabled", "focus"]:
+			b.add_theme_stylebox_override(k, n)
+		b.add_theme_stylebox_override("hover", h if st == "available" else n)
+		b.add_theme_stylebox_override("pressed", p)
+		b.add_theme_stylebox_override("hover_pressed", p)
+		b.modulate = Color(1, 1, 1, 1.0 if st in ["owned", "available"] else 0.85 if st == "waiting" else 0.45)
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if st == "available" else Control.CURSOR_ARROW
+		if st == "available":
+			W.glow(b)
+		else:
+			W.stop_glow(b)

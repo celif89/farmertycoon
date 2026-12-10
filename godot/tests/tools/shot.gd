@@ -83,4 +83,6 @@ func _run() -> void:
 	var img := root.get_viewport().get_texture().get_image()
 	img.save_png(out)
 	print("ZAPISANO ", out, "  (", Engine.get_frames_per_second(), " FPS)")
+	# wyjście dopiero w następnej klatce – quit() wprost z frame_post_draw zawieszał Godota przy zamykaniu
+	await process_frame
 	quit()

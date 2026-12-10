@@ -29,7 +29,7 @@ func _ready() -> void:
 	var body := HSplitContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
-	var map := preload("res://view/map_view.gd").new()
+	var map := preload("res://view/debug/map_view.gd").new()
 	map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map.custom_minimum_size = Vector2(500, 400)
 	body.add_child(map)

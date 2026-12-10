@@ -6,15 +6,25 @@ bez nowych funkcji**. Błąd w logice gry naprawiamy w obu wersjach i sprawdzamy
 Autor nie jest programistą: kod pisze Claude. Komentarze najważniejszych miejsc **po polsku**, teksty w grze po polsku.
 Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-programisty”.
 
-## Godot (etap 6a) – szczegóły w `docs/GODOT.md`
+## Godot (etapy 6a i 6b) – szczegóły w `docs/GODOT.md`
 - `godot/sim/` – logika 1:1 z `src/sim/` (klasy ze statycznymi funkcjami, bez węzłów i rysowania); tabela modułów i **pułapki tłumaczenia**
   (liczby zawsze `float`, `J.round`/`J.str`/`J.keys`/`J.sort`/`J.eq`/`J.atan2`, `d["k"] = v`, `undefined` vs `null`) w `docs/GODOT.md`.
   `godot/sim/js.gd` (`J`) odtwarza zachowanie JS co do bitu. Losowość tylko `SimRng` (mulberry32, stan w `state.rng`) w tej samej kolejności co JS.
 - `godot/data/` – kopia `src/data/` (jedno źródło: `src/data`; `npm run sync-data`, test `tests/godotData.test.js` i CI).
 - `godot/game/game.gd` – autoload `Game` (symulacja, `dispatch`, czas, zapis `user://zapis.json` w formacie z przeglądarki, import).
-- `godot/view/` – tymczasowy podgląd 2D (etap 6b: widok 3D i okna). `godot/export_presets.cfg` – Windows/macOS/Android/iOS.
+- `godot/view/` – widok 3D (etap 6b, przewodnik `docs/GODOT_WIDOK.md`): `GameView3D` (`view/world/game_view.gd`) + warstwy `view/layers/*_layer.gd`
+  (`ViewLayer`: `setup/reset/sync/update/on_event/world_pos`), kamera `CameraRig` (mysz, dotyk, gładzik; palce bez ruchu > 1,5 s = „duchy”),
+  `DayNight` (Forward+ na komputerze, Mobile na tablecie), klocki `view/kit` (`Geo`, `Mat` + `toy.gdshader`, `Parts`, `MeshKit.merge_static`, `Pal`, `VRand`),
+  modele tylko przez `Models.create` (`view/models/*.gd`, `register_all`), krowa `.glb` wczytywana w czasie gry (`assets/models`).
+  Nowe pliki widoku i okien bez `class_name` (preload) – bez `--import`. Efekty: `view.fx("sparkle", [...])`.
+- `godot/ui/` – interfejs (przewodnik `docs/GODOT_UI.md`): `UIRoot` (HUD, okna, toasty, samouczek, zdarzenia), `UIWindows` (jedno okno, kolejka,
+  zapamiętany rozmiar), okna `ui/panels/<nazwa>.gd` (`extends UIPanel`: `title/build/refresh`; nazwy i argumenty – rejestr w `GODOT_UI.md`),
+  klocki `UIKit`, teksty `UITexts`, widżety `ui/widgets`. Pliki pomocnicze okien: `p1_…`–`p4_…`, `automation_section.gd`.
+  Narzędzia F9: `game/debug_tools.gd` (`DebugTools.big_farm`, `all_branches`…). `godot/export_presets.cfg` – Windows/macOS/Android/iOS.
 - Testy: `npm run godot:test` (własny framework `godot/tests/test_case.gd`), `npm run parity` (35 przypadków × 80 dni, Godot = JS
   dzień po dniu, raport pierwszego różnego pola; złotych przebiegów nie zmieniamy pod Godota), `npm run godot:sim` (raport balansu = JS).
+  Testy okien: `godot/tests/ui/` (w `npm run godot:test`). Wygląd: zrzuty `godot/tests/tools/shot.gd` (xvfb + Vulkan „lavapipe”, parametry
+  pora roku/godzina/`big=1`), okna: `tests/ui/ui_shot.gd`; dotyk: `tests/tools/touch_e2e.gd`; trójkąty: `tests/tools/tri_report.gd`.
   CI: `.github/workflows/godot.yml`.
 
 ## Zasady gry (od etapu 5.1 – pilnuj ich w każdym kolejnym etapie)
@@ -245,7 +255,9 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
    obchód gospodarza i ikony uwagi, pomiar rutyny (< 30% w 2. roku), szersze okna z zapamiętanym rozmiarem i tryb kompaktowy.
 6a. **Godot – fundament** ✅ – projekt Godota 4, cała logika `src/sim` przeniesiona 1:1 do `godot/sim`, test zgodności 35/35 (100%),
    dane z jednego źródła, zapis i import z przeglądarki, podgląd 2D, testy i raport balansu w Godocie, CI, eksport na 4 platformy.
-6b. Godot – widok 3D i wszystkie okna interfejsu (lista w podsumowaniu etapu 6a).
+6b. **Godot – widok 3D i interfejs** ✅ – świat 3D ładniejszy niż w przeglądarce (miękkie cienie, SSAO, poświata okien, mgła, tilt-shift,
+   woda stawu, śnieg i liście w shaderach, chmury z cieniem, świetliki), wszystkie warstwy (wieś, kurniki i kury, gospodarstwo z krową .glb,
+   gałęzie, ludzie, pomocnicy, pojazdy), HUD, menedżer okien i ~40 okien gry, samouczek, F9, tryb budowy pod palcem, test dotyku.
 6. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
 7. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
 8. Multiplayer i wydanie.

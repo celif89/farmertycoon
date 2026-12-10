@@ -1,0 +1,471 @@
+extends UIPanel
+## Okno pasieki (src/ui/panels/apiary.js, etap 5): karty uli (siła rodziny, nastrój, zapasy, matka, miód wg rodzaju,
+## choroba, ryzyko rójki) z akcjami (przegląd, miodobranie, dokarmianie, wylotek, leczenie, nowa matka) oraz sprawy
+## całej pasieki: rój do złapania, poidło dla pszczół, co kwitnie w okolicy, strój, słoiki, syrop, zakup rodziny.
+## args: {hiveId: ul do pokazania na górze, buildingId: budynek (ul / pawilon), z którego otwarto okno}
+
+const P3 := preload("res://ui/panels/p3_common.gd")
+const BranchActions := preload("res://ui/branch_actions.gd")
+
+var alert: VBoxContainer
+var tabs: VBoxContainer
+var hives_box: VBoxContainer
+var apiary_box: VBoxContainer
+var honey_box: VBoxContainer
+var dev: Variant = null
+## hiveId → wybrana rasa nowej matki
+var queen_pick := {}
+var colony_queen := "carnica"
+
+
+func title() -> String:
+	var bid: Variant = args.get("buildingId")
+	var b: Variant = Livestock.find_building(player, bid) if bid != null else null
+	return "🐝 %s" % (data.buildings[b.type].name if b != null else "Pasieka")
+
+
+func kind() -> String:
+	return "apiary"
+
+
+func width() -> float:
+	return 660.0
+
+
+func build(b: VBoxContainer) -> void:
+	alert = VBoxContainer.new()
+	b.add_child(alert)
+	hives_box = P3.stack(null, 8)
+	apiary_box = VBoxContainer.new()
+	honey_box = VBoxContainer.new()
+	honey_box.add_theme_constant_override("separation", 8)
+	var ap_tab := UIKit.columns(null, 420.0) # szerokie przyciski – druga kolumna dopiero w dużym oknie
+	ap_tab.add_child(apiary_box)
+	dev = P3.device_section(self, ap_tab, "apiary") # etap 5.1: podkarmiaczki, poidło, siatka antyrojowa
+	tabs = UIKit.tabs([
+		{"id": "hives", "label": "🐝 Ule", "body": hives_box},
+		{"id": "apiary", "label": "🏡 Pasieka", "body": ap_tab},
+		{"id": "honey", "label": "🍯 Miód", "body": honey_box},
+	])
+	b.add_child(tabs)
+
+
+## Ile słoików da miodobranie (ręcznie albo miodarką).
+static func harvest_jars(d: Dictionary, h: Dictionary, extractor: bool) -> float:
+	var H: Dictionary = d.bees.harvest
+	var total := Apiary.hive_honey(h)
+	if total < float(H.minKg):
+		return 0.0
+	return J.round((maxf(0.0, total - float(H.leaveKg)) * float(H.extractorFactor if extractor else H.handFactor)) / float(H.jarKg))
+
+
+func _queens(d: Dictionary, farm: Dictionary) -> Array:
+	var out: Array = []
+	for id in d.breeds.queens:
+		var q: Dictionary = d.breeds.queens[id]
+		if q.rarity != "legendary" and (J.truthy(q.get("shop")) or Progression.is_unlocked(d, farm, "queens")):
+			out.append([id, q])
+	return out
+
+
+func _rebuild() -> void:
+	_sigs.erase("all")
+	refresh()
+
+
+func refresh() -> void:
+	var farm := player
+	if dev is Object and (dev as Object).has_method("refresh"):
+		dev.call("refresh")
+	var st := state
+	var d := data
+	var now := float(st.time.minute)
+	var hives: Array = farm.get("hives", [])
+	if not changed("all", [hives, farm.get("swarm"), farm.get("beeWater"), farm.inventory, farm.get("upgrades"), floorf(float(farm.cash)), floorf(now / 60.0),
+			farm.buildings.size(), farm.get("development"), queen_pick, colony_queen]):
+		return
+	var cal := GameTime.calendar_of(now, d)
+	var season: String = cal.season.id
+	var today := GameTime.day_of(now, d)
+	var suit := J.truthy((farm.get("upgrades", {}) as Dictionary).get("beeSuit")) if farm.get("upgrades") is Dictionary else false
+	var extractor := Progression.is_unlocked(d, farm, "extractor")
+	var jars := floorf(float(farm.inventory.get("jar", 0.0)))
+	_build_alert(d, farm, hives, now)
+	_build_hives(st, d, farm, hives, today, season, suit, extractor, jars)
+	_build_apiary(st, d, farm, hives, season, suit, extractor, jars)
+	_build_honey(d, farm)
+
+
+# ---------- rój! ----------
+
+func _build_alert(d: Dictionary, farm: Dictionary, hives: Array, now: float) -> void:
+	P3.wipe(alert)
+	var sw: Variant = farm.get("swarm")
+	if not (sw is Dictionary):
+		return
+	if now >= float(sw.at) and now < float(sw.until):
+		var c := P3.card(alert, "gold")
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 4)
+		c.add_child(v)
+		var slot: bool = Apiary.free_hive_slot(d, farm) != null and float(hives.size()) < Apiary.max_colonies(d, farm)
+		var head := UIKit.para("🌳 Rój wisi na drzewie! Do %s możesz go złapać." % GameTime.format_clock(float(sw.until), d), "Bold")
+		head.add_theme_font_size_override("font_size", 15)
+		v.add_child(head)
+		v.add_child(UIKit.para("Wolny ul czeka – złapany rój to darmowa nowa rodzina." if slot else "Nie masz wolnego ula! Postaw ul (Budowa) albo rój odleci.", "Note" if slot else "NoteWarn"))
+		var row := buttons(v)
+		var cb := button("🐝 Łap rój do ula!", func() -> void: BranchActions.catch_swarm(ui), "primary")
+		cb.disabled = not slot
+		row.add_child(cb)
+		if not slot:
+			row.add_child(button("🔨 Postaw ul", func() -> void: P3.place_building(ui, "hive"), "small"))
+		row.add_child(P3.look_button(ui, "swarm", 24.0, "👀 Pokaż rój"))
+		alert.add_child(UIKit.spacer(4))
+	elif now < float(sw.at):
+		var h: Dictionary = {}
+		for x in hives:
+			if x.id == sw.get("hiveId"):
+				h = x
+		note(alert, "⚠️ Rodzina w „%s” szykuje się do rójki – ok. %s rój wyleci." % [P3.hive_label(d, farm, h), GameTime.format_clock(float(sw.at), d)], "NoteWarn")
+
+
+# ---------- karty uli ----------
+
+func _build_hives(st: Dictionary, d: Dictionary, farm: Dictionary, hives: Array, today: float, season: String, suit: bool, extractor: bool, jars: float) -> void:
+	P3.wipe(hives_box)
+	var focus_b: Variant = args.get("buildingId")
+	var hive_id: Variant = args.get("hiveId")
+	var empty: Array = []
+	for b in farm.buildings:
+		var n := float(d.buildings.get(b.type, {}).get("colonies", 0.0))
+		if n <= 0.0:
+			continue
+		var used := hives.filter(func(h: Dictionary) -> bool: return h.buildingId == b.id).size()
+		if float(used) < n:
+			empty.append([b, n - float(used)])
+	var sorted := hives.duplicate()
+	var rank := func(h: Dictionary) -> int: return (2 if h.buildingId == focus_b else 0) + (1 if h.id == hive_id else 0)
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rank.call(a) > rank.call(b))
+	var tip := P3.card(hives_box, "")
+	tip.add_child(UIKit.para("%s %s" % [UITexts.season_of(d, season).icon, UITexts.BEE_SEASON_TIPS.get(season, "")], "Note"))
+	if not suit:
+		note(hives_box, "🥼 Bez stroju pszczelarskiego nie zrobisz przeglądu ani miodobrania. Kup go w zakładce „Pasieka”.", "NoteWarn")
+	if sorted.is_empty():
+		note(hives_box, "Nie masz jeszcze rodzin pszczelich. Kup rodzinę albo złap rój (zakładka „Pasieka”).")
+	for h in sorted:
+		_hive_card(st, d, farm, h, today, season, suit, extractor, jars, h.id == hive_id or h.buildingId == focus_b)
+	if not empty.is_empty():
+		var parts: Array = []
+		for e in empty:
+			parts.append("%s%s" % [d.buildings[e[0].type].name, (" ×%s" % J.str(e[1])) if e[1] > 1.0 else ""])
+		note(hives_box, "Wolne miejsca: %s – kup rodzinę albo złap rój." % ", ".join(parts))
+	tabs.call("set_label", "hives", "🐝 Ule (%d)" % hives.size())
+
+
+func _hive_card(st: Dictionary, d: Dictionary, farm: Dictionary, h: Dictionary, today: float, season: String, suit: bool, extractor: bool, jars: float, focus: bool) -> void:
+	var B: Dictionary = d.bees
+	var now := float(st.time.minute)
+	var q := Apiary.queen_def(d, h.queen.breed)
+	var sick := float(J.nz(h.get("sickUntil"), 0.0)) > now
+	var total := Apiary.hive_honey(h)
+	var strength := float(h.strength)
+	var swarm_risk: bool = B.swarm.seasons.has(season) and strength >= float(B.swarm.minStrength)
+	var calm := float(J.nz(h.get("calmUntil"), 0.0)) > now
+	var old := float(h.queen.ageDays) > float(B.queen.weakAfterDays)
+	var inspected := J.eq(h.get("inspectedDay"), today)
+	var stores := float(h.stores)
+	var mood := float(J.nz(h.get("mood"), 0.8))
+	var label := P3.hive_label(d, farm, h)
+	var hid: String = h.id
+
+	var c := P3.card(hives_box, "focus" if focus else ("sick" if sick else ""))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	c.add_child(v)
+	# nagłówek
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	v.add_child(head)
+	var hl := UIKit.label("🐝 %s" % label, "Bold")
+	hl.add_theme_font_size_override("font_size", 15)
+	head.add_child(hl)
+	var sub := UIKit.para("%sdała już %s miodu" % ["z roju · " if h.get("origin") == "swarm" else "", UITexts.kg(float(J.nz(h.get("honeyTotal"), 0.0)))], "Small")
+	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(sub)
+	head.add_child(P3.look_button(ui, h.buildingId, 18.0))
+	# paski
+	var meters := UIKit.columns(v, 200.0)
+	var m1 := VBoxContainer.new()
+	var m2 := VBoxContainer.new()
+	meters.add_child(m1)
+	meters.add_child(m2)
+	P3.bar(m1, "💪 siła", strength, "low" if strength < 0.3 else "clean", 96.0)
+	P3.bar(m1, "😊 nastrój", mood, "low" if mood < 0.4 else "", 96.0)
+	P3.bar(m2, "🍯 zapasy %s" % UITexts.kg(stores), stores / float(B.colony.maxStores), "low" if stores < float(B.feeding.winterNeed) else "", 120.0)
+	# matka
+	var qrow := HBoxContainer.new()
+	qrow.add_theme_constant_override("separation", 6)
+	v.add_child(qrow)
+	qrow.add_child(UIKit.label("👑 Matka: %s" % q.get("name", "?")))
+	var rt: Control = P3.rarity_tag(d, q.get("rarity"))
+	if rt != null:
+		qrow.add_child(rt)
+	qrow.add_child(UIKit.label("· %s dni" % J.str(h.queen.ageDays), "Small"))
+	# miód w nadstawkach
+	var hon := HFlowContainer.new()
+	hon.add_theme_constant_override("h_separation", 4)
+	hon.add_theme_constant_override("v_separation", 3)
+	v.add_child(hon)
+	if total > 0.0:
+		hon.add_child(UIKit.label("W nadstawkach %s: " % UITexts.kg(total)))
+		var types: Array = []
+		var hh: Dictionary = h.get("honey", {}) if h.get("honey") is Dictionary else {}
+		for t in hh:
+			if float(hh[t]) >= 0.05:
+				types.append([t, float(hh[t])])
+		types.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+		for i in mini(4, types.size()):
+			hon.add_child(P3.honey_chip(d, types[i][0], UITexts.kg(types[i][1])))
+		var dom: Variant = Apiary.dominant_honey(d, h)
+		if dom != null:
+			hon.add_child(UIKit.label(" → słoiki: %s" % str(d.bees.honeyTypes[dom].name).to_lower(), "Small"))
+	else:
+		hon.add_child(UIKit.label("Miodu w nadstawkach jeszcze nie ma.", "Note"))
+	# flagi
+	var flags: Array = []
+	if sick:
+		flags.append("🤒 choroba – lecz!")
+	if swarm_risk and not calm:
+		flags.append("🐝 silna – może się wyroić (zrób przegląd)")
+	if calm:
+		flags.append("😌 po przeglądzie – spokojna")
+	if stores < float(B.feeding.winterNeed) and (season == "autumn" or season == "winter"):
+		flags.append("⚠️ mało zapasów na zimę (potrzeba %s kg)" % J.str(B.feeding.winterNeed))
+	if J.truthy(h.get("entranceReduced")):
+		flags.append("🚪 wylotek zwężony")
+	if old:
+		flags.append("👵 stara matka – rodzina słabnie")
+	if not flags.is_empty():
+		v.add_child(UIKit.para(" · ".join(flags), "NoteWarn" if sick else "Note"))
+	var insp: Variant = h.get("inspectedDay")
+	v.add_child(UIKit.para("🔍 Przegląd: dziś" if inspected else (("🔍 Ostatni przegląd: dzień %s" % J.str(insp)) if J.truthy(insp) else "🔍 Jeszcze nie przeglądany"), "Small"))
+
+	# akcje
+	var row := buttons(v)
+	var inspect := button("🔍 Przegląd", func() -> void:
+		var r := dispatch({"type": "inspectHive", "hiveId": hid})
+		if r.get("ok", false):
+			var e: Dictionary = r.events[0]
+			toast("🔍 %s: siła %s, miodu ok. %s, zapasy %s%s%s" % [label, UITexts.pct(float(e.strength)), UITexts.kg(float(e.honeyKg)), UITexts.kg(float(e.stores)),
+				" – CHOROBA!" if J.truthy(e.get("sick")) else "", " – nastrój rojowy, uważaj!" if J.truthy(e.get("swarmRisk")) else ""], "warn" if J.truthy(e.get("sick")) else "good", 4500), "small")
+	var insp_season: bool = B.inspect.seasons.has(season)
+	inspect.disabled = not suit or inspected or not insp_season
+	inspect.tooltip_text = "Dziś już przeglądany" if inspected else ("Zimą nie otwieramy uli" if not insp_season else "Przegląd zmniejsza ryzyko rójki na kilka dni")
+	row.add_child(inspect)
+	var jars_hand := J.round((maxf(0.0, total - float(B.harvest.leaveKg)) * float(B.harvest.handFactor)) / float(B.harvest.jarKg))
+	var jars_machine := J.round((maxf(0.0, total - float(B.harvest.leaveKg)) * float(B.harvest.extractorFactor)) / float(B.harvest.jarKg))
+	var harvest := button("🍯 Miodobranie (%s sł.)" % J.str(jars_machine if extractor else jars_hand), func() -> void: BranchActions.harvest_honey(ui, hid), "primary small")
+	harvest.disabled = not suit or not B.harvest.seasons.has(season) or total < float(B.harvest.minKg) or jars < 1.0
+	harvest.tooltip_text = "Ręcznie: %s słoików · miodarką: %s" % [J.str(jars_hand), J.str(jars_machine)]
+	row.add_child(harvest)
+	var feed := UIKit.action("🧴 Dokarm", {"type": "feedBees", "hiveId": hid}, "small")
+	feed.disabled = not B.feeding.seasons.has(season) or stores >= float(B.colony.maxStores)
+	row.add_child(feed)
+	var reduced := J.truthy(h.get("entranceReduced"))
+	var ent := UIKit.action("🚪 Otwórz wylotek" if reduced else "🚪 Zwęź wylotek", {"type": "setEntrance", "hiveId": hid, "reduced": not reduced}, "small")
+	ent.tooltip_text = "Zwężony wylotek chroni przed szerszeniami i myszami, ale latem trochę mniej miodu."
+	row.add_child(ent)
+	if sick:
+		row.add_child(UIKit.action("💉 Lecz (%s)" % UITexts.zl(B.threats.treatCost), {"type": "treatBees", "hiveId": hid}, "danger small"))
+	# nowa matka
+	var queens := _queens(d, farm)
+	var qrow2 := buttons(v)
+	if queens.is_empty():
+		return
+	var pick: String = queen_pick.get(hid, queens[0][0])
+	var items: Array = queens.map(func(e: Array) -> Array: return [e[0], "%s (%s)" % [e[1].name, UITexts.zl(e[1].price)]])
+	qrow2.add_child(P3.select(items, pick, func(id: String) -> void: queen_pick[hid] = id))
+	qrow2.add_child(button("👑 Nowa matka", func() -> void:
+		var br: String = queen_pick.get(hid, pick)
+		var r := dispatch({"type": "replaceQueen", "hiveId": hid, "breed": br})
+		if r.get("ok", false):
+			toast("👑 Nowa matka: %s%s" % [d.breeds.queens[br].name, " – nowa rasa w Księdze!" if J.truthy(r.events[0].get("isNew")) else ""], "good"), "small"))
+
+
+# ---------- pasieka: poidło, pożytek, sprzęt, zakup rodziny ----------
+
+func _build_apiary(st: Dictionary, d: Dictionary, farm: Dictionary, hives: Array, season: String, suit: bool, extractor: bool, jars: float) -> void:
+	P3.wipe(apiary_box)
+	var B: Dictionary = d.bees
+	var W: Dictionary = B.water
+	var water := float(J.nz(farm.get("beeWater"), 1.0))
+	var cash := float(farm.cash)
+	# poidło
+	var ws := section("💧 Poidło dla pszczół", apiary_box)
+	P3.bar(ws, "woda", water, "low" if water < 0.3 else "water", 60.0)
+	var warm: bool = W.seasons.has(season)
+	var pond: bool = farm.get("features", []).any(func(f: Dictionary) -> bool: return f.type == "pond")
+	note(ws, ("Pszczoły wypijają ok. %s poidła dziennie. Puste poidło = mniej miodu i nerwowe rodziny.%s" % [UITexts.pct(float(W.perDay)), " Staw obok – woda schodzi wolniej." if pond else ""]) if warm
+		else "Zimą pszczoły nie piją z poidła.", "NoteWarn" if water <= 0.0 and warm else "Note")
+	var wb := button("💧 Dolej wody pszczołom", func() -> void:
+		var r := dispatch({"type": "waterBees"})
+		if r.get("ok", false):
+			toast("💧 Poidło pełne – pszczoły piją z kamyków.", "good", 2000), "primary")
+	wb.disabled = hives.is_empty() or water >= 0.95
+	buttons(ws).add_child(wb)
+	# pożytek
+	var fs := section("🌼 Co kwitnie w okolicy", apiary_box)
+	var sources: Dictionary = Apiary.forage_sources(st, d, farm)
+	var total := 0.0
+	var forage: Array = []
+	for k in sources:
+		total += float(sources[k])
+		if float(sources[k]) > 0.005:
+			forage.append([k, float(sources[k])])
+	forage.sort_custom(func(a: Array, b: Array) -> bool: return a[1] > b[1])
+	var need := maxf(float(B.forage.minNeed), float(B.forage.perColonyNeed) * float(hives.size()))
+	if forage.is_empty():
+		note(fs, "Teraz nic nie kwitnie.")
+	for f in forage:
+		var r := UIKit.row(fs, 8)
+		var chip := P3.honey_chip(d, f[0])
+		chip.custom_minimum_size.x = 130
+		r.add_child(chip)
+		r.add_child(UIKit.meter(f[1] / maxf(0.01, float(B.forage.max)), "", 12.0))
+	note(fs, "Pożytek: %s na %d %s (potrzeba ok. %s). Zasiej grykę albo rzepak, posadź lipy i akacje – będzie więcej i droższego miodu." % [J.str(J.round(total * 100.0)), hives.size(),
+		"rodzinę" if hives.size() == 1 else "rodzin", J.str(J.round(need * 100.0))], "NoteWarn" if total < need else "Note")
+	# sprzęt i zapasy
+	var es := section("🧰 Sprzęt i zapasy", apiary_box)
+	var inv := HFlowContainer.new()
+	inv.add_theme_constant_override("h_separation", 6)
+	inv.add_theme_constant_override("v_separation", 4)
+	es.add_child(inv)
+	inv.add_child(UIKit.chip("%s: %s" % [UITexts.item_label(d, "jar"), J.str(jars)]))
+	inv.add_child(UIKit.chip("%s: %s" % [UITexts.item_label(d, "syrup"), J.str(floorf(float(farm.inventory.get("syrup", 0.0))))]))
+	inv.add_child(UIKit.chip("🌀 Miodarka: %s" % ("tak" if extractor else "nie"), "ChipGood" if extractor else "Chip"))
+	var er := buttons(es)
+	var upgrades: Dictionary = farm.get("upgrades", {}) if farm.get("upgrades") is Dictionary else {}
+	for item in ["beeSuit", "smoker"]:
+		var it: Dictionary = d.items[item]
+		var price := float(d.balance.shop.sells[item])
+		var owned := J.truthy(upgrades.get(item))
+		var b2 := UIKit.action("✔ %s %s" % [it.icon, it.name] if owned else "%s %s (%s)" % [it.icon, it.name, UITexts.zl(price)], {"type": "buyUpgrade", "item": item}, "small" if owned else "primary small")
+		b2.disabled = owned or cash < price or not Progression.is_unlocked(d, farm, it.get("unlock"))
+		b2.tooltip_text = str(it.get("desc", ""))
+		er.add_child(b2)
+	var jar_price := float(d.balance.shop.sells.jar)
+	for n in [10.0, 24.0]:
+		var bj := UIKit.action("🫙 +%s słoików (%s)" % [J.str(n), UITexts.zl(jar_price * n)], {"type": "buy", "item": "jar", "qty": n}, "small")
+		bj.disabled = cash < jar_price * n
+		er.add_child(bj)
+	var syrup_price := float(d.balance.shop.sells.syrup)
+	var bs := UIKit.action("🧴 Syrop (%s)" % UITexts.zl(syrup_price), {"type": "buy", "item": "syrup", "qty": 1.0}, "small")
+	bs.disabled = cash < syrup_price
+	er.add_child(bs)
+	if not extractor:
+		note(es, "Bez miodarki wyciskasz ręcznie: %s%% miodu. Miodarka: %s" % [J.str(J.round(float(B.harvest.handFactor) * 100.0)), Progression.unlock_hint(d, "extractor")])
+	# cała pasieka
+	var cs := section("🍯 Cała pasieka", apiary_box)
+	var cr := buttons(cs)
+	var all_jars := 0.0
+	for h in hives:
+		all_jars += harvest_jars(d, h, extractor)
+	var ha := button("🍯 Miodobranie ze wszystkich (%s)" % ("miodarka" if extractor else "ręcznie"), func() -> void: BranchActions.harvest_honey(ui, null), "primary")
+	ha.disabled = not suit or not B.harvest.seasons.has(season) or all_jars <= 0.0 or jars < 1.0
+	cr.add_child(ha)
+	var fa := button("🧴 Dokarm słabe rodziny (%s/porcję albo syrop z zapasu)" % UITexts.zl(B.feeding.syrupCost), func() -> void:
+		var r := dispatch({"type": "feedBees"})
+		if r.get("ok", false):
+			toast("🧴 Dokarmiono: %s porcji syropu." % J.str(r.events[0].get("portions", 0.0)), "good"))
+	fa.disabled = not B.feeding.seasons.has(season) or not hives.any(func(h: Dictionary) -> bool: return float(h.stores) < float(B.feeding.winterNeed))
+	cr.add_child(fa)
+	note(cs, ("Miodobranie: ok. %s słoików (masz %s pustych słoików)." % [J.str(all_jars), J.str(jars)]) if B.harvest.seasons.has(season) else "Zimą miodu się nie odbiera.")
+	# nowa rodzina
+	var ns := section("🐝 Nowa rodzina", apiary_box)
+	var mx := Apiary.max_colonies(d, farm)
+	var slot: Variant = Apiary.free_hive_slot(d, farm)
+	note(ns, "Rodziny: %d/%s (więcej: większa pasieka w Rozwoju).%s" % [hives.size(), J.str(mx), "" if slot != null else " Brak wolnego ula – postaw ul albo pawilon."])
+	var queens := _queens(d, farm)
+	if not queens.any(func(e: Array) -> bool: return e[0] == colony_queen):
+		colony_queen = "carnica"
+	var nr := buttons(ns)
+	var items: Array = queens.map(func(e: Array) -> Array: return [e[0], "👑 %s%s" % [e[1].name, "" if e[0] == "carnica" else " (+%s)" % UITexts.zl(e[1].price)]])
+	nr.add_child(P3.select(items, colony_queen, func(id: String) -> void:
+		colony_queen = id
+		_rebuild.call_deferred()))
+	var cq := colony_queen
+	var colony_price := float(B.prices.colony) + (0.0 if cq == "carnica" else float(d.breeds.queens[cq].price))
+	var bc := button("🛒 Kup rodzinę (%s)" % UITexts.zl(colony_price), func() -> void:
+		var r := dispatch({"type": "buyColony", "queen": cq})
+		if r.get("ok", false):
+			toast("🐝 Nowa rodzina zamieszkała w ulu! Bzzz…", "good"), "primary")
+	bc.disabled = not Progression.is_unlocked(d, farm, "bees") or slot == null or float(hives.size()) >= mx or cash < colony_price
+	nr.add_child(bc)
+	var hive_def: Dictionary = d.buildings.hive
+	var hive_cost := float(hive_def.levels[0].cost)
+	var bh := button("🔨 Postaw ul (%s)" % UITexts.zl(hive_cost), func() -> void: P3.place_building(ui, "hive"), "small")
+	bh.disabled = not Progression.is_unlocked(d, farm, hive_def.get("unlock")) or cash < hive_cost
+	nr.add_child(bh)
+	if not Progression.is_unlocked(d, farm, "queens"):
+		note(ns, "Rasowe matki (środkowoeuropejska, Buckfast): %s" % Progression.unlock_hint(d, "queens"))
+
+
+# ---------- miód w spiżarni ----------
+
+func _build_honey(d: Dictionary, farm: Dictionary) -> void:
+	P3.wipe(honey_box)
+	var shelf := HFlowContainer.new()
+	shelf.add_theme_constant_override("h_separation", 8)
+	shelf.add_theme_constant_override("v_separation", 8)
+	shelf.alignment = FlowContainer.ALIGNMENT_CENTER
+	honey_box.add_child(shelf)
+	var inv: Dictionary = farm.inventory
+	for type in d.bees.honeyTypes:
+		var t: Dictionary = d.bees.honeyTypes[type]
+		var n := floorf(float(inv.get(t.item, 0.0)))
+		var c := P3.card(shelf, "" if n > 0.0 else "locked")
+		c.custom_minimum_size = Vector2(112, 0)
+		c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		c.tooltip_text = str(t.get("desc", ""))
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 3)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		c.add_child(v)
+		# słoik: kolorowy, zaokrąglony, z wieczkiem
+		var jar := VBoxContainer.new()
+		jar.add_theme_constant_override("separation", 0)
+		jar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var lid := Panel.new()
+		lid.custom_minimum_size = Vector2(34, 7)
+		lid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		lid.add_theme_stylebox_override("panel", UITheme.box(Color("#c9a26a"), 3, 0, Color.TRANSPARENT, Vector4.ZERO))
+		jar.add_child(lid)
+		var body := PanelContainer.new()
+		var col := Color(t.get("color", "#e8a830"))
+		if n <= 0.0:
+			col = col.lerp(Color("#efe6d6"), 0.65)
+		body.add_theme_stylebox_override("panel", UITheme._shadow(UITheme.box(col, 10, 2, col.darkened(0.2), Vector4(6, 4, 6, 4)), 3, Vector2(0, 2)))
+		body.custom_minimum_size = Vector2(46, 46)
+		var ic := UIKit.label(str(t.get("icon", "🍯")))
+		ic.add_theme_font_size_override("font_size", 22)
+		ic.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ic.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		body.add_child(ic)
+		jar.add_child(body)
+		v.add_child(jar)
+		var nm := UIKit.label(t.name, "Bold")
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(nm)
+		var cnt := UIKit.label("%s słoików" % J.str(n), "Small")
+		cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(cnt)
+	var inv_row := HFlowContainer.new()
+	inv_row.add_theme_constant_override("h_separation", 6)
+	honey_box.add_child(inv_row)
+	inv_row.add_child(UIKit.chip("%s: %s" % [UITexts.item_label(d, "wax"), UITexts.kg(float(inv.get("wax", 0.0)))]))
+	inv_row.add_child(UIKit.chip("%s: %s" % [UITexts.item_label(d, "pollen"), J.str(floorf(float(inv.get("pollen", 0.0))))]))
+	note(honey_box, "Miód długo się przechowuje i zimą drożeje. Sprzedasz go na targu, u Krysi, na stoisku przy drodze i w zamówieniach.")
+	var row := buttons(honey_box)
+	row.add_child(button("📖 Księga miodów", func() -> void: ui.open_panel("book", {"tab": "honey"}), "small"))
+	if farm.buildings.any(func(b: Dictionary) -> bool: return b.type == "roadStand"):
+		row.add_child(button("🧺 Stoisko przy drodze", func() -> void: ui.open_panel("stand"), "small"))

@@ -355,7 +355,7 @@ func _bed_details(st: Dictionary, d: Dictionary, farm: Dictionary, bed: Dictiona
 		var y := Fields.expected_yield(st, d, farm, full)
 		details.add_child(UIKit.rich("[b]%s %s[/b] – %s%s%s%s" % [c.icon, UITexts.bb(c.name), UITexts.PHASE_NAMES[int(Fields.bed_phase(d, bed))],
 			"" if Fields.is_ready(bed) else ", wzrost %s%%" % J.str(J.round(minf(1.0, float(bed.growth)) * 100.0)),
-			(", zbiór ok. dnia %s" % J.str(bed.readyDay)) if bed.get("readyDay") != null else "", " · 🫧 pod folią" if J.truthy(bed.get("cover")) else ""]))
+			(", zbiór ok. dnia %s" % J.str(bed.readyDay)) if bed.get("readyDay") != null and not Fields.is_ready(bed) else "", " · 🫧 pod folią" if J.truthy(bed.get("cover")) else ""]))
 		var extra := ""
 		if float(bed.get("damage", 0.0)) > 0.0:
 			extra += " · szkody %s%%%s" % [J.str(J.round(float(bed.damage) * 100.0)), " (ślimaki?)" if J.truthy(c.get("slugs")) and not J.truthy(bed.get("cover")) else ""]

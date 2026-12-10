@@ -36,6 +36,9 @@ var _keys := {}
 var _drag: Dictionary = {}
 var _was_drag := false
 var _touches := {} # index → Vector2
+var _touch_t := {} # index → czas ostatniego ruchu (ms) – do wykrywania „wiszących” palców
+## Palec bez żadnego ruchu dłużej niż tyle ms przy nowym dotknięciu uznajemy za „ducha”.
+const GHOST_MS := 1500
 var _pinch: Dictionary = {}
 var _long: Dictionary = {}
 
@@ -88,6 +91,7 @@ func clamp_target(v: Vector3) -> Vector3:
 ## Zapomina wszystkie palce i przerwane gesty (błąd z tabletu z etapu 4.2: „wiszący” palec = każde stuknięcie to szczypanie).
 func reset_gestures() -> void:
 	_touches.clear()
+	_touch_t.clear()
 	_pinch = {}
 	if _drag.get("hook", false) and drag_hook.has("end"):
 		drag_hook.end.call()
@@ -218,9 +222,18 @@ func _on_touch(e: InputEventScreenTouch) -> void:
 	last_pointer = "touch"
 	if e.pressed:
 		# pierwszy palec nowego dotyku – stare wpisy to „duchy”
+		# BŁĄD z etapu 4.2 (tablet): system zabrał palec (gest systemowy), puszczenie nie przyszło – palec „wisi”
+		# i każde kolejne stuknięcie było szczypaniem. Palce stojące bez ruchu od GHOST_MS – zapominamy.
+		var now := Time.get_ticks_msec()
+		for k in _touches.keys():
+			if k != e.index and now - int(_touch_t.get(k, 0)) > GHOST_MS:
+				_touches.erase(k)
+				_touch_t.erase(k)
+				_pinch = {}
 		if _touches.is_empty():
 			reset_gestures()
 		_touches[e.index] = e.position
+		_touch_t[e.index] = now
 		if _touches.size() >= 2:
 			if _drag.get("hook", false) and drag_hook.has("end"):
 				drag_hook.end.call()
@@ -266,6 +279,7 @@ func _on_touch_drag(e: InputEventScreenDrag) -> void:
 	if not _touches.has(e.index):
 		return
 	_touches[e.index] = e.position
+	_touch_t[e.index] = Time.get_ticks_msec()
 	if not _pinch.is_empty() and _touches.size() >= 2:
 		_move_pinch()
 		return

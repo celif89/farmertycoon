@@ -1,4 +1,4 @@
-# Kokoszkowo w Godocie 4 (etap 6a)
+# Kokoszkowo w Godocie 4 (etapy 6a i 6b)
 
 Od etapu 6a główną wersją gry jest projekt **Godota 4** w folderze `godot/` (GDScript, bez C#).
 Wersja przeglądarkowa (JavaScript, `src/`) zostaje jako **wzorzec** dla testu zgodności – nie dodajemy do niej
@@ -12,7 +12,10 @@ nowych funkcji. Błąd w logice naprawiamy w obu wersjach naraz (i test zgodnoś
 | `godot/sim/js.gd` (`J`) | odtworzenie zachowania JavaScriptu (zaokrąglenia, kolejność kluczy, sortowanie, liczby ↔ tekst) | – |
 | `godot/data/` | dane gry (JSON) – **kopia** `src/data/` (`npm run sync-data`, test w CI) | `src/data/` |
 | `godot/game/` | autoload `Game`: trzyma symulację, przyjmuje polecenia (`dispatch`), krok czasu, sygnały dla widoku, zapis | `src/main.js` |
-| `godot/view/`, `godot/ui/` | na razie podgląd symulacji (pełny widok i interfejs – etap 6b) | `src/view/`, `src/ui/` |
+| `godot/view/` | widok 3D (etap 6b): kamera, dzień/noc, warstwy świata, modele – przewodnik `docs/GODOT_WIDOK.md`; stary podgląd 2D w `view/debug/` | `src/view/` |
+| `godot/ui/` | interfejs (etap 6b): HUD, menedżer okien, wszystkie okna gry, samouczek, F9 – przewodnik `docs/GODOT_UI.md` | `src/ui/`, `src/main.js` |
+| `godot/main.tscn` | główna scena: świat 3D + interfejs | `index.html` |
+| `godot/assets/` | modele z plików (krowa `.glb` – wczytywana w czasie gry, bez importu) | `public/models/` |
 | `godot/tests/` | testy (własny mały framework), test zgodności, raport balansu | `tests/`, `scripts/` |
 
 ## Konwencje GDScript
@@ -152,21 +155,27 @@ Stan na koniec etapu 6a: **35/35 przypadków, 2650 dni gry zgodnych co do bitu.*
 
 ## Renderer
 
-Bazowy renderer: **Mobile** (Vulkan/Metal), z automatycznym powrotem do **Compatibility (OpenGL)** na sprzęcie bez Vulkana
-(`rendering_device/fallback_to_opengl3`). Powody: gra ma działać na tabletach i telefonach (Android, iPad) oraz na komputerach;
-Mobile daje dobre cienie i światło dla dioramy low-poly przy niskim koszcie, działa na Metalu (Mac, iOS) i Vulkanie (Windows, Android).
-Forward+ jest cięższy i nie jest potrzebny do stylu „zabawkowej dioramy”; Compatibility zostaje jako zapas dla starych urządzeń.
+- **Komputer: Forward+** (Vulkan / Metal / D3D12) – miękkie cienie (PSSM), cieniowanie otoczenia (SSAO) i odbite światło (SSIL),
+  poświata (glow), mgła oddalenia, rozmycie brzegów kadru („makieta”, tilt-shift), MSAA 4×.
+- **Telefon i tablet: Mobile** (`rendering_method.mobile`) – te same cienie i światło bez SSAO/SSIL; drobne rośliny bez cieni,
+  trawa w kawałkach z zasięgiem widoczności (`visibility_range_end`).
+- Zapas na stary sprzęt bez Vulkana: Compatibility (OpenGL) – `rendering_device/fallback_to_opengl3`.
+- Jakość (Menu → Jakość grafiki) przełącza `DayNight.apply_quality` (cienie, SSAO, DOF, poświata).
+- Kolory i śnieg/wiatr/pory roku: jeden shader `godot/view/kit/toy.gdshader` + globalne parametry (`[shader_globals]` w `project.godot`).
+- Pomiar: `godot/tests/tools/shot.gd` wypisuje wywołania rysowania, trójkąty i pamięć grafiki; `tests/tools/tri_report.gd` – trójkąty
+  w podziale na części świata (szukanie „ciężkich” miejsc).
 
 ## Zapis gry i import z przeglądarki
 
 - Zapis: `user://zapis.json` (na Macu: `~/Library/Application Support/Godot/app_userdata/Kokoszkowo/`), format **identyczny jak w przeglądarce**:
   `{ version, savedAt, state, ui }`, te same migracje (`godot/sim/save.gd`). Zapis automatyczny co 60 s i przy zamknięciu.
-- **Import**: w podglądzie „Importuj zapis z przeglądarki” – plik z gry w przeglądarce (Menu → „⬇️ Eksportuj zapis do pliku”, `kokoszkowo-zapis-dzien-N.json`).
+- Zapisy jak w przeglądarce: zwykła gra / scenariusz i osobno piaskownica (sloty), zapis co minutę, przy zamknięciu i zejściu aplikacji w tło.
+- **Import**: Menu → „Importuj zapis z przeglądarki” – plik z gry w przeglądarce (Menu → „⬇️ Eksportuj zapis do pliku”, `kokoszkowo-zapis-dzien-N.json`).
   Test zgodności sprawdza: zapis JS → wczytanie w Godocie → 30 dni = 30 dni w JS (przypadki `zapis-js`, `zapis-v4`, `zapis-v6`).
 
 ## Eksport
 
-`godot/export_presets.cfg`: Windows, macOS, Android, iOS. Każdy preset dołącza `data/*.json` (to nie są „zasoby” Godota)
+`godot/export_presets.cfg`: Windows, macOS, Android, iOS. Każdy preset dołącza `data/*.json` i `assets/*` (to nie są „zasoby” Godota)
 i pomija `tests/`. Do eksportu trzeba pobrać w Godocie szablony eksportu (Editor → Manage Export Templates);
 Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_team_id`).
 
@@ -185,14 +194,16 @@ Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_tea
    (masz już: `/Applications/Godot.app`).
 2. **Otwórz projekt**: uruchom Godota → „Import” → wskaż plik `godot/project.godot` w folderze repozytorium → „Import & Edit”.
    Pierwsze otwarcie chwilę trwa (Godot importuje pliki).
-3. **Uruchom grę: F5** (albo ▶ w prawym górnym rogu). Otworzy się podgląd.
+3. **Uruchom grę: F5** (albo ▶ w prawym górnym rogu). Otworzy się gra: wieś w 3D, pasek u góry, okna – jak w przeglądarce.
+   Grę najlepiej uruchamiać w osobnym oknie: Editor → Editor Settings → Run → „Embed Game on Next Play” wyłączone
+   (wbudowany podgląd w zakładce „Game” jest mniejszy i ma czarne pasy).
 4. **Testy** (w Terminalu, w folderze repozytorium; potrzebny Node.js jak dla wersji przeglądarkowej):
    - `export GODOT=/Applications/Godot.app/Contents/MacOS/Godot` (skrypty same też szukają Godota w tym miejscu),
    - `npm run godot:test` – testy jednostkowe Godota,
    - `npm run parity` – test zgodności (pierwszy raz kilka–kilkanaście minut; na końcu „Zgodność: 35/35”),
    - `npm run godot:sim` – raport balansu z Godota porównany z JS.
-5. **Co pokazuje podgląd** (tymczasowy – prawdziwa grafika 3D i okna przyjdą w etapie 6b):
-   - górny pasek: data (rok, pora roku, dzień, godzina), gotówka, prędkość ⏸ ×1 ×4 ×8, Nowa gra, Zapisz, Wczytaj, Importuj zapis z przeglądarki;
-   - mapa wsi z góry: działki w kolorach właścicieli, drogi, targ, kurniki z kurami (białe kropki), budynki, zwierzęta, grządki, drzewa, ule, ciągnik;
-   - po prawej: ranking gospodarstw (majątek, gotówka) i dziennik ważnych zdarzeń;
-   - „Nowa gra”: wybór startu (kurnik, ogródek, świnka, pasieka), trudności i kodu wsi.
+5. **Sterowanie**: przeciąganie myszą – przesuwanie mapy, kółko – przybliżenie, Q/E – obrót, WASD – przesuwanie;
+   na gładziku Maca: dwa palce – przesuwanie, szczypanie – przybliżenie. Klawisze jak w przeglądarce (I, K, B, P, G, M, O),
+   F9 – panel testowy (tylko z edytora). Stary podgląd 2D: `godot/view/debug/preview2d.tscn` (prawy przycisk → Run This Scene).
+6. **Test dotyku** (Linux / CI z xvfb): `xvfb-run -a godot --path godot --rendering-driver vulkan --resolution 800x1280 --script res://tests/tools/touch_e2e.gd`
+   – stuknięcie w kurnik, zamykanie okna, przesuwanie, szczypanie, „urwany” gest; na Macu to samo bez `xvfb-run`.

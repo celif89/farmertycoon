@@ -75,3 +75,17 @@ Typy wyboru (`info.type`) jak `userData.pick` w JS: `coop`, `building`, `bed`, `
   `xvfb-run -a -s "-screen 0 1280x800x24" godot --path . --audio-driver Dummy --rendering-driver vulkan --resolution 1280x800 --script res://tests/tools/shot.gd -- out=/ścieżka/a.png big=1 hour=11`
   Parametry: `season=0..3 day= hour= big=1 branches=1 start=pasieka grow=0.8 weather=rain x= z= dist= rot= run=60 ui=0` (opis w pliku).
 - W edytorze: otwórz `godot/project.godot`, F5.
+- Test dotyku: `xvfb-run -a -s "-screen 0 800x1280x24" godot --path . --audio-driver Dummy --rendering-driver vulkan --resolution 800x1280 --script res://tests/tools/touch_e2e.gd`
+  (z `godot/`; potrzebny ekran – w `--headless` okno ma 0×0). Wynik „DOTYK OK”.
+- Wydajność: `shot.gd` wypisuje wywołania rysowania, trójkąty, pamięć grafiki; `godot --headless --path . --script res://tests/tools/tri_report.gd -- big=1`
+  – trójkąty w podziale na części. Budżet orientacyjny na tablet: < 500 wywołań, < 1 mln trójkątów w kadrze (z cieniami).
+  Programowy Vulkan (lavapipe) rysuje 1–5 klatek/s – płynności nie da się tu ocenić, tylko wygląd i liczby.
+
+## Co wyszło przy przenoszeniu (warto pamiętać)
+- `MeshKit.merge_static` nie przenosi współrzędnych UV (bryły z UV i bez nich nie mogą być w jednej siatce).
+- Rejestr modeli: fabryki jako funkcje statyczne albo lambdy – rejestr czyści się przy wyjściu (`Models.clear`), bo lambdy w statycznym słowniku
+  wywracały Godota przy zamykaniu.
+- `quit()` wprost po `await RenderingServer.frame_post_draw` zawiesza Godota – najpierw `await process_frame`.
+- Zdarzenia dotyku w teście podaje się we współrzędnych okna (`root.get_final_transform() * punkt`); stuknięcie = dotknięcie i puszczenie
+  w tej samej klatce (przy 1 klatce/s czekanie klatkę zrobiłoby z tego przytrzymanie).
+- Emoji: zwykła czcionka MSDF ich nie rysuje – `SystemFont` z „Noto Color Emoji” / „Apple Color Emoji” / „Segoe UI Emoji”.

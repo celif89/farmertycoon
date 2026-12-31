@@ -758,8 +758,10 @@ static func _bubble_texture() -> Texture2D:
 	return _bubble_tex
 
 
-## Czcionka z kolorowymi emoji (systemowa: Noto Color Emoji / Apple / Segoe) – zwykła czcionka MSDF ich nie rysuje.
+## Czcionka z kolorowymi emoji (systemowa: Noto Color Emoji / Apple / Segoe; w przeglądarce – z plików gry).
 static func _icon_font() -> Font:
+	if _emoji_font == null and OS.has_feature("web"):
+		_emoji_font = UITheme.font("bold")
 	if _emoji_font == null:
 		var sf := SystemFont.new()
 		sf.font_names = PackedStringArray(["Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", "Twemoji", "EmojiOne Color"])

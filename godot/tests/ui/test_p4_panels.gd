@@ -195,7 +195,7 @@ func test_helper_panel() -> void:
 			check_eq(h.tasks[0], tasks[1], "kolejność zadań po przeciągnięciu")
 			check_eq(h.tasks[1], tasks[0])
 		var before: int = h.tasks.size()
-		_press(p, "＋ ", true)
+		_press(p, "+ ", true)
 		check_eq(h.tasks.size(), before + 1, "dodane zadanie")
 		_press(p, "✕", true)
 		check_eq(h.tasks.size(), before, "usunięte zadanie")

@@ -14,7 +14,8 @@
     "sync-data": "node scripts/sync-data.js",
     "parity": "node scripts/parity.js",
     "godot:test": "node scripts/godot-test.js",
-    "godot:sim": "node scripts/godot-sim.js"
+    "godot:sim": "node scripts/godot-sim.js",
+    "godot:web": "node scripts/godot-web.js"
   },
   "engines": {
     "node": ">=20.19"

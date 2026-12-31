@@ -21,6 +21,12 @@ Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-program
   zapamiętany rozmiar), okna `ui/panels/<nazwa>.gd` (`extends UIPanel`: `title/build/refresh`; nazwy i argumenty – rejestr w `GODOT_UI.md`),
   klocki `UIKit`, teksty `UITexts`, widżety `ui/widgets`. Pliki pomocnicze okien: `p1_…`–`p4_…`, `automation_section.gd`.
   Narzędzia F9: `game/debug_tools.gd` (`DebugTools.big_farm`, `all_branches`…). `godot/export_presets.cfg` – Windows/macOS/Android/iOS.
+- **Wersja w przeglądarce** (`https://celif89.github.io/farmertycoon/godot/`, publikuje `deploy.yml` po pushu na `main`; stara gra zostaje pod `/farmertycoon/`):
+  `npm run godot:web` (po `npm run build`), tryb Compatibility, `game/web_bridge.gd` (`WebBridge`: zapis przy zamknięciu karty, pliki, schowek),
+  `web/shell.html`. Nowe emoji → `python3 scripts/web-fonts.py`; `Label3D` z `UITheme.font`; pliki w `assets/` z `.import` = `keep`. Zmiany wyglądu
+  sprawdzaj w OBU trybach rysowania (Forward+ i `gl_compatibility`). Test: `scripts/godot-web-e2e.cjs`. Szczegóły w `docs/GODOT.md`.
+- **Powierzchnie**: rodzaj w alfie koloru – `Pal.tiles/planks/boards/plaster/brick`, wzór w `toy.gdshader`; łąka, drogi, trawa: osobne shadery w `view/world_parts`
+  (opis w `docs/GODOT_WIDOK.md`).
 - Testy: `npm run godot:test` (własny framework `godot/tests/test_case.gd`), `npm run parity` (35 przypadków × 80 dni, Godot = JS
   dzień po dniu, raport pierwszego różnego pola; złotych przebiegów nie zmieniamy pod Godota), `npm run godot:sim` (raport balansu = JS).
   Testy okien: `godot/tests/ui/` (w `npm run godot:test`). Wygląd: zrzuty `godot/tests/tools/shot.gd` (xvfb + Vulkan „lavapipe”, parametry
@@ -258,6 +264,8 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
 6b. **Godot – widok 3D i interfejs** ✅ – świat 3D ładniejszy niż w przeglądarce (miękkie cienie, SSAO, poświata okien, mgła, tilt-shift,
    woda stawu, śnieg i liście w shaderach, chmury z cieniem, świetliki), wszystkie warstwy (wieś, kurniki i kury, gospodarstwo z krową .glb,
    gałęzie, ludzie, pomocnicy, pojazdy), HUD, menedżer okien i ~40 okien gry, samouczek, F9, tryb budowy pod palcem, test dotyku.
+   **6b.1 przeglądarka i grafika** ✅ – gra Godota pod `/farmertycoon/godot/` z automatyczną publikacją, dachówki/deski/tynk, łąka i drogi bez „mozaiki”,
+   nowe drzewa i trawa, łagodniejsze światło i zima. (Autor wybrał: tylko przeglądarka, bez wydań na Maca/Windows.)
 6. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
 7. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
 8. Multiplayer i wydanie.
@@ -267,6 +275,7 @@ Nie implementuj rzeczy z przyszłych etapów „przy okazji” – ale projektuj
 ## Komendy
 - Godot: otwórz `godot/project.godot`, F5. `npm run godot:test`, `npm run parity [-- --case X --jobs 4 --fresh]`, `npm run godot:sim`,
   `npm run sync-data` (po zmianie `src/data`). Skrypty szukają Godota w `$GODOT`, w PATH i w `/Applications/Godot.app`.
+- `npm run godot:web` – gra Godota do przeglądarki (`dist/godot/`).
 - `npm run dev` – gra lokalnie (wersja wzorcowa JS), `npm run build` – wersja produkcyjna (`base: /farmertycoon/`).
 - `npm run e2e` – test dotyku w Playwright (tablety; sam startuje serwer Vite; nie jest w CI).
 - `npm test` – Vitest, `npm run sim [-- --days N --seed S --runs 50 --difficulty hard --strategy careful|aggressive|breeder|orders|farmer|dairy|mixed|all]` – symulacja i raport balansu.

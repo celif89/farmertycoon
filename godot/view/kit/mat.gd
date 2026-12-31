@@ -12,8 +12,33 @@ extends RefCounted
 
 const SHADER := preload("res://view/kit/toy.gdshader")
 
+## Szum dla shaderów (plamy, ziarno, źdźbła) – scripts/noise-texture.py. Wczytywany z bajtów, żeby nie zależał od importu w edytorze.
+const NOISE_PATH := "res://assets/textures/noise.png"
+
+static var _noise: ImageTexture = null
 static var _cache := {}
 static var _windows: Array = []
+
+
+static func noise() -> ImageTexture:
+	if _noise == null:
+		var img := Image.new()
+		if img.load_png_from_buffer(FileAccess.get_file_as_bytes(NOISE_PATH)) != OK:
+			img = Image.create(4, 4, false, Image.FORMAT_RGB8)
+			img.fill(Color(0.5, 0.5, 0.5))
+		img.generate_mipmaps()
+		_noise = ImageTexture.create_from_image(img)
+	return _noise
+
+
+## Materiał z własnym shaderem widoku (łąka, drogi, trawa) – od razu z teksturą szumu.
+static func shader(sh: Shader, params: Dictionary = {}) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("noise_tex", noise())
+	for k in params:
+		m.set_shader_parameter(k, params[k])
+	return m
 
 
 ## Matowy materiał low-poly w danym kolorze (0xRRGGBB albo Color).
@@ -83,6 +108,7 @@ static func _make(col: Color, opts: Dictionary) -> ShaderMaterial:
 		# przezroczyste i nieoświetlone – zwykły StandardMaterial3D (prościej i taniej)
 		return _standard(col, opts)
 	m.shader = SHADER
+	m.set_shader_parameter("noise_tex", noise())
 	m.set_shader_parameter("albedo", col)
 	m.set_shader_parameter("snow", float(opts.get("snow", 0.85)))
 	m.set_shader_parameter("foliage", float(opts.get("foliage", 0.0)))

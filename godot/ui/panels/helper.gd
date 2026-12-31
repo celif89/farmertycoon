@@ -220,7 +220,7 @@ func _helper_card(farm: Dictionary, h: Dictionary, places: Array) -> void:
 		for id in off:
 			var d: Dictionary = cfg.taskDefs[id]
 			var aid: String = id
-			add.add_child(W.chip("＋ %s %s" % [d.icon, d.name], false, func() -> void:
+			add.add_child(W.chip("+ %s %s" % [d.icon, d.name], false, func() -> void:
 				var nt: Array = tasks.duplicate()
 				nt.append(aid)
 				_patch(h, {"tasks": nt})))

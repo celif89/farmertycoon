@@ -5,9 +5,7 @@ render_mode cull_disabled, diffuse_lambert_wrap, shadows_disabled;
 
 uniform float amount = 1.0;
 
-vec3 srgb_to_lin(vec3 c) {
-	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
-}
+#include "res://view/kit/common.gdshaderinc"
 
 mat3 rot_xyz(vec3 r) {
 	float cx = cos(r.x); float sx = sin(r.x);
@@ -34,7 +32,7 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = srgb_to_lin(COLOR.rgb);
+	ALBEDO = vertex_color(COLOR.rgb, OUTPUT_IS_SRGB);
 	ROUGHNESS = 0.85;
 	BACKLIGHT = ALBEDO * 0.4;
 }

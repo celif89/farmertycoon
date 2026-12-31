@@ -4,6 +4,10 @@ extends RefCounted
 ## Wysokość terenu: ViewLayout.height_at (co do bitu jak w JS).
 
 const RoadField := preload("res://view/world_parts/road_field.gd")
+const GROUND_SHADER := preload("res://view/world_parts/ground.gdshader")
+const ROAD_SHADER := preload("res://view/world_parts/road.gdshader")
+## Kolor łąki (przed plamami z shadera) – ten sam mają kępki trawy.
+const GRASS := Color(0.525, 0.665, 0.385)
 const WATER_SHADER := preload("res://view/world_parts/water.gdshader")
 
 
@@ -56,67 +60,80 @@ static func shade(c: Color, l: float) -> Color:
 
 # ---------- łąka ----------
 
+## Gładka siatka: kolor wierzchołka = podłoże, alfa = ile trawy. Plamy, źdźbła i śnieg dorysowuje ground.gdshader.
 static func build_ground() -> MeshInstance3D:
 	var seg := 150
 	var size := ViewLayout.size()
 	var half := size / 2.0
 	var step := size / seg
-	var rnd := VRand.new(7)
-	var pond: Dictionary = ViewLayout.POND
-	var grass: Array = Pal.P.grass
-	var sand := Pal.c("sand")
-	var soil := Pal.c("soilLight")
-	var shoulder := Pal.col(0xb7c46a)
-	var dry := Pal.col(0xc2c46a)
-	var calm := Pal.col(0x7aab5e)
 	var foot := _footprints()
-	# wysokości w węzłach siatki
-	var hs := PackedFloat32Array()
-	hs.resize((seg + 1) * (seg + 1))
+	var n := (seg + 1) * (seg + 1)
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var cols := PackedColorArray()
+	verts.resize(n)
+	normals.resize(n)
+	cols.resize(n)
 	for iz in seg + 1:
 		for ix in seg + 1:
-			hs[iz * (seg + 1) + ix] = ViewLayout.height_at(-half + ix * step, -half + iz * step)
-	var t := Tris.new()
+			var x := -half + ix * step
+			var z := -half + iz * step
+			verts[iz * (seg + 1) + ix] = Vector3(x, ViewLayout.height_at(x, z), z)
+	for iz in seg + 1:
+		for ix in seg + 1:
+			var i := iz * (seg + 1) + ix
+			var x0 := i - 1 if ix > 0 else i
+			var x1 := i + 1 if ix < seg else i
+			var z0 := i - seg - 1 if iz > 0 else i
+			var z1 := i + seg + 1 if iz < seg else i
+			normals[i] = (verts[z1] - verts[z0]).cross(verts[x1] - verts[x0]).normalized()
+			cols[i] = ground_color(verts[i].x, verts[i].z, foot)
+	var idx := PackedInt32Array()
 	for iz in seg:
 		for ix in seg:
-			var x0 := -half + ix * step
-			var z0 := -half + iz * step
-			var a := Vector3(x0, hs[iz * (seg + 1) + ix], z0)
-			var b := Vector3(x0, hs[(iz + 1) * (seg + 1) + ix], z0 + step)
-			var c := Vector3(x0 + step, hs[(iz + 1) * (seg + 1) + ix + 1], z0 + step)
-			var d := Vector3(x0 + step, hs[iz * (seg + 1) + ix + 1], z0)
-			# przekątna na przemian – łąka mniej „kratkowana”
-			var tris := [[a, b, d], [b, c, d]] if (ix + iz) % 2 == 0 else [[a, b, c], [a, c, d]]
-			for tri in tris:
-				var cx: float = (tri[0].x + tri[1].x + tri[2].x) / 3.0
-				var cz: float = (tri[0].z + tri[1].z + tri[2].z) / 3.0
-				var patch := sin(cx * 0.11 + cos(cz * 0.09) * 2.0) * 0.5 + 0.5
-				var idx := mini(grass.size() - 1, int(floor(patch * grass.size() * 0.999 + rnd.next() * 1.2)))
-				var col := Pal.col(grass[idx])
-				# rzadkie, większe płaty suchszej trawy – łąka nie jest jednolita
-				var dryness := VRand.smoothstep(0.55, 0.95, sin(cx * 0.031 + 1.7) * sin(cz * 0.027 - 0.4))
-				col = col.lerp(dry, dryness * 0.25)
-				# spokojniejsza, „malowana” zieleń (bez jaskrawych przeskoków między trójkątami)
-				col = col.lerp(calm, 0.33).darkened(0.11)
-				# przy budynkach trawa wydeptana i w cieniu (miękkie „przyklejenie” domów do ziemi)
-				var fd := _foot_dist(foot, cx, cz)
-				if fd < 1.6:
-					col = col.lerp(Pal.col(0x8a9a52), 0.35 * VRand.smoothstep(1.6, 0.2, fd)).darkened(0.08 * VRand.smoothstep(1.6, 0.0, fd))
-				# brzeg stawu – piasek, płycizna – ziemia
-				var dp := Vector2(cx - pond.x, cz - pond.z).length()
-				if dp < pond.r + 1.4:
-					col = col.lerp(sand, VRand.smoothstep(pond.r + 1.4, pond.r + 0.3, dp))
-				if dp < pond.r - 0.5:
-					col = soil.lerp(Pal.c("soil"), VRand.smoothstep(pond.r - 0.5, pond.r - 4.0, dp) * 0.6)
-				# pobocza drogi trochę bardziej wydeptane
-				var dr: float = RoadField.dist(cx, cz)
-				if dr < ViewLayout.ROAD_WIDTH:
-					col = col.lerp(shoulder, 0.35 * VRand.smoothstep(ViewLayout.ROAD_WIDTH, ViewLayout.ROAD_WIDTH * 0.5, dr))
-				col = shade(col, (rnd.next() - 0.5) * 0.03)
-				t.add(tri[0], tri[1], tri[2], col)
-	var mi := _mi(t.mesh(), Mat.baked({"ground": 1.0, "snow": 1.0}))
+			var a := iz * (seg + 1) + ix
+			var b := a + seg + 1
+			idx.append_array([a, a + 1, b, a + 1, b + 1, b])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = normals
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := _mi(m, Mat.shader(GROUND_SHADER))
 	mi.name = "Ground"
 	return mi
+
+
+## Kolor podłoża w punkcie; alfa = ile tu trawy (0 – ziemia, piasek).
+static func ground_color(x: float, z: float, foot: Array) -> Color:
+	var pond: Dictionary = ViewLayout.POND
+	var col := GRASS
+	var grass := 1.0
+	# przy budynkach trawa wydeptana i w cieniu (miękkie „przyklejenie” domów do ziemi)
+	var fd := _foot_dist(foot, x, z)
+	if fd < 2.2:
+		var k := VRand.smoothstep(2.2, 0.0, fd)
+		col = col.lerp(Pal.col(0x8d8a55), 0.6 * k).darkened(0.16 * k)
+		grass = 1.0 - 0.45 * k
+	# brzeg stawu – piasek, dno – ziemia
+	var dp := Vector2(x - pond.x, z - pond.z).length()
+	if dp < pond.r + 2.4:
+		var k := VRand.smoothstep(pond.r + 2.4, pond.r + 0.5, dp)
+		col = col.lerp(Pal.c("sand"), k)
+		grass *= 1.0 - k
+	if dp < pond.r - 0.5:
+		col = Pal.c("soilLight").lerp(Pal.c("soil"), VRand.smoothstep(pond.r - 0.5, pond.r - 4.0, dp) * 0.6)
+	# pobocza drogi trochę bardziej wydeptane
+	var dr: float = RoadField.dist(x, z)
+	if dr < ViewLayout.ROAD_WIDTH * 1.2:
+		var k := VRand.smoothstep(ViewLayout.ROAD_WIDTH * 1.2, ViewLayout.ROAD_WIDTH * 0.4, dr)
+		col = col.lerp(Pal.col(0xb3ae6a), 0.5 * k)
+		grass *= 1.0 - 0.3 * k
+	col.a = grass
+	return col
 
 
 ## Prostokąty domów, kościoła i sklepu: [x, z, obrót, pół szerokości, pół głębokości].
@@ -204,66 +221,59 @@ static func build_sides() -> Node3D:
 
 # ---------- drogi ----------
 
-## Drogi z grafu (te same łuki, po których jadą pojazdy): pas ziemi z koleinami, wydeptanymi brzegami i trawą pośrodku.
+## Drogi z grafu (te same łuki, po których jadą pojazdy): wstęgi z miękkim brzegiem wtopionym w łąkę.
+## Koleiny, pas trawy i postrzępione krawędzie rysuje road.gdshader (UV.x – w poprzek, UV.y – wzdłuż).
 static func build_roads() -> Node3D:
 	var g := Node3D.new()
 	g.name = "Roads"
 	var widths: Dictionary = ViewLayout.map().roads.get("width", {})
 	var samples := ViewLayout.road_samples()
 	var kinds := ViewLayout.road_kinds()
-	var t := Tris.new()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in samples.size():
 		var kind: String = kinds[i]
 		var w: float = float(widths.get(kind, ViewLayout.ROAD_WIDTH if i == 0 else ViewLayout.ROAD_WIDTH * 0.75))
-		var base := Pal.c("soilLight") if kind == "field" else Pal.c("road")
-		_road_ribbon(t, samples[i], w, 0.06 if kind == "main" else 0.055, base, 3 + i)
-	g.add_child(_mi(t.mesh(), Mat.baked({"snow": 0.8})))
+		var base := Pal.col(0xb99468) if kind == "field" else Pal.col(0xcfb184)
+		_road_ribbon(st, samples[i], w * 1.22, 0.055 + 0.003 * (i % 4), base)
+	var m := st.commit()
+	var mi := _mi(m, Mat.shader(ROAD_SHADER))
+	mi.sorting_offset = -50.0 # najpierw drogi, potem dym, woda i cienie chmur
+	g.add_child(mi)
 	return g
 
 
-static func _road_ribbon(t: Tris, pts: PackedVector2Array, width: float, lift: float, base: Color, seed_value: int) -> void:
-	var rnd := VRand.new(seed_value)
-	var grass_c := Pal.col(0x9cbf63)
-	var rut := base.darkened(0.09)
-	var edge := base.lerp(Pal.col(0xd2cc8e), 0.35)
-	var crown := base.lightened(0.04)
-	var gw := 0.225 # połowa pasa trawy
-	# podział w poprzek (ułamki połowy szerokości, od lewej): brzeg, droga, koleina, droga, trawa, droga, koleina, droga, brzeg
-	var cols := [edge, base, rut, crown, grass_c, crown, rut, base, edge]
-	var widths_l := PackedFloat32Array()
-	var ph := float(seed_value) * 1.7
+static func _road_ribbon(st: SurfaceTool, pts: PackedVector2Array, width: float, lift: float, base: Color) -> void:
+	var across := [-1.0, -0.6, -0.2, 0.2, 0.6, 1.0]
+	var rows: Array = []
+	var along := 0.0
+	var edge := ViewLayout.half() - 1.0
 	for k in pts.size():
-		# brzeg falisty, ale gładki (fale wzdłuż drogi + drobny rozrzut)
-		widths_l.append(width / 2.0 + sin(k * 0.31 + ph) * 0.13 + sin(k * 0.83 + ph * 2.0) * 0.06 + (rnd.next() - 0.5) * 0.08)
-	for k in range(pts.size() - 1):
-		var p0 := pts[k]
-		var p1 := pts[k + 1]
-		var dir := (p1 - p0).normalized()
-		var side := Vector2(-dir.y, dir.x)
-		var hw0 := widths_l[k]
-		var hw1 := widths_l[k + 1]
-		var off0 := _lanes(hw0, gw)
-		var off1 := _lanes(hw1, gw)
-		for j in cols.size():
-			var la := p0 + side * off0[j]
-			var lb := p0 + side * off0[j + 1]
-			var ra := p1 + side * off1[j]
-			var rb := p1 + side * off1[j + 1]
-			var lift_j := lift + (0.012 if j == 4 else 0.0)
-			var va := Vector3(la.x, ViewLayout.height_at(la.x, la.y) + lift_j, la.y)
-			var vb := Vector3(lb.x, ViewLayout.height_at(lb.x, lb.y) + lift_j, lb.y)
-			var vc := Vector3(ra.x, ViewLayout.height_at(ra.x, ra.y) + lift_j, ra.y)
-			var vd := Vector3(rb.x, ViewLayout.height_at(rb.x, rb.y) + lift_j, rb.y)
-			var col: Color = cols[j]
-			# lekka zmienność wzdłuż drogi (kałuże, piasek)
-			col = shade(col, sin(p0.x * 0.37 + p0.y * 0.29) * 0.01 + (rnd.next() - 0.5) * 0.012)
-			t.add(va, vb, vc, col)
-			t.add(vc, vb, vd, col)
-
-
-static func _lanes(hw: float, gw: float) -> PackedFloat32Array:
-	var g := minf(gw, hw * 0.16)
-	return PackedFloat32Array([-hw, -hw * 0.84, -hw * 0.6, -hw * 0.42, -g, g, hw * 0.42, hw * 0.6, hw * 0.84, hw])
+		var p := pts[k]
+		if k > 0:
+			along += p.distance_to(pts[k - 1])
+		var dir := (pts[mini(k + 1, pts.size() - 1)] - pts[maxi(k - 1, 0)]).normalized()
+		var side := Vector2(-dir.y, dir.x) * width / 2.0
+		# koniec drogi rozpływa się w trawie (na brzegu mapy – nie)
+		var c := base
+		if (k == 0 or k == pts.size() - 1) and maxf(absf(p.x), absf(p.y)) < edge:
+			c.a = 0.0
+		var row: Array = []
+		for u in across:
+			var q: Vector2 = p + side * u
+			row.append([Vector3(q.x, ViewLayout.height_at(q.x, q.y) + lift, q.y), Vector2(u, along), c])
+		rows.append(row)
+	for k in rows.size() - 1:
+		for j in across.size() - 1:
+			var a: Array = rows[k][j]
+			var b: Array = rows[k][j + 1]
+			var c: Array = rows[k + 1][j + 1]
+			var d: Array = rows[k + 1][j]
+			for v in [a, d, b, b, d, c]:
+				st.set_color(v[2])
+				st.set_uv(v[1])
+				st.set_normal(Vector3.UP)
+				st.add_vertex(v[0])
 
 
 # ---------- staw ----------

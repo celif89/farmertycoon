@@ -4,6 +4,7 @@ extends RefCounted
 ## Kolejność losowania jak w JS (VRand(1234)) – wieś wygląda tak samo jak w przeglądarce.
 
 const Nature := preload("res://view/models/nature.gd")
+const Terrain := preload("res://view/world_parts/terrain.gd")
 const GRASS_SHADER := preload("res://view/world_parts/grass.gdshader")
 
 var root: Node3D
@@ -64,8 +65,8 @@ func build(is_free: Callable, half: float = 97.0) -> Node3D:
 		var crown_cols: Array = []
 		for t in list:
 			crown_cols.append(_col(Pal.col(_rnd.pick(crown_palette)), 0.08))
-		_instanced(type + "Trunk", Nature.geo(type + "Trunk"), Mat.baked(Nature.TRUNK_OPTS), xfs, trunk_cols, true)
-		_instanced(type + "Crown", Nature.geo(type + "Crown"), Mat.baked(Nature.PINE_OPTS if type == "pine" else Nature.CROWN_OPTS), xfs, crown_cols, true)
+		_instanced_chunks(type + "Trunk", Nature.geo(type + "Trunk"), Mat.baked(Nature.TRUNK_OPTS), xfs, trunk_cols, 4, 0.0, true)
+		_instanced_chunks(type + "Crown", Nature.geo(type + "Crown"), Mat.baked(Nature.PINE_OPTS if type == "pine" else Nature.CROWN_OPTS), xfs, crown_cols, 4, 0.0, true)
 		tree_positions.append_array(list)
 
 	# --- krzaki ---
@@ -81,29 +82,9 @@ func build(is_free: Callable, half: float = 97.0) -> Node3D:
 	var bush_cols: Array = []
 	for b in bushes:
 		bush_cols.append(_col(Pal.col(_rnd.pick(Pal.P.bush)), 0.08))
-	_instanced("Bushes", Nature.geo("bush"), Mat.baked(Nature.BUSH_OPTS), bushes, bush_cols, true)
+	_instanced_chunks("Bushes", Nature.geo("bush"), Mat.baked(Nature.BUSH_OPTS), bushes, bush_cols, 4, 0.0, true)
 
-	# --- kępy trawy ---
-	var tufts: Array = []
-	i = 0
-	while i < 22000 and tufts.size() < 8000:
-		i += 1
-		var x := (_rnd.next() - 0.5) * 2 * half
-		var z := (_rnd.next() - 0.5) * 2 * half
-		if _is_free.call(x, z, 0.3, true):
-			var s := 0.8 + _rnd.next() * 0.9
-			tufts.append(_place(x, z, s, 0.6 + _rnd.next() * 0.9, -1.0, 0.02))
-	var tuft_cols: Array = []
-	var tuft_palette := [0x7db85a, 0x8cc265, 0x6faa52, 0x9ccc6c]
-	for t in tufts:
-		tuft_cols.append(_col(Pal.col(_rnd.pick(tuft_palette)), 0.08))
-	tuft_mat = ShaderMaterial.new()
-	tuft_mat.shader = GRASS_SHADER
-	tuft_mat.set_shader_parameter("foliage", 0.8)
-	tuft_mat.set_shader_parameter("snow", 1.0)
-	tuft_mat.set_shader_parameter("wind_amount", 0.072)
-	tuft_mat.set_shader_parameter("wind_max_h", 0.6)
-	_instanced_chunks("Tufts", Nature.geo("tuft"), tuft_mat, tufts, tuft_cols, 6, 95.0)
+	_build_tufts(half)
 
 	# --- kwiatki (w gromadkach) ---
 	var fl: Array = []
@@ -119,14 +100,7 @@ func build(is_free: Callable, half: float = 97.0) -> Node3D:
 				continue
 			fl.append(_place(x, z, 0.8 + _rnd.next() * 0.6))
 			fl_cols.append(_col(color, 0.06))
-	flower_mat = ShaderMaterial.new()
-	flower_mat.shader = GRASS_SHADER
-	flower_mat.set_shader_parameter("foliage", 0.0)
-	flower_mat.set_shader_parameter("snow", 0.9)
-	flower_mat.set_shader_parameter("wind_amount", 0.0675)
-	flower_mat.set_shader_parameter("wind_max_h", 0.45)
-	flower_mat.set_shader_parameter("stem_h", 0.31)
-	flower_mat.set_shader_parameter("root_dark", 0.2)
+	flower_mat = Mat.shader(GRASS_SHADER, {"meadow": 0.0, "snow": 0.9, "wind_amount": 0.0675, "wind_max_h": 0.45, "stem_h": 0.31})
 	flowers = _instanced("Flowers", Nature.geo("flower"), flower_mat, fl, fl_cols, false)
 
 	# --- kamienie ---
@@ -144,6 +118,30 @@ func build(is_free: Callable, half: float = 97.0) -> Node3D:
 		rock_cols.append(_col(Pal.c("stone"), 0.1))
 	_instanced("Rocks", Nature.geo("rock"), Mat.baked(Nature.ROCK_OPTS), rocks, rock_cols, true)
 	return root
+
+
+## Kępy trawy: gęściej tam, gdzie łąka ma ciemniejsze plamy, z własnym ziarnem (nie zmienia rozmieszczenia reszty).
+func _build_tufts(half: float) -> void:
+	var saved := _rnd
+	_rnd = VRand.new(4321)
+	var tufts: Array = []
+	var cols: Array = []
+	var web := OS.has_feature("web")
+	var clumps := 1500 if web else 2600
+	var i := 0
+	while i < clumps * 3 and i < 9000 and tufts.size() < clumps * 6:
+		i += 1
+		var cx := (_rnd.next() - 0.5) * 2 * half
+		var cz := (_rnd.next() - 0.5) * 2 * half
+		for k in 1 + int(_rnd.next() * 8.0):
+			var x := cx + (_rnd.next() - 0.5) * 2.6
+			var z := cz + (_rnd.next() - 0.5) * 2.6
+			if absf(x) < half and absf(z) < half and _is_free.call(x, z, 0.3, true):
+				tufts.append(_place(x, z, 0.75 + _rnd.next() * 0.6, 0.6 + _rnd.next() * 0.8, -1.0, 0.02))
+				cols.append(_col(Terrain.GRASS, 0.08))
+	tuft_mat = Mat.shader(GRASS_SHADER, {"wind_amount": 0.072, "wind_max_h": 0.5})
+	_instanced_chunks("Tufts", Nature.geo("tuft"), tuft_mat, tufts, cols, 7, 80.0)
+	_rnd = saved
 
 
 func _try_tree(trees: Dictionary, x: float, z: float, half: float) -> void:
@@ -179,8 +177,8 @@ func _col(c: Color, jitter: float = 0.04) -> Color:
 
 
 ## Jak _instanced, ale w siatce chunks×chunks kawałków: kamera pomija kawałki poza kadrem,
-## a dalej niż `far` metrów kępki znikają (z daleka i tak ich nie widać) – mniej trójkątów na tablecie.
-func _instanced_chunks(node_name: String, mesh: Mesh, mat: Material, xfs: Array, cols: Array, chunks: int, far: float) -> Node3D:
+## a dalej niż `far` metrów (0 = bez limitu) kępki znikają (z daleka i tak ich nie widać) – mniej trójkątów na tablecie.
+func _instanced_chunks(node_name: String, mesh: Mesh, mat: Material, xfs: Array, cols: Array, chunks: int, far: float, shadow: bool = false) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = node_name
 	root.add_child(holder)
@@ -198,7 +196,9 @@ func _instanced_chunks(node_name: String, mesh: Mesh, mat: Material, xfs: Array,
 	var saved := root
 	root = holder
 	for key in groups:
-		var mmi := _instanced("%s%d" % [node_name, key], mesh, mat, groups[key][0], groups[key][1], false)
+		var mmi := _instanced("%s%d" % [node_name, key], mesh, mat, groups[key][0], groups[key][1], shadow)
+		if far <= 0.0:
+			continue
 		mmi.visibility_range_end = far
 		mmi.visibility_range_end_margin = 10.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED

@@ -17,6 +17,7 @@ signal skip_changed(active: bool, reason: String)
 ## Nowy wpis w dzienniku problemów (Menu → 🩺).
 signal problem_logged(entry: Dictionary)
 
+const WebBridge := preload("res://game/web_bridge.gd")
 const SAVE_SLOT := "user://zapis.json"
 ## Etap 5: piaskownica ma osobny zapis (zwykła gra i scenariusz – SAVE_SLOT).
 const SAVE_SANDBOX := "user://zapis-piaskownica.json"
@@ -54,6 +55,9 @@ var _problem_keys := {}
 func _ready() -> void:
 	data = SimData.game_data()
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if WebBridge.active():
+		_restore_stash()
+		WebBridge.on_hide(_save_on_hide)
 
 
 ## Nowa gra. options jak w Simulation.new_game: {"start", "difficulty", "code", "rivals", "mode", "scenario", "seed"...}.
@@ -218,19 +222,53 @@ func _process(delta: float) -> void:
 ## Zapis gry (ten sam format co w przeglądarce: {version, savedAt, state, ui}).
 ## path "" = plik bieżącego slotu (slot_path(slot)). Gry „w tle” (przed wyborem na ekranie nowej gry) nie zapisujemy.
 func save_game(path: String = "") -> bool:
-	if sim == null or not started:
+	var text := save_text()
+	if text == "":
 		return false
+	return _write(path if path != "" else slot_path(slot), text)
+
+
+func _write(path: String, text: String) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(text)
+	return true
+
+
+## Treść zapisu bieżącej gry ("" – nie ma czego zapisywać).
+func save_text() -> String:
+	if sim == null or not started:
+		return ""
 	var ui := {"speed": speed}
 	if ui_save_provider.is_valid():
 		var extra: Variant = ui_save_provider.call()
 		if extra is Dictionary:
 			ui.merge(extra, true)
-	var text := sim.to_save({"savedAt": Time.get_datetime_string_from_system(true) + "Z", "ui": ui})
-	var f := FileAccess.open(path if path != "" else slot_path(slot), FileAccess.WRITE)
-	if f == null:
-		return false
-	f.store_string(text)
-	return true
+	return sim.to_save({"savedAt": Time.get_datetime_string_from_system(true) + "Z", "ui": ui})
+
+
+# ---------- przeglądarka: zapis przy zamykaniu karty ----------
+
+func _save_on_hide() -> void:
+	var text := save_text()
+	if text != "":
+		_write(slot_path(slot), text)
+		WebBridge.stash_save(slot, text)
+
+
+## Kopia z zamykania karty wraca do pliku slotu przy starcie gry – o ile plik nie jest nowszy (gracz wrócił do karty i grał dalej).
+func _restore_stash() -> void:
+	for s in ["main", "sandbox"]:
+		var text := WebBridge.take_stash(s)
+		if text != "" and saved_at(text) >= saved_at(FileAccess.get_file_as_string(slot_path(s)) if has_save(slot_path(s)) else ""):
+			_write(slot_path(s), text)
+
+
+## Kiedy powstał zapis (napis „2026-01-31T12:00:00Z” – da się porównywać); "" – to nie zapis.
+static func saved_at(text: String) -> String:
+	var v: Variant = JSON.parse_string(text) if text != "" else null
+	return str(v.get("savedAt", "")) if v is Dictionary else ""
 
 
 ## Ścieżka pliku zapisu slotu: "main" | "sandbox".

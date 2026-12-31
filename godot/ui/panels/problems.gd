@@ -2,6 +2,8 @@ extends UIPanel
 ## Dziennik problemów (menu.js → touchLogPanel): błędy gry i części widoku z tej sesji, urządzenie, wersja.
 ## Gracz kopiuje tekst i wysyła go – po nim widać, co się zepsuło.
 
+const WorldText := preload("res://ui/world_text.gd")
+
 var _box: TextEdit
 
 
@@ -59,9 +61,7 @@ func build(b: VBoxContainer) -> void:
 	var row := buttons(b)
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
 	row.add_child(button("📋 Kopiuj", func() -> void:
-		var ok := DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD)
-		if ok:
-			DisplayServer.clipboard_set(_box.text)
+		var ok: bool = WorldText.copy_text(_box.text)
 		ui.toast("📋 Skopiowano dziennik problemów." if ok else "Nie udało się skopiować – zaznacz tekst.", "good" if ok else "info"), "primary"))
 	row.add_child(button("🧹 Wyczyść", func() -> void:
 		Game.problems.clear()

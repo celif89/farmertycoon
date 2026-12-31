@@ -1,0 +1,4 @@
+
+EmojiWeb.ttf – wycinek Noto Color Emoji (Google, SIL Open Font License 1.1, https://github.com/googlefonts/noto-emoji).
+SymbolsWeb.ttf – wycinek DejaVu Sans (https://dejavu-fonts.github.io/License.html, licencja Bitstream Vera).
+Oba pliki robi scripts/web-fonts.py – tylko znaki użyte w grze, dla wersji przeglądarkowej.

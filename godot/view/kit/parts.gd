@@ -19,7 +19,9 @@ static func mesh(parent: Node3D, m: Mesh, color: Variant, x: float = 0.0, y: flo
 
 ## Prostopadłościan; (x, y, z) to środek.
 static func box(parent: Node3D, w: float, h: float, d: float, color: Variant, x: float = 0.0, y: float = 0.0, z: float = 0.0, material: Material = null) -> MeshInstance3D:
-	return mesh(parent, Geo.box(w, h, d), color, x, y, z, material)
+	# kolor ściany (Pal.plaster, Pal.planks, Pal.boards, Pal.brick) → bryła z cieniem przy ziemi
+	var is_wall: bool = material == null and color is Color and (color as Color).a < 0.85 and h > 0.6
+	return mesh(parent, Geo.wall(w, h, d) if is_wall else Geo.box(w, h, d), color, x, y, z, material)
 
 
 ## Walec (jak CylinderGeometry(rTop, rBottom, h, seg)); (x, y, z) to środek.
@@ -64,17 +66,19 @@ static func gable(parent: Node3D, w: float, d: float, rh: float, color: Variant,
 	return mesh(parent, gable_mesh(w, d, rh), color, x, y, z)
 
 
-## Dwuspadowy dach z dwóch grubych płyt (wygląda jak zabawka). Grzbiet wzdłuż X; y = 0 to wysokość okapu.
+## Dwuspadowy dach z dwóch grubych płyt (wygląda jak zabawka), kryty dachówką. Grzbiet wzdłuż X; y = 0 to wysokość okapu.
+## "plain": true – gładki (szron, papa).
 static func gable_roof(w: float, d: float, rh: float, color: Variant, opts: Dictionary = {}) -> Node3D:
 	var overhang: float = opts.get("overhang", 0.35)
 	var thickness: float = opts.get("thickness", 0.22)
+	var cover: Variant = color if opts.get("plain", false) else Pal.tiles(color)
 	var g := Node3D.new()
 	var half := d / 2.0
 	var slope := sqrt(half * half + rh * rh)
 	var theta := atan2(rh, half)
 	var length := slope + overhang
 	for s in [1.0, -1.0]:
-		var slab := box(g, w + overhang * 2.0, thickness, length, color)
+		var slab := box(g, w + overhang * 2.0, thickness, length, cover)
 		var dz := cos(theta)
 		var dy := -sin(theta)
 		var mid_z := half / 2.0 + (dz * overhang) / 2.0
@@ -91,6 +95,7 @@ static func gable_roof(w: float, d: float, rh: float, color: Variant, opts: Dict
 static func sign_label(parent: Node3D, text: String, x: float, y: float, z: float, size_px: int = 64, fg: Color = Color("#7d4a2a")) -> Label3D:
 	var l := Label3D.new()
 	l.text = text
+	l.font = UITheme.font("extrabold")
 	l.font_size = size_px
 	l.pixel_size = 0.005
 	l.modulate = fg

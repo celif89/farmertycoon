@@ -1,4 +1,6 @@
-# Publikacja gry na GitHub Pages: testy → symulacja → vite build → wysłanie dist/.
+# Publikacja na GitHub Pages: testy → symulacja → vite build (stara wersja) → eksport Godota do dist/godot → wysłanie dist/.
+#   https://celif89.github.io/farmertycoon/        – wersja wzorcowa (Three.js)
+#   https://celif89.github.io/farmertycoon/godot/  – główna wersja (Godot)
 # Uruchamia się po każdym wypchnięciu zmian na gałąź main (oraz ręcznie z zakładki Actions).
 name: Publikacja na GitHub Pages
 
@@ -16,6 +18,9 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+env:
+  GODOT_VERSION: 4.7.2
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,6 +34,29 @@ jobs:
       - run: npm test
       - run: npm run sim
       - run: npm run build
+      - name: Godot ${{ env.GODOT_VERSION }} i szablony „Web”
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-linux-web
+      - if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable"
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSL --retry 3 -o godot.zip "${base}_linux.x86_64.zip"
+          unzip -q godot.zip && rm godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          # pełna paczka szablonów ma 1,3 GB – zostają tylko pliki dla przeglądarki
+          dir=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 -o templates.tpz "${base}_export_templates.tpz"
+          unzip -q -j templates.tpz 'templates/web_nothreads_*' templates/version.txt -d "$dir"
+          rm templates.tpz
+      - name: Gra Godota do przeglądarki (dist/godot)
+        run: GODOT="$HOME/godot/godot" npm run godot:web
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -202,9 +202,21 @@ Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_tea
 1. Najpierw logika w `godot/sim` + test w `godot/tests/test_*.gd`.
 2. Potem widok (`godot/view`) i interfejs (`godot/ui`) – tylko czytają stan i wysyłają polecenia przez `Game.dispatch`.
 3. Liczby balansu – w `src/data/*.json` (jedno źródło), potem `npm run sync-data` (CI pilnuje zgodności kopii).
+   Tylko w Godocie: `sim/relocate.gd` (`moveObject`, `removeObject`) – boty tego nie używają, więc zgodność zostaje.
 4. Wersja JS nie dostaje nowych funkcji. Błąd logiki naprawiamy w obu wersjach i sprawdzamy `npm run parity`.
    Nowa mechanika tylko w Godocie, która zmienia przebieg gry, musi być wyłączona w przypadkach zgodności
    (opcja gry / dane) – wtedy test dalej pilnuje całej przeniesionej części.
+
+## Płynność w przeglądarce (co ją psuło i czego pilnować)
+- **Pytania do karty graficznej**: Godot co klatkę woła `getParameter(SCISSOR_TEST)`, co zatrzymuje grę do końca pracy karty (ok. 5 ms).
+  `web/shell.html` odpowiada z pamięci (nakładka na `enable/disable/getParameter`).
+- **`Params.param`** ma indeks efektów – przeszukiwanie drzewka przy każdym parametrze zabierało większość czasu symulacji.
+- **Autozapis po kawałku** (`game/save_job.gd`, 1,5 ms na klatkę); zapis ręczny i przy zamykaniu karty – od razu.
+- **Strażnik płynności** (`DayNight.watch_fps`): < 50 kl./s przez 3 s → mniejsza rozdzielczość świata i cieni; gdy to nic nie daje – powrót.
+- **Okna**: `ScrollContainer` w oknie zawsze `SCROLL_MODE_RESERVE`, nigdy AUTO – znikający pasek + zawijane napisy = nieskończony układ i zawieszona gra.
+- Rzeczy zmienne rzadko licz w warstwach widoku co pół sekundy (`traffic_layer._slowly`), nie co klatkę. Przezroczystość sztuk: `instance uniform`,
+  bo `GeometryInstance3D.transparency` nie działa w przeglądarce.
+- Pomiary: `tests/tools/perf.gd` (czas skryptów na klatkę, `big=1`), `draw_report.gd` (wywołania rysowania), `ui_fuzz.gd` (rozciąga i zwęża każde okno; też w CI).
 
 ## Na Macu – instrukcja dla autora
 
@@ -220,7 +232,8 @@ Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_tea
    - `npm run godot:test` – testy jednostkowe Godota,
    - `npm run parity` – test zgodności (pierwszy raz kilka–kilkanaście minut; na końcu „Zgodność: 35/35”),
    - `npm run godot:sim` – raport balansu z Godota porównany z JS.
-5. **Sterowanie**: przeciąganie myszą – przesuwanie mapy, kółko – przybliżenie, Q/E – obrót, WASD – przesuwanie;
+5. **Sterowanie**: lewy przycisk (trzymaj i ciągnij) – przesuwanie mapy, kółko – przybliżenie, wciśnięte kółko albo prawy przycisk
+   i ruch – obrót oraz pochylenie, Q/E – obrót o 90°, WASD – przesuwanie;
    na gładziku Maca: dwa palce – przesuwanie, szczypanie – przybliżenie. Klawisze jak w przeglądarce (I, K, B, P, G, M, O),
    F9 – panel testowy (tylko z edytora). Stary podgląd 2D: `godot/view/debug/preview2d.tscn` (prawy przycisk → Run This Scene).
 6. **Test dotyku** (Linux / CI z xvfb): `xvfb-run -a godot --path godot --rendering-driver vulkan --resolution 800x1280 --script res://tests/tools/touch_e2e.gd`

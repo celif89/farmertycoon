@@ -133,6 +133,12 @@ static func set_options(ob: OptionButton, items: Array, current: Variant) -> Str
 		for i in items.size():
 			ob.add_item(str(items[i][1]))
 			ob.set_item_metadata(i, items[i][0])
+		# lista ma być tak szeroka, żeby żadna pozycja nie była ucięta (przycisk obok przeskoczy wtedy do nowej linijki)
+		var f := ob.get_theme_font("font")
+		var widest := 0.0
+		for it in items:
+			widest = maxf(widest, f.get_string_size(str(it[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, ob.get_theme_font_size("font_size")).x)
+		ob.custom_minimum_size.x = clampf(widest + 46.0, 120.0, 400.0)
 	var pick := -1
 	for i in ob.item_count:
 		if current != null and str(ob.get_item_metadata(i)) == str(current):

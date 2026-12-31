@@ -19,6 +19,13 @@ func kind() -> String:
 	return "stand"
 
 
+func object_id() -> String:
+	for b in player.get("buildings", []):
+		if b.type == "roadStand":
+			return str(b.id)
+	return ""
+
+
 func width() -> float:
 	return 520.0
 

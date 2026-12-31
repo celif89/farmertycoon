@@ -9,8 +9,10 @@ extends PanelContainer
 ##   BuildMode.enter(ui, "coop")            # nowy kurnik z podglądem
 ##   BuildMode.place_building(ui, "hive")   # budynek z menu (podgląd, a gdy go nie ma – samo stawia w wolnym miejscu)
 ##   BuildMode.exit(ui)                     # koniec trybu (bez komunikatu)
+##   BuildMode.enter_move(ui, id)           # przestawianie tego, co już stoi
 ## Węzeł żyje jako dziecko UIRoot („BuildMode”); flaga ui.build_mode wstrzymuje kolejkę okien i chowa ikony uwagi.
 
+const ObjectTools := preload("res://ui/object_tools.gd")
 const NODE_NAME := "BuildMode"
 ## Jak daleko (m) od ducha można złapać go palcem.
 const GRAB_RADIUS := 7.0
@@ -18,6 +20,8 @@ const GRAB_RADIUS := 7.0
 var ui: Node
 var kind := "coop"
 var rot := 0
+## Przestawiany obiekt (stan gry) albo null, gdy to budowa nowego.
+var moving: Variant = null
 ## Dotyk: punkt na ziemi, gdzie stoi podgląd (null = środek ekranu).
 var touch_point: Variant = null
 ## Wynik ostatniego sprawdzenia miejsca: {pos: {x, z} | null, plotId, valid, reason}.
@@ -38,17 +42,36 @@ static func active(root: Node) -> Node:
 
 
 ## Nowy budynek z podglądem (kind: "coop" albo typ z buildings.json).
-static func enter(root: Node, building_kind: String = "coop") -> Node:
+## moved – obiekt, który przestawiamy (null = budowa nowego).
+static func enter(root: Node, building_kind: String = "coop", moved: Variant = null) -> Node:
 	exit(root)
 	var bm: PanelContainer = load("res://ui/panels/p2_build_mode.gd").new()
+	bm.moving = moved
+	if moved != null:
+		bm.rot = int(moved.get("rot", 0.0))
+		bm.touch_point = Vector3(float(moved.x), 0.0, float(moved.z))
 	bm.ui = root
 	bm.kind = building_kind
 	bm.name = NODE_NAME
 	root.windows.close(true)
 	root.build_mode = true
 	root.add_child(bm)
-	if root.has_method("focus_home"):
+	if moved != null:
+		if root.view != null and root.view.has_method("focus_on"):
+			root.view.call("focus_on", Vector3(float(moved.x), 0.0, float(moved.z)), 40.0)
+	elif root.has_method("focus_home"):
 		root.focus_home()
+	return bm
+
+
+## Przestawianie tego, co już stoi (kurnik, budynek, grządka, zagon, drzewo) – ten sam podgląd, za darmo.
+static func enter_move(root: Node, object_id: String) -> Node:
+	var found: Variant = ObjectTools.find(object_id)
+	if found == null:
+		return null
+	if J.truthy(found.obj.get("cover")): # grządka w szklarni – przestawia się całą szklarnię
+		return enter_move(root, str(found.obj.cover))
+	var bm := enter(root, found.kind, found.obj)
 	return bm
 
 
@@ -102,7 +125,8 @@ func _ready() -> void:
 	_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_reason)
 	var row := UIKit.buttons(v, true)
-	row.add_child(UIKit.button("↻ Obróć", rotate_ghost, "small", "Obróć budynek (R)"))
+	if kind not in ["bed", "gardenBed", "tree"]:
+		row.add_child(UIKit.button("↻ Obróć", rotate_ghost, "small", "Obróć budynek (R)"))
 	_place_btn = UIKit.button("✔ Postaw", place, "primary small")
 	row.add_child(_place_btn)
 	row.add_child(UIKit.button("✖ Anuluj", cancel, "small", "Anuluj (Esc)"))
@@ -134,10 +158,12 @@ func _touch() -> bool:
 
 func _update_text() -> void:
 	var nm := "kurnik" if kind == "coop" else str(Game.data.buildings.get(kind, {}).get("name", kind)).to_lower()
+	if moving != null:
+		nm = "przestaw: " + str(ObjectTools.label_of(ObjectTools.find(moving.id))[1]).to_lower()
 	if _touch():
-		_text.text = "📐 %s: stuknij miejsce albo przeciągnij budynek palcem, aż będzie zielony, i stuknij [b]Postaw[/b]" % nm.capitalize()
+		_text.text = "📐 %s: stuknij miejsce albo przeciągnij budynek palcem, aż będzie zielony, i stuknij [b]Postaw[/b]" % (nm.left(1).to_upper() + nm.substr(1))
 	else:
-		_text.text = "📐 %s – wybierz miejsce na swojej działce: [b]klik[/b] – postaw, [b]R[/b] – obróć, [b]Esc[/b] – anuluj" % nm.capitalize()
+		_text.text = "📐 %s – wybierz miejsce na swojej działce: [b]klik[/b] – postaw, [b]R[/b] – obróć, [b]Esc[/b] – anuluj" % (nm.left(1).to_upper() + nm.substr(1))
 	_place_btn.visible = _touch()
 
 
@@ -177,7 +203,7 @@ func _process(_dt: float) -> void:
 		else:
 			point = view.call("ground_under", mp)
 			_last_mouse = point
-	ghost = layer.call("update_ghost", point, rot, kind)
+	ghost = layer.call("update_ghost", point, rot, kind, moving)
 	var valid: bool = ghost.get("valid", false)
 	if _valid_shown == null or _valid_shown != valid:
 		_valid_shown = valid
@@ -213,7 +239,7 @@ func rotate_ghost() -> void:
 
 func cancel() -> void:
 	_finish()
-	ui.toast("Budowa anulowana.", "info")
+	ui.toast("Zostaje tam, gdzie było." if moving != null else "Budowa anulowana.", "info")
 
 
 ## Postaw budynek tam, gdzie stoi podgląd (placeCoop w JS).
@@ -224,6 +250,12 @@ func place() -> void:
 		ui.toast("⚠️ " + str(UITexts.ERRORS.get(str(ghost.get("reason", "")), "Tu nie można budować.")), "error", 2000)
 		return
 	var pos: Dictionary = ghost.pos
+	if moving != null:
+		var nm: String = ObjectTools.label_of(ObjectTools.find(moving.id))[1]
+		if ui.dispatch({"type": "moveObject", "id": moving.id, "plotId": ghost.plotId, "x": pos.x, "z": pos.z, "rot": float(rot)}).get("ok", false):
+			_finish()
+			ui.toast("📍 %s – już w nowym miejscu!" % nm, "good")
+		return
 	if kind != "coop":
 		var r: Dictionary = ui.dispatch({"type": "build", "kind": kind, "plotId": ghost.plotId, "x": pos.x, "z": pos.z, "rot": float(rot)})
 		if r.get("ok", false):

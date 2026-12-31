@@ -93,16 +93,18 @@ func build(b: VBoxContainer) -> void:
 		"[b]Przytrzymaj palec[/b] na obiekcie – podpowiedź",
 		"Przyciski w lewym dolnym rogu: + / − zoom, ↺ ↻ obrót, 🏠 powrót do gospodarstwa",
 		"Budowa: stuknij miejsce albo przeciągnij budynek palcem, aż będzie zielony, i stuknij [b]Postaw[/b]",
+		"Coś stoi w złym miejscu? W oknie tej rzeczy na dole są przyciski [b]📍 Przestaw[/b] i [b]🗑️ Usuń[/b] (cała lista: 🔨 Budowa)",
 	]:
 		s4.add_child(_li(t))
 	var s5 := section("Klawiatura i mysz", cols2)
 	for t in [
-		"[b]Przeciągnij myszą[/b] lub [b]WASD / strzałki[/b] – przesuwanie widoku",
+		"[b]Lewy przycisk – kliknij i trzymaj[/b] (albo [b]WASD / strzałki[/b]) – przesuwanie widoku",
+		"[b]Wciśnięte kółko[/b] (albo [b]prawy przycisk[/b]) i ruch myszą – obracanie i pochylanie widoku",
 		"[b]Kółko myszy[/b] – przybliżanie i oddalanie",
 		"[b]Q / E[/b] – obrót kamery o 90°",
 		"[b]Spacja[/b] – pauza, [b]1 / 2 / 3 / 4[/b] – prędkość ×1 / ×2 / ×4 / ×8",
 		"[b]K[/b] – umiejętności, [b]R[/b] – rozwój, [b]B[/b] – budowa, [b]I[/b] – statystyki, [b]O[/b] – zamówienia, [b]P[/b] – pole, [b]G[/b] – gospodarstwo, [b]M[/b] – miasteczko",
-		"[b]Esc[/b] – zamknij okno / menu. Okna można przeciągać za nagłówek.",
+		"[b]Esc[/b] – zamknij okno / menu. Okna można przeciągać za nagłówek i rozciągać za brzeg.",
 		"[b]Kliknij[/b] kurnik, sklep, targ, tablicę ogłoszeń albo Krysię; kliknij kurę, by ją zaczepić",
 	]:
 		s5.add_child(_li(t))

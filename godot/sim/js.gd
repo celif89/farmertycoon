@@ -976,7 +976,23 @@ static func _stringify_into(v: Variant, out: PackedStringArray) -> void:
 
 
 ## Tekst w cudzysłowie jak w JSON.stringify (JS).
+## (klucze i id powtarzają się tysiące razy – krótkie teksty pamiętamy)
 static func json_str(s: String) -> String:
+	if s.length() > 32:
+		return _json_str(s)
+	var q: Variant = _quoted.get(s)
+	if q == null:
+		q = _json_str(s)
+		if _quoted.size() > 5000:
+			_quoted.clear()
+		_quoted[s] = q
+	return q
+
+
+static var _quoted := {}
+
+
+static func _json_str(s: String) -> String:
 	var needs := false
 	for c in s:
 		var code := c.unicode_at(0)

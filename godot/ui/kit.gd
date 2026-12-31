@@ -31,7 +31,7 @@ static func para(text: String, variant: String = "") -> Label:
 	var l := label(text, variant)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.custom_minimum_size.x = 40
+	l.custom_minimum_size.x = 90
 	return l
 
 

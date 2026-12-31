@@ -41,6 +41,15 @@ func kind() -> String:
 	return "garden"
 
 
+## Przestawianie i usuwanie: jedna zaznaczona grządka albo cała szklarnia.
+func object_id() -> String:
+	if selected.size() == 1:
+		var b: Variant = Fields.find_bed(player, selected.keys()[0])
+		if b != null:
+			return str(b.cover) if J.truthy(b.get("cover")) else str(b.id)
+	return str(J.nz(args.get("coverId"), ""))
+
+
 func width() -> float:
 	return 540.0
 

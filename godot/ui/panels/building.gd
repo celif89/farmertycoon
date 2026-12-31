@@ -33,6 +33,10 @@ func title() -> String:
 	return "%s %s" % [UITexts.BUILDING_ICONS.get(b.type, str(def.get("icon", "🏠"))), def.get("name", "Budynek")]
 
 
+func object_id() -> String:
+	return str(args.get("id", ""))
+
+
 func width() -> float:
 	return 780.0 if mode == "shed" else 470.0
 

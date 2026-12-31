@@ -5,6 +5,7 @@ extends UIPanel
 ## args: {hiveId: ul do pokazania na górze, buildingId: budynek (ul / pawilon), z którego otwarto okno}
 
 const P3 := preload("res://ui/panels/p3_common.gd")
+const ObjectTools := preload("res://ui/object_tools.gd")
 const BranchActions := preload("res://ui/branch_actions.gd")
 
 var alert: VBoxContainer
@@ -26,6 +27,13 @@ func title() -> String:
 
 func kind() -> String:
 	return "apiary"
+
+
+func object_id() -> String:
+	if args.get("buildingId") != null:
+		return str(args.buildingId)
+	var h: Variant = Apiary.find_hive(player, args.get("hiveId")) if args.get("hiveId") != null else null
+	return str(h.buildingId) if h != null else ""
 
 
 func width() -> float:
@@ -193,6 +201,8 @@ func _hive_card(st: Dictionary, d: Dictionary, farm: Dictionary, h: Dictionary, 
 	sub.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(sub)
 	head.add_child(P3.look_button(ui, h.buildingId, 18.0))
+	for bt in ObjectTools.buttons(ui, h.buildingId, "tiny", true):
+		head.add_child(bt)
 	# paski
 	var meters := UIKit.columns(v, 200.0)
 	var m1 := VBoxContainer.new()

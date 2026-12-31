@@ -23,7 +23,7 @@ const SYNC_EVENTS := [
 	"orderDone", "animalMoved", "coopUpgraded", "coopBuilt", "upgradeBought", "chickGrown", "broodHatched",
 	"incubatorHatched", "animalSold", "buildingBuilt", "buildingUpgraded", "livestockBought", "livestockSold",
 	"livestockMoved", "calfGrown", "pigletsWeaned", "bedBuilt", "bedRemoved", "calfBorn", "pigletsBorn",
-	"machineBought", "fieldLaidOut", "meadowSet", "rareHatched", "fieldWorkDone", "weatherDamage", "cropLost",
+	"machineBought", "objectMoved", "objectRemoved", "fieldLaidOut", "meadowSet", "rareHatched", "fieldWorkDone", "weatherDamage", "cropLost",
 ]
 
 ## Warstwy w kolejności aktualizacji. Brakujący plik (jeszcze nieprzeniesiony) jest pomijany.
@@ -177,6 +177,7 @@ func _process(dt: float) -> void:
 		return
 	var ctx := _make_ctx(dt)
 	frame_ctx = ctx
+	day_night.watch_fps(dt)
 	day_night.update_sky(ctx.hour, camera.target, camera.distance * 0.75, ctx.season, camera.distance)
 	_sync_t -= dt
 	if _sync_t <= 0.0:

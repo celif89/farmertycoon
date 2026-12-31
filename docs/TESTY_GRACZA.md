@@ -169,6 +169,10 @@ Szybkie sprawdzanie z F9 (adres z `?debug=1`): „Nowa gra: …” dla każdego 
 | 4.8 | Tablet: przesuń palcem od dolnej krawędzi (Dock) albo przełącz aplikację w trakcie przeciągania mapy, wróć do gry | Stuknięcie w kurnik dalej otwiera okno | | |
 | 4.9 | Tablet w pionie i w poziomie, Menu → wielkość interfejsu 140% | Okna mieszczą się na ekranie, × zawsze widoczny | | |
 | 4.10 | Tablet: graj 20–30 minut normalnie (×1–×4), stukaj w okna, które same wyskakują | Każde okno da się zamknąć, przyciski reagują. Jeśli coś „zawiśnie”: stuknij 2–3 razy w mapę – gra sama odblokuje dotyk (komunikat 👆). Potem Menu → 🩺 Dziennik problemów → Kopiuj i wyślij tekst | | |
+| 4.11 | (Wersja Godot) Otwórz sklep, targ, statystyki; mocno zwęż i rozszerz każde okno kilka razy | Gra się nie zawiesza, napisy mieszczą się w oknie | | |
+| 4.12 | (Wersja Godot) Wciśnij kółko myszy i ruszaj; potem trzymaj lewy przycisk i ciągnij | Kółko obraca i pochyla widok, lewy przycisk przesuwa mapę | | |
+| 4.13 | (Wersja Godot) Okno klatki dla królików → 📍 Przestaw, wybierz zielone miejsce; potem 🗑️ Usuń | Klatka staje w nowym miejscu za darmo; przed usunięciem widać, co stanie się ze zwierzętami i jaki jest zwrot | | |
+| 4.14 | (Wersja Godot) Zbierz jajka, marchew, kup siano | W drugim rzędzie górnego paska pojawia się każda rzecz, którą masz | | |
 
 ---
 

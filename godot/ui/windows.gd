@@ -99,6 +99,7 @@ func open(panel: UIPanel) -> void:
 	frame.connect("resize_reset", func() -> void: _reset_size(entry))
 	add_child(frame)
 	panel.build(panel.body)
+	frame.call("refresh_tools")
 	(frame.get("title_label") as Label).text = panel.title()
 	# zasłona tylko pod oknem modalnym (zwykłe okno nie zasłania mapy – stuknięcie w mapę je zamyka)
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP if panel.modal() else Control.MOUSE_FILTER_IGNORE
@@ -196,6 +197,9 @@ func refresh(force: bool = false) -> void:
 	if current.is_empty() or (pressed and not force):
 		return
 	(current.panel as UIPanel).refresh()
+	if current.is_empty(): # okno samo się zamknęło (np. zniknęło to, co pokazywało)
+		return
+	current.frame.call("refresh_tools")
 	var t: Label = current.frame.get("title_label")
 	var tt := (current.panel as UIPanel).title()
 	if t.text != tt:
@@ -249,7 +253,7 @@ func fit(entry: Dictionary = {}, _first: bool = false) -> void:
 	var panel: UIPanel = entry.panel
 	var max_w := maxf(200.0, vp.x - 2.0 * MARGIN)
 	var w := float(entry.w) if float(entry.w) > 0.0 else default_width(panel)
-	w = clampf(w, minf(MIN_W, max_w), max_w)
+	w = clampf(w, minf(maxf(MIN_W, frame.call("content_width")), max_w), max_w)
 	var top := top_inset + 8.0
 	if vp.y - top - MARGIN < 320.0:
 		top = MARGIN

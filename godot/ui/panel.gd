@@ -76,6 +76,12 @@ func layout_key() -> String:
 	return panel_name
 
 
+## Id postawionej rzeczy, której dotyczy okno (kurnik, budynek, grządka, drzewo) – wtedy na dole okna jest pasek
+## „📍 Przestaw / 🗑️ Usuń” (ui/object_tools.gd). "" = bez paska. Może się zmieniać w trakcie (zaznaczona grządka).
+func object_id() -> String:
+	return ""
+
+
 ## Okno się otworzyło (po build) / zamknęło.
 func on_open() -> void:
 	pass

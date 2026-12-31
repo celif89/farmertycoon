@@ -34,7 +34,10 @@ var speed := 1.0
 var acc := 0.0
 ## Ostatnie zdarzenia (do okna dziennika): {"day", "clock", "type", "farmId", "text"}
 var event_log: Array = []
+const SaveJob := preload("res://game/save_job.gd")
+
 var _autosave_timer := 0.0
+var _save_job := {}
 ## Slot zapisu bieżącej gry: "main" (swobodna gra i scenariusz) albo "sandbox" (piaskownica).
 var slot := "main"
 ## Czy gracz wybrał grę (przy pierwszym uruchomieniu interfejs tworzy grę „w tle” za ekranem nowej gry – jej nie zapisujemy).
@@ -187,7 +190,8 @@ func _process(delta: float) -> void:
 	_autosave_timer += delta
 	if _autosave_timer >= AUTOSAVE_EVERY_S:
 		_autosave_timer = 0.0
-		save_game()
+		_start_autosave()
+	_step_autosave()
 	if not skip.is_empty():
 		# przewijanie: dużo minut na klatkę, aż do celu albo ważnego zdarzenia (stop_skip z interfejsu)
 		acc = 0.0
@@ -222,6 +226,7 @@ func _process(delta: float) -> void:
 ## Zapis gry (ten sam format co w przeglądarce: {version, savedAt, state, ui}).
 ## path "" = plik bieżącego slotu (slot_path(slot)). Gry „w tle” (przed wyborem na ekranie nowej gry) nie zapisujemy.
 func save_game(path: String = "") -> bool:
+	_save_job = {} # pełny zapis zastępuje rozpoczęty autozapis
 	var text := save_text()
 	if text == "":
 		return false
@@ -240,12 +245,33 @@ func _write(path: String, text: String) -> bool:
 func save_text() -> String:
 	if sim == null or not started:
 		return ""
+	return sim.to_save(_save_extra())
+
+
+func _save_extra() -> Dictionary:
 	var ui := {"speed": speed}
 	if ui_save_provider.is_valid():
 		var extra: Variant = ui_save_provider.call()
 		if extra is Dictionary:
 			ui.merge(extra, true)
-	return sim.to_save({"savedAt": Time.get_datetime_string_from_system(true) + "Z", "ui": ui})
+	return {"savedAt": Time.get_datetime_string_from_system(true) + "Z", "ui": ui}
+
+
+## Autozapis: kopia stanu od razu, tekst po kawałku w następnych klatkach (bez szarpnięcia co minutę).
+func _start_autosave() -> void:
+	if sim == null or not started:
+		return
+	_save_job = {"job": SaveJob.new(SaveGame.save_data(sim.state, _save_extra()).duplicate(true)), "sim": sim, "slot": slot}
+
+
+func _step_autosave() -> void:
+	if _save_job.is_empty() or not _save_job.job.step():
+		return
+	var j := _save_job
+	_save_job = {}
+	# w międzyczasie zaczęto inną grę – tego zapisu już nie potrzeba
+	if is_same(j.sim, sim) and started and j.slot == slot:
+		_write(slot_path(slot), j.job.text())
 
 
 # ---------- przeglądarka: zapis przy zamykaniu karty ----------
@@ -282,6 +308,7 @@ func has_save(path: String = SAVE_SLOT) -> bool:
 
 ## Usuwa zapis slotu (nowa gra w tym slocie).
 func clear_save(s: String) -> void:
+	_save_job = {}
 	if FileAccess.file_exists(slot_path(s)):
 		DirAccess.remove_absolute(slot_path(s))
 

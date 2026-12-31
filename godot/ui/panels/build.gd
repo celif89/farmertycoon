@@ -2,9 +2,10 @@ extends UIPanel
 ## Budowa (src/ui/panels/build.js): kurniki (rozbudowa, nowy kurnik stawiany na siatce z podglądem), budynki gospodarskie (etap 4),
 ## „🌱 Zagroda i ogród” (etap 5: grządka, drzewko, klatki, zagroda świnki, ul, pawilon, szklarnia, stoisko) i działki.
 ## Stawianie budynku = tryb budowy (ui/panels/p2_build_mode.gd): podgląd pod myszą/palcem, R – obrót, Esc – anuluj.
-## args: {tab?} – "coops" | "farm" | "branches" | "plots".
+## args: {tab?} – "coops" | "farm" | "branches" | "plots" | "edit".
 
 const C := preload("res://ui/panels/p2_common.gd")
+const ObjectTools := preload("res://ui/object_tools.gd")
 const BuildMode := preload("res://ui/panels/p2_build_mode.gd")
 
 const FARM_KINDS := ["cowshed", "pigsty", "barn", "granary", "cellar"]
@@ -19,6 +20,8 @@ var farm_list: VBoxContainer
 var branch_list: VBoxContainer
 var plots_list: VBoxContainer
 var sale_list: VBoxContainer
+var edit_list: VBoxContainer
+var edit_sig := ""
 
 
 func title() -> String:
@@ -44,6 +47,7 @@ func build(b: VBoxContainer) -> void:
 	ns.add_child(new_info)
 	new_btn = button("📐 Postaw nowy kurnik", func() -> void: BuildMode.enter(ui, "coop"), "primary")
 	buttons(ns).add_child(new_btn)
+	edit_list = _vbox()
 	farm_list = _vbox()
 	branch_list = _vbox()
 	var plots_body := _vbox()
@@ -54,6 +58,7 @@ func build(b: VBoxContainer) -> void:
 		{"id": "farm", "label": "🐄 Gospodarstwo", "body": farm_list},
 		{"id": "branches", "label": "🌱 Zagroda i ogród", "body": branch_list},
 		{"id": "plots", "label": "🗺️ Działki", "body": plots_body},
+		{"id": "edit", "label": "📍 Przestaw i usuń", "body": edit_list},
 	], Callable(), str(args.get("tab", ""))))
 
 
@@ -73,8 +78,11 @@ func refresh() -> void:
 	for c in farm.coops:
 		cs.append([c.level, c.get("insulated"), SimState.coop_occupancy(farm, c.id)])
 	var auction: Variant = st.land.get("auction")
-	var s := JSON.stringify([cs, floorf(float(farm.cash)), farm.level, st.land.owners, auction.get("plotId") if auction is Dictionary else "", farm.buildings,
+	var s := JSON.stringify([cs, floorf(float(farm.cash)), farm.level, st.land.owners, auction.get("plotId") if auction is Dictionary else "",
+		# tylko to, co widać w oknie – pasza i woda zmieniają się co minutę i przebudowywały całe okno
+		farm.buildings.map(func(b: Dictionary) -> Array: return [b.id, b.type, b.level, b.x, b.z, Capacity.used_places(farm, b)]),
 		farm.get("development", {}).get("owned"), (farm.get("beds", []) as Array).size(), (farm.get("trees", []) as Array).size()])
+	_render_edit(farm)
 	if s == sig:
 		return
 	sig = s
@@ -82,6 +90,34 @@ func refresh() -> void:
 	_render_farm(d, farm)
 	_render_branches(st, d, farm)
 	_render_plots(st, d, farm)
+
+
+## Wszystko, co stoi w gospodarstwie: pokaż, przestaw (za darmo), usuń (zwrot części wartości).
+func _render_edit(farm: Dictionary) -> void:
+	if not edit_list.is_visible_in_tree():
+		return # lista bywa długa – budujemy ją dopiero po wejściu w zakładkę
+	var all: Array = farm.coops + farm.buildings + farm.get("beds", []) + farm.get("trees", [])
+	var s := JSON.stringify(all.map(func(o: Dictionary) -> Array: return [o.id, o.get("level"), o.get("crop")]))
+	if s == edit_sig:
+		return
+	edit_sig = s
+	UIKit.clear(edit_list)
+	note(edit_list, "Coś stoi w złym miejscu albo już tego nie chcesz? Przestawienie jest za darmo. Przed usunięciem zobaczysz, co stanie się ze zwierzętami i ile dostaniesz za materiał.")
+	var any := false
+	for o in all:
+		if J.truthy(o.get("cover")):
+			continue # grządki szklarni – razem ze szklarnią
+		var oid: String = o.id
+		var lab := ObjectTools.label_of(ObjectTools.find(oid))
+		var right := UIKit.row(null, 4)
+		right.add_child(button("👀", func() -> void: C.focus(ui, oid, 22.0), "small", "Pokaż na mapie"))
+		for bt in ObjectTools.buttons(ui, oid):
+			right.add_child(bt)
+		right.size_flags_horizontal = Control.SIZE_SHRINK_END
+		C.row_card(edit_list, lab[1], "", [right], [], lab[0])
+		any = true
+	if not any:
+		note(edit_list, "Na razie nic tu nie stoi.")
 
 
 func _render_coops(d: Dictionary, farm: Dictionary) -> void:

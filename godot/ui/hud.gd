@@ -1,14 +1,23 @@
 extends Control
-## Górny pasek (src/ui/hud.js): pigułki z liczbami (gotówka, jajka, pasza, kury, mleko, poziom, reputacja, data, pogoda),
+## Górny pasek (src/ui/hud.js): pigułki z liczbami (gotówka, poziom, reputacja, data, pogoda), drugi rząd – „dobytek”
+## (zwierzęta i wszystkie zapasy, ui/estate.gd),
 ## prędkość czasu, „Przewiń do…”, przyciski okien (każdy skrót klawiszowy ma przycisk) i panel „📌 Na dziś”
 ## (cel, sprawy, targ, zamówienia, licytacja, pomocnicy). Na dotyku – przyciski kamery w lewym dolnym rogu.
 ## Pasek zawija się na wąskim ekranie (tablet w pionie, telefon); okna zaczynają się pod nim (bottom()).
 
 const UISettings := preload("res://ui/settings.gd")
+const Estate := preload("res://ui/estate.gd")
 
 var ui: Node
 var bar: PanelContainer
 var flow: HFlowContainer
+## Drugi rząd paska: dobytek. Co się nie mieści w dozwolonych linijkach, chowa się pod „+N” (okno magazynów).
+var estate: HFlowContainer
+var estate_more: Button
+var _estate_ids: Array = []
+var _estate_hidden: Array = []
+## Rzeczy z dobytku, które na coś czekają (rójka, dojrzałe owoce, resztki, kojec) – licznik świeci na złoto.
+var _alert := {}
 var pills := {}
 var btns := {}
 var branch_btns := {}
@@ -59,7 +68,7 @@ func reset() -> void:
 
 # ---------- budowa ----------
 
-func _pill(id: String, icon: String, tip: String, on_click: Callable = Callable()) -> PanelContainer:
+func _pill(id: String, icon: String, tip: String, on_click: Callable = Callable(), parent: Control = null) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "HudPill"
 	p.tooltip_text = tip
@@ -90,7 +99,7 @@ func _pill(id: String, icon: String, tip: String, on_click: Callable = Callable(
 			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 				on_click.call())
 	pills[id] = p
-	flow.add_child(p)
+	(parent if parent != null else flow).add_child(p)
 	return p
 
 
@@ -115,16 +124,28 @@ func _build_bar() -> void:
 	bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(bar)
 	flow = HFlowContainer.new()
-	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("h_separation", 4)
 	flow.add_theme_constant_override("v_separation", 6)
 	flow.alignment = FlowContainer.ALIGNMENT_CENTER
-	bar.add_child(flow)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 6)
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(rows)
+	rows.add_child(flow)
+	estate = HFlowContainer.new()
+	estate.add_theme_constant_override("h_separation", 4)
+	estate.add_theme_constant_override("v_separation", 4)
+	estate.alignment = FlowContainer.ALIGNMENT_CENTER
+	rows.add_child(estate)
+	estate_more = Button.new()
+	estate_more.theme_type_variation = "HudButton"
+	estate_more.focus_mode = Control.FOCUS_NONE
+	estate_more.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	estate_more.visible = false
+	estate_more.pressed.connect(func() -> void: ui.open_panel("farm", {"tab": "store"}))
+	estate.add_child(estate_more)
 	_btn("mode", "", "Scenariusz – cele i postęp", func() -> void: ui.open_scenario(), "HudChip").visible = false
 	_pill("cash", "💰", "Gotówka", func() -> void: ui.open_panel("stats", {"tab": "finance"}))
-	_pill("eggs", "🥚", "Jajka w spiżarni (zwykłe / rasowe / złote)", func() -> void: ui.open_panel("stats", {"tab": "eggs"}))
-	_pill("feed", "🌾", "Worki paszy")
-	_pill("hens", "🐔", "Kury / miejsca w kurnikach (+ pisklęta)", func() -> void: ui.open_panel("stats", {"tab": "hens"}))
-	_pill("milk", "🥛", "Mleko w bańkach (litry)", func() -> void: ui.open_panel("farm", {"tab": "milk"}))
 	var lv := _pill("level", "⭐", "Poziom gospodarza i doświadczenie (PD). Kliknij – umiejętności (K)", func() -> void: ui.toggle_panel("skills"))
 	xp_bar = UIKit.meter(0.0, "", 7.0)
 	xp_bar.custom_minimum_size = Vector2(38, 7)
@@ -166,10 +187,8 @@ func _build_bar() -> void:
 	_btn("farm", "🏡", "Gospodarstwo – magazyny, mleko, pogoda, budynki (G)", func() -> void: ui.toggle_panel("farm"))
 	_btn("town", "🏘️", "Miasteczko – skup, paliwo, maszyny (M)", func() -> void: ui.toggle_panel("town"))
 	_btn("helper", "👨‍🌾", "Pomocnicy", func() -> void: ui.toggle_panel("helper"))
-	for bb in [["garden", "🥕", "Ogródek – grządki, podlewanie, zbiór"], ["rabbits", "🐇", "Króliki – klatki, karmienie, sprzedaż"],
-			["pigPen", "🐷", "Świnka – zagroda i resztki od sąsiadów"], ["apiary", "🐝", "Pasieka – ule, miodobranie, rój"],
-			["orchard", "🍎", "Sad – drzewa, zbiór owoców, przycinanie"], ["stand", "🧺", "Stoisko przy drodze"],
-			["holding", "🚧", "Tymczasowy kojec – zwierzęta bez miejsca (sprzedaj albo przenieś)"]]:
+	# króliki, świnka, pasieka, sad i kojec otwierają się z rzędu „dobytek” (te same znaki – bez podwójnych przycisków)
+	for bb in [["garden", "🥕", "Ogródek – grządki, podlewanie, zbiór"], ["stand", "🧺", "Stoisko przy drodze"]]:
 		var kind: String = bb[0]
 		var b := _btn("branch_" + kind, bb[1], bb[2], func() -> void: ui.events.call("open_branch", kind))
 		b.visible = false
@@ -288,6 +307,7 @@ func _build_popups() -> void:
 	bv.add_child(bh)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE # nie AUTO – patrz window_frame.gd
 	sc.custom_minimum_size.y = 120
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bv.add_child(sc)
@@ -463,7 +483,8 @@ func _layout() -> void:
 		if (c as Control).visible:
 			natural += (c as Control).get_combined_minimum_size().x
 			n += 1
-	natural += 6.0 * maxf(0, n - 1) + bar.get_theme_stylebox("panel").get_minimum_size().x + 2.0
+	natural = maxf(natural + 4.0 * maxf(0, n - 1), _estate_width()) + bar.get_theme_stylebox("panel").get_minimum_size().x + 2.0
+	_estate_room = max_w - bar.get_theme_stylebox("panel").get_minimum_size().x - 2.0
 	var w := minf(natural, max_w)
 	bar.size = Vector2(w, 0)
 	bar.size = Vector2(w, bar.get_combined_minimum_size().y)
@@ -522,7 +543,6 @@ func _update() -> void:
 	var d: Dictionary = Game.data
 	var farm: Dictionary = Game.sim.player()
 	var minute: float = float(st.time.minute) + clampf(Game.acc, 0.0, 1.0)
-	var inv: Dictionary = farm.inventory
 	var speed := Game.speed
 	# etap 5.1: obchód i licznik spraw wymagających uwagi
 	var round_on := Progression.is_unlocked(d, farm, d.automation.round.unlock)
@@ -533,28 +553,11 @@ func _update() -> void:
 	(btns.round as Button).set_meta("pulse", round_on and attn > 0)
 	# gotówka (minus monety jeszcze w locie)
 	var cash: float = float(farm.cash) - float(ui.hold.cash)
-	_set_pill("cash", UITexts.zl(cash))
+	# od 10 000 zł bez groszy (dokładna kwota w podpowiedzi) – miejsce na pasku jest cenne
+	_set_pill("cash", UITexts.zl(floorf(cash)).replace(",00", "") if cash >= 10000.0 else UITexts.zl(cash))
+	pills.cash.tooltip_text = "Gotówka: %s" % UITexts.zl(cash)
 	(pills.cash.get_meta("value") as Label).add_theme_color_override("font_color", UITheme.RED if float(farm.cash) < 0.0 else UITheme.INK)
-	var eggs: float = maxf(0.0, float(inv.get("egg", 0.0)) - float(ui.hold.eggs))
-	var stall := float(Goods.stall_qty(farm, "egg"))
-	var extra := ""
-	if J.truthy(inv.get("eggPremium")):
-		extra += " ✨%s" % J.str(inv.eggPremium)
-	if J.truthy(inv.get("eggGolden")):
-		extra += " 🌟%s" % J.str(inv.eggGolden)
-	_set_pill("eggs", "%s%s%s" % [J.str(eggs), ("+" + J.str(stall)) if stall > 0.0 else "", extra])
-	_set_pill("feed", J.str(float(inv.get("feed", 0.0))))
-	var adults := 0
-	var chicks := 0
-	for a in farm.animals:
-		if a.stage == "adult" and a.sex == "hen":
-			adults += 1
-		elif a.stage == "chick":
-			chicks += 1
-	_set_pill("hens", "%d/%s" % [adults, J.str(SimState.total_capacity(farm, d))], ("+%d🐥" % chicks) if chicks > 0 else "")
-	var poultry: bool = farm.coops.size() > 0 or farm.animals.size() > 0 or eggs > 0.0
-	_show(pills.eggs, poultry)
-	_show(pills.hens, poultry)
+	_update_estate(d, farm)
 	var lp := Progression.level_progress(d, farm)
 	_set_pill("level", J.str(lp.level))
 	xp_bar.value = clampf(float(lp.into) / maxf(1.0, float(lp.need)), 0.0, 1.0)
@@ -599,14 +602,7 @@ func _update() -> void:
 				parts.append("%s %s" % [t.icon, t.name])
 		pills.weather.tooltip_text = "Dziś: %s%s. Prognoza: %s. Kliknij – szczegóły." % [wd.name if wd != null else "", " (grad!)" if J.truthy(w.get("hail")) else "", ", ".join(parts)]
 	var field_on := Progression.is_unlocked(d, farm, "field")
-	var barn_on := float(inv.get("milk", 0.0)) > 0.0
-	for a in farm.get("livestock", []):
-		if a.species == "cow":
-			barn_on = true
-			break
 	_show(pills.weather, field_on)
-	_show(pills.milk, barn_on)
-	_set_pill("milk", J.str(J.round(float(inv.get("milk", 0.0)))))
 	_show(btns.field, field_on)
 	_show(btns.farm, field_on or farm.get("buildings", []).size() > 0)
 	_show(btns.town, field_on)
@@ -619,39 +615,97 @@ func _update() -> void:
 	_update_side(st, d, farm, minute, cal, m)
 
 
+# ---------- dobytek (drugi rząd) ----------
+
+var _estate_room := 800.0
+
+
+func _estate_width() -> float:
+	var w := 0.0
+	var n := 0
+	for c in estate.get_children():
+		if (c as Control).visible:
+			w += (c as Control).get_combined_minimum_size().x
+			n += 1
+	return w + 4.0 * maxf(0, n - 1)
+
+
+func _update_estate(d: Dictionary, farm: Dictionary) -> void:
+	var list: Array = Estate.entries(d, farm, float(ui.hold.eggs))
+	var ids: Array = []
+	for e in list:
+		ids.append(e.id)
+		if not pills.has(e.id):
+			var open: Array = e.open
+			_pill(e.id, e.icon, e.tip, (func() -> void: ui.events.call("open_branch", open[1])) if open[0] == "branch" else (func() -> void: ui.open_panel(open[0], open[1])), estate)
+			pills[e.id].set_meta("estate", true)
+		_set_pill(e.id, e.value, e.unit, e.icon)
+		var p: Control = pills[e.id]
+		if p.tooltip_text != e.tip:
+			p.tooltip_text = e.tip
+		(p.get_meta("value") as Label).add_theme_color_override("font_color", UITheme.RED if e.low else UITheme.INK)
+		p.self_modulate = Color(1.0, 0.93, 0.62) if _alert.get(e.id, false) else Color.WHITE
+	# kolejność i znikanie tego, co się skończyło
+	if ids != _estate_ids:
+		_estate_ids = ids
+		for id in pills.keys():
+			if pills[id].has_meta("estate") and not ids.has(id):
+				_show(pills[id], false)
+		for i in ids.size():
+			estate.move_child(pills[ids[i]], i)
+		estate.move_child(estate_more, -1)
+	# ile się mieści: na dużym ekranie dwie linijki, na małym jedna – reszta pod „+N”
+	var lines := 1 if size.x < 900.0 else 2
+	var line := 1
+	var x := 0.0
+	var more_w := 52.0
+	_estate_hidden.clear()
+	for i in list.size():
+		var p: Control = pills[ids[i]]
+		var pw := p.get_combined_minimum_size().x
+		if _estate_hidden.is_empty():
+			var last := i == list.size() - 1
+			if x > 0.0 and x + pw + (0.0 if line < lines or last else more_w) > _estate_room:
+				if line < lines:
+					line += 1
+					x = 0.0
+				else:
+					_estate_hidden.append(list[i])
+			x += pw + 4.0
+		else:
+			_estate_hidden.append(list[i])
+		_show(p, _estate_hidden.is_empty())
+	_show(estate_more, not _estate_hidden.is_empty())
+	if not _estate_hidden.is_empty():
+		UIKit.set_text(estate_more, "+%d" % _estate_hidden.size())
+		var tip: String = "Pokaż wszystko w magazynach:\n" + "\n".join(_estate_hidden.map(func(e: Dictionary) -> String: return "%s %s – %s" % [e.icon, e.name, e.value]))
+		if estate_more.tooltip_text != tip:
+			estate_more.tooltip_text = tip
+
+
 func _update_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	var types := {}
-	var species := {}
 	for b in farm.get("buildings", []):
 		types[b.type] = true
-		var bd: Variant = d.buildings.get(b.type)
-		if bd is Dictionary and bd.get("species") != null:
-			species[bd.species] = true
 	var garden: Array = farm.get("beds", []).filter(func(b: Dictionary) -> bool: return b.get("garden", false))
 	var now: float = st.time.minute
 	var scraps: Variant = farm.get("scraps")
 	var show := {
 		"garden": garden.size() > 0 or Progression.is_unlocked(d, farm, "garden"),
-		"rabbits": species.has("rabbit"),
-		"pigPen": types.has("pigPen"),
-		"apiary": farm.get("hives", []).size() > 0 or types.has("hive") or types.has("beePavilion"),
-		"orchard": farm.get("trees", []).size() > 0,
 		"stand": types.has("roadStand"),
-		"holding": farm.get("holding", []).size() > 0,
 	}
-	var alert := {
-		"garden": garden.any(func(b: Dictionary) -> bool: return Fields.is_ready(b)),
+	_alert = {
 		"rabbits": farm.get("livestock", []).any(func(a: Dictionary) -> bool: return a.species == "rabbit" and (J.truthy(a.get("escaped")) or float(J.nz(a.get("sickUntil"), 0.0)) > now)),
-		"pigPen": scraps is Dictionary and float(scraps.get("buckets", 0.0)) > 0.0,
-		"apiary": J.truthy(farm.get("swarm")) or float(J.nz(farm.get("beeWater"), 1.0)) < 0.15,
-		"orchard": farm.get("trees", []).any(func(t: Dictionary) -> bool: return Orchard.is_ripe(t)),
-		"stand": false,
-		"holding": true,
+		"pigs": scraps is Dictionary and float(scraps.get("buckets", 0.0)) > 0.0,
+		"hives": J.truthy(farm.get("swarm")) or float(J.nz(farm.get("beeWater"), 1.0)) < 0.15,
+		"trees": farm.get("trees", []).any(func(t: Dictionary) -> bool: return Orchard.is_ripe(t)),
+		"held": true,
 	}
+	var ready: bool = garden.any(func(b: Dictionary) -> bool: return Fields.is_ready(b))
 	for k in branch_btns:
 		var b: Button = branch_btns[k]
 		_show(b, show[k])
-		_variation(b, "HudButtonGlow" if show[k] and alert[k] else "HudButton")
+		_variation(b, "HudButtonGlow" if k == "garden" and ready else "HudButton")
 
 
 func _update_mode(st: Dictionary, d: Dictionary, m: String) -> void:

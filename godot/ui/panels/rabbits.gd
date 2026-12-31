@@ -35,6 +35,10 @@ func kind() -> String:
 	return "building:%s" % _bid()
 
 
+func object_id() -> String:
+	return _bid()
+
+
 func width() -> float:
 	return 680.0
 

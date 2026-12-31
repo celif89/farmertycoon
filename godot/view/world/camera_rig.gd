@@ -1,7 +1,8 @@
 class_name CameraRig
 extends Camera3D
 ## Kamera „dioramy” (odpowiednik src/view/cameraController.js): patrzy z góry pod kątem ok. 40°, wąski kąt (FOV 30°).
-## Mysz: przeciąganie lewym – przesuwanie, kółko – płynny zoom w stronę kursora, Q/E – obrót o 90°, WASD/strzałki – ruch.
+## Mysz: przeciąganie lewym – przesuwanie, kółko – płynny zoom w stronę kursora, przeciąganie z wciśniętym kółkiem
+## (albo prawym przyciskiem) – obrót i pochylenie, Q/E – obrót o 90°, WASD/strzałki – ruch.
 ## Dotyk: jeden palec – przesuwanie (próg 12 px; krótsze dotknięcie = stuknięcie), dwa palce – szczypanie (zoom),
 ## przesuwanie i skręt (obrót); przytrzymanie palca = podpowiedź (long_pressed).
 ## Kamera dostaje tylko zdarzenia, których NIE zjadł interfejs (_unhandled_input) – okna i przyciski mają pierwszeństwo.
@@ -16,6 +17,11 @@ const MIN_DIST := 4.5
 const MAX_DIST := 300.0
 const DRAG_THRESHOLD := 6.0
 const LONG_PRESS_S := 0.55
+## Obrót myszą: tyle radianów na punkt ekranu (cała szerokość okna ≈ pełny obrót).
+const SPIN_YAW := 0.006
+const SPIN_TILT := 0.004
+const PITCH_MIN := 0.30
+const PITCH_MAX := 1.35
 
 var target := Vector3(18, 0, 18)
 var target_goal := Vector3(18, 0, 18)
@@ -34,6 +40,11 @@ var drag_hook: Dictionary = {}
 
 var _keys := {}
 var _drag: Dictionary = {}
+## Obrót z wciśniętym kółkiem / prawym przyciskiem: {"button", "pos"} albo {}.
+var _spin: Dictionary = {}
+## Pochylenie dodane przez gracza (radiany; 0 = zwykłe, zależne od zbliżenia).
+var tilt := 0.0
+var tilt_goal := 0.0
 var _was_drag := false
 var _touches := {} # index → Vector2
 var _touch_t := {} # index → czas ostatniego ruchu (ms) – do wykrywania „wiszących” palców
@@ -62,7 +73,7 @@ func set_home(t: Vector3, dist: float) -> void:
 
 ## Kąt nachylenia: ok. 41° z daleka, trochę niżej przy zbliżeniu (ładniej widać kury).
 func pitch_for(d: float) -> float:
-	return deg_to_rad(lerpf(24.0, 41.0, VRand.smoothstep(5.0, 55.0, d)))
+	return clampf(deg_to_rad(lerpf(24.0, 41.0, VRand.smoothstep(5.0, 55.0, d))) + tilt, PITCH_MIN, PITCH_MAX)
 
 
 func _apply() -> void:
@@ -96,6 +107,7 @@ func reset_gestures() -> void:
 	if _drag.get("hook", false) and drag_hook.has("end"):
 		drag_hook.end.call()
 	_drag = {}
+	_spin = {}
 	_long = {}
 
 
@@ -126,6 +138,32 @@ func consume_drag() -> bool:
 	var d := _was_drag
 	_was_drag = false
 	return d
+
+
+## Trwające przeciąganie myszą ma pierwszeństwo przed interfejsem: kursor może przejechać nad paskiem albo oknem
+## i tam puścić przycisk – mapa się wtedy nie „przykleja” do kursora.
+func _input(event: InputEvent) -> void:
+	if (_drag.is_empty() and _spin.is_empty()) or last_pointer != "mouse" or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event is InputEventMouseMotion:
+		var held: int = (event as InputEventMouseMotion).button_mask
+		if not _spin.is_empty() and not (held & (MOUSE_BUTTON_MASK_MIDDLE | MOUSE_BUTTON_MASK_RIGHT)):
+			_spin = {} # puszczenie zginęło (np. poza oknem przeglądarki)
+		if not _drag.is_empty() and not (held & MOUSE_BUTTON_MASK_LEFT):
+			_was_drag = _drag.moved
+			_drag = {}
+		if _drag.is_empty() and _spin.is_empty():
+			return
+		_on_mouse_motion(event)
+		_handled()
+	elif event is InputEventMouseButton and not event.pressed and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT]:
+		_on_mouse_button(event)
+		_handled()
+
+
+func _handled() -> void:
+	if get_viewport() != null:
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -169,7 +207,14 @@ func _on_mouse_button(e: InputEventMouseButton) -> void:
 		if p != null:
 			var k := 1.0 - distance_goal / old
 			target_goal = clamp_target(target_goal + ((p as Vector3) - target_goal) * k)
-		get_viewport().set_input_as_handled()
+		_handled()
+		return
+	if e.button_index == MOUSE_BUTTON_MIDDLE or e.button_index == MOUSE_BUTTON_RIGHT:
+		if e.pressed:
+			_spin = {"button": e.button_index, "pos": e.position}
+			follow = null
+		elif _spin.get("button") == e.button_index:
+			_spin = {}
 		return
 	if e.button_index != MOUSE_BUTTON_LEFT:
 		return
@@ -188,6 +233,12 @@ func _on_mouse_button(e: InputEventMouseButton) -> void:
 
 
 func _on_mouse_motion(e: InputEventMouseMotion) -> void:
+	if not _spin.is_empty():
+		var d: Vector2 = e.position - _spin.pos
+		_spin.pos = e.position
+		yaw_goal -= d.x * SPIN_YAW
+		tilt_goal = clampf(tilt_goal + d.y * SPIN_TILT, -0.45, 0.75)
+		return
 	if _drag.is_empty():
 		hovered.emit(e.position)
 		return
@@ -365,7 +416,8 @@ func _process(dt: float) -> void:
 	if follow != null and is_instance_valid(follow):
 		target_goal = Vector3(follow.global_position.x, 0.0, follow.global_position.z)
 	distance = VRand.damp(distance, distance_goal, 8.0, dt)
-	yaw = VRand.angle_damp(yaw, yaw_goal, 7.0, dt)
+	yaw = VRand.angle_damp(yaw, yaw_goal, 18.0 if not _spin.is_empty() else 7.0, dt) # z ręką na kółku – od razu
+	tilt = VRand.damp(tilt, tilt_goal, 18.0 if not _spin.is_empty() else 7.0, dt)
 	target.x = VRand.damp(target.x, target_goal.x, 8.0, dt)
 	target.z = VRand.damp(target.z, target_goal.z, 8.0, dt)
 	target.y = VRand.damp(target.y, target_goal.y, 6.0, dt)

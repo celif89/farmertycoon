@@ -8,6 +8,9 @@ extends RefCounted
 const EGG_ITEMS := ["egg", "eggPremium", "eggGolden"]
 const ALLOWED_WHEN_BANKRUPT := ["setDifficulty"]
 
+## Przestawianie i usuwanie budynków (tylko Godot; boty tego nie używają).
+const Relocate := preload("res://sim/relocate.gd")
+
 ## Wszystkie handlery (commandHandlers po Object.assign z modułami etapów 4–5.1) – budowane raz.
 static var _all: Dictionary = {}
 
@@ -740,7 +743,7 @@ static func _handlers_all() -> Dictionary:
 	}
 	# etap 5.1: handel (skup, stragan każdego towaru, automatyczna sprzedaż) – trade.js
 	# (JS: Object.assign(commandHandlers, farmingHandlers, branchHandlers, holdingHandlers, tradeHandlers, automationHandlers))
-	for mod in [FarmCommands.handlers(), BranchCommands.handlers(), Holding.handlers(), Trade.handlers(), Automation.handlers()]:
+	for mod in [FarmCommands.handlers(), BranchCommands.handlers(), Holding.handlers(), Trade.handlers(), Automation.handlers(), Relocate.handlers()]:
 		J.assign(h, mod)
 	h["farmRound"] = _cmd_farm_round
 	_all = h

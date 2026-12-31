@@ -1,0 +1,188 @@
+extends SceneTree
+## Próba okien: otwiera każde okno na rozbudowanym gospodarstwie, przeciąga jego krawędź (szerzej, węziej, niżej, wyżej)
+## i co klatkę sprawdza: czy gra się nie zacina, czy okno nie wystaje poza swoją ramkę i czy napisy się mieszczą.
+##   godot --headless --path godot --script res://tests/tools/ui_fuzz.gd -- [only=coop,stats] [size=1280x800] [slow=250] [dense=1] [touch=1]
+## Kod wyjścia 1 = znalezione problemy.
+
+const ARGS := {
+	"levelup": {"e": {"type": "levelUp", "level": 3.0, "devPoints": 1.0, "unlocks": [{"name": "Targ w środy i soboty"}, {"name": "Kogut i wylęg"}]}},
+	"event": {"e": {"type": "eventHappened", "defId": "fox", "eventId": "x1", "title": "Lis w kurniku!", "icon": "🦊", "text": "W nocy lis podkopał się pod płotem i porwał kurę. Trzeba wzmocnić ogrodzenie."}},
+	"message": {"title": "🎉 Cel osiągnięty!", "text": "Masz 6 kur! Odblokowano targ – w środy i soboty sprzedasz jajka drożej.", "button": "Hura!"},
+	"confirm": {"title": "🍲 Na rosół?", "text": "Halinka jest jeszcze młoda i dobrze się niesie. Na pewno sprzedać ją za grosze na rosół?"},
+}
+const SKIP := ["automation_section", "p1_kit", "p1_trade", "p2_bed_tile", "p2_build_mode", "p2_common", "p3_common", "p4_widgets", "scenario", "scenario_intro", "scenario_end"]
+
+var problems := 0
+var slow_ms := 250.0
+var worst := 0.0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var a := {}
+	for s in OS.get_cmdline_user_args():
+		var kv := s.split("=", true, 1)
+		a[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	slow_ms = float(a.get("slow", "250"))
+	var wh := str(a.get("size", "1280x800")).split("x")
+	root.get_window().size = Vector2i(int(wh[0]), int(wh[1]))
+	var g: Node = root.get_node("Game")
+	g.new_game({"start": "kurnik", "seed": 7.0})
+	g.set_speed(0.0)
+	DebugTools.big_farm(g)
+	DebugTools.all_branches(g)
+	DebugTools.skip_time(g, 4 * 60)
+	var ui: Node = load("res://ui/ui_root.gd").new()
+	root.add_child(ui)
+	await process_frame
+	ui.density = "compact" if a.has("dense") else "normal"
+	ui.touch = a.has("touch")
+	ui.call("_rebuild_theme")
+	var names: Array = []
+	if a.has("only"):
+		names = Array(str(a.only).split(","))
+	else:
+		for f in DirAccess.get_files_at("res://ui/panels"):
+			if f.ends_with(".gd") and not SKIP.has(f.get_basename()):
+				names.append(f.get_basename())
+	for n in names:
+		await _panel(ui, n, _args(n))
+	print("NAJDŁUŻSZA KLATKA %.0f ms; PROBLEMY: %d" % [worst, problems])
+	quit(1 if problems > 0 else 0)
+
+
+func _args(n: String) -> Dictionary:
+	if ARGS.has(n):
+		return ARGS[n]
+	var p: Dictionary = root.get_node("Game").sim.player()
+	var first := func(list: String) -> Variant: return p[list][0].id if p.get(list, []).size() > 0 else null
+	match n:
+		"coop": return {"id": first.call("coops")}
+		"hen": return {"id": first.call("animals")}
+		"beast": return {"id": first.call("livestock")}
+		"building": return {"id": first.call("buildings")}
+		"plot": return {"id": "p_n1"}
+		"feature": return {"id": first.call("features")} if p.get("features", []).size() > 0 else {}
+		"rabbits":
+			for b in p.buildings:
+				if b.type == "hutch":
+					return {"id": b.id}
+	return {}
+
+
+func _panel(ui: Node, n: String, args: Dictionary) -> void:
+	print("— ", n) # wypisane PRZED otwarciem: gdy gra się zawiesi, wiadomo gdzie
+	ui.windows.reset_layout()
+	var panel: Node = ui.open_panel(n, args)
+	if panel == null:
+		return
+	await _frames(n, "otwarcie", 4)
+	if ui.windows.current.is_empty():
+		return
+	await _tabs(ui, n, panel)
+	ui.windows.close(true)
+	await _frames(n, "zamknięcie", 1)
+
+
+func _tabs(ui: Node, n: String, panel: Node) -> void:
+	var tabs: Array = (panel.get("body") as Node).find_children("*", "", true, false).filter(func(c: Node) -> bool: return c.has_method("select") and c.has_method("set_tab_visible"))
+	var ids: Array = [""]
+	if tabs.size() > 0:
+		ids = tabs[0].ids() if tabs[0].has_method("ids") else [""]
+	for id in ids:
+		if id != "" and is_instance_valid(tabs[0]):
+			tabs[0].call("select", id)
+			await _frames(n, "zakładka " + id, 3)
+		await _resize(ui, n + ("/" + id if id != "" else ""))
+
+
+func _resize(ui: Node, n: String) -> void:
+	var w: Control = ui.windows
+	_check(ui, n, "od razu")
+	# rozszerz, zwęź do minimum, wróć; potem wysokość; ruchy myszy są nierówne
+	var steps: Array = []
+	for i in 6: steps.append(["r", Vector2(97, 0)])
+	for i in 24: steps.append(["r", Vector2(-41 - i % 5, 0)])
+	for i in 4: steps.append(["b", Vector2(0, -90)])
+	for i in 6: steps.append(["rb", Vector2(63, 71)])
+	for i in 10: steps.append(["rb", Vector2(-77, -53)])
+	var k := 0
+	for s in steps:
+		if w.current.is_empty():
+			return
+		w._on_resize(w.current, s[0], s[1])
+		await _frames(n, "zmiana rozmiaru %s (szer. %d)" % [s[0], int((w.current.frame as Control).size.x) if not w.current.is_empty() else 0], 1)
+		k += 1
+		if k in [6, 14, 20, 30]:
+			await _frames(n, "po zmianie", 2)
+			_check(ui, n, "krok %d" % k)
+	w._reset_size(w.current)
+	await _frames(n, "rozmiar domyślny", 3)
+
+
+func _frames(n: String, what: String, count: int) -> void:
+	for i in count:
+		var t := Time.get_ticks_usec()
+		await process_frame
+		var ms := (Time.get_ticks_usec() - t) / 1000.0
+		worst = maxf(worst, ms)
+		if ms > slow_ms:
+			_problem("%s: %s – klatka %.0f ms" % [n, what, ms])
+
+
+func _problem(text: String) -> void:
+	problems += 1
+	print("  ✗ ", text)
+
+
+## Co wystaje poza okno i które napisy są ucięte.
+func _check(ui: Node, n: String, when: String) -> void:
+	if ui.windows.current.is_empty():
+		return
+	var frame: Control = ui.windows.current.frame
+	var w := int(frame.size.x)
+	var box: Control = frame.get("box")
+	if box.size.x > frame.size.x + 1.0:
+		var who := _widest(frame.get("body"))
+		_problem("%s (%s, szer. %d): treść szersza od okna o %d px – %s" % [n, when, w, int(box.size.x - frame.size.x), who])
+	var seen := {}
+	for c in (frame.get("body") as Node).find_children("*", "", true, false):
+		if not (c is Control) or not (c as Control).is_visible_in_tree():
+			continue
+		var cut := ""
+		if c is Label and (c as Label).text != "":
+			var l: Label = c
+			if l.autowrap_mode == TextServer.AUTOWRAP_OFF and (l.clip_text or l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING):
+				var need := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+				if need > l.size.x + 2.0:
+					cut = l.text
+			elif l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.size.x < 60.0 and l.get_line_count() > 3:
+				cut = "(słupek liter) " + l.text
+		elif c is Button and (c as Button).clip_text and (c as Button).text != "":
+			var b: Button = c
+			if b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x > b.size.x:
+				cut = b.text
+		if cut != "" and not seen.has(cut):
+			seen[cut] = true
+			if seen.size() <= 6:
+				_problem("%s (%s, szer. %d): ucięty napis „%s”" % [n, when, w, cut.left(60)])
+
+
+## Najgłębszy element, który wymusza szerokość.
+func _widest(node: Control) -> String:
+	var cur := node
+	while true:
+		var next: Control = null
+		var best := 0.0
+		for c in cur.get_children():
+			if c is Control and (c as Control).visible and (c as Control).get_combined_minimum_size().x > best:
+				best = (c as Control).get_combined_minimum_size().x
+				next = c
+		if next == null or best < node.get_combined_minimum_size().x * 0.55:
+			break
+		cur = next
+	var t: String = str(cur.get("text")).left(50) if cur.get("text") != null else ""
+	return "%s „%s” min %d" % [cur.get_class(), t, int(cur.get_combined_minimum_size().x)]

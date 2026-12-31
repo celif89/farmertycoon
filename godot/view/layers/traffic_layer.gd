@@ -62,6 +62,19 @@ var _wholesale_t := 0.0
 var _wholesale_farm := ""
 var _routes := {}
 var _smoke_t := {}
+## Rzeczy, które zmieniają się rzadko, a liczyły się co klatkę (postój ciągnika, najbliższa droga, plan wozu z mlekiem) –
+## odświeżane co pół sekundy. Bez tego sam ruch pojazdów zabierał połowę czasu klatki w dużym gospodarstwie.
+var _slow := {}
+const SLOW_MS := 500
+
+
+func _slowly(key: String, make: Callable) -> Variant:
+	var now := Time.get_ticks_msec()
+	var c: Variant = _slow.get(key)
+	if c == null or now >= c[0]:
+		c = [now + SLOW_MS, make.call()]
+		_slow[key] = c
+	return c[1]
 
 
 func setup() -> void:
@@ -83,6 +96,7 @@ func reset(_state: Dictionary) -> void:
 	_tractors.clear()
 	_routes.clear()
 	_smoke_t.clear()
+	_slow.clear()
 	_van_t = 0.0
 	_wholesale_t = 0.0
 	_wholesale_farm = ""
@@ -462,7 +476,7 @@ func update(ctx: Dictionary) -> void:
 		if target == null:
 			var at: Variant = tr.get("at")
 			if at == null:
-				at = NavSites.park_spot(state, data, farm)
+				at = _slowly("park" + str(farm.id), func() -> Variant: return NavSites.park_spot(state, data, farm))
 			target = {"x": at.x, "z": at.z, "heading": null if tr.get("at") != null else PI}
 			v.lag = 0.0
 		# gładko: pozycja dąży do celu (przy przeskoku trasy nie „teleportuje się”)
@@ -505,7 +519,7 @@ func update(ctx: Dictionary) -> void:
 				var act: String = str(task.get("action", ""))
 				mode = "straw" if act == "harvest" or act == "mow" else "soil"
 			elif v.on_road and (dusty or wet):
-				var road: Dictionary = NavRoads.nearest_road(data, {"x": v.pos.x, "z": v.pos.z})
+				var road: Dictionary = _slowly("road" + str(farm.id), func() -> Variant: return NavRoads.nearest_road(data, {"x": v.pos.x, "z": v.pos.z}))
 				if road.get("kind") != "main":
 					mode = "mud" if wet else "dust"
 		_set_dust(v, mode, back, far, dt)
@@ -568,12 +582,9 @@ func _update_trailer(v: Vehicle, trailer: Vehicle, tparts: Dictionary, use_trail
 ## staje na chwilę (bańki) i wraca. Pod bramą gracza jest dokładnie o godzinie odbioru mleka.
 func _update_truck(dt: float, state: Dictionary, now: float, game_dt: float, all: Array, focus: Vector3, far_r: float, dusty: bool, wet: bool) -> void:
 	var D: Dictionary = data.town.get("dairy", {})
-	var farms: Array = []
-	for f in state.get("farms", []):
-		for a in f.get("livestock", []):
-			if a.get("species") == "cow":
-				farms.append(f)
-				break
+	var farms: Array = _slowly("dairy", func() -> Variant:
+		return state.get("farms", []).filter(func(f: Dictionary) -> bool:
+			return f.get("livestock", []).any(func(a: Dictionary) -> bool: return a.get("species") == "cow")))
 	var v := _truck
 	if farms.is_empty() or D.is_empty():
 		v.model.visible = false
@@ -636,7 +647,7 @@ func _update_truck(dt: float, state: Dictionary, now: float, game_dt: float, all
 	# kurz za wozem na polnych drogach
 	var mode := ""
 	if v.moving and (dusty or wet):
-		var road: Dictionary = NavRoads.nearest_road(data, {"x": v.pos.x, "z": v.pos.z})
+		var road: Dictionary = _slowly("road_truck", func() -> Variant: return NavRoads.nearest_road(data, {"x": v.pos.x, "z": v.pos.z}))
 		if road.get("kind") != "main":
 			mode = "mud" if wet else "dust"
 	var back := v.pos + Vector3(-sin(v.heading) * 2.2, 0.3, -cos(v.heading) * 2.2)

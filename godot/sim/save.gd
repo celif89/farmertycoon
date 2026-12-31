@@ -19,13 +19,18 @@ static func _err(msg: String) -> Dictionary:
 
 ## JS: serializeSave(state, extra = {}) → JSON.stringify({ version, savedAt, state, ...extra })
 static func serialize_save(state: Dictionary, extra = {}) -> String:
+	return J.stringify(save_data(state, extra))
+
+
+## Zawartość zapisu jako słownik (autozapis w Godocie zamienia go na tekst po kawałku – game/save_job.gd).
+static func save_data(state: Dictionary, extra = {}) -> Dictionary:
 	var out := {"version": SimState.SAVE_VERSION}
 	if extra != null and extra.has("savedAt"):
 		out["savedAt"] = extra.savedAt
 	out["state"] = state
 	if extra != null:
 		J.assign(out, extra)
-	return J.stringify(out)
+	return out
 
 
 ## Odczytuje zapis (tekst albo słownik) i migruje go do bieżącej wersji.

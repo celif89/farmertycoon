@@ -27,6 +27,8 @@ w `godot/ui/fonts/OFL.txt`), emoji z czcionki systemowej (fallback).
 | `ui/panel.gd` (`UIPanel`) | klasa bazowa okna | `{ kind, title, body, refresh }` |
 | `ui/windows.gd` (`UIWindows`) | menedżer okien: jedno okno naraz, kolejka, dopasowanie do ekranu, zapamiętany rozmiar | `ui/windows.js` |
 | `ui/window_frame.gd` | ramka okna: tytuł, ×, przewijana treść, uchwyty zmiany rozmiaru, przeciąganie | `windows.js` |
+| `ui/estate.gd` | „dobytek” – lista zwierząt i zapasów do 2. rzędu górnego paska (nadmiar pod „+N”) | – |
+| `ui/object_tools.gd` | „📍 Przestaw / 🗑️ Usuń”: pasek na dole okna każdej rzeczy (`UIPanel.object_id()`), lista w Budowie; `BuildMode.enter_move` | – |
 | `ui/hud.gd` | pasek górny, „📌 Na dziś”, dzwonek 🔔, menu przewijania ⏭, przyciski kamery | `ui/hud.js` |
 | `ui/toasts.gd` | komunikaty w prawym dolnym rogu + historia (dzwonek) | `ui/toasts.js` |
 | `ui/tooltip.gd` | dymek podpowiedzi (BBCode) | `#tooltip` |
@@ -139,6 +141,8 @@ Panele: `WindowFrame`, `Paper`, `Inset`, `Sticky`, `HudBar`, `HudPill`, `HudPill
 `Toast`, `ToastGood|Warn|Error`, `TipPanel`, `TooltipPanel`, `TutorialBubble`, `AttnBubble`, `Chip`, `ChipGood`, `ChipGold`, `Badge`, `BadgeGreen`, `Menu`.
 Napisy: `Title`, `Heading`, `Bold`, `Small`, `Tiny`, `Note`, `NoteGood`, `NoteWarn`, `Gossip`, `HudValue`, `HudUnit`, `HudIcon`, `TooltipLabel`, `TableHead`.
 Wiersze tabeli `TableRow`, `TableRowAlt`; pole kodu wsi `CodeInput`; paski `MeterGreen`, `MeterBlue`, `MeterLow`.
+
+Okna nie da się zwęzić poniżej szerokości treści (`WindowFrame.content_width`), więc napisy się nie ucinają.
 
 ## Klawisze (jak w przeglądarce; każdy ma też przycisk w HUD)
 Spacja – pauza, 1–4 – ×1/×2/×4/×8, I 📊, K ⭐, R 🌳, B 🔨, P 🌾, G 🏡, M 🏘️, O 📜, Esc – zamknij okno (bez okna: menu), F9 – panel testowy (tylko w wersji debug: edytor / `--debug`).

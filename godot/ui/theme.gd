@@ -245,7 +245,7 @@ static func build(opts: Dictionary = {}) -> Theme:
 		_set_btn(t, v[0], {"normal": cs, "hover": ch, "pressed": cp, "hover_pressed": cp, "disabled": cd, "focus": StyleBoxEmpty.new()}, INK, fs, "bold")
 
 	# ---- HUD ----
-	var hb_pad := Vector2(10, 7) if touch else Vector2(8, 4)
+	var hb_pad := Vector2(10, 7) if touch else Vector2(6, 4)
 	var hud_variants := {
 		"HudButton": [PAPER, Color("#e6d3ae"), INK],
 		"HudButtonActive": [GREEN, GREEN_DARK, Color("#fffdf6")],

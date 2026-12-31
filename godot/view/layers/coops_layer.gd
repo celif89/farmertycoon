@@ -16,11 +16,14 @@ const CoopModels := preload("res://view/models/coop.gd")
 const Badges := preload("res://view/hens_parts/badges.gd")
 const MeshUtil := preload("res://view/hens_parts/mesh_util.gd")
 
+const Relocate := preload("res://sim/relocate.gd")
+
 const GHOST_OK := 0x9fe08a
 const GHOST_BAD := 0xe87a6a
 
 var coops := {} # coop_id → słownik (patrz _build)
 var ghost: Dictionary = {}
+var _ghost_level := 1
 var _time := 0.0
 var _bubble_t := 0.0
 var _egg_mesh: ArrayMesh
@@ -370,7 +373,7 @@ func on_event(e: Dictionary, state: Dictionary) -> void:
 
 ## Pokazuje ducha budynku `kind` w punkcie pos (Vector3; y liczone z terenu), obrót rot (ćwiartki), kolor wg valid.
 func show_ghost(kind: String, pos: Vector3, rot: int, valid: bool) -> void:
-	if ghost.is_empty() or ghost.kind != kind:
+	if ghost.is_empty() or ghost.kind != kind or ghost.level != _ghost_level:
 		_make_ghost(kind)
 	var node: Node3D = ghost.node
 	node.visible = true
@@ -391,13 +394,15 @@ func hide_ghost() -> void:
 
 ## Jak updateGhost w JS: punkt na ziemi → siatka co balance.land.grid, działka gracza, Land.can_place.
 ## point == null → duch ukryty. Zwraca {pos: {x, z}, plotId, valid, reason}.
-func update_ghost(point: Variant, rot: int, kind: String = "coop") -> Dictionary:
+## moving – przestawiany obiekt (jego własne miejsce nie przeszkadza, podgląd ma jego poziom).
+func update_ghost(point: Variant, rot: int, kind: String = "coop", moving: Variant = null) -> Dictionary:
 	if point == null or Game.sim == null:
 		if not ghost.is_empty():
 			(ghost.node as Node3D).visible = false
 		return {"pos": null, "plotId": null, "valid": false, "reason": ""}
 	var p: Vector3 = point
-	var grid := float(data.balance.land.grid)
+	var grid := Relocate.grid_of(data, kind)
+	_ghost_level = int(moving.get("level", 1.0)) if moving != null else 1
 	var x := roundf(p.x / grid) * grid
 	var z := roundf(p.z / grid) * grid
 	var state: Dictionary = Game.sim.state
@@ -410,7 +415,8 @@ func update_ghost(point: Variant, rot: int, kind: String = "coop") -> Dictionary
 			break
 	var check := {"ok": false, "reason": "notYourPlot"}
 	if plot_id != null:
-		check = Land.can_place(state, data, farm, {"plotId": plot_id, "x": x, "z": z, "rot": float(rot), "level": 1.0, "kind": kind})
+		check = Land.can_place(state, data, farm, {"plotId": plot_id, "x": x, "z": z, "rot": float(rot), "level": float(_ghost_level), "kind": kind,
+			"ignoreId": moving.id if moving != null else null})
 	var ok: bool = check.get("ok", false)
 	show_ghost(kind, Vector3(x, 0, z), rot, ok)
 	return {"pos": {"x": x, "z": z}, "plotId": plot_id, "valid": ok, "reason": str(check.get("reason", "")) if check.get("reason") != null else ""}
@@ -418,14 +424,21 @@ func update_ghost(point: Variant, rot: int, kind: String = "coop") -> Dictionary
 
 func _make_ghost(kind: String) -> void:
 	hide_ghost()
-	var node: Node3D = Models.create(kind, {"level": 1})
+	var node: Node3D
+	if Models.has(kind):
+		node = Models.create(kind, {"level": _ghost_level})
+	elif kind == "tree":
+		node = Models.create("fruitTree", {"kind": "apple", "age": 1.0, "seed": 1})
+	else:
+		node = Node3D.new() # grządka, zagon – sam prostokąt
 	var meshes: Array = []
 	var m := Mat.of(GHOST_OK, {"alpha": 0.5, "unshaded": true})
 	_collect_meshes(node, meshes)
 	var bdef: Dictionary = data.buildings.get(kind, {})
 	var levels: Array = bdef.get("levels", [])
-	if not levels.is_empty() and levels[0].has("footprint"):
-		var fp: Array = levels[0].footprint
+	var fp_def: Dictionary = levels[clampi(_ghost_level - 1, 0, levels.size() - 1)] if not levels.is_empty() else bdef
+	if fp_def.has("footprint"):
+		var fp: Array = fp_def.footprint
 		var outline := MeshInstance3D.new()
 		outline.mesh = Geo.plane(float(fp[2]) - float(fp[0]), float(fp[3]) - float(fp[1]))
 		outline.position = Vector3((float(fp[0]) + float(fp[2])) / 2.0, 0.08, (float(fp[1]) + float(fp[3])) / 2.0)
@@ -437,7 +450,7 @@ func _make_ghost(kind: String) -> void:
 	# szron i inne ukryte części modelu – w duchu też ukryte
 	node.visible = false
 	add_child(node)
-	ghost = {"node": node, "kind": kind, "meshes": meshes, "valid": true}
+	ghost = {"node": node, "kind": kind, "level": _ghost_level, "meshes": meshes, "valid": true}
 
 
 func _collect_meshes(n: Node, out: Array) -> void:

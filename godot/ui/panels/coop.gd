@@ -56,6 +56,10 @@ func kind() -> String:
 	return "coop:%s" % str(args.get("id"))
 
 
+func object_id() -> String:
+	return str(args.get("id", ""))
+
+
 func width() -> float:
 	return 720.0
 

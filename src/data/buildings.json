@@ -1,4 +1,8 @@
 {
+  "rebuild": {
+    "_opis": "Przestawianie i usuwanie budynków (wersja Godot, polecenia moveObject i removeObject). Przestawienie jest za darmo. refundShare – jaka część wartości budynku i sprzętu wraca po rozbiórce (tak samo pszczelarz odkupuje rodzinę pszczół, dla której nie ma innego ula).",
+    "refundShare": 0.5
+  },
   "coop": {
     "name": "Kurnik",
     "levels": [

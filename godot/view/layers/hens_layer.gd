@@ -66,7 +66,8 @@ func sync(state: Dictionary) -> void:
 			if changed:
 				var fresh := _create(rec[0], rec[1])
 				if fresh != null:
-					fresh.place_at(ac.pos)
+					# kurnik przestawiony daleko – kury przenoszą się z nim (nie idą przez całą wieś)
+					fresh.place_at(ac.pos if ac.pos.distance_to(fresh.coop.ramp_bottom) < 14.0 else fresh.run_point())
 					fresh.mode = "idle" if ac.mode == "walk" else ac.mode
 					fresh.model.visible = was_visible
 					if HenActor.kind_of(rec[0]) != ac.kind:

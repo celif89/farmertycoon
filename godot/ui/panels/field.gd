@@ -38,6 +38,11 @@ func kind() -> String:
 	return "field"
 
 
+## Przestawianie i usuwanie: jeden zaznaczony zagon.
+func object_id() -> String:
+	return str(selected.keys()[0]) if selected.size() == 1 else ""
+
+
 func width() -> float:
 	return 560.0
 
@@ -94,7 +99,6 @@ func build(b: VBoxContainer) -> void:
 	r1.add_child(_work_btn("🌱 Siew", "sow", "primary small"))
 	var r2 := buttons(work_sec)
 	fert_select = C.select_box(func(id: String) -> void: fert = id)
-	fert_select.custom_minimum_size.x = 140
 	fert_select.size_flags_horizontal = Control.SIZE_FILL
 	r2.add_child(fert_select)
 	r2.add_child(_work_btn("💩 Nawożenie", "fertilize", "small"))

@@ -10,14 +10,15 @@ extends ViewLayer
 ##   rare_flash(pos, color)             – słup światła i złote iskry przy wykluciu rzadkiej kury
 ##   fox_run(from, to)                  – lis przemyka od skraju działki do kurnika i ucieka
 ##   puff(pos), set_chimneys([Vector3]) – dym z kominów
-## Cząsteczki nie rzucają cieni; przezroczystość przez GeometryInstance3D.transparency (wspólne materiały, bez kopii).
+## Cząsteczki nie rzucają cieni; przezroczystość przez parametr „fade” sztuki (wspólne materiały, bez kopii) –
+## GeometryInstance3D.transparency działa tylko w Forward+, w przeglądarce dym był pełną, białą bryłą.
 
 const MAX_PARTICLES := 420
 
-## Proste shadery efektów (kolor z uniformu; przezroczystość z transparency węzła).
-const SH_UNSHADED := "shader_type spatial;\nrender_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;\nuniform vec4 albedo : source_color;\nuniform float energy = 1.0;\nvoid fragment(){ ALBEDO = albedo.rgb * energy; }\n"
-const SH_ADD := "shader_type spatial;\nrender_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;\nuniform vec4 albedo : source_color;\nuniform float energy = 1.0;\nvoid fragment(){ ALBEDO = albedo.rgb * energy; }\n"
-const SH_LIT := "shader_type spatial;\nrender_mode cull_disabled, diffuse_lambert_wrap, shadows_disabled;\nuniform vec4 albedo : source_color;\nvoid fragment(){ ALBEDO = albedo.rgb; ROUGHNESS = 0.9; SPECULAR = 0.1; RIM = 0.2; RIM_TINT = 0.5; }\n"
+## Proste shadery efektów (kolor z uniformu; przezroczystość „fade” ustawiana dla sztuki).
+const SH_UNSHADED := "shader_type spatial;\nrender_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;\nuniform vec4 albedo : source_color;\nuniform float energy = 1.0;\ninstance uniform float fade = 1.0;\nvoid fragment(){ ALPHA = fade; ALBEDO = albedo.rgb * energy; }\n"
+const SH_ADD := "shader_type spatial;\nrender_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;\nuniform vec4 albedo : source_color;\nuniform float energy = 1.0;\ninstance uniform float fade = 1.0;\nvoid fragment(){ ALPHA = fade; ALBEDO = albedo.rgb * energy; }\n"
+const SH_LIT := "shader_type spatial;\nrender_mode cull_disabled, diffuse_lambert_wrap, shadows_disabled;\nuniform vec4 albedo : source_color;\ninstance uniform float fade = 1.0;\nvoid fragment(){ ALPHA = fade; ALBEDO = albedo.rgb; ROUGHNESS = 0.9; SPECULAR = 0.1; RIM = 0.2; RIM_TINT = 0.5; }\n"
 ## Świetlik: kwadrat zawsze przodem do kamery z miękką, okrągłą poświatą (dodawany kolor – świeci w nocy).
 const SH_GLOW := "shader_type spatial;\nrender_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;\nuniform vec4 albedo : source_color;\nuniform float energy = 1.0;\nvoid vertex(){ float s = length(MODEL_MATRIX[0].xyz); MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * s, INV_VIEW_MATRIX[1] * s, INV_VIEW_MATRIX[2] * s, MODEL_MATRIX[3]); }\nvoid fragment(){ float d = clamp(length(UV - 0.5) * 2.0, 0.0, 1.0); float core = smoothstep(0.35, 0.0, d); float halo = pow(1.0 - d, 2.5) * 0.45; ALBEDO = albedo.rgb * energy * (core + halo); }\n"
 ## Skrzydełka motyli: kolor + jaśniejszy środek (wierzchołki), światło z obu stron.
@@ -76,6 +77,11 @@ func _mat(kind: String, color: Variant, energy: float = 1.0) -> ShaderMaterial:
 		m.set_shader_parameter("energy", energy)
 	_mats[key] = m
 	return m
+
+
+## Krycie sztuki 0–1 (działa w obu trybach rysowania).
+static func _fade(n: Node3D, opacity: float) -> void:
+	(n as GeometryInstance3D).set_instance_shader_parameter("fade", clampf(opacity, 0.0, 1.0))
 
 
 static func _color(v: Variant) -> Color:
@@ -175,7 +181,7 @@ func burst(pos: Variant, color: Variant = 0xe8c86a, count: int = 14) -> void:
 func bubbles(pos: Variant, color: Variant = 0x9fdf7a) -> void:
 	var p0 := _v(pos) + Vector3(VRand.fx.range_f(-0.8, 0.8), 0, VRand.fx.range_f(-0.6, 0.6))
 	var mi := _mesh_node(Geo.ico(0.07, 1), _mat("unshaded", color, 1.1), p0)
-	mi.transparency = 0.3
+	_fade(mi, 0.7)
 	_spawn(mi, 2.0, "bubble")
 
 
@@ -191,7 +197,7 @@ func rare_flash(pos: Variant, color: Variant = 0xfff2a8) -> void:
 	cyl.cap_top = false
 	cyl.cap_bottom = false
 	var beam := _mesh_node(cyl, _mat("add", color, 1.4), p0 + Vector3(0, 4, 0))
-	beam.transparency = 0.4
+	_fade(beam, 0.6)
 	_spawn(beam, 3.0, "beam")
 	for i in 3:
 		_spawn(_mesh_node(null, null, p0), float(i) * 0.25, "delay", {"pos": p0 + Vector3(0, 0.5 + i * 0.5, 0), "color": color})
@@ -226,7 +232,7 @@ func puff(pos: Variant) -> void:
 	var r := VRand.fx
 	var mi := _mesh_node(_smoke_mesh, _mat("lit", 0xf0ece6), p0)
 	mi.rotation = Vector3(r.next() * 3.0, r.next() * 3.0, 0)
-	mi.transparency = 1.0
+	_fade(mi, 0.0)
 	_spawn(mi, r.range_f(3.0, 4.5), "smoke", {"drift": Vector3(r.range_f(0.2, 0.5), r.range_f(0.5, 0.8), r.range_f(-0.1, 0.2)), "s0": r.range_f(0.4, 0.6)})
 
 
@@ -420,7 +426,7 @@ func _step(p: Dictionary, dt: float) -> void:
 			pos.y = maxf(pos.y, p.ground)
 			n.position = pos
 			n.rotation = Vector3(sin(age * 4.0 + p.phase) * 1.2, age * p.spin, cos(age * 3.0) * 0.8)
-			(n as GeometryInstance3D).transparency = 1.0 - minf(1.0, (life - age) * 2.0)
+			_fade(n, minf(1.0, (life - age) * 2.0))
 		"spark":
 			var v: Vector3 = p.v
 			v.y -= 4.0 * dt
@@ -429,16 +435,16 @@ func _step(p: Dictionary, dt: float) -> void:
 			n.rotation.y += dt * 8.0
 			var s := maxf(0.01, 1.0 - age / life)
 			n.scale = Vector3(s, s, s)
-			(n as GeometryInstance3D).transparency = 1.0 - s
+			_fade(n, s)
 		"bubble":
 			n.position.y += dt * 0.6
 			n.position.x += sin(age * 4.0) * dt * 0.2
 			var s := 1.0 + age
 			n.scale = Vector3(s, s, s)
-			(n as GeometryInstance3D).transparency = 1.0 - 0.7 * (1.0 - age / life)
+			_fade(n, 0.7 * (1.0 - age / life))
 		"beam":
 			var t := age / life
-			(n as GeometryInstance3D).transparency = 1.0 - 0.6 * (1.0 - t)
+			_fade(n, 0.6 * (1.0 - t))
 			n.scale = Vector3(1.0 + t, 1.0, 1.0 + t)
 			n.rotation.y += 0.05
 		"smoke":
@@ -446,7 +452,7 @@ func _step(p: Dictionary, dt: float) -> void:
 			var t := age / life
 			var s: float = p.s0 + t * 1.4
 			n.scale = Vector3(s, s, s)
-			(n as GeometryInstance3D).transparency = 1.0 - 0.55 * (1.0 - t) * minf(1.0, age * 3.0)
+			_fade(n, 0.55 * (1.0 - t) * minf(1.0, age * 3.0))
 			n.rotation.y += dt * 0.3
 		"fox":
 			_step_fox(p, dt)

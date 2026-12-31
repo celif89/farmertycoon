@@ -25,6 +25,11 @@ Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-program
   `npm run godot:web` (po `npm run build`), tryb Compatibility, `game/web_bridge.gd` (`WebBridge`: zapis przy zamknięciu karty, pliki, schowek),
   `web/shell.html`. Nowe emoji → `python3 scripts/web-fonts.py`; `Label3D` z `UITheme.font`; pliki w `assets/` z `.import` = `keep`. Zmiany wyglądu
   sprawdzaj w OBU trybach rysowania (Forward+ i `gl_compatibility`). Test: `scripts/godot-web-e2e.cjs`. Szczegóły w `docs/GODOT.md`.
+- **Przestaw/Usuń** (6b.2, tylko Godot): `sim/relocate.gd` – `moveObject {id, plotId, x, z, rot}` (za darmo), `removeObject {id}` (zwrot `buildings.json → rebuild.refundShare`,
+  zwierzęta do innego budynku albo kojca), `removal_info` dla pytania; przyciski `ui/object_tools.gd` w każdym oknie z `UIPanel.object_id()`. Nowy rodzaj budowli = działa od razu,
+  jeśli jest w `farm.coops/buildings/beds/trees`. „Dobytek” na pasku: `ui/estate.gd`.
+- **Płynność** (opis w `docs/GODOT.md`): przewijanie w oknach tylko `SCROLL_MODE_RESERVE` (AUTO zawieszało grę), nic ciężkiego co klatkę, autozapis po kawałku;
+  po zmianach okien `tests/tools/ui_fuzz.gd`, po zmianach widoku `tests/tools/perf.gd -- big=1`.
 - **Powierzchnie**: rodzaj w alfie koloru – `Pal.tiles/planks/boards/plaster/brick`, wzór w `toy.gdshader`; łąka, drogi, trawa: osobne shadery w `view/world_parts`
   (opis w `docs/GODOT_WIDOK.md`).
 - Testy: `npm run godot:test` (własny framework `godot/tests/test_case.gd`), `npm run parity` (35 przypadków × 80 dni, Godot = JS
@@ -266,6 +271,7 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
    gałęzie, ludzie, pomocnicy, pojazdy), HUD, menedżer okien i ~40 okien gry, samouczek, F9, tryb budowy pod palcem, test dotyku.
    **6b.1 przeglądarka i grafika** ✅ – gra Godota pod `/farmertycoon/godot/` z automatyczną publikacją, dachówki/deski/tynk, łąka i drogi bez „mozaiki”,
    nowe drzewa i trawa, łagodniejsze światło i zima. (Autor wybrał: tylko przeglądarka, bez wydań na Maca/Windows.)
+   **6b.2 wygoda i płynność** ✅ – naprawione zawieszanie po zmianie rozmiaru okna, obrót kółkiem myszy, dobytek na pasku, przestawianie i usuwanie budowli.
 6. Region – sąsiednie wsie z rynkami, transport, kontrakty, reputacja, bank i kredyt.
 7. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
 8. Multiplayer i wydanie.

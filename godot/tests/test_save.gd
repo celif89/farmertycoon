@@ -212,3 +212,16 @@ func test_v7_stall_becomes_goods_shape() -> void:
 	check_eq(f.autoSell, {}, "autoSell")
 	check(J.truthy(loaded.state.market.items.get("rabbit")), "rynek królików")
 	loaded.advance(TestUtil.day())
+
+
+## Autozapis po kawałku (game/save_job.gd) daje dokładnie ten sam tekst co zwykły zapis.
+func test_sliced_save_is_identical() -> void:
+	var sim := TestUtil.new_sim({"seed": 4.0})
+	sim.advance(1440)
+	var data := SaveGame.save_data(sim.state, {"savedAt": "2026-01-01T00:00:00Z", "ui": {"speed": 1.0, "opis": "a \"b\" ż\n", "puste": {}, "lista": []}})
+	var job: RefCounted = load("res://game/save_job.gd").new(data.duplicate(true))
+	var steps := 1
+	while not job.step(200):
+		steps += 1
+	check(steps > 1, "praca podzielona na kawałki")
+	check(job.text() == J.stringify(data), "tekst identyczny")

@@ -19,7 +19,7 @@ mgłą oddalenia, rozmyciem brzegów kadru (tilt-shift), wiatrem w liściach i �
 | `main.tscn` / `main.gd` | Główna scena: `GameView3D` („World”) + `CanvasLayer` „UI” (`res://ui/ui_root.gd`). |
 | `view/world/game_view.gd` (`GameView3D`) | Spina warstwy, kamerę, dzień/noc; klikanie (`add_pick`), pozycje obiektów (`world_pos_of`, `screen_pos`), `fx()`. |
 | `view/world/view_layer.gd` (`ViewLayer`) | Klasa bazowa warstwy: `setup`, `reset(state)`, `sync(state)`, `update(ctx)`, `on_event(e, state)`, `world_pos(what)`. |
-| `view/world/camera_rig.gd` (`CameraRig`) | Kamera jak `cameraController.js`: mysz, kółko, Q/E, WASD, dotyk (1 palec – przesuw, 2 – szczypanie i obrót), przytrzymanie, gesty gładzika na Macu. |
+| `view/world/camera_rig.gd` (`CameraRig`) | Kamera jak `cameraController.js`: mysz (lewy – przesuw, środkowy/prawy – obrót i pochylenie), kółko, Q/E, WASD, dotyk (1 palec – przesuw, 2 – szczypanie i obrót), przytrzymanie, gesty gładzika na Macu. |
 | `view/world/day_night.gd` (`DayNight`) | Niebo, słońce i księżyc z cieniami, mgła, poświata, światło okien i latarni (`add_lantern`), jakość grafiki (`apply_quality`). |
 | `view/world/layout.gd` (`ViewLayout`) | Mapa: działki, drogi (`road_samples`, `road_path`), staw, domy, `height_at(x, z)` (teren – co do bitu jak w JS), `ground(x, z)`. |
 | `view/kit/geo.gd` (`Geo`) | Bryły płasko cieniowane (pamięć podręczna): `box`, `cyl`, `cone`, `sphere`, `ico`, `plane`, `extrude`, `from_triangles`, `flatten`. |

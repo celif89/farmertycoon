@@ -112,6 +112,9 @@ func _ready() -> void:
 ## Jakość obrazu: cienie, SSAO, rozmycie makiety (Menu → Grafika). Na Mobile/Compatibility część efektów nie działa – Godot je pomija.
 func apply_quality(q: int) -> void:
 	quality = clampi(q, 0, 2)
+	relief = 0
+	_relief_done = false
+	_slow_s = 0
 	var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
 	env.ssao_enabled = forward_plus and quality >= 1
 	env.ssao_radius = 1.4
@@ -138,8 +141,58 @@ func _web_resolution() -> void:
 	if vp == null:
 		return
 	var dpr := maxf(1.0, DisplayServer.screen_get_scale())
-	vp.scaling_3d_scale = clampf([1.0, 1.4, 2.0][quality] / dpr, 0.5, 1.0)
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
+	vp.scaling_3d_scale = clampf([1.0, 1.25, 1.5][quality] * RELIEF[relief].scale / dpr, 0.4, 1.0)
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality] if relief == 0 else (Viewport.MSAA_2X if relief == 1 and quality > 0 else Viewport.MSAA_DISABLED)
+
+
+# ---------- strażnik płynności (przeglądarka) ----------
+## Gdy karta graficzna nie nadąża (poniżej 50 kl./s przez 3 s), stopniowo zmniejszamy rozdzielczość świata, wygładzanie
+## i cienie – interfejs zostaje ostry. Jeśli stopień niżej nic nie dał (np. Mac na baterii ogranicza przeglądarkę do 30 kl./s),
+## wracamy do poprzedniego wyglądu i więcej nie próbujemy. Zmiana jakości w menu zaczyna od nowa.
+const RELIEF := [{"scale": 1.0}, {"scale": 0.85}, {"scale": 0.7}, {"scale": 0.6}]
+const RELIEF_FPS := 50.0
+var relief := 0
+var _relief_done := false
+var _fps_before := 0.0
+var _slow_s := 0
+var _fps_t := 0.0
+var _fps_n := 0
+
+
+func _set_relief(level: int) -> void:
+	relief = level
+	_slow_s = 0
+	_web_resolution()
+	RenderingServer.directional_shadow_atlas_set_size(2048 if relief >= 2 or quality == 0 else 4096, true)
+
+
+## Co klatkę (GameView3D): dt – czas klatki.
+func watch_fps(dt: float) -> void:
+	if OS.has_feature("web"):
+		_watch(dt)
+
+
+func _watch(dt: float) -> void:
+	if _relief_done or dt > 0.4: # karta w tle, wczytywanie
+		return
+	_fps_t += dt
+	_fps_n += 1
+	if _fps_t < 1.0:
+		return
+	var fps := _fps_n / _fps_t
+	_fps_t = 0.0
+	_fps_n = 0
+	_slow_s = _slow_s + 1 if fps < RELIEF_FPS else 0
+	if _slow_s < 3:
+		return
+	if relief > 0 and fps < _fps_before * 1.05:
+		_relief_done = true
+		_set_relief(relief - 1)
+	elif relief < RELIEF.size() - 1:
+		_fps_before = fps
+		_set_relief(relief + 1)
+	else:
+		_relief_done = true
 
 
 func add_lantern(lamp_material: Material, pos: Vector3) -> void:

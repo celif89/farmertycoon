@@ -9,6 +9,8 @@ signal resize_moved(edge: String, delta: Vector2)
 signal resize_ended(edge: String)
 signal resize_reset
 
+const ObjectTools := preload("res://ui/object_tools.gd")
+
 var panel: UIPanel
 var modal := false
 var box: PanelContainer
@@ -19,6 +21,8 @@ var paper: PanelContainer
 var scroll: ScrollContainer
 var body: VBoxContainer
 var handles := {}
+## Pasek „📍 Przestaw / 🗑️ Usuń” (tylko okna postawionych rzeczy – UIPanel.object_id).
+var tools: HBoxContainer
 var _drag_from := Vector2.ZERO
 var _dragging := false
 var _resizing := ""
@@ -66,6 +70,8 @@ func setup(p: UIPanel, is_modal: bool) -> void:
 	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	close_btn.visible = not modal
+	close_btn.custom_minimum_size = Vector2.ONE * (44.0 if p.ui != null and p.ui.get("touch") else 32.0) # okrągły, łatwo trafić
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(close_btn)
 	var pad2 := Control.new()
 	pad2.custom_minimum_size.x = 8
@@ -77,10 +83,20 @@ func setup(p: UIPanel, is_modal: bool) -> void:
 	v.add_child(paper)
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# RESERVE, nie AUTO: miejsce na pasek jest zawsze. Przy AUTO pasek raz był, raz nie (inna szerokość → inne zawijanie tekstu →
+	# inna wysokość → pasek znika…) i układ okna liczył się bez końca – gra się zawieszała przy zmianie rozmiaru.
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.follow_focus = true
 	paper.add_child(scroll)
 	_make_body()
+	tools = HBoxContainer.new()
+	tools.alignment = BoxContainer.ALIGNMENT_CENTER
+	tools.add_theme_constant_override("separation", 8)
+	tools.visible = false
+	for b in ObjectTools.buttons(panel.ui, panel.object_id):
+		tools.add_child(b)
+	v.add_child(tools)
 	if not modal:
 		for edge in ["r", "b", "rb"]:
 			var h := _Handle.new()
@@ -121,7 +137,21 @@ func chrome_height() -> float:
 	var hb: StyleBox = box.get_theme_stylebox("panel")
 	var pb: StyleBox = paper.get_theme_stylebox("panel")
 	var sep := float(box.get_child(1).get_theme_constant("separation"))
-	return hb.get_minimum_size().y + pb.get_minimum_size().y + header.get_combined_minimum_size().y + sep + 2.0
+	var h := hb.get_minimum_size().y + pb.get_minimum_size().y + header.get_combined_minimum_size().y + sep + 2.0
+	return h + tools.get_combined_minimum_size().y + sep if tools.visible else h
+
+
+## Najmniejsza szerokość, przy której treść się mieści (węziej gracz okna nie zwęzi – napisy nie są ucinane).
+func content_width() -> float:
+	var hb: StyleBox = box.get_theme_stylebox("panel")
+	return maxf(paper.get_combined_minimum_size().x, tools.get_combined_minimum_size().x if tools.visible else 0.0) + hb.get_minimum_size().x
+
+
+## Pasek narzędzi widać, gdy okno dotyczy istniejącej rzeczy gracza (UIWindows.refresh).
+func refresh_tools() -> void:
+	var on := ObjectTools.find(panel.object_id()) != null
+	if tools.visible != on:
+		tools.visible = on
 
 
 func desired_height() -> float:
@@ -152,6 +182,10 @@ func _on_header_input(event: InputEvent) -> void:
 			drag_ended.emit()
 		accept_event()
 	elif event is InputEventMouseMotion and _dragging:
+		if not ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT):
+			_dragging = false # puszczenie przycisku zginęło (poza oknem przeglądarki)
+			drag_ended.emit()
+			return
 		var mm := event as InputEventMouseMotion
 		drag_moved.emit(mm.global_position - _drag_from)
 		_drag_from = mm.global_position
@@ -172,6 +206,10 @@ func _on_handle_input(event: InputEvent, edge: String) -> void:
 			_resizing = ""
 		accept_event()
 	elif event is InputEventMouseMotion and _resizing == edge:
+		if not ((event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT):
+			_resizing = ""
+			resize_ended.emit(edge)
+			return
 		var mm := event as InputEventMouseMotion
 		resize_moved.emit(edge, mm.global_position - _resize_from)
 		_resize_from = mm.global_position

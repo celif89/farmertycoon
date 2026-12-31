@@ -40,6 +40,29 @@ body {
 			<p id="error"></p>
 			<noscript>Ta gra potrzebuje włączonego JavaScriptu.</noscript>
 		</div>
+		<script>
+// Płynność: Godot co klatkę pyta kartę graficzną „czy wycinanie jest włączone?” (getParameter(SCISSOR_TEST)). Takie pytanie każe
+// przeglądarce czekać, aż karta dokończy całą dotychczasową pracę (ok. 5 ms postoju w każdej klatce) – stąd szarpanie mimo
+// nudzącego się komputera. Odpowiedź znamy sami: zapamiętujemy ostatnie enable/disable.
+(() => {
+	const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
+	if (!P) return;
+	const SCISSOR = 0x0C11, known = new WeakMap();
+	const { enable, disable, getParameter } = P;
+	const note = (gl, on) => {
+		// po utracie grafiki przeglądarka zaczyna od stanu domyślnego – wtedy pytamy od nowa
+		if (!known.has(gl) && gl.canvas && gl.canvas.addEventListener) gl.canvas.addEventListener('webglcontextrestored', () => known.set(gl, null));
+		known.set(gl, on);
+	};
+	P.enable = function (cap) { if (cap === SCISSOR) note(this, true); return enable.call(this, cap); };
+	P.disable = function (cap) { if (cap === SCISSOR) note(this, false); return disable.call(this, cap); };
+	P.getParameter = function (what) {
+		if (what !== SCISSOR) return getParameter.call(this, what);
+		if (known.get(this) == null) note(this, getParameter.call(this, what));
+		return known.get(this);
+	};
+})();
+		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
 // Strona gry w przeglądarce (eksport Web z Godota): pasek wczytywania i polskie komunikaty o błędach.

@@ -5,6 +5,7 @@ extends UIPanel
 ## args: {treeId: drzewo do pokazania na górze listy}
 
 const P3 := preload("res://ui/panels/p3_common.gd")
+const ObjectTools := preload("res://ui/object_tools.gd")
 
 var head: Label
 var list: VBoxContainer
@@ -137,6 +138,8 @@ func refresh() -> void:
 			pr.disabled = J.eq(t.get("pruned"), year) or not prune_season
 			row.add_child(pr)
 		row.add_child(P3.look_button(ui, tid, 16.0))
+		for bt in ObjectTools.buttons(ui, tid, "tiny", true):
+			row.add_child(bt)
 
 	# ---- prace ----
 	P3.wipe(actions)

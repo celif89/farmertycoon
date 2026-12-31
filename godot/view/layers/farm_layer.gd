@@ -470,7 +470,7 @@ func _sync_beds(state: Dictionary) -> void:
 	var parts := PackedStringArray()
 	for farm in state.farms:
 		for b in farm.get("beds", []):
-			parts.append("%s:%s:%s:%d:%d:%d:%d:%d" % [b.id, b.get("soil"), b.get("crop"), roundi(float(b.get("growth", 0)) * 40.0), roundi(float(b.get("weeds", 0)) * 10.0),
+			parts.append("%s@%s,%s:%s:%s:%d:%d:%d:%d:%d" % [b.id, b.x, b.z, b.get("soil"), b.get("crop"), roundi(float(b.get("growth", 0)) * 40.0), roundi(float(b.get("weeds", 0)) * 10.0),
 				roundi(float(b.get("damage", 0)) * 10.0), roundi(float(b.get("overripe", 0)) * 5.0), roundi(float(b.get("moisture", 0)) * 6.0)])
 	var sig := "|".join(parts)
 	if sig == _bed_sig:
@@ -725,7 +725,9 @@ func _sync_meadows(state: Dictionary) -> void:
 	for farm in state.farms:
 		for m in farm.get("meadows", []):
 			parts.append("%s:%s:%d" % [farm.id, m.plotId, roundi(float(m.get("grass", 0.0)) * 12.0)])
-		parts.append("%d:%d:%d" % [farm.get("beds", []).size(), farm.get("buildings", []).size(), farm.get("coops", []).size()])
+		# trawa i siano omijają budynki i zagony – także przestawione
+		for o in farm.get("beds", []) + farm.get("buildings", []) + farm.get("coops", []):
+			parts.append("%s,%s,%s" % [o.x, o.z, o.get("rot", 0)])
 	var sig := "|".join(parts)
 	if sig != _meadow_sig:
 		_meadow_sig = sig

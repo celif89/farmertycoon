@@ -72,7 +72,9 @@ func new_game(options: Dictionary = {}) -> void:
 	if not opts.has("rivals"):
 		opts["rivals"] = "classic"
 	last_save = {}
-	_attach(Simulation.new_game(opts, data))
+	var s := Simulation.new_game(opts, data)
+	s.enable_region(opts.get("story", true) == true)
+	_attach(s)
 	started = true
 
 
@@ -92,7 +94,7 @@ func _attach(s: Simulation) -> void:
 const QUIET := ["henToNest", "henNesting", "henLeftNest", "eggLaid", "henAte", "xpGained", "roosterCrow", "animalMoved",
 	"livestockMoved", "workStarted", "workQueued", "dayStarted", "weatherChanged", "cloudy", "marketBatch", "henSad"]
 ## Ważne zdarzenia (jak IMPORTANT w src/main.js) – w dzienniku także dla innych gospodarstw.
-const IMPORTANT := ["levelUp", "rareHatched", "henBroody", "auctionAnnounced", "goalCompleted", "farmBankrupt", "tractorBroken",
+const IMPORTANT := ["levelUp", "rareHatched", "henBroody", "auctionAnnounced", "goalCompleted", "farmBankrupt", "tractorBroken", "storyTalk",
 	"calfBorn", "pigletsBorn", "helperQuit", "weatherDamage", "cropLost", "scenarioEnded"]
 
 
@@ -355,6 +357,7 @@ func load_text(text: String) -> String:
 	if r.has("error"):
 		return str(r.error)
 	last_save = r.save if r.save is Dictionary else {}
+	r.sim.enable_region() # etap 6.1: starsze zapisy też dostają sąsiednie wsie i zeszyt dziadka
 	_attach(r.sim)
 	started = true
 	return ""

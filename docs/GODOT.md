@@ -207,6 +207,18 @@ Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_tea
    Nowa mechanika tylko w Godocie, która zmienia przebieg gry, musi być wyłączona w przypadkach zgodności
    (opcja gry / dane) – wtedy test dalej pilnuje całej przeniesionej części.
 
+## Etap 6.1 – okolica i fabuła (tylko Godot)
+- Włącza je `Simulation.enable_region(fabuła)` – woła je `Game` przy nowej grze i po wczytaniu. Test zgodności, raport balansu i scenariusze
+  tego nie robią, więc stan i losowość są wtedy co do bitu jak w JS. Wersja zapisu bez zmian (dodatkowe klucze `state.region`, `farm.region`, `farm.story`).
+- `sim/region.gd` + `data/region.json`: cztery wsie z własnymi cenami (`likes`), nasyceniem kategorii (`purse`, odnawia się co dzień), „brakuje towaru”
+  (`need`), pojazdami i wagami. Cena wsi = cena odniesienia u nas (`Trade.reference_price`) × gust × nasycenie × umowy z fabuły.
+  Polecenia `sendTrip`, `buyVehicle`, `setRoute`; zdarzenia `tripStarted/Arrived/Returned`, `regionNeed`, `routeSkipped`. Pieniądze przychodzą po powrocie.
+- Nowa wieś = wpis w `region.json` (+ `order`) i osoba w `story.json → people`. Nowy pojazd = wpis + model w `view/models/transport.gd` + `trips_layer.gd`.
+- `sim/story.gd` + `data/story.json`: rozdział = `when` (kiedy), `intro` (kwestie), opcjonalny `choice` (koszt, reputacja, `flag`, `mods`), `goal` (`trip`/`sell`),
+  `outro` (`if`/`ifNot` = flaga z wyboru), `page` (kartka), `reward`. **Nowe rozdziały dopisuj na końcu listy** – kto skończył fabułę, dostanie je sam.
+  Stałe nagrody i skutki wyborów to `farm.mods` (`regionPrice:<wieś>`, `regionBuy:<wieś>`, `vehiclePrice:<pojazd>`, zwykłe parametry), nie `if`-y.
+- Testy: `tests/test_region.gd`, `tests/ui/test_region_panels.gd` (cała fabuła klikana przyciskami). F9 → „Okolica i fabuła”.
+
 ## Płynność w przeglądarce (co ją psuło i czego pilnować)
 - **Pytania do karty graficznej**: Godot co klatkę woła `getParameter(SCISSOR_TEST)`, co zatrzymuje grę do końca pracy karty (ok. 5 ms).
   `web/shell.html` odpowiada z pamięci (nakładka na `enable/disable/getParameter`).

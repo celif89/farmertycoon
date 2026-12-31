@@ -4,6 +4,17 @@ extends RefCounted
 ## Kody błędów symulacji → polskie zdania (test: tests/ui/test_ui_texts.gd – każdy kod z godot/sim ma tekst).
 
 const ERRORS := {
+	"regionClosed": "Do sąsiednich wsi pojedziesz od 2. poziomu.",
+	"unknownVillage": "Nie ma takiej wsi w okolicy.",
+	"noVehicle": "Nie masz takiego pojazdu.",
+	"vehicleBusy": "Ten pojazd jest teraz w drodze. Poczekaj, aż wróci.",
+	"regionNight": "O tej porze nikt nie kupuje. Wyjazdy od 5:00 do 17:00.",
+	"noStorageRoom": "Tyle nie zmieści się w twoich magazynach.",
+	"tripEmpty": "Pojazd jest pusty – zapakuj coś na sprzedaż albo wybierz zakupy.",
+	"tripTooHeavy": "Za ciężko! Zdejmij trochę towaru albo weź większy pojazd.",
+	"routeEmpty": "Wybierz dni i co najmniej jeden towar na stały kurs.",
+	"noTalk": "Teraz nikt nie czeka na rozmowę.",
+	"needChoice": "Najpierw wybierz odpowiedź.",
 	"nestEmpty": "W gnieździe nie ma jajek.",
 	"shopLimit": "Krysia ma już dość jajek na dziś. Spróbuj jutro albo na targu!",
 	"locked": "To jeszcze zablokowane – odblokuj w Rozwoju gospodarstwa (🌳) albo zdobądź wyższy poziom.",
@@ -310,7 +321,7 @@ static func animal_status(a: Dictionary, data: Dictionary, coop: Variant, minute
 	return {"text": "🙂 zaraz coś zje", "cls": ""}
 
 
-const ORIGIN_NAMES := {"start": "od początku gry", "shop": "kupiona u Krysi", "hatch": "wykluta w gospodarstwie", "collector": "od kolekcjonera", "migrated": "z dawnego stada"}
+const ORIGIN_NAMES := {"start": "od początku gry", "shop": "kupiona u Krysi", "hatch": "wykluta w gospodarstwie", "collector": "od kolekcjonera", "migrated": "z dawnego stada", "gift": "prezent od przyjaciół dziadka"}
 
 const ACTIVITY_NAMES := {"out": "na wybiegu", "toNest": "idzie do gniazda", "nesting": "znosi jajko", "sleeping": "śpi w kurniku", "brooding": "wysiaduje jajka", "roof": "na dachu kościoła!"}
 

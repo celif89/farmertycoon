@@ -8,6 +8,7 @@ const FILES: Array[String] = [
 	"balance", "items", "animals", "buildings", "villages", "map", "progression", "skills", "difficulty", "events",
 	"ai", "breeds", "orders", "stats", "crops", "weather", "livestock", "machines", "town", "development",
 	"rabbits", "bees", "orchard", "starts", "worldgen", "scenarios", "automation",
+	"region", "story", # etap 6.1 (tylko Godot)
 ]
 
 static var _game_data: Dictionary = {}

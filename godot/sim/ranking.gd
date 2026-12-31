@@ -73,6 +73,10 @@ static func farm_wealth(data: Dictionary, farm, state = null) -> float:
 			v += J.nz(levels[int(i)].get("cost"), 0.0) * 0.6
 			i += 1.0
 	v += Machines.machines_value(data, farm)
+	# etap 6.1: wóz i busik – połowa ceny (jak narzędzia)
+	if farm.get("region") is Dictionary:
+		for id in farm.region.vehicles:
+			v += data.region.vehicles[id].price * 0.5
 	if state != null and J.truthy(state.get("town")):
 		for item in Storage.STORE_ITEMS:
 			v += J.nz(inv.get(item), 0.0) * Storage.quick_sale_price(state, data, item)

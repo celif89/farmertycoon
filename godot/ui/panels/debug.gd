@@ -71,6 +71,10 @@ func build(b: VBoxContainer) -> void:
 		["🏆 Wygraj scenariusz", func() -> void: DH.scenario_end(ui, "win")],
 		["❌ Przegraj scenariusz", func() -> void: DH.scenario_end(ui, "lose")],
 	])
+	_row(section("🗺️ Okolica i fabuła (etap 6)"), [
+		["📓 Fabuła: następny krok", func() -> void: DH.story_step(ui)],
+		["🚐 Wszystkie pojazdy, kursy wracają", func() -> void: DH.region_ready(ui)],
+	])
 	var s4 := section("🎲 Zdarzenia")
 	var evs: Array = []
 	for id in d.events.defs:

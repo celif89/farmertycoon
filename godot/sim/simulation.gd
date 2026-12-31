@@ -10,6 +10,9 @@ extends RefCounted
 ## Boty (gospodarstwa „ai”) co minutę sprawdzają, czy to pora ich decyzji, i wysyłają
 ## polecenia przez ten sam dispatch co gracz.
 
+const Region := preload("res://sim/region.gd")
+const Story := preload("res://sim/story.gd")
+
 var state: Dictionary
 var data: Dictionary
 ## Sterowanie gospodarstwem gracza przez bota (raport balansu, test zgodności): {"farmId", "profile"} albo null.
@@ -41,6 +44,19 @@ static func from_save(text: Variant, p_data: Dictionary = {}) -> Dictionary:
 	if save == null or (save is Dictionary and save.has("error")):
 		return {"error": save.error if save is Dictionary else "Nie udało się wczytać zapisu."}
 	return {"sim": Simulation.new(save.state, d), "save": save}
+
+
+## Etap 6.1 (tylko Godot): włącza region (sąsiednie wsie) i fabułę – w nowej grze i we wczytanym zapisie. Nie dotyczy
+## scenariuszy (mają własne cele i termin). story = false: nowa gra bez fabuły (można ją włączyć później w zeszycie).
+## Testy zgodności z wersją JS tego nie wołają, więc przebieg gry wzorcowej się nie zmienia.
+func enable_region(story: bool = true) -> void:
+	var m: Variant = state.get("mode")
+	var kind: String = str(m.get("type", "free")) if m is Dictionary else "free"
+	if kind == "scenario":
+		return
+	Region.ensure(state, data)
+	if kind != "sandbox":
+		Story.ensure(state, data, story)
 
 
 func to_save(extra: Variant = null) -> String:

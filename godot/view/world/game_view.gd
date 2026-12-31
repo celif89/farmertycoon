@@ -23,7 +23,7 @@ const SYNC_EVENTS := [
 	"orderDone", "animalMoved", "coopUpgraded", "coopBuilt", "upgradeBought", "chickGrown", "broodHatched",
 	"incubatorHatched", "animalSold", "buildingBuilt", "buildingUpgraded", "livestockBought", "livestockSold",
 	"livestockMoved", "calfGrown", "pigletsWeaned", "bedBuilt", "bedRemoved", "calfBorn", "pigletsBorn",
-	"machineBought", "objectMoved", "objectRemoved", "fieldLaidOut", "meadowSet", "rareHatched", "fieldWorkDone", "weatherDamage", "cropLost",
+	"machineBought", "tripStarted", "tripReturned", "objectMoved", "objectRemoved", "fieldLaidOut", "meadowSet", "rareHatched", "fieldWorkDone", "weatherDamage", "cropLost",
 ]
 
 ## Warstwy w kolejności aktualizacji. Brakujący plik (jeszcze nieprzeniesiony) jest pomijany.
@@ -37,6 +37,7 @@ const LAYER_SCRIPTS := [
 	["farm", "res://view/layers/farm_layer.gd"], # budynki gospodarskie, zagony, łąki, krowy, świnie, ciągnik, pogoda
 	["branches", "res://view/layers/branches_layer.gd"], # króliki, ule i pszczoły, drzewa, cechy działki, resztki, rój
 	["traffic", "res://view/layers/traffic_layer.gd"], # pojazdy na drogach
+	["trips", "res://view/layers/trips_layer.gd"], # kursy do sąsiednich wsi (rower, wóz, busik)
 	["villagers", "res://view/layers/villagers_layer.gd"], # mieszkańcy, gospodarze, pomocnicy
 ]
 

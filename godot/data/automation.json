@@ -46,7 +46,7 @@
   },
   "routine": {
     "_opis": "Pomiar (4d): które polecenia gracza to rutyna (codzienne obejście), a które decyzje. Reszta poleceń = decyzja. fieldWork liczy się jako rutyna tylko dla akcji z routineFieldActions. Polecenia pomocników, maszyn i obchodu (byHelper, byMachine, byRound) nie liczą się – sam obchód to jedna akcja rutynowa.",
-    "commands": ["collectEggs", "fillFeeder", "refillWater", "cleanCoop", "milk", "feedTrough", "waterBuilding", "cleanBuilding", "collectScraps", "feedBees", "waterBees", "setEntrance", "inspectHive", "farmRound"],
+    "commands": ["collectEggs", "fillFeeder", "refillWater", "cleanCoop", "milk", "feedTrough", "waterBuilding", "cleanBuilding", "collectScraps", "feedBees", "waterBees", "setEntrance", "inspectHive", "farmRound", "sendTrip"],
     "routineFieldActions": ["water", "weed"],
     "ignore": ["setHelperTasks", "setHelperWage", "setAutoSell", "marketSetPrice", "helperRefuse", "eventChoice", "setDifficulty"],
     "historyDays": 60

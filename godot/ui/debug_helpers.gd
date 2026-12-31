@@ -191,3 +191,32 @@ static func give_breed(ui: Node, breed: String) -> void:
 		return
 	SimState.create_animal(Game.sim.state, Game.data, p, p.coops[0].id, {"breed": breed, "origin": "collector"})
 	_sync(ui)
+
+
+## Etap 6.1: fabuła o krok dalej (czekanie → rozmowa, cel → rozmowa z nagrodą).
+static func story_step(ui: Node) -> void:
+	var farm: Dictionary = Game.sim.player()
+	var S: Variant = farm.get("story")
+	if not S is Dictionary or not J.truthy(S.on) or S.phase == "end":
+		ui.toast("📓 Fabuła jest wyłączona albo już skończona.")
+		return
+	if S.phase == "goal":
+		S.phase = "outro"
+	elif S.phase == "wait":
+		farm.level = maxf(farm.level, 2.0)
+		S.phase = "intro"
+	ui.open_panel("story_talk")
+
+
+## Etap 6.1: wszystkie pojazdy i kursy z powrotem w domu.
+static func region_ready(ui: Node) -> void:
+	var farm: Dictionary = Game.sim.player()
+	if not farm.get("region") is Dictionary:
+		return
+	for id in Game.data.region.vehicles.order:
+		if not farm.region.vehicles.has(id):
+			farm.region.vehicles.append(id)
+	for t in farm.region.trips:
+		t.end = Game.sim.state.time.minute + 1.0
+	_sync(ui)
+	ui.toast("🗺️ Masz wszystkie pojazdy, a kursy zaraz wracają.", "good")

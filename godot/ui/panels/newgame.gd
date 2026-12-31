@@ -19,6 +19,12 @@ const RIVALS := [
 	{"id": "random", "icon": "🎲", "name": "Losowi sąsiedzi", "desc": "Dwoje gospodarzy z okolicy – losowe imiona, charaktery i starty."},
 ]
 
+## Etap 6.1: fabuła „Zeszyt dziadka” (tylko swobodna gra).
+const STORY := [
+	{"id": true, "icon": "📓", "name": "Z fabułą", "desc": "Zeszyt dziadka: stare sprawy, przyjaciele z sąsiednich wsi i ich kartki. Bez terminów, w swoim tempie."},
+	{"id": false, "icon": "🌾", "name": "Bez fabuły", "desc": "Samo gospodarowanie. Fabułę można włączyć później w grze."},
+]
+
 var opt := {}
 var custom := {}
 var progress := {}
@@ -29,6 +35,8 @@ var mode_cards := {}
 var start_cards := {}
 var diff_cards := {}
 var rival_cards := {}
+var story_cards := {}
+var story_box: Control
 var scen_cards := {}
 var start_box: Control
 var village_box: Control
@@ -81,7 +89,7 @@ func build(b: VBoxContainer) -> void:
 	if scen_pick == null and unlocked.size() > 0:
 		scen_pick = unlocked[0]
 	opt = {"mode": args.get("mode", "free"), "start": d.starts.default, "code": WorldText.random_code(d), "difficulty": d.difficulty.default,
-		"rivals": "classic", "scenario": scen_pick, "sandboxCash": float(d.scenarios.sandbox.cash.default)}
+		"rivals": "classic", "story": true, "scenario": scen_pick, "sandboxCash": float(d.scenarios.sandbox.cash.default)}
 	for l in d.difficulty.levels:
 		if l.id == d.difficulty.default:
 			custom = (l.params as Dictionary).duplicate()
@@ -253,6 +261,18 @@ func build(b: VBoxContainer) -> void:
 		c.add_line(r.desc, "Note", 12)
 		rival_cards[rid] = c
 
+	# ---- fabuła ----
+	var fs := section("Fabuła", b)
+	story_box = _outer(fs)
+	var fg := _grid(fs, 220.0)
+	for r in STORY:
+		var on: bool = r.id
+		var c := _card(fg, func() -> void: _pick("story", on))
+		c.add_line(r.icon, "", 26)
+		c.add_line(r.name, "Bold")
+		c.add_line(r.desc, "Note", 12)
+		story_cards[on] = c
+
 	# ---- start ----
 	var foot := UIKit.boxed(b, "Inset")
 	var fv := VBoxContainer.new()
@@ -330,7 +350,7 @@ func _go() -> void:
 		base.merge({"mode": "sandbox", "start": opt.start, "code": code, "sandboxCash": opt.sandboxCash}, true)
 		ui.start_new_game(base)
 	else:
-		base.merge({"mode": "free", "start": opt.start, "code": code, "rivals": opt.rivals}, true)
+		base.merge({"mode": "free", "start": opt.start, "code": code, "rivals": opt.rivals, "story": opt.story}, true)
 		ui.start_new_game(base)
 
 
@@ -345,6 +365,8 @@ func _sync() -> void:
 		diff_cards[id].set_selected(id == opt.difficulty)
 	for id in rival_cards:
 		rival_cards[id].set_selected(id == opt.rivals)
+	for id in story_cards:
+		story_cards[id].set_selected(id == opt.story)
 	for id in scen_cards:
 		scen_cards[id].set_selected(id == opt.scenario)
 	custom_box.modulate.a = 1.0 if opt.difficulty == "custom" else 0.55
@@ -352,6 +374,7 @@ func _sync() -> void:
 	village_box.visible = m != "scenario"
 	diff_box.visible = m != "scenario"
 	rival_box.visible = m == "free"
+	story_box.visible = m == "free"
 	cash_box.visible = m == "sandbox"
 	scen_box.visible = m == "scenario"
 	cash_val.text = UITexts.zl(opt.sandboxCash)

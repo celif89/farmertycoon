@@ -7,6 +7,8 @@ extends Control
 
 const UISettings := preload("res://ui/settings.gd")
 const Estate := preload("res://ui/estate.gd")
+const Region := preload("res://sim/region.gd")
+const Story := preload("res://sim/story.gd")
 
 var ui: Node
 var bar: PanelContainer
@@ -34,6 +36,8 @@ var goal_head: Label
 var goal_title: Label
 var goal_bar: ProgressBar
 var goal_block: VBoxContainer
+var story_block: VBoxContainer
+var story_line: Label
 var events_line: VBoxContainer
 var market_line: Label
 var orders_list: VBoxContainer
@@ -186,6 +190,8 @@ func _build_bar() -> void:
 	_btn("field", "🌾", "Pole – zagony, łąki, kolejka prac (P)", func() -> void: ui.toggle_panel("field"))
 	_btn("farm", "🏡", "Gospodarstwo – magazyny, mleko, pogoda, budynki (G)", func() -> void: ui.toggle_panel("farm"))
 	_btn("town", "🏘️", "Miasteczko – skup, paliwo, maszyny (M)", func() -> void: ui.toggle_panel("town"))
+	_btn("region", "🗺️", "Okolica – sąsiednie wsie, ceny i wysyłka towaru (N)", func() -> void: ui.toggle_panel("region"))
+	_btn("story", "📓", "Zeszyt dziadka – fabuła (Z)", func() -> void: ui.events.call("open_story"))
 	_btn("helper", "👨‍🌾", "Pomocnicy", func() -> void: ui.toggle_panel("helper"))
 	# króliki, świnka, pasieka, sad i kojec otwierają się z rzędu „dobytek” (te same znaki – bez podwójnych przycisków)
 	for bb in [["garden", "🥕", "Ogródek – grządki, podlewanie, zbiór"], ["stand", "🧺", "Stoisko przy drodze"]]:
@@ -252,6 +258,16 @@ func _build_side() -> void:
 	goal_block.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and ui.mode() == "scenario":
 			ui.open_scenario())
+	story_block = _side_block(side_body, "Zeszyt dziadka")
+	story_line = UIKit.para("", "")
+	story_line.add_theme_font_size_override("font_size", 13)
+	story_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	story_block.add_child(story_line)
+	story_block.mouse_filter = Control.MOUSE_FILTER_STOP
+	story_block.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	story_block.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			ui.events.call("open_story"))
 	events_line = VBoxContainer.new()
 	side_body.add_child(events_line)
 	var mk := _side_block(side_body, "Targ")
@@ -609,6 +625,7 @@ func _update() -> void:
 	_variation(btns.town, "HudButton" if Town.is_town_open(st, d) else "HudButtonDim")
 	_show(btns.helper, farm.get("helpers", []).size() > 0 or Progression.is_unlocked(d, farm, "helper"))
 	_update_branches(st, d, farm)
+	_update_story(st, d, farm)
 	# tryb gry (etap 5): scenariusz / piaskownica
 	var m: String = ui.mode()
 	_update_mode(st, d, m)
@@ -706,6 +723,22 @@ func _update_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 		var b: Button = branch_btns[k]
 		_show(b, show[k])
 		_variation(b, "HudButtonGlow" if k == "garden" and ready else "HudButton")
+
+
+## Etap 6.1: okolica (🗺️) i fabuła (📓 świeci, gdy ktoś czeka na rozmowę; w „Na dziś” – cel z zeszytu).
+func _update_story(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
+	_show(btns.region, Region.is_open(st, d, farm))
+	_variation(btns.region, "HudButtonActive" if farm.get("region") is Dictionary and farm.region.trips.size() > 0 else "HudButton")
+	var S: Variant = Story.running(farm)
+	var talk: bool = S != null and ["intro", "outro"].has(S.phase)
+	_show(btns.story, S != null and (S.phase != "wait" or S.done.size() > 0))
+	_variation(btns.story, "HudButtonGlow" if talk else "HudButton")
+	var g: Variant = Story.goal_progress(d, farm)
+	_show(story_block, talk or g is Dictionary)
+	if talk:
+		UIKit.set_text(story_line, "💬 Ktoś chce z tobą porozmawiać")
+	elif g is Dictionary:
+		UIKit.set_text(story_line, "%s%s" % [g.text, " – %s" % UITexts.zl(g.value) if g.money else ""])
 
 
 func _update_mode(st: Dictionary, d: Dictionary, m: String) -> void:

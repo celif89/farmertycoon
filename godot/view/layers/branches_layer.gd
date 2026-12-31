@@ -589,6 +589,7 @@ func _sync_scraps(state: Dictionary) -> void:
 		badge.add_child(spr)
 		var lbl := Label3D.new()
 		lbl.text = "Resztki ×%d" % n if n > 1 else "Resztki!"
+		lbl.font = UITheme.font("extrabold")
 		lbl.font_size = 32 if n > 1 else 40
 		lbl.pixel_size = 1.6 / 256.0
 		lbl.offset = Vector2(36 if n > 1 else 30, 0)

@@ -115,7 +115,7 @@ static func make_badge(kind: String) -> Node3D:
 	else:
 		l.font_size = 52 if kind != "feed" else 54
 		l.text = look[2]
-	l.font = _bold_font()
+	l.font = UITheme.font("extrabold")
 	root.add_child(l)
 	root.set_meta("label", l)
 	return root
@@ -124,18 +124,6 @@ static func make_badge(kind: String) -> Node3D:
 static func set_badge_text(badge: Node3D, text: String) -> void:
 	var l: Label3D = badge.get_meta("label")
 	l.text = text
-
-
-static var _font: Font = null
-
-
-static func _bold_font() -> Font:
-	if _font == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["Nunito", "Trebuchet MS", "DejaVu Sans", "Sans-Serif"])
-		f.font_weight = 800
-		_font = f
-	return _font
 
 
 ## Smutna chmurka nad głodną kurą: trzy kłębki, oczka, smutna minka i krople deszczu (0,5 m szerokości).

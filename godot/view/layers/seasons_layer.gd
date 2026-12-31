@@ -14,7 +14,7 @@ const LEAVES_SHADER := preload("res://view/world_parts/leaves.gdshader")
 const LOOKS := [
 	{"foliage": [0.98, 1.1, 0.85], "ground": [1.0, 1.07, 0.92], "rust": 0.0, "snow": 0.0, "flowers": 1.0, "leaves": 0.0, "snowfall": 0.0, "ice": 0.0},
 	{"foliage": [1.05, 1.0, 0.85], "ground": [1.04, 1.0, 0.86], "rust": 0.0, "snow": 0.0, "flowers": 0.8, "leaves": 0.0, "snowfall": 0.0, "ice": 0.0},
-	{"foliage": [1.75, 0.98, 0.42], "ground": [1.18, 0.98, 0.66], "rust": 0.85, "snow": 0.0, "flowers": 0.15, "leaves": 1.0, "snowfall": 0.0, "ice": 0.0},
+	{"foliage": [1.75, 0.98, 0.42], "ground": [1.12, 0.95, 0.74], "rust": 0.85, "snow": 0.0, "flowers": 0.15, "leaves": 1.0, "snowfall": 0.0, "ice": 0.0},
 	{"foliage": [0.8, 0.74, 0.64], "ground": [0.92, 0.94, 0.98], "rust": 0.3, "snow": 0.92, "flowers": 0.0, "leaves": 0.0, "snowfall": 1.0, "ice": 1.0},
 ]
 ## Siła wiatru wg pogody dnia (w JS stała 1 – tu żywiej: burza szarpie drzewami, w upał cisza).
@@ -67,13 +67,15 @@ func update(ctx: Dictionary) -> void:
 	var dps := float(data.get("balance", {}).get("time", {}).get("daysPerSeason", 10.0))
 	var l := season_look(cal, float(ctx.get("hour", 12.0)), dps)
 	look = l
+	if view != null and view.day_night != null:
+		view.day_night.snow = l.snow
 	RenderingServer.global_shader_parameter_set("snow_amount", l.snow)
 	RenderingServer.global_shader_parameter_set("foliage_tint", Color(l.foliage[0], l.foliage[1], l.foliage[2]))
 	RenderingServer.global_shader_parameter_set("ground_tint", Color(l.ground[0], l.ground[1], l.ground[2]))
 	RenderingServer.global_shader_parameter_set("autumn_rust", l.rust)
 	# śnieg lekko niebieski w nocy, ciepły o zachodzie
 	var night := float(ctx.get("night", 0.0))
-	RenderingServer.global_shader_parameter_set("snow_color", Color(0.93, 0.95, 0.98).lerp(Color(0.78, 0.84, 0.95), night * 0.5))
+	RenderingServer.global_shader_parameter_set("snow_color", Color(0.88, 0.91, 0.96).lerp(Color(0.78, 0.84, 0.95), night * 0.5))
 
 	# pogoda dnia: wiatr i siła opadu śniegu
 	var wtype := ""

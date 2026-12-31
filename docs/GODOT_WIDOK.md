@@ -32,6 +32,15 @@ mgłą oddalenia, rozmyciem brzegów kadru (tilt-shift), wiatrem w liściach i �
 | `game/debug_tools.gd` (`DebugTools`) | Narzędzia F9: `big_farm`, `all_branches`, `give_tractor`, `grow`, `weather`, `skip_to_season_day`, `level`. |
 | `tests/tools/shot.gd` | Zrzut ekranu gry z parametrami (pora roku, godzina, rozbudowane gospodarstwo…) – opis w pliku. |
 
+### Powierzchnie i roślinność
+- **Rodzaj powierzchni siedzi w kanale alfa koloru**, wzór rysuje `toy.gdshader` z położenia bryły (bez UV, przeżywa scalanie):
+  `Pal.tiles` (dachówka), `Pal.planks` (deski poziome), `Pal.boards` (pionowe), `Pal.plaster` (tynk), `Pal.brick` (cegła). Działa tylko na bryłach
+  przyjmujących śnieg (`Mat.of`). `Parts.gable_roof` kryje dach dachówką sam (`"plain": true` – gładki), `Parts.box` z kolorem ściany ma cień przy ziemi (`Geo.wall`).
+- Szum `assets/textures/noise.png` (`scripts/noise-texture.py`, `Mat.noise()`); materiał z własnym shaderem: `Mat.shader(SHADER, {...})`.
+- Łąka `ground.gdshader`: gładka siatka, alfa wierzchołka = ile trawy. Kępki (`grass.gdshader`) biorą barwę z tej samej funkcji `meadow_tone`, więc wyrastają z ziemi.
+- Drogi i wybiegi `road.gdshader`: UV.x w poprzek (±1 = brzeg rozpływa się w trawie), UV.y wzdłuż; `lanes = 0` – sama ziemia bez kolein.
+- Korony drzew `Nature._crown`: obłoki z malowanym światłem (dół ciemny, góra jasna); drzewa i krzewy w kawałkach mapy (niewidoczne się nie rysują).
+
 ## Kontrakt warstwy
 ```gdscript
 extends ViewLayer

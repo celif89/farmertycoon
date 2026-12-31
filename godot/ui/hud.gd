@@ -314,8 +314,8 @@ func _build_camera() -> void:
 		cam_box.add_child(b)
 		if touch_only:
 			cam_touch.append(b)
-	cam.call("＋", "Przybliż", func() -> void: _camera("zoom_by", 0.7), true)
-	cam.call("－", "Oddal", func() -> void: _camera("zoom_by", 1.4), true)
+	cam.call("+", "Przybliż", func() -> void: _camera("zoom_by", 0.7), true)
+	cam.call("−", "Oddal", func() -> void: _camera("zoom_by", 1.4), true)
 	cam.call("↺", "Obróć w lewo (Q)", func() -> void: _camera("rotate_by", -1), true)
 	cam.call("↻", "Obróć w prawo (E)", func() -> void: _camera("rotate_by", 1), true)
 	cam.call("🏠", "Do mojego gospodarstwa", func() -> void: ui.focus_home(), true)

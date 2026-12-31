@@ -2,6 +2,8 @@ extends RefCounted
 ## Teksty o wsi i scenariuszach używane w kilku oknach (newgame.js: describeLines, worldLines, daysText, starsNode, randomCode, copyText).
 ## Użycie: const WorldText := preload("res://ui/world_text.gd")
 
+const WebBridge := preload("res://game/web_bridge.gd")
+
 
 ## Losowy kod wsi (losowość interfejsu – symulacja dostaje gotowy kod).
 static func random_code(data: Dictionary) -> String:
@@ -83,6 +85,9 @@ static func fill_lines(parent: Control, lines: Array) -> void:
 
 ## Kopiowanie do schowka. false – na tym urządzeniu się nie da.
 static func copy_text(text: String) -> bool:
+	if WebBridge.active():
+		WebBridge.copy(text)
+		return true
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD):
 		return false
 	DisplayServer.clipboard_set(text)

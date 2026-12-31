@@ -34,6 +34,13 @@ var cam_attr: CameraAttributesPractical
 ## 0 w dzień, 1 w głęboką noc (dla innych warstw: latarnie, świetliki, ludzie wracają do domów).
 var night_factor := 0.0
 var canonical_hour := 12.0
+## Mnożniki siły światła (zależą od sposobu rysowania).
+var _sun_k := 0.92
+var _ambient_k := 0.42
+var _night_k := 1.0 # rozjaśnienie nocy
+var _lamp_k := 1.0 # okna i latarnie
+## Ile śniegu leży (0..1, ustawia warstwa pór roku) – białe pola odbijają światło, więc słońce świeci słabiej.
+var snow := 0.0
 var _lamps: Array = [] # materiały latarni (świecą nocą)
 var _lamp_lights: Array = []
 
@@ -69,8 +76,15 @@ func _ready() -> void:
 	env.fog_sky_affect = 0.0
 	# kolory jak na malowanej makiecie
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.22
-	env.adjustment_contrast = 1.1
+	env.adjustment_saturation = 1.1
+	env.adjustment_contrast = 1.06
+	# przeglądarka i stary sprzęt (Compatibility): światła dodają się tam w innym miejscu i obraz wychodzi jaśniejszy
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		_sun_k = 0.44
+		_ambient_k = 0.38
+		_night_k = 1.45
+		_lamp_k = 0.42
+		env.adjustment_saturation = 1.0
 	world_env = WorldEnvironment.new()
 	world_env.environment = env
 	cam_attr = CameraAttributesPractical.new()
@@ -81,10 +95,10 @@ func _ready() -> void:
 	sun.name = "Sun"
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.shadow_blur = 1.6
+	sun.shadow_blur = 1.2
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
-	sun.light_angular_distance = 1.2 # miękkie brzegi cieni
+	sun.light_angular_distance = 0.0 # miękkość daje shadow_blur – półcień z odległości ziarnił na płotach
 	add_child(sun)
 	moon = DirectionalLight3D.new()
 	moon.name = "Moon"
@@ -108,10 +122,24 @@ func apply_quality(q: int) -> void:
 	sun.shadow_enabled = true
 	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096][quality], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][quality])
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if quality == 0 or (quality == 1 and OS.has_feature("web")) else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	if OS.has_feature("web"):
+		_web_resolution()
 	cam_attr.dof_blur_far_enabled = quality >= 1
 	cam_attr.dof_blur_near_enabled = quality >= 1
 	cam_attr.dof_blur_amount = 0.06
 	env.glow_enabled = quality >= 1
+
+
+## Przeglądarka: ekrany Retina (Mac, iPad) mają 2–3 piksele na punkt – świat 3D liczymy w mniejszej rozdzielczości i z tańszym
+## wygładzaniem krawędzi, interfejs zostaje ostry.
+func _web_resolution() -> void:
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var dpr := maxf(1.0, DisplayServer.screen_get_scale())
+	vp.scaling_3d_scale = clampf([1.0, 1.4, 2.0][quality] / dpr, 0.5, 1.0)
+	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][quality]
 
 
 func add_lantern(lamp_material: Material, pos: Vector3) -> void:
@@ -169,14 +197,17 @@ func update_sky(real_hour: float, focus: Vector3, view_size: float, season: Dict
 	sky_mat.sky_top_color = sky_c.darkened(0.18)
 	sky_mat.sky_horizon_color = fog_c.lightened(0.08)
 	sky_mat.ground_horizon_color = fog_c
-	sky_mat.ground_bottom_color = _mix(a.hemiGround, b.hemiGround, t)
+	# za krawędzią mapy – jasna mgiełka, makieta „unosi się” na niebie
+	sky_mat.ground_bottom_color = fog_c.lerp(sky_c, 0.6)
 	env.fog_light_color = fog_c
 	sun.light_color = _mix(a.sun, b.sun, t)
-	sun.light_energy = lerpf(a.sunI, b.sunI, t) * 0.72
+	sun.light_energy = lerpf(a.sunI, b.sunI, t) * _sun_k * (1.0 - 0.38 * snow)
 	var hemi_sky := _mix(a.hemiSky, b.hemiSky, t)
 	var hemi_ground := _mix(a.hemiGround, b.hemiGround, t)
-	env.ambient_light_color = hemi_sky.lerp(hemi_ground, 0.35)
-	env.ambient_light_energy = lerpf(a.hemiI, b.hemiI, t) * 0.42
+	# na śniegu cienie są niebieskawe, a słońce cieplejsze
+	env.ambient_light_color = hemi_sky.lerp(hemi_ground, 0.35 * (1.0 - snow)).lerp(Color(0.62, 0.74, 1.0), 0.55 * snow)
+	sun.light_color = sun.light_color.lerp(Color(1.0, 0.88, 0.7), 0.5 * snow)
+	env.ambient_light_energy = lerpf(a.hemiI, b.hemiI, t) * _ambient_k * (1.0 - 0.12 * snow)
 
 	# słońce: wschód ok. 5:30 na wschodzie, zachód ok. 20:30 na zachodzie (jak w JS)
 	var day_t := (hour - 5.5) / 15.0
@@ -193,6 +224,7 @@ func update_sky(real_hour: float, focus: Vector3, view_size: float, season: Dict
 	var night := 1.0 - VRand.smoothstep(5.2, 6.8, hour) + VRand.smoothstep(19.6, 21.2, hour)
 	night_factor = clampf(night, 0.0, 1.0)
 	moon.light_energy = night_factor * 0.35
+	env.ambient_light_energy *= lerpf(1.0, _night_k, night_factor)
 	sun.shadow_enabled = night_factor < 0.95
 
 	# okna: różne grupy zapalają/gaszą się o różnych porach
@@ -204,11 +236,11 @@ func update_sky(real_hour: float, focus: Vector3, view_size: float, season: Dict
 		if i == 2 and hour < 0.6:
 			v = 1.0 - VRand.smoothstep(0.3, 0.6, hour)
 		var m: ShaderMaterial = wins[i]
-		m.set_shader_parameter("emission_energy", v * 2.2)
+		m.set_shader_parameter("emission_energy", v * 2.2 * _lamp_k)
 		m.set_shader_parameter("albedo", Pal.col(0x9fc6d8).lerp(Pal.col(0x5a6a8a), night_factor * (1.0 - v)))
 	for lm in _lamps:
 		if lm is ShaderMaterial:
-			(lm as ShaderMaterial).set_shader_parameter("emission_energy", night_factor * 2.5)
+			(lm as ShaderMaterial).set_shader_parameter("emission_energy", night_factor * 2.5 * _lamp_k)
 	for l in _lamp_lights:
 		(l as OmniLight3D).light_energy = night_factor * 1.6
 

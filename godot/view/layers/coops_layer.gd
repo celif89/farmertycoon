@@ -11,6 +11,7 @@ extends ViewLayer
 ##   show_ghost(kind, pos, rot, valid) / hide_ghost() – sam duch; update_ghost(point, rot, kind) – duch + sprawdzenie
 ##   miejsca jak w JS (siatka, działka gracza, Land.can_place) → {pos, plotId, valid, reason}
 
+const Terrain := preload("res://view/world_parts/terrain.gd")
 const CoopModels := preload("res://view/models/coop.gd")
 const Badges := preload("res://view/hens_parts/badges.gd")
 const MeshUtil := preload("res://view/hens_parts/mesh_util.gd")
@@ -126,7 +127,8 @@ func _build(farm: Dictionary, coop: Dictionary, is_player: bool) -> Dictionary:
 	# wydeptana ziemia wybiegu – siatka dopasowana do terenu (w JS płaska płyta)
 	var dirt := MeshInstance3D.new()
 	dirt.mesh = _dirt_mesh(rx0 + 0.2, rz0 + 0.2, rx1 - 0.2, rz1 - 0.2)
-	dirt.material_override = Mat.of(Color.WHITE, {"snow": 0.9, "ground": 0.25})
+	dirt.material_override = Mat.shader(Terrain.ROAD_SHADER, {"lanes": 0.0})
+	dirt.sorting_offset = -50.0
 	dirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	group.add_child(dirt)
 	# plamy brudu (pokazujemy ich tyle, ile wynosi zabrudzenie)
@@ -571,11 +573,9 @@ static func _dirt_mesh(x0: float, z0: float, x1: float, z1: float) -> ArrayMesh:
 			var z := lerpf(z0, z1, float(j) / nz)
 			var n := sin(x * 1.7 + z * 0.6) * 0.5 + sin(z * 2.3 - x * 0.9) * 0.5
 			var c := base.lerp(dark, clampf(n, 0.0, 1.0)).lerp(light, clampf(-n, 0.0, 1.0) * 0.8)
-			# brzeg wybiegu przechodzi w trawę (ciemniej, „wydeptany” środek jaśniej)
+			# brzeg wybiegu rozpływa się w trawie (UV.x = 1 na krawędzi – road.gdshader)
 			var edge := minf(minf(i, nx - i), minf(j, nz - j))
-			if edge == 0:
-				c = c.lerp(Pal.c("grassDark"), 0.35)
-			row.append([Vector3(x, ViewLayout.height_at(x, z) + 0.04, z), c])
+			row.append([Vector3(x, ViewLayout.height_at(x, z) + 0.04, z), c, 1.0 if edge == 0 else 0.55 if edge == 1 else 0.0])
 		pts.append(row)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -587,6 +587,7 @@ static func _dirt_mesh(x0: float, z0: float, x1: float, z1: float) -> ArrayMesh:
 			var d: Array = pts[j + 1][i]
 			for v in [a, b, c, a, c, d]:
 				st.set_color(v[1])
+				st.set_uv(Vector2(v[2], 0.0))
+				st.set_normal(Vector3.UP)
 				st.add_vertex(v[0])
-	st.generate_normals()
 	return st.commit()

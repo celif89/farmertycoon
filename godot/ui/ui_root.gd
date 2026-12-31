@@ -6,6 +6,7 @@ extends Control
 ## API dla autorów okien: docs/GODOT_UI.md.
 
 const UISettings := preload("res://ui/settings.gd")
+const WebBridge := preload("res://game/web_bridge.gd")
 const Hud := preload("res://ui/hud.gd")
 const Toasts := preload("res://ui/toasts.gd")
 const Tooltip := preload("res://ui/tooltip.gd")
@@ -151,6 +152,8 @@ func _apply_scale() -> void:
 	var dp := 1.0
 	if OS.has_feature("mobile"):
 		dp = maxf(1.0, DisplayServer.screen_get_dpi() / 160.0)
+	elif OS.has_feature("web"):
+		dp = maxf(1.0, DisplayServer.screen_get_scale()) # w przeglądarce to devicePixelRatio
 	var short_phys := minf(phys.x, phys.y)
 	var target_short := clampf(short_phys / dp, 360.0, 820.0)
 	var s := maxf(s0, short_phys / target_short) if short_phys / s0 > 820.0 else s0
@@ -190,7 +193,7 @@ func _apply_quality() -> void:
 		return
 	var q := quality
 	if q == "auto":
-		q = "balanced" if OS.has_feature("mobile") else "high"
+		q = "balanced" if OS.has_feature("mobile") or (OS.has_feature("web") and touch) else "high"
 	var level: int = {"fast": 0, "balanced": 1, "high": 2}.get(q, 2)
 	var dn: Object = view.get("day_night")
 	if dn.has_method("apply_quality"):
@@ -525,6 +528,10 @@ func export_save() -> void:
 	if Game.sim == null:
 		return
 	var name_hint := "kokoszkowo-zapis-dzien-%s.json" % J.str(Game.sim.day())
+	if WebBridge.active():
+		WebBridge.download(name_hint, Game.save_text())
+		toast("⬇️ Zapis pobrany – szukaj w „Pobrane”.", "good")
+		return
 	if OS.has_feature("mobile") or DisplayServer.get_name() == "headless":
 		var path := "user://" + name_hint
 		var ok := Game.save_game(path)
@@ -548,6 +555,9 @@ func export_save() -> void:
 
 ## Import zapisu z pliku (także z gry w przeglądarce: Menu → Eksportuj zapis do pliku).
 func import_save() -> void:
+	if WebBridge.active():
+		WebBridge.pick_text_file(func(text: String) -> void: _import_result(Game.load_text(text)))
+		return
 	var dlg := FileDialog.new()
 	dlg.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	dlg.access = FileDialog.ACCESS_FILESYSTEM
@@ -555,16 +565,19 @@ func import_save() -> void:
 	dlg.filters = PackedStringArray(["*.json ; Zapis gry"])
 	var on_file := func(path: String) -> void:
 		dlg.queue_free()
-		var err := Game.load_game(path)
-		if err != "":
-			toast("⚠️ " + err, "error")
-			return
-		Game.save_game()
-		toast("⬆️ Zapis zaimportowany.", "good")
+		_import_result(Game.load_game(path))
 	dlg.file_selected.connect(on_file)
 	dlg.canceled.connect(dlg.queue_free)
 	add_child(dlg)
 	dlg.popup_centered(Vector2i(800, 520))
+
+
+func _import_result(err: String) -> void:
+	if err != "":
+		toast("⚠️ " + err, "error")
+		return
+	Game.save_game()
+	toast("⬆️ Zapis zaimportowany.", "good")
 
 
 func restart_tutorial() -> void:

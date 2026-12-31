@@ -434,6 +434,7 @@ func _make_badge(kind: String) -> Label3D:
 	var look: Array = {"feed": ["#ffe9c8", "#c0573f", "Pusto!"], "water": ["#dff2ff", "#3a8ac0", "Woda!"], "dirt": ["#f3e6d2", "#8a5a2a", "Brudno!"]}[kind]
 	var l := Label3D.new()
 	l.text = look[2]
+	l.font = UITheme.font("extrabold")
 	l.font_size = 56
 	l.pixel_size = 0.012
 	l.modulate = Color(look[1])

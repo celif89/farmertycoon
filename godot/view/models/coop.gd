@@ -68,19 +68,17 @@ static func make_coop(opts: Dictionary = {}) -> Node3D:
 		# kamień pod nóżką (nowy detal – kurnik „stoi” na ziemi)
 		Parts.box(g, 0.3, 0.1, 0.3, Pal.c("stone"), p[0], 0.03, p[1])
 	Parts.box(g, w + 0.15, 0.12, d + 0.15, Pal.c("woodDark"), 0, legs, 0)
-	Parts.box(g, w, h, d, dims.wall, 0, legs + h / 2.0, 0)
-	var boards := roundi(h / 0.32)
-	for i in boards:
-		Parts.box(g, w + 0.02, 0.05, d + 0.02, 0xc07648, 0, legs + 0.3 + i * 0.32, 0)
+	var wall := Pal.planks(dims.wall)
+	Parts.box(g, w, h, d, wall, 0, legs + h / 2.0, 0)
 	for p in [[-w / 2.0, -d / 2.0], [w / 2.0, -d / 2.0], [-w / 2.0, d / 2.0], [w / 2.0, d / 2.0]]:
 		Parts.box(g, 0.14, h, 0.14, Pal.c("white"), p[0], legs + h / 2.0, p[1])
 	var rh := d * 0.42
-	Parts.gable(g, w, d, rh, dims.wall, 0, legs + h, 0)
+	Parts.gable(g, w, d, rh, wall, 0, legs + h, 0)
 	var roof := Parts.gable_roof(w, d, rh, dims.roof, {"overhang": 0.25, "thickness": 0.15, "ridge": _col(dims.roof).darkened(0.18)})
 	roof.position.y = legs + h
 	g.add_child(roof)
 	# szron na dachu (pokazywany przez widok, gdy kurnik ma mróz) – biała warstwa i sople na okapie
-	var frost := Parts.gable_roof(w + 0.04, d, rh, 0xeef5fb, {"overhang": 0.27, "thickness": 0.2})
+	var frost := Parts.gable_roof(w + 0.04, d, rh, 0xeef5fb, {"overhang": 0.27, "thickness": 0.2, "plain": true})
 	frost.name = "frost"
 	frost.position.y = legs + h + 0.01
 	var eave := d / 2.0 + 0.22

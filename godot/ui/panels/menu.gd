@@ -91,7 +91,7 @@ func build(b: VBoxContainer) -> void:
 		"[b]Jeden palec[/b] – przesuwanie widoku, [b]stuknięcie[/b] – jak kliknięcie",
 		"[b]Dwa palce[/b] – rozsuń / zsuń, żeby przybliżyć / oddalić; skręć palcami, żeby obrócić widok",
 		"[b]Przytrzymaj palec[/b] na obiekcie – podpowiedź",
-		"Przyciski w lewym dolnym rogu: ＋ / － zoom, ↺ ↻ obrót, 🏠 powrót do gospodarstwa",
+		"Przyciski w lewym dolnym rogu: + / − zoom, ↺ ↻ obrót, 🏠 powrót do gospodarstwa",
 		"Budowa: stuknij miejsce albo przeciągnij budynek palcem, aż będzie zielony, i stuknij [b]Postaw[/b]",
 	]:
 		s4.add_child(_li(t))

@@ -62,6 +62,39 @@ static func c(name: String, i: int = 0) -> Color:
 	return col(v)
 
 
+# Rodzaj powierzchni – ukryty w kanale alfa koloru, wzór rysuje toy.gdshader. Alfa przechodzi przez darkened(), scalanie brył
+# i kolory wierzchołków. Działa na nieruchomych bryłach przyjmujących śnieg (Mat.of, nie Mat.plain).
+
+static func _surface(v: Variant, a: float) -> Color:
+	var out := any(v)
+	out.a = a
+	return out
+
+
+## Dachówka (Parts.gable_roof daje ją sam).
+static func tiles(v: Variant) -> Color:
+	return _surface(v, 0.9)
+
+
+## Deski poziome (kurnik, chlewik, spichlerz).
+static func planks(v: Variant) -> Color:
+	return _surface(v, 0.8)
+
+
+## Deski pionowe (stodoła, wrota).
+static func boards(v: Variant) -> Color:
+	return _surface(v, 0.7)
+
+
+## Tynk (domy, obora, kościół).
+static func plaster(v: Variant) -> Color:
+	return _surface(v, 0.6)
+
+
+static func brick(v: Variant) -> Color:
+	return _surface(v, 0.5)
+
+
 ## Liczba albo Color → Color (wygodne w klockach modeli).
 static func any(v: Variant) -> Color:
 	if v is Color:

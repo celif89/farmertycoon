@@ -19,6 +19,21 @@ static func box(w: float, h: float, d: float) -> ArrayMesh:
 	return _cache[key]
 
 
+## Ściana budynku: prostopadłościan ciemniejszy przy ziemi (malowany cień – dom „stoi” na trawie także bez SSAO).
+static func wall(w: float, h: float, d: float) -> ArrayMesh:
+	var key := "wall|%s|%s|%s" % [w, h, d]
+	if not _cache.has(key):
+		var arr := box(w, h, d).surface_get_arrays(0)
+		var cols := PackedColorArray()
+		for v in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			cols.append(Color(0.8, 0.78, 0.8) if v.y < 0.0 else Color.WHITE)
+		arr[Mesh.ARRAY_COLOR] = cols
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		_cache[key] = m
+	return _cache[key]
+
+
 ## Walec (rTop, rBottom jak w Three.js; seg – liczba boków).
 static func cyl(r_top: float, r_bottom: float, h: float, seg: int = 6, open_ended: bool = false) -> ArrayMesh:
 	var key := "cyl|%s|%s|%s|%d|%s" % [r_top, r_bottom, h, seg, open_ended]

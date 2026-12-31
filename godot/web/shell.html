@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pl">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+		<meta name="theme-color" content="#f7ecd6">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-title" content="Kokoszkowo">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body {
+	color: #4a3020; background: #f7ecd6; overflow: hidden; touch-action: none;
+	font-family: 'Nunito', 'Trebuchet MS', system-ui, sans-serif;
+	-webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status {
+	position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center;
+	gap: 14px; padding: 24px; text-align: center; background: linear-gradient(#cfe8f0, #f7ecd6 60%, #cfe0a4);
+}
+#status img { width: 112px; height: 112px; border-radius: 24px; }
+#status h1 { margin: 0; font-size: 34px; }
+#status p { margin: 0; font-size: 16px; line-height: 1.45; max-width: 460px; }
+#bar { width: min(320px, 70vw); height: 14px; border-radius: 8px; background: #e2cfa8; overflow: hidden; }
+#bar div { width: 0; height: 100%; border-radius: 8px; background: #6aa84a; transition: width .2s; }
+#error { display: none; background: #fff6e4; border: 2px solid #c9573f; border-radius: 12px; padding: 14px; }
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas"></canvas>
+		<div id="status">
+			<img src="index.icon.png" alt="">
+			<h1>Kokoszkowo</h1>
+			<div id="bar"><div></div></div>
+			<p id="info">Wczytuję wieś… (za pierwszym razem ok. 13 MB)</p>
+			<p id="error"></p>
+			<noscript>Ta gra potrzebuje włączonego JavaScriptu.</noscript>
+		</div>
+		<script src="$GODOT_URL"></script>
+		<script>
+// Strona gry w przeglądarce (eksport Web z Godota): pasek wczytywania i polskie komunikaty o błędach.
+const engine = new Engine($GODOT_CONFIG);
+const $ = (id) => document.getElementById(id);
+function fail(text, err) {
+	if (err) console.error(err);
+	if (!$('status')) return;
+	$('bar').style.display = $('info').style.display = 'none';
+	$('error').style.display = 'block';
+	$('error').textContent = text;
+}
+const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+if (missing.length) {
+	fail('Ta przeglądarka nie uruchomi gry (brakuje: ' + missing.join(', ') + '). Zaktualizuj przeglądarkę albo system – potrzebny jest WebGL 2 (Safari 15 lub nowsze, aktualny Chrome, Edge albo Firefox).');
+} else {
+	engine.startGame({
+		onProgress(current, total) {
+			if (total <= 0 || !$('status')) return; // ostatnie zgłoszenie potrafi przyjść już po starcie gry
+			$('bar').firstElementChild.style.width = Math.min(100, (current / total) * 100) + '%';
+			if (current >= total) $('info').textContent = 'Buduję domy i sadzę drzewa…';
+		},
+	}).then(() => $('status').remove(), (err) => fail('Nie udało się wczytać gry. Sprawdź internet i odśwież stronę. (' + ((err && err.message) || err) + ')', err));
+}
+		</script>
+	</body>
+</html>

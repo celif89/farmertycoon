@@ -251,14 +251,14 @@ static func _rabbit_house(g: Node3D, w: float, d: float, h: float, zc: float, wa
 	var base := 0.18
 	for p in [[-1, -1], [1, -1], [-1, 1], [1, 1]]:
 		_box(g, 0.3, base, 0.3, Pal.c("stoneDark"), p[0] * (w / 2.0 - 0.2), base / 2.0, zc + p[1] * (d / 2.0 - 0.2))
-	_box(g, w, h, d, wall, 0, base + h / 2.0, zc)
+	_box(g, w, h, d, Pal.planks(wall), 0, base + h / 2.0, zc)
 	var boards := int(round(h / 0.3))
 	for i in boards:
 		_box(g, w + 0.02, 0.04, d + 0.02, darken(wall, 0.18), 0, base + 0.25 + i * 0.3, zc)
 	for p in [[-w / 2.0, -d / 2.0], [w / 2.0, -d / 2.0], [-w / 2.0, d / 2.0], [w / 2.0, d / 2.0]]:
 		_box(g, 0.12, h, 0.12, Pal.c("white"), p[0], base + h / 2.0, zc + p[1])
 	var rh := d * 0.4
-	Parts.gable(g, w, d, rh, hex(wall), 0, base + h, zc)
+	Parts.gable(g, w, d, rh, Pal.planks(wall), 0, base + h, zc)
 	_roof(g, w, d, rh, roof, {"overhang": 0.22, "thickness": 0.12}, base + h, zc)
 	# otwór (wyjście na wybieg) z rampką
 	var front := zc + d / 2.0
@@ -506,13 +506,13 @@ static func make_bee_pavilion(o: Dictionary) -> Node3D:
 	# dyszel
 	_box(g, 1.1, 0.07, 0.07, Pal.c("woodDark"), -W / 2.0 - 0.45, 0.42, 0).rotation.z = -0.25
 	# ściany z deskami
-	_box(g, W, H, D, wall, 0, fl + H / 2.0, 0)
+	_box(g, W, H, D, Pal.planks(wall), 0, fl + H / 2.0, 0)
 	for i in int(round(H / 0.25)):
 		_box(g, W + 0.02, 0.035, D + 0.02, darken(wall, 0.15), 0, fl + 0.12 + i * 0.25, 0)
 	for p in [[-W / 2.0, -D / 2.0], [W / 2.0, -D / 2.0], [-W / 2.0, D / 2.0], [W / 2.0, D / 2.0]]:
 		_box(g, 0.1, H, 0.1, Pal.c("white"), p[0], fl + H / 2.0, p[1])
 	var rh := 0.55
-	Parts.gable(g, W, D, rh, wall, 0, fl + H, 0)
+	Parts.gable(g, W, D, rh, Pal.planks(wall), 0, fl + H, 0)
 	_roof(g, W, D, rh, roof, {"overhang": 0.2, "thickness": 0.1}, fl + H)
 	# drzwi na końcu (+X) ze schodkiem i okienko (-X)
 	_box(g, 0.06, 1.05, 0.7, Pal.c("woodDark"), W / 2.0 + 0.03, fl + 0.55, 0)

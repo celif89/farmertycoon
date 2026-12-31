@@ -41,37 +41,32 @@ static func geo(geo_name: String) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	match geo_name:
 		"oakTrunk":
-			_add(st, Geo.cyl(0.16, 0.26, 2.2, 5), Vector3(0, 1.1, 0))
+			_add(st, Geo.cyl(0.15, 0.24, 2.3, 6), Vector3(0, 1.15, 0))
+			_add(st, Geo.cyl(0.24, 0.4, 0.35, 6, true), Vector3(0, 0.17, 0)) # korzenie
+			st.append_from(Geo.cyl(0.05, 0.1, 1.1, 4, true), 0, Transform3D(Basis(Vector3.BACK, -0.8), Vector3(0.4, 2.1, 0.1)))
+			st.append_from(Geo.cyl(0.05, 0.1, 1.0, 4, true), 0, Transform3D(Basis(Vector3.BACK, 0.8), Vector3(-0.38, 2.0, -0.1)))
 		"oakCrown":
-			_ico_at(st, 1.5, 0, 3.1, 0, 1, 0.9, 1)
-			_ico_at(st, 1.05, 0.9, 2.6, 0.3)
-			_ico_at(st, 1.0, -0.8, 2.8, -0.4)
-			_ico_at(st, 0.9, 0.1, 4.0, -0.2)
+			# kilka „obłoków” liści: duży środek i mniejsze dookoła
+			_crown(st, [[1.45, 0.0, 3.25, 0.0, 0.9, 1], [1.0, 1.05, 2.75, 0.35, 0.85, 1], [0.95, -0.95, 2.9, -0.45, 0.85, 1],
+				[0.85, 0.15, 2.65, -1.05, 0.8, 0], [0.8, -0.3, 2.6, 1.05, 0.8, 0], [0.95, 0.15, 4.2, -0.1, 0.85, 1]], 1.7, 5.0)
 		"pineTrunk":
 			_add(st, Geo.cyl(0.12, 0.2, 1.6, 5), Vector3(0, 0.8, 0))
 		"pineCrown":
-			for v in [[1.5, 1.8, 1.6], [1.15, 1.6, 2.6], [0.8, 1.4, 3.5]]:
-				_add(st, Geo.cone(v[0], v[1], 6), Vector3(0, v[2], 0))
+			# piętra gałęzi z ząbkowanym brzegiem, każde lekko obrócone
+			for i in 5:
+				_skirt(st, 1.55 - i * 0.28, 1.25 - i * 0.07, 0.85 + i * 0.78, 9, i * 0.5, i / 4.0)
 		"birchTrunk":
-			_add(st, Geo.cyl(0.1, 0.15, 3.2, 5), Vector3(0, 1.6, 0))
+			_add(st, Geo.cyl(0.09, 0.14, 3.4, 6), Vector3(0, 1.7, 0))
+			for i in 6: # czarne kreski na korze
+				st.set_color(Color.WHITE)
+				_append_tinted(st, Geo.cyl(0.125, 0.128, 0.07, 6, true), Transform3D(Basis(), Vector3(0, 0.5 + i * 0.42, 0)), Color(0.35, 0.32, 0.32))
 		"birchCrown":
-			_ico_at(st, 0.9, 0, 3.4, 0, 1, 1.3, 1)
-			_ico_at(st, 0.7, 0.4, 2.7, 0.2)
-			_ico_at(st, 0.6, -0.4, 3.0, -0.2)
+			_crown(st, [[0.85, 0.0, 3.7, 0.0, 1.25, 1], [0.7, 0.5, 2.95, 0.2, 1.0, 1], [0.65, -0.5, 3.15, -0.2, 1.05, 1],
+				[0.6, 0.05, 2.8, -0.5, 0.95, 0], [0.55, -0.05, 4.5, 0.05, 1.1, 0]], 2.1, 5.1)
 		"bush":
-			_ico_at(st, 0.6, 0, 0.45, 0)
-			_ico_at(st, 0.45, 0.5, 0.35, 0.1)
-			_ico_at(st, 0.42, -0.45, 0.32, -0.15)
+			_crown(st, [[0.58, 0.0, 0.42, 0.0, 0.85, 1], [0.45, 0.52, 0.32, 0.12, 0.85, 0], [0.42, -0.47, 0.3, -0.15, 0.85, 0], [0.36, 0.05, 0.3, 0.42, 0.8, 0]], 0.0, 0.95)
 		"tuft":
-			# cztery źdźbła-stożki, każde lekko odchylone (jak w JS: translate → rotateZ → rotateY → translate)
-			for i in 4:
-				var h := 0.45 + float(i % 2) * 0.15
-				var xf := Transform3D(Basis(), Vector3(0, 0.22, 0))
-				xf = Transform3D(Basis(Vector3.BACK, (float(i) - 1.5) * 0.25), Vector3.ZERO) * xf
-				xf = Transform3D(Basis(Vector3.UP, float(i) * 1.7), Vector3.ZERO) * xf
-				xf = Transform3D(Basis(), Vector3(cos(i * 2.1) * 0.08, 0, sin(i * 2.1) * 0.08)) * xf
-				# źdźbło bez dna (otwarty stożek) – dna i tak nie widać, a kępek jest tysiące
-				st.append_from(Geo.cyl(0.0, 0.06, h, 3, true), 0, xf)
+			_tuft(st, 9, 0.28, 0.46)
 		"flower":
 			_add(st, Geo.cyl(0.015, 0.015, 0.35, 3), Vector3(0, 0.17, 0))
 			_ico_at(st, 0.085, 0, 0.38, 0)
@@ -82,6 +77,80 @@ static func geo(geo_name: String) -> ArrayMesh:
 	var m := st.commit()
 	_geos[geo_name] = m
 	return m
+
+
+## Korona z „obłoków” liści: [promień, x, y, z, spłaszczenie, podział]. Dół i środek ciemniejsze, góra jaśniejsza i cieplejsza
+## (malowane światło – drzewo jest puszyste także bez drogich efektów); powierzchnia lekko nierówna.
+static func _crown(st: SurfaceTool, lobes: Array, y0: float, y1: float) -> void:
+	for l in lobes:
+		var c := Vector3(l[1], l[2], l[3])
+		var arr := Geo.ico(l[0], l[5]).surface_get_arrays(0)
+		var src: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for t in range(0, src.size(), 3):
+			var p: Array = []
+			for k in 3:
+				var v := src[t + k]
+				var bump := 1.0 + 0.09 * sin(v.x * 7.0 / l[0] + c.x * 5.0) * cos(v.z * 6.0 / l[0] + c.y * 3.0) + 0.05 * sin(v.y * 9.0 / l[0])
+				p.append(Vector3(v.x, v.y * l[4], v.z) * bump + c)
+			var n: Vector3 = (p[2] - p[0]).cross(p[1] - p[0]).normalized()
+			for q in p:
+				var h := clampf((q.y - y0) / (y1 - y0), 0.0, 1.0)
+				# miękka normalna: trochę płaska ściana, trochę kula całej korony
+				var round_n: Vector3 = (q - Vector3(0, lerpf(y0, y1, 0.4), 0)).normalized()
+				st.set_normal((n * 0.45 + round_n * 0.55).normalized())
+				st.set_color(_leaf_shade(h * 0.75 + clampf((q.y - c.y) / l[0], -1.0, 1.0) * 0.2 + 0.1))
+				st.add_vertex(q)
+
+
+static func _leaf_shade(h: float) -> Color:
+	return Color(0.58, 0.7, 0.62).lerp(Color(0.97, 0.96, 0.86), clampf(h, 0.0, 1.0))
+
+
+## Piętro świerka: stożek o ząbkowanym brzegu; brzeg jaśniejszy, przy pniu i od spodu ciemno.
+static func _skirt(st: SurfaceTool, r: float, h: float, y: float, seg: int, turn: float, level: float) -> void:
+	var top := Vector3(0, y + h, 0)
+	var under := Vector3(0, y + h * 0.3, 0)
+	for i in seg * 2:
+		var p: Array = []
+		for k in 2:
+			var a := turn + PI * (i + k) / seg
+			var out := (i + k) % 2 == 0
+			p.append(Vector3(cos(a) * r * (1.0 if out else 0.72), y + (0.0 if out else 0.16), sin(a) * r * (1.0 if out else 0.72)))
+		var n: Vector3 = (p[1] - top).cross(p[0] - top).normalized()
+		if n.y < 0.0:
+			n = -n
+		for q in [top, p[0], p[1]]:
+			st.set_normal((n + Vector3(q.x, 0.3, q.z).normalized() * 0.4).normalized())
+			st.set_color(_leaf_shade(0.15 + level * 0.35 + (0.0 if q == top else 0.45)))
+			st.add_vertex(q)
+		for q in [under, p[1], p[0]]:
+			st.set_normal(Vector3.DOWN)
+			st.set_color(_leaf_shade(0.0))
+			st.add_vertex(q)
+
+
+## Kępa trawy: wąskie, wygięte źdźbła rozchodzące się na boki (3 trójkąty każde, widoczne z obu stron).
+static func _tuft(st: SurfaceTool, blades: int, spread: float, height: float) -> void:
+	for i in blades:
+		var a := i * 2.4
+		var dir := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-dir.z, 0, dir.x) * 0.032
+		var root_p := dir * spread * (0.2 + 0.8 * fmod(i * 0.618, 1.0))
+		var h := height * (0.65 + 0.5 * fmod(i * 0.381, 1.0))
+		var mid := root_p + dir * 0.05 + Vector3(0, h * 0.55, 0)
+		var end := root_p + dir * 0.17 + Vector3(0, h, 0)
+		st.set_color(Color.WHITE)
+		st.set_normal(Vector3.UP)
+		for q in [root_p - side, root_p + side, mid + side * 0.8, root_p - side, mid + side * 0.8, mid - side * 0.8, mid - side * 0.8, mid + side * 0.8, end]:
+			st.add_vertex(q)
+
+
+static func _append_tinted(st: SurfaceTool, m: Mesh, xf: Transform3D, tint: Color) -> void:
+	var arr := m.surface_get_arrays(0)
+	for k in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		st.set_color(tint)
+		st.set_normal(arr[Mesh.ARRAY_NORMAL][k])
+		st.add_vertex(xf * arr[Mesh.ARRAY_VERTEX][k])
 
 
 static func _add(st: SurfaceTool, m: Mesh, at: Vector3) -> void:

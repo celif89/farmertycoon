@@ -60,7 +60,7 @@ static func _lvl(o: Dictionary) -> int:
 # ---------- budynki ----------
 
 static func _barn_door(g: Node3D, w: float, h: float, z: float, color: int = 0x8a4a32) -> void:
-	Parts.box(g, w, h, 0.12, color, 0, h / 2.0, z)
+	Parts.box(g, w, h, 0.12, Pal.boards(color), 0, h / 2.0, z)
 	# ukośne listwy „Z” na wrotach
 	var diag := Geo.box(0.12, Vector2(w / 2.0, h).length() * 0.95, 0.06)
 	for side in [-1.0, 1.0]:
@@ -78,14 +78,14 @@ static func make_cowshed(o: Dictionary = {}) -> Node3D:
 	var d: float = b.d
 	var h: float = b.h
 	Parts.box(g, w + 0.3, 0.3, d + 0.3, Pal.P.stone, 0, 0.15, 0)
-	Parts.box(g, w, h, d, 0xe8dcc6 if level == 1 else 0xf3e6d0, 0, 0.3 + h / 2.0, 0)
+	Parts.box(g, w, h, d, Pal.plaster(0xe8dcc6 if level == 1 else 0xf3e6d0), 0, 0.3 + h / 2.0, 0)
 	# ceglane narożniki
 	for c in [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]]:
-		Parts.box(g, 0.3, h, 0.3, 0xb5584a, c[0], 0.3 + h / 2.0, c[1])
+		Parts.box(g, 0.3, h, 0.3, Pal.brick(0xb5584a), c[0], 0.3 + h / 2.0, c[1])
 	# cokół z cegły na dole ścian (lepiej widać „murowanie” niż w JS)
-	Parts.box(g, w + 0.06, 0.35, d + 0.06, 0xc98a6a, 0, 0.3 + 0.17, 0)
+	Parts.box(g, w + 0.06, 0.35, d + 0.06, Pal.brick(0xc98a6a), 0, 0.3 + 0.17, 0)
 	var rh := d * 0.38
-	Parts.gable(g, w, d, rh, 0xe8dcc6, 0, 0.3 + h, 0)
+	Parts.gable(g, w, d, rh, Pal.plaster(0xe8dcc6), 0, 0.3 + h, 0)
 	var roof := Parts.gable_roof(w, d, rh, 0x8f5a46 if level == 3 else 0xb5543d, {"overhang": 0.35, "thickness": 0.18})
 	roof.position.y = 0.3 + h
 	g.add_child(roof)
@@ -126,11 +126,9 @@ static func make_pigsty(o: Dictionary = {}) -> Node3D:
 	var d: float = b.d
 	var h: float = b.h
 	Parts.box(g, w + 0.2, 0.25, d + 0.2, Pal.P.stoneDark, 0, 0.12, 0)
-	Parts.box(g, w, h, d, 0xd9b48a if level == 1 else 0xe8cfae, 0, 0.25 + h / 2.0, 0)
-	for i in roundi(h / 0.35):
-		Parts.box(g, w + 0.02, 0.05, d + 0.02, 0xc09870, 0, 0.45 + i * 0.35, 0)
+	Parts.box(g, w, h, d, Pal.planks(0xd9b48a if level == 1 else 0xe8cfae), 0, 0.25 + h / 2.0, 0)
 	var rh := d * 0.32
-	Parts.gable(g, w, d, rh, 0xd9b48a, 0, 0.25 + h, 0)
+	Parts.gable(g, w, d, rh, Pal.planks(0xd9b48a), 0, 0.25 + h, 0)
 	var roof := Parts.gable_roof(w, d, rh, 0x8a7a68 if level == 1 else 0xa8473a, {"overhang": 0.3, "thickness": 0.14})
 	roof.position.y = 0.25 + h
 	g.add_child(roof)
@@ -154,13 +152,9 @@ static func make_barn(o: Dictionary = {}) -> Node3D:
 	if level == 2:
 		Parts.box(g, w + 0.2, 0.8, d + 0.2, Pal.P.stone, 0, 0.4, 0)
 	var base := 0.8 if level == 2 else 0.1
-	Parts.box(g, w, h, d, 0xa8644a, 0, base + h / 2.0, 0)
-	var x := -w / 2.0 + 0.5
-	while x < w / 2.0:
-		Parts.box(g, 0.08, h, d + 0.04, 0x8f5238, x, base + h / 2.0, 0)
-		x += 0.7
+	Parts.box(g, w, h, d, Pal.boards(0xa8644a), 0, base + h / 2.0, 0)
 	var rh := d * 0.55
-	Parts.gable(g, w, d, rh, 0xa8644a, 0, base + h, 0)
+	Parts.gable(g, w, d, rh, Pal.boards(0xa8644a), 0, base + h, 0)
 	var roof := Parts.gable_roof(w, d, rh, 0x8a6a4a if level == 1 else 0x5f7f8f, {"overhang": 0.4, "thickness": 0.18})
 	roof.position.y = base + h
 	g.add_child(roof)
@@ -177,7 +171,7 @@ static func make_barn(o: Dictionary = {}) -> Node3D:
 	for side in [-1.0, 1.0]:
 		var door := Parts.group(g, side * 1.3, base, d / 2.0 + 0.05)
 		# skrzydło na zawiasie przy krawędzi otworu, otwarte na zewnątrz
-		Parts.box(door, 1.4, 2.7, 0.12, 0x8a4a32, -side * 0.7, 1.35, 0)
+		Parts.box(door, 1.4, 2.7, 0.12, Pal.boards(0x8a4a32), -side * 0.7, 1.35, 0)
 		var diag := Parts.box(door, 0.1, 2.9, 0.05, Pal.P.white, -side * 0.7, 1.35, 0.08)
 		diag.rotation.z = side * 0.48
 		# białe ramy wrót
@@ -202,14 +196,12 @@ static func make_granary(o: Dictionary = {}) -> Node3D:
 	for c in [[-1, -1], [1, -1], [-1, 1], [1, 1]]:
 		Parts.cyl(g, 0.22, 0.28, legs, Pal.P.stone, c[0] * (w / 2.0 - 0.3), legs / 2.0, c[1] * (d / 2.0 - 0.3), 6)
 		Parts.cyl(g, 0.35, 0.3, 0.1, Pal.P.stoneDark, c[0] * (w / 2.0 - 0.3), legs, c[1] * (d / 2.0 - 0.3), 6)
-	Parts.box(g, w, h, d, 0xc99a6a, 0, legs + 0.05 + h / 2.0, 0)
-	for i in roundi(h / 0.3):
-		Parts.box(g, w + 0.02, 0.04, d + 0.02, 0xa8744c, 0, legs + 0.2 + i * 0.3, 0)
+	Parts.box(g, w, h, d, Pal.planks(0xc99a6a), 0, legs + 0.05 + h / 2.0, 0)
 	var rh := d * 0.5
 	var roof := Parts.gable_roof(w, d, rh, 0x8a6a4a if level == 1 else 0xb5543d, {"overhang": 0.6, "thickness": 0.16})
 	roof.position.y = legs + h
 	g.add_child(roof)
-	Parts.gable(g, w, d, rh, 0xc99a6a, 0, legs + h, 0)
+	Parts.gable(g, w, d, rh, Pal.planks(0xc99a6a), 0, legs + h, 0)
 	Parts.box(g, 0.9, 1.4, 0.1, 0x7d5236, 0, legs + 0.75, d / 2.0 + 0.03)
 	# schodki
 	for i in 3:

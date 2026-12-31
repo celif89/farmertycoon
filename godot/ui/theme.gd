@@ -37,9 +37,12 @@ const BLUE := Color("#5b88b5")
 const FONT_DIR := "res://ui/fonts/"
 
 static var _fonts := {}
+## Czcionki zapasowe z emoji i symbolami. W przeglądarce gra nie widzi czcionek systemu – bez nich byłyby kwadraciki.
+## Na komputerze i tablecie emoji daje system (na Macu ładniejsze, te same co w innych aplikacjach).
+const WEB_FALLBACKS := ["SymbolsWeb.ttf", "EmojiWeb.ttf"]
 
 
-## Czcionka Nunito: "regular" | "italic" | "bold" | "extrabold" | "black". Emoji – z czcionek systemu (zapasowo).
+## Czcionka Nunito: "regular" | "italic" | "bold" | "extrabold" | "black". Emoji – z czcionek systemu, w przeglądarce z WEB_FALLBACKS.
 static func font(weight: String = "regular") -> Font:
 	if _fonts.has(weight):
 		return _fonts[weight]
@@ -57,12 +60,21 @@ static func font(weight: String = "regular") -> Font:
 		_fonts[weight] = ThemeDB.fallback_font
 		return ThemeDB.fallback_font
 	f.allow_system_fallback = true
+	if OS.has_feature("web"):
+		f.fallbacks = web_fallbacks()
 	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 	f.hinting = TextServer.HINTING_LIGHT
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
 	f.oversampling = 0.0
 	_fonts[weight] = f
 	return f
+
+
+static func web_fallbacks() -> Array[Font]:
+	var out: Array[Font] = []
+	for file in WEB_FALLBACKS:
+		out.append(load(FONT_DIR + file) as Font)
+	return out
 
 
 static func box(bg: Color, radius: int = 10, border: int = 0, border_color: Color = Color.TRANSPARENT, margin: Vector4 = Vector4(8, 6, 8, 6)) -> StyleBoxFlat:

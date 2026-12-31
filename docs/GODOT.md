@@ -159,7 +159,10 @@ Stan na koniec etapu 6a: **35/35 przypadków, 2650 dni gry zgodnych co do bitu.*
   poświata (glow), mgła oddalenia, rozmycie brzegów kadru („makieta”, tilt-shift), MSAA 4×.
 - **Telefon i tablet: Mobile** (`rendering_method.mobile`) – te same cienie i światło bez SSAO/SSIL; drobne rośliny bez cieni,
   trawa w kawałkach z zasięgiem widoczności (`visibility_range_end`).
-- Zapas na stary sprzęt bez Vulkana: Compatibility (OpenGL) – `rendering_device/fallback_to_opengl3`.
+- **Przeglądarka: Compatibility** (WebGL 2, `rendering_method.web`) – bez SSAO i części poświaty; ten sam tryb jest zapasem na stary sprzęt
+  bez Vulkana (`rendering_device/fallback_to_opengl3`). Podgląd bez eksportu: `--rendering-method gl_compatibility --rendering-driver opengl3`.
+  Pułapki: `OUTPUT_IS_SRGB` jest tam `true` i kolor wierzchołków jest już przeliczony (używaj `vertex_color()` z `common.gdshaderinc`,
+  inaczej wychodzą ciemne neony); światła dodają się jaśniej – osobne mnożniki `_sun_k`, `_ambient_k`, `_night_k`, `_lamp_k` w `day_night.gd`.
 - Jakość (Menu → Jakość grafiki) przełącza `DayNight.apply_quality` (cienie, SSAO, DOF, poświata).
 - Kolory i śnieg/wiatr/pory roku: jeden shader `godot/view/kit/toy.gdshader` + globalne parametry (`[shader_globals]` w `project.godot`).
 - Pomiar: `godot/tests/tools/shot.gd` wypisuje wywołania rysowania, trójkąty i pamięć grafiki; `tests/tools/tri_report.gd` – trójkąty
@@ -178,6 +181,21 @@ Stan na koniec etapu 6a: **35/35 przypadków, 2650 dni gry zgodnych co do bitu.*
 `godot/export_presets.cfg`: Windows, macOS, Android, iOS. Każdy preset dołącza `data/*.json` i `assets/*` (to nie są „zasoby” Godota)
 i pomija `tests/`. Do eksportu trzeba pobrać w Godocie szablony eksportu (Editor → Manage Export Templates);
 Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_team_id`).
+
+## Gra w przeglądarce
+
+- Adres: `https://celif89.github.io/farmertycoon/godot/`. Każdy push na `main` buduje i publikuje ją sam (`.github/workflows/deploy.yml`);
+  stara gra (Three.js) zostaje pod `…/farmertycoon/`, zapisy obu są osobne.
+- Lokalnie: `npm run godot:web [-- --out folder] [--debug]` → `dist/godot/` (po `npm run build`, bo Vite czyści `dist/`). Potrzebne szablony „Web”.
+  Preset „Web”: bez wątków (GitHub Pages nie wysyła nagłówków COOP/COEP), strona wczytywania `godot/web/shell.html`.
+- **Czcionki**: przeglądarka nie daje grze czcionek systemu. Emoji i symbole są w `ui/fonts/EmojiWeb.ttf` i `SymbolsWeb.ttf` – tylko znaki użyte
+  w grze. Po dodaniu nowego emoji: `python3 scripts/web-fonts.py` (pilnuje tego `tests/ui/test_web_fonts.gd`). `Label3D` zawsze z `UITheme.font(...)`, nie `SystemFont`.
+- **Zapis**: `user://` to IndexedDB, ale Godot przepisuje tam pliki dopiero po kilku klatkach – zamykana karta by nie zdążyła. Dlatego przy chowaniu karty
+  `WebBridge.stash_save` odkłada kopię w `localStorage`, a `Game._restore_stash` oddaje ją przy starcie (jeśli nie jest starsza od pliku).
+- `game/web_bridge.gd` (`WebBridge`): zamknięcie karty, pobranie i wybór pliku zapisu, schowek.
+- Ekrany Retina: świat 3D liczony w mniejszej rozdzielczości (`DayNight._web_resolution`, zależnie od jakości), interfejs ostry; na dotyku domyślnie „zrównoważona”.
+- Surowe pliki wczytywane w czasie gry (`assets/`: `.glb`, `noise.png`) muszą mieć obok `.import` z `importer="keep"` – inaczej eksport ich nie dołączy.
+- Test w prawdziwej przeglądarce: `node scripts/godot-web-e2e.cjs [folder] [--shots folder] [--save zapis.json]`.
 
 ## Jak dodawać nowe rzeczy
 

@@ -72,7 +72,7 @@ static func make_house(o: Dictionary = {}) -> Node3D:
 	var w: float = o.get("w", 5.6)
 	var d: float = o.get("d", 4.4)
 	var h: float = o.get("h", 2.6)
-	var wall: Variant = o.get("wall", Pal.c("walls", 0))
+	var wall := Pal.plaster(o.get("wall", Pal.c("walls", 0)))
 	var roof: Variant = o.get("roof", Pal.c("roofs", 0))
 	var shutters: Variant = o.get("shutters")
 	var light: int = o.get("light", 0)
@@ -81,7 +81,7 @@ static func make_house(o: Dictionary = {}) -> Node3D:
 	Parts.box(g, w + 0.3, base, d + 0.3, Pal.c("stone"), 0, base / 2.0, 0)
 	Parts.box(g, w, h, d, wall, 0, base + h / 2.0, 0)
 	# narożniki w kolorze drewna – dom wygląda jak z klocków
-	var corner := Pal.any(wall).darkened(0.08)
+	var corner := wall.darkened(0.08)
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			Parts.box(g, 0.16, h, 0.16, corner, sx * w / 2.0, base + h / 2.0, sz * d / 2.0)
@@ -110,7 +110,7 @@ static func make_house(o: Dictionary = {}) -> Node3D:
 		var cx := w * 0.28
 		var cz := -d * 0.18
 		var ch := rh * 0.9 + 0.9
-		Parts.box(g, 0.55, ch, 0.55, 0xc07a5a, cx, base + h + ch / 2.0 + 0.1, cz)
+		Parts.box(g, 0.55, ch, 0.55, Pal.brick(0xc07a5a), cx, base + h + ch / 2.0 + 0.1, cz)
 		Parts.box(g, 0.7, 0.15, 0.7, 0xa86a50, cx, base + h + ch + 0.15, cz)
 		g.set_meta("chimney", Vector3(cx, base + h + ch + 0.3, cz))
 	if o.get("porch", false):
@@ -148,13 +148,13 @@ static func make_church() -> Node3D:
 	var base := 0.4
 	var h := 4.0
 	Parts.box(nave, nave_len + 0.3, base, nave_w + 0.3, Pal.c("stone"), 0, base / 2.0, 0)
-	Parts.box(nave, nave_len, h, nave_w, Pal.c("white"), 0, base + h / 2.0, 0)
+	Parts.box(nave, nave_len, h, nave_w, Pal.plaster(Pal.c("white")), 0, base + h / 2.0, 0)
 	# przypory przy ścianach nawy
 	for s in [1.0, -1.0]:
 		for x in [-3.9, -1.3, 1.3, 3.9]:
 			Parts.box(nave, 0.35, h * 0.7, 0.3, Pal.c("cream"), x, base + h * 0.35, s * (nave_w / 2.0 + 0.12))
 	var rh := nave_w * 0.55
-	Parts.gable(nave, nave_len, nave_w, rh, Pal.c("white"), 0, base + h, 0)
+	Parts.gable(nave, nave_len, nave_w, rh, Pal.plaster(Pal.c("white")), 0, base + h, 0)
 	var roof := Parts.gable_roof(nave_len, nave_w, rh, 0x6a5a4e, {"overhang": 0.4})
 	roof.position.y = base + h
 	nave.add_child(roof)
@@ -162,22 +162,22 @@ static func make_church() -> Node3D:
 		for x in [-2.6, 0.0, 2.6]:
 			window_part(nave, x, base + h * 0.55, s * (nave_w / 2.0 + 0.02), 0.0 if s > 0 else PI, {"w": 0.6, "h": 1.4, "light": 1})
 	# prezbiterium z tyłu
-	Parts.box(g, 3.6, 3.2, 3, Pal.c("white"), 0, base + 1.6, -1 - nave_len / 2.0 - 1.3)
-	var apse := Parts.cone(g, 2.6, 1.6, 0x6a5a4e, 0, base + 3.2 + 0.8, -1 - nave_len / 2.0 - 1.3, 4)
+	Parts.box(g, 3.6, 3.2, 3, Pal.plaster(Pal.c("white")), 0, base + 1.6, -1 - nave_len / 2.0 - 1.3)
+	var apse := Parts.cone(g, 2.6, 1.6, Pal.tiles(0x6a5a4e), 0, base + 3.2 + 0.8, -1 - nave_len / 2.0 - 1.3, 4)
 	apse.rotation.y = PI / 4.0
 	# wieża
 	var tz := -1 + nave_len / 2.0 + 1.4
 	Parts.box(g, 3.2, 0.4, 3.2, Pal.c("stone"), 0, 0.2, tz)
-	Parts.box(g, 3, 7.5, 3, Pal.c("cream"), 0, 0.4 + 3.75, tz)
+	Parts.box(g, 3, 7.5, 3, Pal.plaster(Pal.c("cream")), 0, 0.4 + 3.75, tz)
 	# gzymsy na wieży
 	Parts.box(g, 3.12, 0.14, 3.12, Pal.c("white"), 0, 0.4 + 2.6, tz)
 	Parts.box(g, 3.12, 0.14, 3.12, Pal.c("white"), 0, 0.4 + 5.4, tz)
-	Parts.box(g, 3.2, 2.2, 3.2, 0x8a6a52, 0, 0.4 + 7.5 + 1.1, tz)
+	Parts.box(g, 3.2, 2.2, 3.2, Pal.boards(0x8a6a52), 0, 0.4 + 7.5 + 1.1, tz)
 	for i in 4:
 		var a := i * PI / 2.0
 		var op := Parts.box(g, 0.7, 1.2, 0.1, 0x4a3a30, sin(a) * 1.62, 0.4 + 7.5 + 1.1, tz + cos(a) * 1.62)
 		op.rotation.y = a
-	var spire := Parts.cone(g, 2.5, 4.6, 0x5f7f6f, 0, 0.4 + 9.7 + 2.3, tz, 4)
+	var spire := Parts.cone(g, 2.5, 4.6, Pal.tiles(0x5f7f6f), 0, 0.4 + 9.7 + 2.3, tz, 4)
 	spire.rotation.y = PI / 4.0
 	Parts.box(g, 0.12, 1.1, 0.12, COL_GOLD, 0, 0.4 + 9.7 + 4.6 + 0.5, tz)
 	Parts.box(g, 0.6, 0.12, 0.12, COL_GOLD, 0, 0.4 + 9.7 + 4.6 + 0.7, tz)
@@ -438,16 +438,9 @@ static func _label(parent: Node3D, text: String, pos: Vector3, size_px: int, fg:
 	return l
 
 
-static var _font_cache: Font = null
-
-
+## Nunito z gry (czcionka systemu nie istnieje w przeglądarce).
 static func _font() -> Font:
-	if _font_cache == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["Nunito", "Trebuchet MS", "DejaVu Sans", "sans-serif"])
-		f.font_weight = 800
-		_font_cache = f
-	return _font_cache
+	return UITheme.font("extrabold")
 
 
 static func _color(v: Variant) -> Color:

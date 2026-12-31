@@ -23,7 +23,11 @@ func _on_resized() -> void:
 
 
 func _columns_for(w: float) -> int:
-	return maxi(1, int(floor((w + h_gap) / (min_column_width + h_gap))))
+	# kolumna nigdy nie węższa niż jej treść – inaczej ostatnia wystaje poza okno
+	var need := min_column_width
+	for c in _visible_children():
+		need = maxf(need, (c as Control).get_combined_minimum_size().x)
+	return maxi(1, int(floor((w + h_gap) / (need + h_gap))))
 
 
 func _visible_children() -> Array:
@@ -50,7 +54,7 @@ func _get_minimum_size() -> Vector2:
 			w = maxf(w, m.x)
 		h += row_h + (v_gap if i > 0 else 0.0)
 		i += cols
-	return Vector2(minf(w, min_column_width), h)
+	return Vector2(w, h)
 
 
 func _notification(what: int) -> void:

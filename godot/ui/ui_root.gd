@@ -109,7 +109,9 @@ func _ready() -> void:
 		view.connect("picked", func(info: Dictionary, _p: Vector2) -> void: on_world_click(info))
 		view.connect("ground_clicked", func(_pos: Vector3, _p: Vector2) -> void: on_world_click({}))
 		view.connect("long_pressed", func(info: Dictionary, p: Vector2) -> void: show_press_tip(info, p))
-		view.connect("hover_changed", func(info: Dictionary) -> void: _hover_info = info)
+		view.connect("hover_changed", func(info: Dictionary) -> void:
+			_hover_info = info
+			_update_tooltip())
 		_apply_quality()
 	Game.game_loaded.connect(_on_game_loaded)
 	Game.sim_event.connect(_on_sim_event)
@@ -726,13 +728,16 @@ func _update_tooltip() -> void:
 		return
 	_press_tip_until = 0
 	if not windows.current.is_empty() or _hover_info.is_empty() or Game.sim == null or touch:
-		tooltip.call("hide_tip", _hover_info.is_empty())
+		tooltip.call("hide_tip", not windows.current.is_empty()) # między obiektami chowa się z małym opóźnieniem (bez migania)
+		return
+	if get_viewport().gui_get_hovered_control() != null or (view != null and view.camera.dragging()):
+		tooltip.call("hide_tip", true) # kursor na pasku / przycisku albo przesuwanie mapy
 		return
 	var text: String = WorldTips.tip_for(self, _hover_info)
 	if text == "":
 		tooltip.call("hide_tip", false)
 	else:
-		tooltip.call("show_tip", text, get_viewport().get_mouse_position())
+		tooltip.call("show_tip", text, get_viewport().get_mouse_position(), true)
 
 
 # ---------- zdarzenia gry ----------

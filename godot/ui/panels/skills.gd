@@ -32,7 +32,7 @@ func build(b: VBoxContainer) -> void:
 	hr.add_child(points)
 	var n := UIKit.para("(1 punkt za każdy poziom gospodarza)", "Note")
 	hr.add_child(n)
-	var cols := UIKit.columns(b, 250.0)
+	var cols := UIKit.columns(b, 290.0)
 	(cols as Container).set("v_gap", 12.0)
 	for br in data.skills.branches:
 		var defs: Array = data.skills.nodes.filter(func(x: Dictionary) -> bool: return x.branch == br.id)
@@ -73,13 +73,20 @@ func refresh() -> void:
 
 
 ## Siatka węzłów jednej gałęzi z liniami wymagań (odpowiednik .skill-grid + SVG z liniami).
+## W rzędzie nigdy nie ma sąsiadów z kolumn 0 i 1 (albo 1 i 2), więc kafelek zajmuje pół szerokości, a nie jedną trzecią.
+## Wysokość rzędu wynika z najdłuższego tekstu – napisy zawsze mieszczą się w kafelku.
 class SkillTree extends Control:
-	const CELL_H := 140.0
+	const MIN_ROW_H := 84.0
+	const GAP_X := 4.0 # odstęp kafelka od brzegu komórki
+	const GAP_Y := 9.0
+	const PAD := 9.0 # od brzegu kafelka do napisu (z ramką)
 	var defs: Array = []
 	var buttons := {}
 	var owned := {}
 	var states := {}
 	var rows := 1
+	var share := 0.5 # jaką część szerokości zajmuje komórka
+	var row_y: Array[float] = [] # góra każdego rzędu + koniec ostatniego
 	var _on_learn: Callable
 
 	func setup(p_defs: Array, on_learn: Callable) -> void:
@@ -90,11 +97,16 @@ class SkillTree extends Control:
 		rows = 1
 		for n in defs:
 			rows = maxi(rows, int(n.row) + 1)
-		custom_minimum_size = Vector2(220, rows * CELL_H)
+		for a in defs:
+			for b in defs:
+				if a.row == b.row and absf(float(a.col) - float(b.col)) == 1.0:
+					share = 1.0 / 3.0
+		for r in rows + 1:
+			row_y.append(r * MIN_ROW_H)
+		custom_minimum_size = Vector2(220, rows * MIN_ROW_H)
 		for n in defs:
 			var b := Button.new()
 			b.focus_mode = Control.FOCUS_NONE
-			b.clip_contents = true
 			b.tooltip_text = "%s\n%s%s" % [n.name, n.desc, ("\nKoszt: %s pkt" % J.str(n.cost)) if float(n.get("cost", 1.0)) != 1.0 else ""]
 			b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			var id: String = n.id
@@ -104,20 +116,22 @@ class SkillTree extends Control:
 			v.alignment = BoxContainer.ALIGNMENT_CENTER
 			v.add_theme_constant_override("separation", 2)
 			v.set_anchors_preset(Control.PRESET_FULL_RECT)
-			v.offset_left = 5
-			v.offset_right = -5
-			v.offset_top = 5
-			v.offset_bottom = -5
+			v.offset_left = PAD
+			v.offset_right = -PAD
+			v.offset_top = PAD
+			v.offset_bottom = -PAD
 			b.add_child(v)
 			var nm := UIKit.para(n.name, "Bold")
 			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			nm.add_theme_font_size_override("font_size", 12 if str(n.name).length() <= 11 else 11)
+			nm.add_theme_font_size_override("font_size", 13)
+			nm.custom_minimum_size.x = 0
 			nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(nm)
 			var ds := UIKit.para(n.desc, "Note")
 			ds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			ds.add_theme_font_size_override("font_size", 10)
-			ds.add_theme_constant_override("line_spacing", -2)
+			ds.add_theme_font_size_override("font_size", 11)
+			ds.custom_minimum_size.x = 0
+			ds.add_theme_constant_override("line_spacing", -1)
 			ds.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(ds)
 			add_child(b)
@@ -125,19 +139,44 @@ class SkillTree extends Control:
 			_style(b, "locked")
 
 	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
+		if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_READY:
 			_layout()
 
 	func _cell(n: Dictionary) -> Rect2:
-		var cw := size.x / 3.0
-		return Rect2(float(n.col) * cw, float(n.row) * CELL_H, cw, CELL_H)
+		var cw := size.x * share
+		var x := float(n.col) * (size.x - cw) / 2.0
+		var r := int(n.row)
+		return Rect2(x, row_y[r], cw, row_y[r + 1] - row_y[r])
+
+	## Wysokość napisu zawiniętego do podanej szerokości.
+	func _text_h(l: Label, w: float) -> float:
+		var font := l.get_theme_font("font")
+		var fs := l.get_theme_font_size("font_size")
+		var lines := maxf(1.0, roundf(font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, w, fs).y / font.get_height(fs)))
+		return lines * (font.get_height(fs) + maxf(0.0, l.get_theme_constant("line_spacing")))
+
+	func _measure() -> void:
+		var w := size.x * share - (GAP_X + PAD) * 2.0
+		if w < 20.0 or not is_inside_tree():
+			return
+		var hs: Array[float] = []
+		hs.resize(rows)
+		hs.fill(MIN_ROW_H)
+		for n in defs:
+			var h := 6.0 + (GAP_Y + PAD) * 2.0
+			for l in (buttons[n.id] as Button).get_child(0).get_children():
+				h += _text_h(l, w)
+			hs[int(n.row)] = maxf(hs[int(n.row)], ceilf(h))
+		row_y = [0.0]
+		for h in hs:
+			row_y.append(row_y[-1] + h)
+		custom_minimum_size.y = row_y[-1]
 
 	func _layout() -> void:
+		_measure()
 		for n in defs:
 			var b: Button = buttons[n.id]
-			var r := _cell(n).grow(-3.0)
-			r.position.y += 5.0
-			r.size.y -= 10.0
+			var r := _cell(n).grow_individual(-GAP_X, -GAP_Y, -GAP_X, -GAP_Y)
 			b.position = r.position
 			b.size = r.size
 		queue_redraw()

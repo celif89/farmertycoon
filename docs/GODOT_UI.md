@@ -142,6 +142,10 @@ Panele: `WindowFrame`, `Paper`, `Inset`, `Sticky`, `HudBar`, `HudPill`, `HudPill
 Napisy: `Title`, `Heading`, `Bold`, `Small`, `Tiny`, `Note`, `NoteGood`, `NoteWarn`, `Gossip`, `HudValue`, `HudUnit`, `HudIcon`, `TooltipLabel`, `TableHead`.
 Wiersze tabeli `TableRow`, `TableRowAlt`; pole kodu wsi `CodeInput`; paski `MeterGreen`, `MeterBlue`, `MeterLow`.
 
+Napis w wąskim kafelku: `UIKit.para` ma najmniejszą szerokość 90 px – w kafelku węższym niż ok. 110 px ustaw `custom_minimum_size.x = 0`.
+`columns` nie robi kolumn węższych niż ich treść. `tests/tools/ui_fuzz.gd` szuka napisów wystających poza kafelek, przycisk, ramkę i brzeg okna.
+Dymek nad światem (`tooltip.show_tip(tekst, punkt, follow)`) z `follow = true` jedzie za kursorem w każdej klatce; treść odświeża się co 0,2 s.
+
 Okna nie da się zwęzić poniżej szerokości treści (`WindowFrame.content_width`), więc napisy się nie ucinają.
 
 ## Klawisze (jak w przeglądarce; każdy ma też przycisk w HUD)

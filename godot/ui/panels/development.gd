@@ -59,7 +59,7 @@ func build(b: VBoxContainer) -> void:
 	hr.add_child(cash)
 	UIKit.note(hv, "Każdy nowy poziom gospodarza daje 1 punkt. Gałęzie rozwijasz w dowolnej kolejności, szczeble w gałęzi – po kolei.")
 	var focus: Variant = args.get("branch")
-	var cols := UIKit.columns(b, 140.0)
+	var cols := UIKit.columns(b, 146.0)
 	cols.set("h_gap", 10.0)
 	cols.set("v_gap", 12.0)
 	for br in data.development.branches:
@@ -124,6 +124,7 @@ func _rung_card(parent: VBoxContainer, br: Dictionary, r: Dictionary, i: int, co
 	head.add_child(step)
 	var nm := UIKit.para(r.name, "Bold")
 	nm.add_theme_font_size_override("font_size", 13)
+	nm.custom_minimum_size.x = 74 # najdłuższe słowo („nasadzenia”); siedem gałęzi ma się zmieścić obok siebie
 	head.add_child(nm)
 	var st := UIKit.label("", "Bold")
 	st.add_theme_color_override("font_color", UITheme.GREEN_DARK)

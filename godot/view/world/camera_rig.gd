@@ -161,6 +161,11 @@ func _input(event: InputEvent) -> void:
 		_handled()
 
 
+## Czy gracz właśnie przesuwa albo obraca mapę myszą.
+func dragging() -> bool:
+	return not _spin.is_empty() or bool(_drag.get("moved", false))
+
+
 func _handled() -> void:
 	if get_viewport() != null:
 		get_viewport().set_input_as_handled()

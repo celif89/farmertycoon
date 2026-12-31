@@ -165,10 +165,36 @@ func _check(ui: Node, n: String, when: String) -> void:
 			var b: Button = c
 			if b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x > b.size.x:
 				cut = b.text
+		if cut == "":
+			cut = _spills(c, frame.get("body"))
 		if cut != "" and not seen.has(cut):
 			seen[cut] = true
 			if seen.size() <= 6:
 				_problem("%s (%s, szer. %d): ucięty napis „%s”" % [n, when, w, cut.left(60)])
+
+
+## Napis, który wystaje poza swój kafelek, przycisk albo ramkę (albo nie mieści się na wysokość).
+func _spills(c: Control, body: Control) -> String:
+	if not (c is Label or c is RichTextLabel or c is Button) or str(c.get("text")) == "":
+		return ""
+	var r := c.get_global_rect()
+	var need := c.get_combined_minimum_size()
+	if need.y > c.size.y + 1.5 or need.x > c.size.x + 1.5:
+		return "(za mało miejsca %s < %s) %s" % [c.size, need, c.get("text")]
+	var p := c.get_parent()
+	while p is Control and p != body and not (p is ScrollContainer):
+		p = p.get_parent()
+	if p == body and r.end.x > body.get_global_rect().end.x + 1.5:
+		return "(poza prawym brzegiem okna) %s" % c.get("text")
+	p = c.get_parent()
+	while p is Control and p != body:
+		if p is ScrollContainer:
+			return ""
+		if p is Button or p is PanelContainer or (p as Control).clip_contents:
+			if not (p as Control).get_global_rect().grow(1.5).encloses(r):
+				return "(poza ramką %s) %s" % [p.get_class(), c.get("text")]
+		p = p.get_parent()
+	return ""
 
 
 ## Najgłębszy element, który wymusza szerokość.

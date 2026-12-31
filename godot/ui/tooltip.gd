@@ -8,6 +8,7 @@ var shown := false
 var _text := ""
 var _hide_at := 0
 var _pos := Vector2.ZERO
+var _follow := false
 
 
 func _ready() -> void:
@@ -30,9 +31,11 @@ func _ready() -> void:
 	panel.add_child(label)
 
 
-## Pokazuje dymek z treścią BBCode przy punkcie (zwykle kursor).
-func show_tip(text: String, at: Vector2) -> void:
+## Pokazuje dymek z treścią BBCode przy punkcie. follow = dymek jedzie za kursorem w KAŻDEJ klatce
+## (treść odświeża się rzadziej, ale położenie nie może skakać).
+func show_tip(text: String, at: Vector2, follow: bool = false) -> void:
 	_hide_at = 0
+	_follow = follow
 	_pos = at
 	if text != _text:
 		_text = text
@@ -69,8 +72,7 @@ func _place() -> void:
 	panel.size = s
 	var x := _pos.x + 18.0
 	var y := _pos.y + 20.0
-	if x + s.x > size.x - 8.0:
-		x = _pos.x - s.x - 14.0
+	x = minf(x, size.x - s.x - 8.0) # przy prawym brzegu dymek się zatrzymuje, zamiast przeskakiwać na drugą stronę
 	if y + s.y > size.y - 8.0:
 		y = _pos.y - s.y - 14.0
 	panel.position = Vector2(maxf(8.0, roundf(x)), maxf(8.0, roundf(y)))
@@ -80,4 +82,6 @@ func _process(_dt: float) -> void:
 	if _hide_at > 0 and Time.get_ticks_msec() >= _hide_at:
 		_do_hide()
 	elif shown:
+		if _follow:
+			_pos = get_viewport().get_mouse_position()
 		_place()

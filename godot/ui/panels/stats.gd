@@ -247,13 +247,14 @@ func _general(box: VBoxContainer, st: Dictionary, farm: Dictionary, daily: Array
 	var cols := UIKit.columns(box, 330.0)
 	var left := VBoxContainer.new()
 	cols.add_child(left)
+	var known: int = data.breeds.breeds.keys().filter(func(k: String) -> bool: return J.nz(farm.get("book"), {}).has(k)).size() # tylko kury (księga ma też króliki i krowy)
 	W.kv_table(left, [
 		["Dzień gry", "%s (rok %s, %s)" % [J.str(cal.day), J.str(cal.year), str(cal.season.name).to_lower()]],
 		["Majątek", UITexts.zl(me.get("wealth", 0.0))], ["Miejsce w rankingu", "%s z %d" % [J.str(me.get("position", 0.0)), rows.size()]],
 		["Poziom", J.str(farm.level)], ["Reputacja", J.str(J.round(farm.reputation))],
 		["Kury dorosłe", str(adult_hens)],
 		["Koguty / pisklęta", "%d / %d" % [roosters, chicks]],
-		["Rasy w księdze", "%d/%d" % [J.nz(farm.get("book"), {}).size(), data.breeds.breeds.size()]],
+		["Rasy w księdze", "%d/%d" % [known, data.breeds.breeds.size()]],
 	])
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 6)
@@ -291,7 +292,7 @@ func _routine_block(parent: Control, farm: Dictionary) -> Array:
 	for y in by_year:
 		var v: Dictionary = by_year[y]
 		var tot := maxf(1.0, float(v.routine) + float(v.decision))
-		kv.append(["Rok %s" % str(y), "%s%% rutyny · decyzji dziennie: %s" % [J.str(J.round(float(v.routine) / tot * 100.0)), J.to_fixed(float(v.decision) / maxf(1.0, float(J.nz(v.get("days"), 0.0))), 1)]])
+		kv.append(["Rok %s" % str(y), "%s%% rutyny · decyzji dziennie: %s" % [J.str(J.round(float(v.routine) / tot * 100.0)), J.to_fixed(float(v.decision) / maxf(1.0, float(J.nz(v.get("days"), 0.0))), 1).replace(".0", "").replace(".", ",")]])
 	_h4(parent, "Rutyna i decyzje")
 	# pasek udziału rutyny (cel: < 30% w 2. roku)
 	var share := float(last7.share)

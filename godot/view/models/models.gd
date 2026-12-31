@@ -20,6 +20,7 @@ const MODEL_SCRIPTS := [
 	"res://view/models/farm.gd",
 	"res://view/models/plants.gd",
 	"res://view/models/stage5.gd",
+	"res://view/models/transport.gd",
 	"res://view/models/glb_animals.gd",
 ]
 

@@ -1,0 +1,128 @@
+{
+  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
+  "title": "Zeszyt dziadka",
+  "people": {
+    "krysia": { "name": "Krysia", "icon": "👵", "role": "sklep w Kokoszkowie" },
+    "heniek": { "name": "Heniek", "icon": "👨‍🌾", "role": "gospodarz z Kokoszkowa" },
+    "bolek": { "name": "Bolesław", "icon": "🧔", "role": "młynarz z Młynar" },
+    "stefania": { "name": "Stefania", "icon": "👒", "role": "Koło Gospodyń w Malowankach" },
+    "walenty": { "name": "Walenty", "icon": "🎩", "role": "gajowy z Dębiny" },
+    "lucja": { "name": "Doktor Łucja", "icon": "👩‍⚕️", "role": "uzdrowisko w Brzozówce" },
+    "jozef": { "name": "Dziadek Józef", "icon": "📖", "role": "z zeszytu" }
+  },
+  "chapters": [
+    {
+      "id": "zastaw", "title": "Zeszyt w zastawie", "icon": "📖", "when": { "level": 2 },
+      "intro": [
+        { "who": "krysia", "text": "Dobrze, że jesteś. Porządki robię pod ladą i patrz, co znalazłam. Zeszyt twojego dziadka Józefa." },
+        { "who": "krysia", "text": "Zostawił mi go w zastaw za trzy worki cukru. Mówił, że odda w piątek. To było dwadzieścia dwa lata temu." },
+        { "who": "krysia", "text": "Połowa kartek wyrwana. Na okładce napisał: „Reszta u przyjaciół. Bolek z Młynar wie”. No to może Bolka trzeba spytać?" },
+        { "who": "krysia", "text": "Pod wiatą stoi jeszcze rower dziadka z koszem. Weź coś na sprzedaż, bo Bolek z pustymi rękami nie rozmawia." }
+      ],
+      "goal": { "type": "trip", "village": "mlynary", "text": "Pojedź z towarem do Młynar", "hint": "Otwórz mapę okolicy (🗺️ albo klawisz N), wybierz Młynary i zapakuj na rower choćby parę jajek." },
+      "outro": [
+        { "who": "bolek", "text": "A to ci dopiero. Ten rower to bym poznał wszędzie, sam mu dzwonek przykręcałem." },
+        { "who": "bolek", "text": "Kartkę mam, a jakże. Józef rozdał je nam, jak się rozjeżdżaliśmy. Bał się, że sam wszystko zgubi. No i miał rację, zeszyt zgubił." },
+        { "who": "bolek", "text": "Masz, to jego przepis na śrutę. Kury jedzą mniej, a wyglądają jak hrabiny." }
+      ],
+      "page": "Śruta Józefa: dwie miarki jęczmienia, jedna pszenicy, garść suszonej pokrzywy. Bolek twierdzi, że pokrzywę wymyślił on. Nie wymyślił.",
+      "reward": { "xp": 40, "cash": 25, "mods": [{ "param": "feedUse", "op": "mul", "value": 0.94 }], "text": "Śruta dziadka: kury zjadają 6% mniej paszy" }
+    },
+    {
+      "id": "mlyn", "title": "Młyn, co nie miele", "icon": "🌾", "when": { "afterDays": 1 },
+      "intro": [
+        { "who": "bolek", "text": "Młyn mi stoi. Wszyscy wożą do miasteczka, bo tam skup, asfalt i pani w okienku. A u nas koło się obraca i miele wodę." },
+        { "who": "bolek", "text": "Józef zawsze powtarzał, że jak wsie handlują między sobą, to żadna nie zginie. Przywieź nam towaru, niech ludzie zobaczą, że się da." }
+      ],
+      "goal": { "type": "sell", "village": "mlynary", "amount": 80, "text": "Sprzedaj w Młynarach towar za 80 zł", "hint": "Może być na kilka razy. Najlepiej płacą za zboże, mleko i jajka." },
+      "outro": [
+        { "who": "bolek", "text": "Słyszysz? Turkocze! Trzy lata nie turkotało. Żona myślała, że to burza." },
+        { "who": "bolek", "text": "Od dziś masz u mnie paszę po cenie dla rodziny. A drugą kartkę ma Stefania z Malowanek. Tylko nie mów, że to ja powiedziałem, bo mi do dziś nie oddała brytfanny." }
+      ],
+      "page": "Rok pierwszy. Było nas pięcioro na moście: Bolek, Stefka, Walenty, Łucja i ja. Umówiliśmy się, że żadna wieś nie będzie handlować sama.",
+      "reward": { "xp": 50, "mods": [{ "param": "regionBuy:mlynary", "op": "mul", "value": 0.85 }], "text": "Zakupy w Młynarach tańsze o 15%" }
+    },
+    {
+      "id": "kolo", "title": "Koło Heńka", "icon": "🐴", "when": { "afterDays": 1 },
+      "intro": [
+        { "who": "heniek", "text": "Ratunku, sąsiedzi! Koło mi pękło, a w Malowankach czekają na mój towar. Wesele mają. Jak nie dowiozę, to mnie Stefania przerobi na pasztet." },
+        { "who": "krysia", "text": "Koło kosztuje czterdzieści złotych. Albo… cóż, klienci Heńka na pewno chętnie kupią od kogo innego. Nic nie mówię. Tylko mówię." }
+      ],
+      "choice": {
+        "text": "Co robisz?",
+        "options": [
+          { "id": "help", "label": "Pomóż Heńkowi", "desc": "Zapłać 40 zł za nowe koło. Heniek zapamięta.", "cash": -40, "rep": 4, "flag": "heniekFriend",
+            "reply": { "who": "heniek", "text": "Jak będziesz szukać wozu, to przyjdź do mnie, nie do handlarza. Znam konika, co się nudzi." },
+            "mods": [{ "param": "vehiclePrice:cart", "op": "mul", "value": 0.6 }], "effect": "Reputacja +4, wóz z konikiem 40% taniej" },
+          { "id": "take", "label": "Przejmij jego klientów", "desc": "Interes to interes. Malowanki zaczną kupować u ciebie.", "rep": -4, "flag": "heniekRival",
+            "reply": { "who": "heniek", "text": "Aha. No to już wiem, z kim mam do czynienia. Dzień dobry się należy, ale nic więcej." },
+            "mods": [{ "param": "regionPrice:malowanki", "op": "mul", "value": 1.06 }], "effect": "Reputacja −4, Malowanki płacą ci o 6% więcej" }
+        ]
+      },
+      "goal": { "type": "trip", "village": "malowanki", "text": "Zawieź towar do Malowanek", "hint": "Dwanaście kilometrów. Rowerem da się, tylko wyjedź rano." },
+      "outro": [
+        { "who": "stefania", "if": "heniekFriend", "text": "Heniek mówił o tym kole od ciebie. Tak samo robił Józef. Siadaj, zaraz będzie placek." },
+        { "who": "stefania", "if": "heniekRival", "text": "Heniek już mi się wyżalił. Józef też był twardy w interesach. Tylko on potem przepraszał." },
+        { "who": "stefania", "text": "O zeszyt chodzi, prawda? Kartkę mam w kredensie, za porcelanowym pieskiem. Ale najpierw pogadamy o cieście." }
+      ],
+      "page": "Na odwrocie okładki, ołówkiem: „Heniek mały pomagał dziś przy żniwach. Zjadł sześć pierogów. Ośmiu nie dał rady. Będą z niego ludzie”.",
+      "reward": { "xp": 50, "cash": 30, "text": "Poczęstunek i 30 zł na drogę" }
+    },
+    {
+      "id": "okiennice", "title": "Malowane okiennice", "icon": "🌻", "when": { "afterDays": 1 },
+      "intro": [
+        { "who": "stefania", "text": "Robimy święto wsi i pieczemy na dwieście osób. Potrzeba jajek, owoców i miodu. Warzywa też wezmę, zupę się ugotuje." },
+        { "who": "stefania", "text": "Dowieź nam porządną dostawę, a dostaniesz kartkę i kogoś do towarzystwa. Nie, nie kawalera. Kurę." }
+      ],
+      "goal": { "type": "sell", "village": "malowanki", "amount": 150, "cats": ["eggs", "fruit", "honey", "veg", "dairy"], "text": "Sprzedaj w Malowankach jedzenie za 150 zł", "hint": "Liczą się jajka, owoce, miód, warzywa i mleko. Gdy cena spadnie, daj im dzień na zjedzenie." },
+      "outro": [
+        { "who": "stefania", "text": "Dwieście osób, a zostały trzy okruszki. Jeden mój." },
+        { "who": "stefania", "text": "Masz, to zielononóżka z tych samych, które Józef przywiózł mi w kapeluszu. Kartkę też masz. Było tam o mnie, ale przeczytaj, już mi wszystko jedno." }
+      ],
+      "page": "Stefka pomalowała mi okiennice na niebiesko, bo „smutne”. Nie prosiłem. Nigdy ich nie przemalowałem.",
+      "reward": { "xp": 60, "hen": { "breed": "greenleg", "elseCash": 60 }, "text": "Zielononóżka z hodowli Stefanii (bez wolnego miejsca w kurniku: 60 zł)" }
+    },
+    {
+      "id": "miedza", "title": "Trzydzieści lat ciszy", "icon": "🌲", "when": { "afterDays": 1 },
+      "intro": [
+        { "who": "stefania", "text": "Następna kartka jest u Walentego w Dębinie. Uprzedzam: on z Józefem nie rozmawiał trzydzieści lat. Poszło o grabie." },
+        { "who": "walenty", "text": "Rodzina Józefa. No proszę. Dziadek pożyczył ode mnie grabie i oddał bez dwóch zębów. Powiedział, że takie były." }
+      ],
+      "choice": {
+        "text": "Co odpowiesz Walentemu?",
+        "options": [
+          { "id": "sorry", "label": "Przeproś za dziadka", "desc": "Kup Walentemu nowe grabie za 25 zł.", "cash": -25, "rep": 2, "flag": "walentyPeace",
+            "reply": { "who": "walenty", "text": "Hm. Porządne. Wszystkie zęby. No… to przywieź co tam masz, ludzie w lesie też jedzą." },
+            "mods": [{ "param": "regionBuy:debina", "op": "mul", "value": 0.8 }], "effect": "Reputacja +2, zakupy w Dębinie 20% taniej" },
+          { "id": "defend", "label": "Stań po stronie dziadka", "desc": "Może grabie naprawdę takie były?", "flag": "walentyProud",
+            "reply": { "who": "walenty", "text": "Ha! Ten sam charakter. Uparte to jak dzik. Lubię dziki. Dobra, przywoź towar, zobaczymy." },
+            "mods": [{ "param": "regionPrice:debina", "op": "mul", "value": 1.05 }], "effect": "Dębina płaci ci o 5% więcej" }
+        ]
+      },
+      "goal": { "type": "sell", "village": "debina", "amount": 200, "text": "Sprzedaj w Dębinie towar za 200 zł", "hint": "Najlepiej idą tu warzywa, ziemniaki i mleko. Z powrotem możesz zabrać tanie siano." },
+      "outro": [
+        { "who": "walenty", "if": "walentyPeace", "text": "Grabie wiszą nad kominkiem. Nie będę nimi grabił, szkoda." },
+        { "who": "walenty", "if": "walentyProud", "text": "Znalazłem wczoraj w szopie dwa zęby od grabi. Leżały tam trzydzieści lat. Nic więcej nie powiem." },
+        { "who": "walenty", "text": "Kartka jest twoja. A lisom z okolicy powiem, żeby twoje kury omijały. Mnie słuchają." }
+      ],
+      "page": "Grabie oddałem dobre. Zęby wypadły po drodze i wstyd mi było powiedzieć. Trzeba iść do Walentego i przeprosić. Jutro pójdę.",
+      "reward": { "xp": 70, "mods": [{ "param": "foxChance", "op": "mul", "value": 0.75 }], "text": "Walenty pilnuje lisów: napady o jedną czwartą rzadsze" }
+    },
+    {
+      "id": "zdroj", "title": "Recepta doktor Łucji", "icon": "⛲", "when": { "afterDays": 2 },
+      "intro": [
+        { "who": "lucja", "text": "Bolesław dzwonił, że po okolicy jeździ rower Józefa. Ostatnia kartka jest u mnie, w Brzozówce. Leży w kartotece pod literą J." },
+        { "who": "lucja", "text": "Kuracjusze jedzą tu bułkę z marmoladą i narzekają. Przepisuję im świeże jajka, miód i owoce. Proszę zrealizować receptę." }
+      ],
+      "goal": { "type": "sell", "village": "zdroj", "amount": 300, "text": "Sprzedaj w Brzozówce-Zdroju towar za 300 zł", "hint": "Dwadzieścia kilometrów w jedną stronę, ale ceny są tu najwyższe w okolicy." },
+      "outro": [
+        { "who": "lucja", "text": "Ciśnienie w normie, humory lepsze. Pan z pokoju siódmego przestał pisać skargi i zaczął pisać wiersze." },
+        { "who": "lucja", "text": "Oto kartka. Józef chciał założyć Spółkę Pięciu Wsi: wspólne dostawy, wspólne umowy. Zabrakło jednego podpisu. Jego własnego." },
+        { "who": "lucja", "text": "I jeszcze jedno. Był tu człowiek w garniturze, pytał o targowiska w okolicy. Zostawił wizytówkę: AGROMAX. Nie spodobał mi się. Miał za czyste buty." }
+      ],
+      "page": "Umowa Spółki Pięciu Wsi. Podpisali: Bolesław, Stefania, Walenty, Łucja. Na dole puste miejsce i dopisek: „Podpiszę, jak będę pewien, że ktoś to po mnie pociągnie”.",
+      "reward": { "xp": 120, "cash": 100, "rep": 5, "mods": [{ "param": "regionPrice", "op": "mul", "value": 1.04 }], "text": "Wszystkie sąsiednie wsie płacą ci o 4% więcej, 100 zł i reputacja +5" }
+    }
+  ],
+  "end": "Zeszyt jest cały. Zostało puste miejsce na podpis pod umową Spółki Pięciu Wsi i wizytówka AGROMAX-u. Ciąg dalszy nastąpi w następnej części gry."
+}

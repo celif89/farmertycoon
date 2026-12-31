@@ -4,6 +4,9 @@ extends RefCounted
 ## kury (animals.gd), rynek (market.gd), zdarzenia (events/), zamówienia, działki, pomocnicy, statystyki,
 ## a od etapu 4 pole, łąka, pogoda, obora, chlewik i miasteczko (farming/tick.gd).
 
+const Region := preload("res://sim/region.gd")
+const Story := preload("res://sim/story.gd")
+
 
 ## Sprzedaż na targu (każdy towar) – rozliczenie w trade.gd.
 static func _on_market_sale(state: Dictionary, data: Dictionary, events: Array) -> Callable:
@@ -92,6 +95,8 @@ static func step_minute(state: Dictionary, data: Dictionary, ai_decide) -> Array
 	Orders.orders_tick(state, data, events, mod)
 	if fmod(mod, 15.0) == 0.0:
 		Trade.auto_sell_tick(state, data, events, mod) # etap 5.1: automatyczna sprzedaż nadwyżek
+	Region.region_minute(state, data, events, mod) # etap 6.1: tylko gdy region jest włączony
+	Story.story_minute(state, data, events)
 	Land.land_minute(state, data, events, func(farm, amount): Economy.spend(farm, amount, "land"))
 
 	if mod == 6.0 * 60.0:

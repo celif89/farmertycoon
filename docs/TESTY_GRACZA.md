@@ -174,6 +174,19 @@ Szybkie sprawdzanie z F9 (adres z `?debug=1`): „Nowa gra: …” dla każdego 
 | 4.13 | (Wersja Godot) Okno klatki dla królików → 📍 Przestaw, wybierz zielone miejsce; potem 🗑️ Usuń | Klatka staje w nowym miejscu za darmo; przed usunięciem widać, co stanie się ze zwierzętami i jaki jest zwrot | | |
 | 4.14 | (Wersja Godot) Zbierz jajka, marchew, kup siano | W drugim rzędzie górnego paska pojawia się każda rzecz, którą masz | | |
 
+## 5. Okolica i zeszyt dziadka (etap 6.1, wersja Godot)
+
+| # | Co sprawdzić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 5.1 | Nowa swobodna gra z fabułą, zdobądź 2. poziom | Odzywa się Krysia z zeszytem dziadka; na pasku pojawiają się 🗺️ i 📓 | | |
+| 5.2 | 🗺️ (albo N) → Młynary → „Zapakuj najlepsze” → „W drogę!” | Rower wyjeżdża bramą i drogą za wieś, na mapie widać go w trasie | | |
+| 5.3 | Poczekaj na powrót roweru | Pieniądze przychodzą po powrocie, Bolek zaprasza na rozmowę | | |
+| 5.4 | Porównaj ceny tego samego towaru w czterech wsiach | Każda wieś lubi co innego; po dużej dostawie cena spada i po kilku dniach wraca | | |
+| 5.5 | Rozdział „Koło Heńka” – wybierz jedną z dwóch odpowiedzi | Skutek wyboru jest napisany przed kliknięciem i widać go potem w zeszycie | | |
+| 5.6 | Kup wóz, ustaw stały kurs na dwa dni w tygodniu | O 8:00 wóz sam zabiera nadwyżkę ponad to, co ma zostać w domu | | |
+| 5.7 | Zeszyt → „Wyłącz fabułę”, potem włącz | Rozmowy znikają i wracają w tym samym miejscu; handel z wsiami działa cały czas | | |
+| 5.8 | Wczytaj dawny zapis | Okolica i zeszyt dołączają do starej gry | | |
+
 ---
 
 **Na koniec:** trzy rzeczy, które najbardziej przeszkadzały, i trzy, które najbardziej się podobały.

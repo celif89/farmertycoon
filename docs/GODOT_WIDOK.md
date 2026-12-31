@@ -28,7 +28,7 @@ mgłą oddalenia, rozmyciem brzegów kadru (tilt-shift), wiatrem w liściach i �
 | `view/kit/mesh_kit.gd` (`MeshKit`) | `merge_static(root)` – nieruchomy model w jedno wywołanie rysowania; `bake_mesh(root)` – siatka do `MultiMesh`. |
 | `view/kit/palette.gd` (`Pal`), `view/kit/vrand.gd` (`VRand`) | Paleta kolorów; losowość widoku i drobne funkcje (`damp`, `angle_damp`, `smoothstep`, `hash01`). |
 | `view/models/models.gd` (`Models`) | Rejestr modeli. Każdy plik z listy `MODEL_SCRIPTS` ma `static func register_all()`. |
-| `view/layers/*_layer.gd` | Warstwy (lista `GameView3D.LAYER_SCRIPTS`): world, seasons, effects, plots, coops, hens, farm, branches, traffic, villagers. |
+| `view/layers/*_layer.gd` | Warstwy (lista `GameView3D.LAYER_SCRIPTS`): world, seasons, effects, plots, coops, hens, farm, branches, traffic, trips (kursy do sąsiednich wsi: `view/models/transport.gd`), villagers. |
 | `game/debug_tools.gd` (`DebugTools`) | Narzędzia F9: `big_farm`, `all_branches`, `give_tractor`, `grow`, `weather`, `skip_to_season_day`, `level`. |
 | `tests/tools/shot.gd` | Zrzut ekranu gry z parametrami (pora roku, godzina, rozbudowane gospodarstwo…) – opis w pliku. |
 

@@ -1,0 +1,205 @@
+extends RefCounted
+## Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Dane: story.json, stan: farm.story (tylko gospodarstwo gracza).
+##
+## Rozdział przechodzi przez fazy:
+##   wait (czekamy na poziom / dni przerwy) → intro (rozmowa, czasem z wyborem) → goal (cel, bez terminu)
+##   → outro (rozmowa po celu, potem nagroda i kartka) → następny rozdział … → end (koniec wydanych rozdziałów).
+## Nowe rozdziały dopisane w story.json podejmą grę zapisaną w fazie end.
+##
+## Polecenia: storyNext { choice? } – gracz przeczytał rozmowę (intro albo outro); setStory { on } – wyłącz / włącz fabułę.
+## Zdarzenia: storyTalk { chapter, phase }, storyGoal, storyChapterDone { chapter, … }.
+
+const Region := preload("res://sim/region.gd")
+const TICK_MIN := 10.0
+
+
+static func handlers() -> Dictionary:
+	return {"storyNext": cmd_next, "setStory": cmd_set_story}
+
+
+static func _fail(error: Variant) -> Dictionary:
+	return {"ok": false, "error": error}
+
+
+static func ensure(state: Dictionary, data: Dictionary, on: bool) -> void:
+	for farm in state.farms:
+		if not J.eq(farm.get("ownerType"), "player"):
+			continue
+		if not farm.get("story") is Dictionary:
+			farm["story"] = {"on": on, "chapter": data.story.chapters[0].id, "phase": "wait", "since": 0.0, "base": 0.0, "flags": {}, "choices": {}, "done": []}
+		# dopisano nowe rozdziały – fabuła rusza dalej
+		var S: Dictionary = farm.story
+		if S.phase == "end":
+			var next: Variant = _next_after(data, S.chapter)
+			if next != null:
+				S.chapter = next
+				S.phase = "wait"
+
+
+static func chapter_def(data: Dictionary, id: Variant) -> Variant:
+	return J.find(data.story.chapters, func(c): return J.eq(c.id, id))
+
+
+static func _next_after(data: Dictionary, id: Variant) -> Variant:
+	var list: Array = data.story.chapters
+	for i in list.size() - 1:
+		if J.eq(list[i].id, id):
+			return list[i + 1].id
+	return null
+
+
+## Fabuła gospodarstwa, jeśli jest włączona (inaczej null).
+static func running(farm: Variant) -> Variant:
+	var S: Variant = farm.get("story") if farm is Dictionary else null
+	return S if S is Dictionary and J.truthy(S.on) else null
+
+
+## Kwestie rozmowy dla decyzji gracza: [{ who, icon, role, text }].
+static func lines(data: Dictionary, S: Dictionary, list: Variant) -> Array:
+	var out: Array = []
+	for l in J.nz(list, []):
+		if l.has("if") and not J.truthy(S.flags.get(l["if"])):
+			continue
+		if l.has("ifNot") and J.truthy(S.flags.get(l.ifNot)):
+			continue
+		out.append(line(data, l))
+	return out
+
+
+static func line(data: Dictionary, l: Dictionary) -> Dictionary:
+	var p: Dictionary = data.story.people[l.who]
+	return {"who": p.name, "icon": p.icon, "role": p.role, "text": l.text}
+
+
+# ---------- cel ----------
+
+## Licznik celu od początku gry (postęp = licznik − base).
+static func _counter(farm: Dictionary, goal: Dictionary) -> float:
+	var R: Dictionary = farm.region
+	if goal.type == "trip":
+		return J.nz(R.visits.get(goal.village), 0.0)
+	if goal.has("cats"):
+		var s := 0.0
+		for c in goal.cats:
+			s += J.nz(R.soldCats.get(goal.village + ":" + c), 0.0)
+		return s
+	return J.nz(R.sold.get(goal.village), 0.0)
+
+
+## Postęp bieżącego celu: { text, hint, value, target } albo null (nie ma teraz celu).
+static func goal_progress(data: Dictionary, farm: Dictionary) -> Variant:
+	var S: Variant = running(farm)
+	if S == null or S.phase != "goal":
+		return null
+	var g: Dictionary = chapter_def(data, S.chapter).goal
+	var target: float = J.nz(g.get("amount"), 1.0)
+	return {"text": g.text, "hint": g.get("hint", ""), "village": g.village, "money": g.type == "sell", "value": clampf(_counter(farm, g) - S.base, 0.0, target), "target": target}
+
+
+# ---------- czas ----------
+
+static func story_minute(state: Dictionary, data: Dictionary, events: Array) -> void:
+	if not state.get("region") is Dictionary or fmod(state.time.minute, TICK_MIN) != 0.0:
+		return
+	for farm in state.farms:
+		var S: Variant = running(farm)
+		if S == null or not Region.active(state, farm) or J.truthy(farm.get("bankrupt")):
+			continue
+		if S.phase == "wait" and _ready(state, data, farm, S):
+			S.phase = "intro"
+			events.append({"type": "storyTalk", "farmId": farm.id, "chapter": S.chapter, "phase": "intro"})
+		elif S.phase == "goal":
+			var p: Dictionary = goal_progress(data, farm)
+			if p.value + 1e-6 >= p.target:
+				S.phase = "outro"
+				events.append({"type": "storyTalk", "farmId": farm.id, "chapter": S.chapter, "phase": "outro"})
+
+
+static func _ready(state: Dictionary, data: Dictionary, farm: Dictionary, S: Dictionary) -> bool:
+	# rozmowy zaczynają się w dzień
+	if not Region.hours_ok(state, data) or not Region.is_open(state, data, farm):
+		return false
+	var w: Dictionary = chapter_def(data, S.chapter).when
+	return float(farm.level) >= float(w.get("level", 1.0)) and GameTime.day_of(state.time.minute, data) >= S.since + float(w.get("afterDays", 0.0))
+
+
+# ---------- polecenia ----------
+
+static func _add_mods(farm: Dictionary, mods: Variant) -> void:
+	if mods == null:
+		return
+	if farm.get("mods") == null:
+		farm["mods"] = []
+	for m in mods:
+		farm.mods.append({"param": m.param, "op": m.op, "value": m.value})
+
+
+static func _add_rep(farm: Dictionary, n: Variant) -> void:
+	farm.reputation = clampf(farm.reputation + J.nz(n, 0.0), 0.0, 100.0)
+
+
+static func cmd_next(state: Dictionary, data: Dictionary, farm: Dictionary, cmd: Dictionary) -> Dictionary:
+	var S: Variant = running(farm)
+	if S == null or not ["intro", "outro"].has(S.phase):
+		return _fail("noTalk")
+	var ch: Dictionary = chapter_def(data, S.chapter)
+	var events: Array = []
+	if S.phase == "intro":
+		if ch.has("choice"):
+			var o: Variant = J.find(ch.choice.options, func(x): return J.eq(x.id, cmd.get("choice")))
+			if o == null:
+				return _fail("needChoice")
+			var cash: float = J.nz(o.get("cash"), 0.0)
+			if cash < 0.0 and not Economy.can_spend(data, farm, -cash):
+				return _fail("notEnoughCash")
+			if cash < 0.0:
+				Economy.spend(farm, -cash, "other")
+			elif cash > 0.0:
+				Economy.earn(farm, cash, "other")
+			_add_rep(farm, o.get("rep"))
+			_add_mods(farm, o.get("mods"))
+			S.flags[o.flag] = true
+			S.choices[ch.id] = o.id
+		S.phase = "goal"
+		S.base = _counter(farm, ch.goal)
+		events.append({"type": "storyGoal", "farmId": farm.id, "chapter": ch.id, "text": ch.goal.text})
+		return {"ok": true, "events": events}
+	var gift := _reward(state, data, farm, ch.reward, events)
+	S.done.append(ch.id)
+	S.since = GameTime.day_of(state.time.minute, data)
+	var next: Variant = _next_after(data, ch.id)
+	if next == null:
+		S.phase = "end"
+	else:
+		S.chapter = next
+		S.phase = "wait"
+	events.append({"type": "storyChapterDone", "farmId": farm.id, "chapter": ch.id, "title": ch.title, "gift": gift, "last": next == null})
+	return {"ok": true, "events": events}
+
+
+## Nagroda rozdziału. Zwraca krótką informację, co trafiło do gracza ("hen" | "cash" | "").
+static func _reward(state: Dictionary, data: Dictionary, farm: Dictionary, r: Dictionary, events: Array) -> String:
+	var cash: float = J.nz(r.get("cash"), 0.0)
+	var gift := "cash" if cash > 0.0 else ""
+	_add_rep(farm, r.get("rep"))
+	_add_mods(farm, r.get("mods"))
+	if r.has("hen"):
+		var coop: Variant = J.find(farm.coops, func(c): return J.truthy(SimState.coop_has_room(farm, c, data)))
+		if coop != null:
+			SimState.create_animal(state, data, farm, coop.id, {"breed": r.hen.breed, "origin": "gift"})
+			gift = "hen"
+		else:
+			cash += float(r.hen.elseCash)
+			gift = "cash"
+	if cash > 0.0:
+		Economy.earn(farm, cash, "prizes")
+	if r.has("xp"):
+		Progression.add_xp_raw(data, farm, float(r.xp), "story", events)
+	return gift
+
+
+static func cmd_set_story(state: Dictionary, data: Dictionary, farm: Dictionary, cmd: Dictionary) -> Dictionary:
+	if not farm.get("story") is Dictionary:
+		return _fail("noTalk")
+	farm.story.on = J.truthy(cmd.get("on"))
+	return {"ok": true, "events": [{"type": "storySet", "farmId": farm.id, "on": farm.story.on}]}

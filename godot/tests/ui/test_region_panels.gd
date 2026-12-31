@@ -1,0 +1,252 @@
+extends TestCase
+## Okna etapu 6.1: okolica (mapa, pakowanie, kurs, stały kurs), rozmowa i zeszyt dziadka, koniec opowieści od pierwszego
+## do ostatniego rozdziału przez same przyciski – bez błędów skryptu. Interfejs udawany, gra nie jest zapisywana.
+
+const Region := preload("res://sim/region.gd")
+const Story := preload("res://sim/story.gd")
+
+
+## Zbiera błędy skryptów zgłaszane w trakcie testu.
+class ErrCatcher extends Logger:
+	var errors: Array = []
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_WARNING:
+			return
+		errors.append("%s @ %s:%d (%s)" % [rationale if rationale != "" else code, file.get_file(), line, function])
+
+	func _log_message(_message: String, _error: bool) -> void:
+		pass
+
+
+class FakeWindows extends RefCounted:
+	var closed := 0
+
+	func close(_replacing: bool = false) -> void:
+		closed += 1
+
+	func refresh(_force: bool = false) -> void:
+		pass
+
+	func is_open(_k: String) -> bool:
+		return false
+
+
+class FakeUI extends Node:
+	var windows := FakeWindows.new()
+	var view: Node = null
+	var touch := false
+	var toasts: Array = []
+	var errors: Array = []
+	var opened: Array = []
+
+	func dispatch(cmd: Dictionary) -> Dictionary:
+		var r: Dictionary = Game.dispatch(cmd)
+		if not r.get("ok", false):
+			errors.append([cmd.type, r.get("error")])
+		return r
+
+	func toast(text: String, _kind: String = "info", _ms: int = 3600, _quiet: bool = false) -> void:
+		toasts.append(text)
+
+	func open_panel(name: String, args: Dictionary = {}) -> UIPanel:
+		opened.append([name, args])
+		return null
+
+
+var ui: FakeUI
+var catcher: ErrCatcher
+var panels: Array = []
+
+
+func _root() -> Node:
+	return (Engine.get_main_loop() as SceneTree).root
+
+
+func _start(days: int = 0) -> void:
+	if Game.data.is_empty():
+		Game.data = SimData.game_data()
+	Game.new_game({"start": "kurnik", "seed": 7.0})
+	Game.started = false
+	Game.set_speed(0.0)
+	var p: Dictionary = Game.sim.player()
+	p.level = 8.0
+	p.cash = 3000.0
+	J.assign(p.inventory, {"egg": 60.0, "carrot": 30.0})
+	while Game.sim.state.time.minute < 7 * 60 + days * 1440:
+		Game.sim.step()
+	catcher = ErrCatcher.new()
+	OS.add_logger(catcher)
+	ui = FakeUI.new()
+	_root().add_child(ui)
+
+
+func _stop() -> void:
+	OS.remove_logger(catcher)
+	check(catcher.errors.is_empty(), "błędy skryptu: %s" % str(catcher.errors.slice(0, 5)))
+	for p in panels:
+		var p2: UIPanel = p
+		if is_instance_valid(p2.body):
+			p2.body.get_parent().remove_child(p2.body)
+			p2.body.free()
+		p2.free()
+	panels.clear()
+	if ui != null:
+		_root().remove_child(ui)
+		ui.free()
+		ui = null
+	Game.started = false
+
+
+func _open(name: String, args: Dictionary = {}) -> UIPanel:
+	var s: GDScript = load("res://ui/panels/%s.gd" % name)
+	if not check(s != null and s.can_instantiate(), "okno %s się nie wczytuje" % name):
+		return null
+	var p: UIPanel = s.new()
+	p.ui = ui
+	p.args = args
+	p.panel_name = name
+	p.body = VBoxContainer.new()
+	p.body.custom_minimum_size.x = 900
+	_root().add_child(p.body)
+	panels.append(p)
+	check(p.title() != "", "%s: pusty tytuł" % name)
+	p.build(p.body)
+	p.on_open()
+	p.refresh()
+	p.refresh()
+	return p
+
+
+## Widoczny w oknie (węzły nie muszą być w drzewie sceny – w run_tests dodawanie do root jest odroczone).
+static func _shown(c: Node) -> bool:
+	var n: Node = c
+	while n != null:
+		if n is CanvasItem and not (n as CanvasItem).visible:
+			return false
+		n = n.get_parent()
+	return true
+
+
+func _find(node: Node, part: String) -> Button:
+	for c in node.get_children():
+		if c.is_queued_for_deletion():
+			continue
+		if c is Button and (c as Button).text.contains(part) and _shown(c):
+			return c
+		var r := _find(c, part)
+		if r != null:
+			return r
+	return null
+
+
+func _find_type(node: Node, script_path: String) -> Node:
+	for c in node.get_children():
+		if c.is_queued_for_deletion():
+			continue
+		var s: Script = c.get_script()
+		if s != null and s.resource_path == script_path:
+			return c
+		var r := _find_type(c, script_path)
+		if r != null:
+			return r
+	return null
+
+
+func _press(p: UIPanel, part: String, must: bool = false) -> bool:
+	var b := _find(p.body, part)
+	if must:
+		check(b != null, "%s: brak przycisku „%s”" % [p.panel_name, part])
+	if b == null or b.disabled:
+		return false
+	b.pressed.emit()
+	p.refresh()
+	return true
+
+
+## Wpisanie liczby (poza drzewem sceny SpinBox sam nie wysyła sygnału).
+func _type(p: UIPanel, item: String, n: float) -> void:
+	var sb: SpinBox = p.rows[item].spin
+	sb.set_value_no_signal(n)
+	sb.value_changed.emit(n)
+
+
+func test_region_panel_sends_goods() -> void:
+	_start()
+	var farm: Dictionary = Game.sim.player()
+	var p := _open("region", {"village": "malowanki"})
+	if p != null:
+		check_eq(p.village, "malowanki")
+		_press(p, "Zapakuj najlepsze", true)
+		check(float(p.cargo.get("egg", 0.0)) > 0.0, "jajka spakowane (Malowanki płacą za nie więcej)")
+		check(Region.load_kg(Game.data, p.cargo) <= 15.0 + 1e-6, "rower nie jest przeładowany")
+		_press(p, "W drogę!", true)
+		check_eq(farm.region.trips.size(), 1, "rower wyjechał: %s" % str(ui.errors))
+		check_eq(p.trip_rows.size(), 1, "pasek kursu")
+		check(p.send_btn.disabled, "rower w drodze – nie da się wysłać drugi raz")
+		# inna wieś i zakup wozu (pytanie ui.confirm – tu od razu polecenie)
+		p.call("_pick_village", "mlynary")
+		check_eq(p.buy_rows.keys(), Game.data.region.villages.mlynary.sells.keys(), "zakupy w Młynarach")
+		check(Game.dispatch({"type": "buyVehicle", "farmId": farm.id, "vehicle": "cart"}).ok, "kupiony wóz")
+		p.call("_pick_vehicle", "cart")
+		check_eq(p.vehicle, "cart")
+		# stały kurs: zaznaczony towar + dni
+		_type(p, "carrot", 5.0)
+		_press(p, "Ustaw stały kurs", true)
+		check(farm.region.routes.has("cart"), "stały kurs ustawiony: %s" % str(ui.errors))
+		_press(p, "Odwołaj", true)
+		check(not farm.region.routes.has("cart"), "stały kurs odwołany")
+	_stop()
+
+
+func test_region_panel_warns() -> void:
+	_start()
+	var p := _open("region")
+	if p != null:
+		check(p.send_btn.disabled, "pusty pojazd nie pojedzie")
+		_type(p, "carrot", 1000.0)
+		p.refresh()
+		check(p.send_btn.disabled, "za ciężko")
+		check(str(p.summary.text).contains("ciężko"), "napis mówi, co jest nie tak")
+	_stop()
+
+
+## Cała opowieść klikana przyciskami: rozmowa → cel → rozmowa → kartka.
+func test_whole_story_by_buttons() -> void:
+	_start()
+	var farm: Dictionary = Game.sim.player()
+	for ch in Game.data.story.chapters:
+		farm.story.since = -1e6
+		farm.cash = 3000.0
+		Game.sim.advance(60)
+		if not check_eq([farm.story.chapter, farm.story.phase], [ch.id, "intro"], "rozdział %s się zaczyna" % ch.id):
+			break
+		var talk := _open("story_talk")
+		check(talk.title().contains(ch.title))
+		_press(talk, "Pokaż całość", ch.intro.size() > 1)
+		if ch.has("choice"):
+			talk.call("_choose", ch.choice.options[0])
+		check_eq(farm.story.phase, "goal", "%s: cel" % ch.id)
+		_press(talk, "Pokaż na mapie", true)
+		check_eq(ui.opened.back()[0], "region")
+		check(_open("story").now_box.get_child_count() > 0, "zeszyt pokazuje cel")
+		farm.story.phase = "outro"
+		var end := _open("story_talk")
+		_press(end, "Pokaż całość", Story.lines(Game.data, farm.story, ch.outro).size() > 1)
+		_press(end, "Schowaj kartkę", true)
+		check(farm.story.done.has(ch.id), "%s: kartka w zeszycie" % ch.id)
+	check_eq(farm.story.phase, "end")
+	_open("story")
+	check(ui.errors.is_empty(), str(ui.errors))
+	_stop()
+
+
+func test_story_switch() -> void:
+	_start()
+	var farm: Dictionary = Game.sim.player()
+	var p := _open("story")
+	Game.dispatch({"type": "setStory", "farmId": farm.id, "on": false})
+	p.refresh()
+	check(_find(p.body, "Włącz fabułę") != null, "przycisk włączenia")
+	check(Story.running(farm) == null)
+	_stop()

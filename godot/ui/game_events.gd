@@ -5,6 +5,7 @@ extends RefCounted
 ## Efekty 3D (piórka, iskry) robi sam widok – tu tylko to, co dotyczy interfejsu.
 
 const BranchActions := preload("res://ui/branch_actions.gd")
+const Story := preload("res://sim/story.gd")
 
 ## Ważne zdarzenia gracza: przerywają „Przewiń do…” i zwalniają grę do ×1 (main.js → IMPORTANT).
 const IMPORTANT := {
@@ -12,7 +13,7 @@ const IMPORTANT := {
 	"auctionAnnounced": "licytacja działki", "goalCompleted": "cel osiągnięty", "farmBankrupt": "bankructwo",
 	"tractorBroken": "ciągnik się zepsuł", "calfBorn": "urodziło się cielę", "pigletsBorn": "urodziły się prosięta",
 	"helperQuit": "pomocnik odchodzi", "weatherDamage": "szkody w uprawach", "cropLost": "uprawa zmarzła",
-	"scenarioEnded": "koniec scenariusza",
+	"scenarioEnded": "koniec scenariusza", "storyTalk": "ktoś chce z tobą porozmawiać",
 }
 
 ## Zdarzenia z decyzją gracza – czekają w „Na dziś” (🔔 Sprawy do załatwienia).
@@ -164,6 +165,15 @@ func open_pig_pen() -> void:
 		ui.open_panel("building", {"id": b.id})
 
 
+## Zeszyt dziadka (📓, Z): gdy ktoś czeka na rozmowę – od razu rozmowa, inaczej zeszyt.
+func open_story() -> void:
+	var S: Variant = Story.running(_player())
+	if S != null and ["intro", "outro"].has(S.phase) and not ui.windows.is_open("story_talk"):
+		ui.open_panel("story_talk")
+	else:
+		ui.toggle_panel("story")
+
+
 ## Szybkie przyciski gałęzi w HUD (🥕 🐇 🐷 🐝 🍎 🧺 🚧).
 func open_branch(kind: String) -> void:
 	match kind:
@@ -280,6 +290,8 @@ func world_click(info: Dictionary) -> void:
 				ui.open_panel("field")
 		"town":
 			ui.open_panel("town")
+		"regionTrip":
+			ui.open_panel("region", {"village": info.get("village", "")})
 		"milkCans":
 			if mine:
 				ui.open_panel("farm", {"tab": "milk"})
@@ -514,6 +526,44 @@ func _handle_main(e: Dictionary, t: String, mine: bool, pid: String) -> void:
 				_fx().call("confetti", 80)
 				ui.hud.call("bump", "level")
 				ui.enqueue_panel("levelup", {"e": e})
+		"storyTalk":
+			if mine:
+				var ph: String = e.phase
+				var cid: String = e.chapter
+				ui.enqueue_panel("story_talk", {}, "story:%s:%s" % [cid, ph], func() -> bool:
+					var S: Variant = Story.running(_player()) if Game.sim != null else null
+					return S != null and S.chapter == cid and S.phase == ph)
+		"storyChapterDone":
+			if mine:
+				_fx().call("confetti", 60)
+				_toast("📓 Nowa kartka w zeszycie: %s!%s" % [e.title, " Zielononóżka czeka w kurniku." if e.gift == "hen" else ""], "good", 5000)
+		"tripStarted":
+			if mine:
+				var v: Dictionary = d.region.villages[e.trip.village]
+				_toast("%s %s jedzie %s. Powrót o %s." % [d.region.vehicles[e.trip.vehicle].icon, "Woźnica" if e.trip.auto else d.region.vehicles[e.trip.vehicle].name, v.to, GameTime.format_clock(e.trip.end, d)], "info", 3500, J.truthy(e.trip.auto))
+		"tripReturned":
+			if mine:
+				var total := float(e.trip.total)
+				var where: String = d.region.villages[e.trip.village].where
+				var got: Array = []
+				for i in e.got:
+					got.append("%s %s ×%s" % [_item_icon(i), _item_name(i), J.str(e.got[i])])
+				if total > 0.0:
+					_fx().call("float_text", "+" + UITexts.zl(total), _center(-120), "good")
+					_fly_cash(total, _center(-80), clampi(int(total / 10.0), 3, 12), 90.0)
+				_toast("%s Kurs wrócił%s%s%s." % [d.region.vehicles[e.trip.vehicle].icon, ": %s %s" % [UITexts.zl(total), where] if total > 0.0 else "", (" · przywiózł: " + ", ".join(got)) if got.size() > 0 else "",
+					" · nie wszystko się zmieściło, oddano %s" % UITexts.zl(e.refund) if float(e.refund) > 0.0 else ""], "good", 5000)
+		"routeSkipped":
+			if mine:
+				_toast("🔁 Stały kurs %s dziś nie pojechał: %s" % [d.region.villages[e.village].to, UITexts.error_text(e.error) if e.has("error") else "za mało towaru, nie opłaca się."], "info", 3500, true)
+		"regionNeed":
+			if mine:
+				var v: Dictionary = d.region.villages[e.village]
+				var have: bool = float(J.nz(_player().inventory.get(e.item), 0.0)) >= 1.0
+				_toast("🗺️ %s brakuje towaru: %s %s. Płacą o %d%% więcej!" % [str(v.where).left(1).to_upper() + str(v.where).substr(1), _item_icon(e.item), _item_name(e.item).to_lower(), int(round((float(d.region.need.factor) - 1.0) * 100.0))], "good" if have else "info", 5000, not have)
+		"vehicleBought":
+			if mine:
+				_toast("%s Masz nowy pojazd: %s!" % [d.region.vehicles[e.vehicle].icon, e.name], "good", 4000)
 		"goalCompleted":
 			if mine:
 				_fx().call("confetti", 50)

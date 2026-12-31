@@ -808,6 +808,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		toggle_panel("farm")
 	elif key == KEY_M:
 		toggle_panel("town")
+	elif key == KEY_N:
+		toggle_panel("region")
+	elif key == KEY_Z:
+		events.call("open_story")
 	else:
 		handled = false
 	if handled:

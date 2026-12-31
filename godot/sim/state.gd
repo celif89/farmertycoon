@@ -112,7 +112,7 @@ static func _opt(opts: Variant, key: String, def: Variant) -> Variant:
 
 
 ## Kura, kogut albo pisklę.
-## origin – skąd: 'start' | 'shop' | 'hatch' | 'collector' | 'order'
+## origin – skąd: 'start' | 'shop' | 'hatch' | 'collector' | 'order' | 'gift' (fabuła, tylko Godot)
 static func create_animal(state: Dictionary, data: Dictionary, farm, coop_id, opts: Dictionary = {}) -> Dictionary:
 	var sex: Variant = _opt(opts, "sex", "hen")
 	var stage: Variant = _opt(opts, "stage", "adult")

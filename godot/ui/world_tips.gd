@@ -170,6 +170,17 @@ static func tip_for(ui: Node, info: Dictionary) -> String:
 				return ""
 			var t: Variant = farm.get("machines", {}).get("tractor")
 			return "%s\nStan: %s%%%s" % [_b("🚜 %s%s" % [data.machines.tractors[t.model].name, "" if farm.id == pid else ": %s" % UITexts.bb(farm.owner)]), _pct(t.condition), " · zepsuty!" if J.truthy(t.get("broken")) else ""] if t is Dictionary else ""
+		"regionTrip":
+			var trip: Variant = null
+			if farm != null and farm.get("region") is Dictionary:
+				for x in farm.region.trips:
+					if x.vehicle == info.get("id"):
+						trip = x
+			if trip == null:
+				return ""
+			var def: Dictionary = data.region.vehicles[trip.vehicle]
+			return "%s\n%s W domu o %s.%s" % [_b("%s %s" % [def.icon, def.name]), "Wraca." if trip.arrived else "Jedzie %s." % data.region.villages[trip.village].to,
+				GameTime.format_clock(trip.end, data), _tip("Kliknij – mapa okolicy")]
 		"town":
 			return "%s\nSkup zboża i żywca, paliwo, nawóz, maszyny, mechanik.\n%s%s" % [_b("🏘️ Do miasteczka"), "Teraz otwarte." if Town.is_town_open(state, data) else "Teraz zamknięte.", _tip("Kliknij, aby pojechać")]
 		"milkCans":

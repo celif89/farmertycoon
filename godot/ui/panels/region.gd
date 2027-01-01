@@ -7,6 +7,7 @@ extends UIPanel
 const K := preload("res://ui/panels/p1_kit.gd")
 const Region := preload("res://sim/region.gd")
 const Deals := preload("res://sim/deals.gd")
+const Agromax := preload("res://sim/agromax.gd")
 const Contracts := preload("res://sim/contracts.gd")
 const Story := preload("res://sim/story.gd")
 const RegionMap := preload("res://ui/widgets/region_map.gd")
@@ -27,6 +28,7 @@ var size := "normal"    # wybrany wariant umowy
 var trust_name: Label
 var trust_meter: ProgressBar
 var trust_text: Label
+var agro_text: Label # etap 7.2: kto tu wygrywa – my czy AGROMAX
 var trips_box: VBoxContainer
 var veh_box: Container
 var goods_box: VBoxContainer
@@ -179,6 +181,8 @@ func _render_info() -> void:
 	info.add_child(trust_meter)
 	trust_text = UIKit.para("", "Note")
 	info.add_child(trust_text)
+	agro_text = UIKit.para("", "Small")
+	info.add_child(agro_text)
 	var likes: Array = []
 	for key in v.likes:
 		var name: String = data.items[key].name if data.items.has(key) else ""
@@ -189,7 +193,8 @@ func _render_info() -> void:
 	likes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var chips := UIKit.buttons(info)
 	for l in likes:
-		chips.add_child(UIKit.chip("%s +%d%%" % [l[1], int(round((l[0] - 1.0) * 100.0))], "ChipGood"))
+		var pct := int(round((l[0] - 1.0) * 100.0))
+		chips.add_child(UIKit.chip("%s %s%d%%" % [l[1], "+" if pct > 0 else "−", absi(pct)], "ChipGood" if pct > 0 else "Chip"))
 	info.add_child(UIKit.para("Tyle więcej niż na targu w Kokoszkowie (za mleko i zboże: niż w skupie).", "Note"))
 	var need := UIKit.boxed(info, "ChipGold")
 	need.name = "Need"
@@ -235,6 +240,14 @@ func _refresh_trust() -> void:
 	if i + 1 < tiers.size():
 		txt += " Od %s: %s." % [J.str(tiers[i + 1].min), _tier_perks(tiers[i + 1])]
 	UIKit.set_text(trust_text, txt)
+	var A: Variant = Agromax.of(player)
+	UIKit.set_visible(agro_text, A != null)
+	if A != null:
+		var t := Agromax.tier(data, player, village)
+		var s := "🏬 %s %s: %d na 100 osób jeździ do AGROMAX-u." % [t.icon, t.name, roundi(Agromax.share(data, player, village))]
+		if A.bus != null and A.bus.village == village:
+			s += " 🚌 Autobus będzie tu %s." % UITexts.due_text(float(A.bus.until) - GameTime.day_of(state.time.minute, data))
+		UIKit.set_text(agro_text, s)
 
 
 # ---------- umowa ----------
@@ -499,7 +512,7 @@ func refresh() -> void:
 	UIKit.set_visible(closed_note, not open)
 	var goal: Variant = Story.goal_progress(data, farm)
 	map.call("set_state", village, goal.village if goal is Dictionary else "")
-	if changed("map", [state.region.villages, farm.region.trust, farm.region.offers.keys(), farm.region.contracts.keys(), floorf(float(state.time.minute) / 1440.0)]):
+	if changed("map", [state.region.villages, farm.region.trust, farm.region.offers.keys(), farm.region.contracts.keys(), _agro_sig(farm), floorf(float(state.time.minute) / 1440.0)]):
 		map.queue_redraw()
 	_refresh_info()
 	_refresh_trust()
@@ -525,12 +538,17 @@ func refresh() -> void:
 		var pct := roundi((here / maxf(0.01, ref) - 1.0) * 100.0)
 		UIKit.set_text(r.name, "%s · masz %s" % [UITexts.item_name(data, item), J.str(floorf(float(farm.inventory.get(item, 0.0))))])
 		var c: Variant = Deals.contract_of(farm, village)
-		UIKit.set_text(r.price, "%s · u nas %s%s" % [UITexts.zl(here), UITexts.zl(ref), " · z umowy %s" % UITexts.zl(c.price) if c != null and c.item == item else ""])
+		UIKit.set_text(r.price, "%s · u nas %s%s" % [UITexts.zl(here), UITexts.zl(ref), " · z umowy %s" % UITexts.zl(c.price) if c != null and c.item == item else (" · 📰 promocja" if Agromax.in_promo(state, data, farm, village, item) else "")])
 		(r.price as Label).add_theme_color_override("font_color", UITheme.GREEN_DARK if pct > 0 else UITheme.RED_DARK)
 	for item in buy_rows:
 		UIKit.set_text(buy_rows[item].price, "%s za sztukę · masz %s" % [UITexts.zl(Region.buy_price(data, farm, village, item)), J.str(floorf(float(J.nz(farm.inventory.get(item), 0.0))))])
 	_refresh_summary(farm, open)
 	_render_route(farm)
+
+
+func _agro_sig(farm: Dictionary) -> Variant:
+	var A: Variant = Agromax.of(farm)
+	return null if A == null else [A.share, A.bus]
 
 
 func _typing() -> bool:

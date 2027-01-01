@@ -11,6 +11,7 @@ extends RefCounted
 ## - Pomiar rutyny (countAction): udział czynności rutynowych w akcjach gracza i botów.
 
 const Processing := preload("res://sim/processing.gd") # etap 7.1: warsztaty (tylko Godot)
+const Agromax := preload("res://sim/agromax.gd") # etap 7.2: „Krysia pilnuje” (tylko Godot)
 
 
 static func _fail(error: String, extra: Dictionary = {}) -> Dictionary:
@@ -263,6 +264,7 @@ static func device_commands(state: Dictionary, data: Dictionary, farm, mod, plan
 				cmds.append(J.merged({"type": "collectEggs", "farmId": fid, "coopId": c.id}, by))
 	if fmod(mod, 30.0) == 25.0:
 		cmds.append_array(Processing.collect_commands(state, data, farm, true, by))
+	cmds.append_array(Agromax.watch_commands(state, data, farm, mod, by))
 	for b in J.nz(farm.get("buildings"), []):
 		if b.get("auto") == null:
 			continue

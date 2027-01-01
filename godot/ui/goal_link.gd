@@ -10,7 +10,11 @@ static func of(data: Dictionary, farm: Dictionary, goal: Dictionary) -> Dictiona
 		if Processing.workshops(data, farm).is_empty():
 			return {"text": "🔨 Postaw warsztat", "panel": "build", "args": {"tab": "workshops"}}
 		return {"text": "🍲 Idź do warsztatu", "panel": "workshop", "args": {}}
+	if ["agroOwn", "agroTasting", "agroFest"].has(goal.type):
+		return {"text": "🏬 Zobacz AGROMAX", "panel": "agromax", "args": {}}
 	var v := Story.goal_village(data, farm, goal)
+	if v == "" and goal.type == "agroStop":
+		return {"text": "🏬 Zobacz AGROMAX", "panel": "agromax", "args": {}}
 	if v == "":
 		return {"text": "🏦 Idź do banku", "panel": "bank", "args": {}}
 	return {"text": "🗺️ Pokaż na mapie", "panel": "region", "args": {"village": v}}

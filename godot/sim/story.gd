@@ -14,6 +14,7 @@ const Deals := preload("res://sim/deals.gd")
 const Contracts := preload("res://sim/contracts.gd")
 const Bank := preload("res://sim/bank.gd")
 const Processing := preload("res://sim/processing.gd")
+const Agromax := preload("res://sim/agromax.gd")
 const TICK_MIN := 10.0
 
 
@@ -102,6 +103,14 @@ static func _counter(data: Dictionary, farm: Dictionary, goal: Dictionary) -> fl
 			for v in data.region.order:
 				sum += float(J.nz(R.soldCats.get("%s:homemade" % v), 0.0))
 			return sum
+		"agroOwn":
+			return float(Agromax.own_villages(data, farm))
+		"agroStop":
+			return float(R.agro.stopped)
+		"agroTasting":
+			return float(R.agro.tastings)
+		"agroFest":
+			return float(R.agro.fests)
 		"contractAny":
 			var n := 0.0
 			for v in R.done:
@@ -122,7 +131,7 @@ static func _counter(data: Dictionary, farm: Dictionary, goal: Dictionary) -> fl
 
 ## Te cele liczą stan, a nie przyrost od początku rozdziału.
 static func _absolute(goal: Dictionary) -> bool:
-	return ["trust", "trustAll", "account", "bill", "tour", "workshop", "makeKinds"].has(goal.type)
+	return ["trust", "trustAll", "account", "bill", "tour", "workshop", "makeKinds", "agroOwn"].has(goal.type)
 
 
 static func _target(data: Dictionary, farm: Dictionary, goal: Dictionary) -> float:
@@ -136,12 +145,14 @@ static func _target(data: Dictionary, farm: Dictionary, goal: Dictionary) -> flo
 	return float(J.nz(goal.get("amount"), 1.0))
 
 
-## Wieś, którą warto pokazać na mapie: z celu, a przy celu o wielu wsiach – pierwsza, w której jest coś do zrobienia. „” = cel nie dotyczy wsi (bank, warsztat).
+## Wieś, którą warto pokazać na mapie: z celu, a przy celu o wielu wsiach – pierwsza, w której jest coś do zrobienia. „” = cel nie dotyczy wsi (bank, warsztat, AGROMAX).
 static func goal_village(data: Dictionary, farm: Dictionary, goal: Dictionary) -> String:
 	if goal.has("village"):
 		return goal.village
-	if ["account", "bill", "workshop", "make", "makeKinds"].has(goal.type):
+	if ["account", "bill", "workshop", "make", "makeKinds", "agroOwn", "agroTasting", "agroFest"].has(goal.type):
 		return ""
+	if goal.type == "agroStop":
+		return farm.region.agro.bus.village if farm.region.agro.bus != null else ""
 	for v in data.region.order:
 		match goal.type:
 			"trustAll":
@@ -186,6 +197,8 @@ static func story_minute(state: Dictionary, data: Dictionary, events: Array) -> 
 				events.append({"type": "storyTalk", "farmId": farm.id, "chapter": S.chapter, "phase": "outro"})
 			elif p.type == "contract":
 				Contracts.ensure_offer(state, data, farm, p.village, events)
+			elif p.type == "agroStop" and Region.hours_ok(state, data):
+				Agromax.ensure_bus(state, data, farm, events)
 
 
 static func _ready(state: Dictionary, data: Dictionary, farm: Dictionary, S: Dictionary) -> bool:
@@ -242,6 +255,8 @@ static func cmd_next(state: Dictionary, data: Dictionary, farm: Dictionary, cmd:
 			S.flags[o.flag] = true
 			S.choices[ch.id] = o.id
 		S.phase = "goal"
+		if ch.get("opens") == "agromax":
+			Agromax.open_store(state, data, farm, events)
 		if ch.goal.type == "bill":
 			Bank.set_bill(farm, ch.goal.bill, bill)
 		elif ch.goal.type == "tour":

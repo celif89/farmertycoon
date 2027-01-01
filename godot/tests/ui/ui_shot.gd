@@ -37,6 +37,8 @@ func _run() -> void:
 		g.set_speed(0.0)
 		if a.has("big"):
 			DebugTools.big_farm(g)
+	if a.has("agromax"): # etap 7.2
+		DebugTools.agromax(g)
 		if a.has("branches"):
 			DebugTools.all_branches(g)
 		DebugTools.skip_time(g, 4 * 60)

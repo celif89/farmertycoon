@@ -9,6 +9,10 @@ const ERRORS := {
 	"slotBusy": "Wszystkie stanowiska są zajęte. Poczekaj, aż coś będzie gotowe.",
 	"noIngredients": "Brakuje składników na tę robotę.",
 	"nothingReady": "Jeszcze nic nie jest gotowe.",
+	"agroClosed": "AGROMAX jeszcze nie walczy o klientów.",
+	"agroWait": "Na to jeszcze za wcześnie. Niech ludzie zdążą zgłodnieć.",
+	"agroPosted": "Plakaty już tu wiszą.",
+	"needMade": "Za mało własnych wyrobów w spiżarni. Zrobisz je w warsztacie (🍲).",
 	"regionClosed": "Do sąsiednich wsi pojedziesz od 2. poziomu.",
 	"unknownVillage": "Nie ma takiej wsi w okolicy.",
 	"noVehicle": "Nie masz takiego pojazdu.",
@@ -251,6 +255,12 @@ static func goal_text(g: Dictionary) -> String:
 			return "%s: %d z %d" % ["Sztuk" if g.type == "make" else "Różnych wyrobów", int(g.value), int(g.target)]
 		"contractAny":
 			return "Umowy: %d z %d" % [int(g.value), int(g.target)]
+		"agroOwn":
+			return "Wsie po naszej stronie: %d z %d" % [int(g.value), int(g.target)]
+		"agroStop":
+			return "Pustych autobusów: %d z %d" % [int(g.value), int(g.target)]
+		"agroTasting":
+			return "Degustacje: %d z %d" % [int(g.value), int(g.target)]
 		"tour":
 			return "Wsie: %d z %d" % [int(g.value), int(g.target)]
 		"trust":
@@ -258,6 +268,14 @@ static func goal_text(g: Dictionary) -> String:
 		"trustAll":
 			return "Ufają ci wsie: %d z %d" % [int(g.value), int(g.target)]
 	return "Jeszcze nie" if g.value < g.target else "Zrobione"
+
+
+## Nazwa rodzaju towaru („Jaja”) z ikoną – balance.json → trade.categories.
+static func category_name(data: Dictionary, cat: String) -> String:
+	for c in data.balance.trade.categories:
+		if c.id == cat:
+			return "%s %s" % [c.icon, str(c.name).to_lower()]
+	return cat
 
 
 static func n_portions(n: float) -> String:

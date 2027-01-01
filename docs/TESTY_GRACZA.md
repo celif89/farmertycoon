@@ -221,6 +221,18 @@ Szybkie sprawdzanie z F9 (adres z `?debug=1`): „Nowa gra: …” dla każdego 
 | 5.26 | Zawieź wyroby do Brzozówki-Zdroju | Płacą lepiej niż skup w miasteczku | | |
 | 5.27 | Zeszyt dziadka (po ostatniej kartce) | Sześć nowych rozdziałów: tablica, własna etykieta, otwarcie AGROMAX-u, pani Sylwia | | |
 
+### AGROMAX walczy o klientów (etap 7.2)
+
+| # | Co sprawdzić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 5.28 | Przejdź w zeszycie do rozdziału o cenach za grosze | Przy rozstaju dróg stoi wielki niebieski sklep, na pasku jest przycisk 🏬 | | |
+| 5.29 | Kliknij 🏬 albo sam sklep | Widać, ilu ludzi z każdej wsi jeździ do AGROMAX-u i jak to zmienia ceny | | |
+| 5.30 | Poczekaj na gazetkę | Dzień wcześniej wiadomo, który towar stanieje we wsiach; napis jest też na banerze przy sklepie | | |
+| 5.31 | Gdy zapowiedzą autobus, wyślij do tej wsi towar za ponad 30 zł | Autobus odjeżdża pusty, leci konfetti | | |
+| 5.32 | Mając własne wyroby, zrób degustację | Pasek wsi wyraźnie spada, następna degustacja za 4 dni | | |
+| 5.33 | Zaznacz „Niech Krysia sama robi degustacje” | Codziennie o 9:00 Krysia częstuje sama, w spiżarni zostaje tyle wyrobów, ile ustawisz | | |
+| 5.34 | Urządź festyn | We wszystkich wsiach ubywa klientów AGROMAX-u, rośnie zaufanie | | |
+
 ---
 
 **Na koniec:** trzy rzeczy, które najbardziej przeszkadzały, i trzy, które najbardziej się podobały.

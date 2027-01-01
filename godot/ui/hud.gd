@@ -12,6 +12,7 @@ const Story := preload("res://sim/story.gd")
 const Bank := preload("res://sim/bank.gd")
 const Deals := preload("res://sim/deals.gd")
 const Processing := preload("res://sim/processing.gd")
+const Agromax := preload("res://sim/agromax.gd")
 
 var ui: Node
 var bar: PanelContainer
@@ -200,7 +201,7 @@ func _build_bar() -> void:
 	_btn("story", "📓", "Zeszyt dziadka – fabuła (Z)", func() -> void: ui.events.call("open_story"))
 	_btn("helper", "👨‍🌾", "Pomocnicy", func() -> void: ui.toggle_panel("helper"))
 	# króliki, świnka, pasieka, sad i kojec otwierają się z rzędu „dobytek” (te same znaki – bez podwójnych przycisków)
-	for bb in [["garden", "🥕", "Ogródek – grządki, podlewanie, zbiór"], ["workshop", "🍲", "Warsztaty – własne wyroby"], ["stand", "🧺", "Stoisko przy drodze"]]:
+	for bb in [["garden", "🥕", "Ogródek – grządki, podlewanie, zbiór"], ["workshop", "🍲", "Warsztaty – własne wyroby"], ["agromax", "🏬", "AGROMAX – kto gdzie kupuje, gazetka, degustacje"], ["stand", "🧺", "Stoisko przy drodze"]]:
 		var kind: String = bb[0]
 		var b := _btn("branch_" + kind, bb[1], bb[2], func() -> void: ui.events.call("open_branch", kind))
 		b.visible = false
@@ -264,7 +265,7 @@ func _build_side() -> void:
 	goal_block.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and ui.mode() == "scenario":
 			ui.open_scenario())
-	deals_block = _side_block(side_body, "Umowy i raty")
+	deals_block = _side_block(side_body, "Umowy i sprawy")
 	deals_list = VBoxContainer.new()
 	deals_list.add_theme_constant_override("separation", 3)
 	deals_block.add_child(deals_list)
@@ -722,6 +723,7 @@ func _update_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 		"garden": garden.size() > 0 or Progression.is_unlocked(d, farm, "garden"),
 		"stand": types.has("roadStand"),
 		"workshop": Processing.active(farm) and not Processing.workshops(d, farm).is_empty(),
+		"agromax": Agromax.of(farm) != null,
 	}
 	_alert = {
 		"rabbits": farm.get("livestock", []).any(func(a: Dictionary) -> bool: return a.species == "rabbit" and (J.truthy(a.get("escaped")) or float(J.nz(a.get("sickUntil"), 0.0)) > now)),
@@ -735,7 +737,7 @@ func _update_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	for k in branch_btns:
 		var b: Button = branch_btns[k]
 		_show(b, show[k])
-		_variation(b, "HudButtonGlow" if (k == "garden" and ready) or (k == "workshop" and made) else "HudButton")
+		_variation(b, "HudButtonGlow" if (k == "garden" and ready) or (k == "workshop" and made) or (k == "agromax" and show.agromax and farm.region.agro.bus != null) else "HudButton")
 
 
 ## Etap 6.1: okolica (🗺️) i fabuła (📓 świeci, gdy ktoś czeka na rozmowę; w „Na dziś” – cel z zeszytu).
@@ -753,7 +755,7 @@ func _update_story(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	if talk:
 		UIKit.set_text(story_line, "💬 Ktoś chce z tobą porozmawiać")
 	elif g is Dictionary:
-		UIKit.set_text(story_line, "%s%s" % [g.text, " (%s)" % UITexts.goal_text(g) if not ["trip", "contract", "account", "workshop"].has(g.type) else ""])
+		UIKit.set_text(story_line, "%s%s" % [g.text, " (%s)" % UITexts.goal_text(g) if not ["trip", "contract", "account", "workshop", "agroFest"].has(g.type) else ""])
 
 
 ## Etap 6.2–6.3: rata kredytu, umowy i propozycje sąsiednich wsi – stuknięcie otwiera bank albo kartę wsi.
@@ -771,6 +773,11 @@ func _update_deals(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 				lines.append([id, "📜 %s: %s %s, %s%s" % [v, UITexts.item_icon(d, c.item), UITexts.qty_text(c.item, Deals.left_now(c)), UITexts.due_text(c.due - day), " ❗" if c.late or c.due - day <= 0.0 else ""]])
 			elif farm.region.offers.has(id):
 				lines.append([id, "✍️ %s: propozycja umowy" % v])
+		var A: Variant = Agromax.of(farm)
+		if A != null and A.bus != null:
+			lines.append([A.bus.village, "🚌 Autobus AGROMAX-u: %s, %s" % [d.region.villages[A.bus.village].name, UITexts.due_text(float(A.bus.until) - day)]])
+		if A != null and A.promo != null:
+			lines.append(["agromax", "📰 Promocja AGROMAX-u: %s%s" % [UITexts.category_name(d, A.promo.cat), ", od jutra" if day < float(A.promo.from) else ""]])
 	if _sig.get("deals") == str(lines):
 		return
 	_sig["deals"] = str(lines)
@@ -789,6 +796,8 @@ func _update_deals(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 		b.pressed.connect(func() -> void:
 			if vid == "":
 				ui.open_panel("bank")
+			elif vid == "agromax":
+				ui.open_panel("agromax")
 			else:
 				ui.open_panel("region", {"village": vid}))
 		deals_list.add_child(b)

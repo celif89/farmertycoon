@@ -478,6 +478,8 @@ func _spots() -> Array:
 		_spots_cache.append([s.x, s.z, 7.0])
 		_spots_cache.append([ViewLayout.SHRINE.x, ViewLayout.SHRINE.z, 2.5])
 		_spots_cache.append([-36.0, 21.0, 3.0])
+		for s2 in [[47.0, -20.0, 9.0], [42.5, -13.0, 5.5], [51.0, -13.0, 5.5]]: # sklep AGROMAX-u z parkingiem (etap 7.2)
+			_spots_cache.append(s2)
 		_spots_cache.append([59.0, 3.0, 4.0]) # tablica AGROMAX-u (etap 7.1, farm_layer.gd)
 		var nb: Dictionary = ViewLayout.places().get("noticeBoard", {})
 		if not nb.is_empty():

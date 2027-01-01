@@ -18,6 +18,11 @@ const Weather := preload("res://view/farm_parts/weather.gd")
 const Plants := preload("res://view/models/plants.gd")
 const FarmModels := preload("res://view/models/farm.gd")
 const Processing := preload("res://sim/processing.gd")
+const Agromax := preload("res://sim/agromax.gd")
+
+## Sklep AGROMAX-u stoi na wolnej łące przy rozstaju dróg (miejsce trzyma też world_layer.gd → _spots).
+const STORE := Vector2(47.0, -20.0)
+const STORE_ROT := 0.0
 
 ## Budynki z wybiegiem, po którym zwierzęta chodzą trasami z symulacji (zagroda dla świnki – etap 5).
 const SHEDS := ["cowshed", "pigsty", "pigPen"]
@@ -61,6 +66,8 @@ var _bale_sig := ""
 var _town_sign: Node3D
 var _billboard: Node3D # tablica AGROMAX-u (fabuła 7.1)
 var _billboard_kind := ""
+var _store: Node3D # sklep AGROMAX-u (etap 7.2) – od rozdziału „otwarcie” albo gdy konkurent już działa
+var _store_kind := ""
 var _weather: Node3D
 var _time := 0.0
 var _soil_mat: Material
@@ -188,6 +195,8 @@ func world_pos(what: String) -> Variant:
 			return m.position + Vector3(0, 1.5, 0)
 	if w == "agromax" and _billboard != null:
 		return _billboard.position + Vector3(0, 4.0, 0)
+	if w == "agromaxStore" and _store != null:
+		return _store.position + Vector3(0, 5.0, 0)
 	if w == "town":
 		return Vector3(_town_sign.position.x, 3.0, _town_sign.position.z)
 	return null
@@ -1257,6 +1266,9 @@ func _sync_billboard(state: Dictionary) -> void:
 				want = "open"
 			elif S.done.has("tablica") or (S.chapter == "tablica" and S.phase != "wait"):
 				want = "soon"
+		if farm.get("ownerType") == "player" and Agromax.of(farm) != null:
+			want = "open" # sklep działa także bez fabuły
+	_sync_store(state, want == "open")
 	if want == _billboard_kind:
 		return
 	_billboard_kind = want
@@ -1270,3 +1282,33 @@ func _sync_billboard(state: Dictionary) -> void:
 		_billboard.rotation.y = -0.25
 		add_child(_billboard)
 		view.add_pick(_billboard, {"type": "agromax"}, AABB(Vector3(-3.1, 0, -0.5), Vector3(6.2, 5.0, 1.0)))
+
+
+## Wielki sklep przy rozstaju dróg. Baner pokazuje promocję z gazetki, a autobus znika z parkingu w dniu, w którym jedzie po klientów.
+func _sync_store(state: Dictionary, on: bool) -> void:
+	var kind := ""
+	var promo := ""
+	var bus := true
+	if on:
+		for farm in state.farms:
+			if farm.get("ownerType") != "player" or Agromax.of(farm) == null:
+				continue
+			var p: Variant = Agromax.promo_now(state, SimData.full_data(), farm)
+			if p != null:
+				promo = Agromax.promo_def(SimData.full_data(), p).title
+			var b: Variant = farm.region.agro.bus
+			bus = b == null or GameTime.day_of(state.time.minute, SimData.full_data()) < float(b.until)
+		kind = "%s|%s" % [promo, bus]
+	if kind == _store_kind:
+		return
+	_store_kind = kind
+	if _store != null:
+		_store.queue_free()
+		_store = null
+	if on:
+		_store = Models.create("agromaxStore", {"promo": promo, "bus": bus})
+		MeshKit.merge_static(_store)
+		_store.position = ViewLayout.ground(STORE.x, STORE.y)
+		_store.rotation.y = STORE_ROT
+		add_child(_store)
+		view.add_pick(_store, {"type": "agromax", "part": "store"}, AABB(Vector3(-6.7, 0, -3.7), Vector3(13.4, 6.2, 14.4)))

@@ -48,6 +48,8 @@ func _run() -> void:
 	g.dispatch({"type": "startBatch", "buildingId": _workshop(g, "kitchen"), "recipe": "mayo", "n": 2.0, "repeat": true})
 	g.dispatch({"type": "startBatch", "buildingId": _workshop(g, "bakery"), "recipe": "pasta", "n": 2.0})
 	DebugTools.skip_time(g, 4 * 60)
+	# etap 7.2: AGROMAX z promocją i autobusem
+	DebugTools.agromax(g)
 	var ui: Node = load("res://ui/ui_root.gd").new()
 	root.add_child(ui)
 	await process_frame

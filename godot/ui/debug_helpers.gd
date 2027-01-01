@@ -4,6 +4,7 @@ extends RefCounted
 
 
 const Contracts := preload("res://sim/contracts.gd")
+const Agromax := preload("res://sim/agromax.gd")
 static func _sync(ui: Node) -> void:
 	if ui.view != null and ui.view.has_method("sync_all"):
 		ui.view.call("sync_all")
@@ -260,3 +261,21 @@ static func workshops_ready(ui: Node) -> void:
 	DebugTools.workshops(Game)
 	_sync(ui)
 	ui.toast("🍲 Warsztaty stoją, składniki w spiżarni.", "good")
+
+
+## Etap 7.2: AGROMAX otwarty, promocja od dziś, autobus w drodze i wyroby na degustacje.
+static func agromax_ready(ui: Node) -> void:
+	DebugTools.agromax(Game)
+	_sync(ui)
+	ui.toast("🏬 AGROMAX działa: promocja, autobus i 60 wyrobów na degustacje.", "good")
+
+
+## Etap 7.2: klienci AGROMAX-u we wszystkich wsiach ±20.
+static func agromax_share(ui: Node, by: float) -> void:
+	var A: Variant = Agromax.of(Game.sim.player())
+	if A == null:
+		ui.toast("AGROMAX jeszcze nie działa.", "warn")
+		return
+	for v in A.share:
+		A.share[v] = clampf(float(A.share[v]) + by, 0.0, 100.0)
+	_sync(ui)

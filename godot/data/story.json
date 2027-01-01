@@ -1,5 +1,5 @@
 {
-  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats; etap 6.2: contract – dotrzymaj umowy z wsią, propozycja czeka na pewno; trust – zaufanie wsi min; trustAll – zaufanie min we wszystkich wsiach; etap 6.3: account – konto w banku; bill – wpłać w banku na wspólny cel, kwota z opcji bill albo amount; contractAny – dotrzymaj tylu umów, z kim chcesz; tour – kurs do każdej wsi; etap 7.1: workshop – postaw warsztat; make – zrób tyle sztuk własnych wyrobów; makeKinds – zrób tyle różnych wyrobów; sellMade – sprzedaj wsiom własne wyroby za kwotę, w dowolnych wsiach). Opcja wyboru może mieć też bill (kwota), score (zaufanie banku), trust (zaufanie wszystkich wsi) i later (mods dopiero po ukończeniu rozdziału), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
+  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats; etap 6.2: contract – dotrzymaj umowy z wsią, propozycja czeka na pewno; trust – zaufanie wsi min; trustAll – zaufanie min we wszystkich wsiach; etap 6.3: account – konto w banku; bill – wpłać w banku na wspólny cel, kwota z opcji bill albo amount; contractAny – dotrzymaj tylu umów, z kim chcesz; tour – kurs do każdej wsi; etap 7.1: workshop – postaw warsztat; make – zrób tyle sztuk własnych wyrobów; makeKinds – zrób tyle różnych wyrobów; sellMade – sprzedaj wsiom własne wyroby za kwotę, w dowolnych wsiach; etap 7.2: agroOwn – tyle wsi naraz kupuje u swoich; agroStop – zatrzymaj tyle autobusów AGROMAX-u; agroTasting – zrób tyle degustacji; agroFest – urządź festyn). opens: agromax – po rozmowie na początku rozdziału AGROMAX zaczyna działać (agromax.json). Opcja wyboru może mieć też bill (kwota), score (zaufanie banku), trust (zaufanie wszystkich wsi) i later (mods dopiero po ukończeniu rozdziału), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
   "title": "Zeszyt dziadka",
   "people": {
     "krysia": { "name": "Krysia", "icon": "👵", "role": "sklep w Kokoszkowie" },
@@ -10,6 +10,7 @@
     "lucja": { "name": "Doktor Łucja", "icon": "👩‍⚕️", "role": "uzdrowisko w Brzozówce" },
     "dariusz": { "name": "Pan Dariusz", "icon": "💼", "role": "AGROMAX" },
     "sylwia": { "name": "Pani Sylwia", "icon": "👩‍💼", "role": "kierowniczka AGROMAX-u" },
+    "norbert": {"name": "Dyrektor Norbert", "icon": "🤵", "role": "centrala AGROMAX-u"},
     "ignacy": { "name": "Pan Ignacy", "icon": "🏦", "role": "bank w miasteczku" },
     "jozef": { "name": "Dziadek Józef", "icon": "📖", "role": "z zeszytu" }
   },
@@ -457,7 +458,123 @@
       ],
       "page": "Protokół nr 13. Spółka uchwala, że przepisy są nie na sprzedaż. Wyjątek: woda z ogórków. Kto ją wypił, niech się zgłosi do Łucji.",
       "reward": {"xp": 220, "cash": 120, "rep": 4, "text": "120 zł i reputacja +4"}
+    },
+    {
+      "id": "grosze", "title": "Jajka po dziewięć groszy", "icon": "🏷️", "when": {"level": 6, "afterDays": 1}, "opens": "agromax",
+      "intro": [
+        {"who": "heniek", "text": "Jajka po dziewięć groszy! Wziąłem trzydzieści. Otwieram pierwsze, a tam żółtko, białko i ulotka."},
+        {"who": "krysia", "text": "Po dziewięć groszy to ja nawet skorupki nie kupię. Kura by się obraziła i miałaby rację."},
+        {"who": "sylwia", "text": "To pomysł centrali. Tracimy na każdym jajku, ale nadrabiamy liczbą jajek. Pytałam trzy razy, czy na pewno. Trzy razy odpisali, że tak."},
+        {"who": "bolek", "text": "Pół wsi stało po te jajka. Druga połowa pilnowała im miejsca w kolejce. We młynie byłem sam. Mełłem ciszę."}
+      ],
+      "goal": {"type": "agroOwn", "amount": 1, "text": "Przekonaj jedną wieś, żeby kupowała u swoich", "hint": "W oknie AGROMAX-u (🏬) widać, ilu klientów podbiera w każdej wsi. Wracają dzięki twoim dostawom, umowom i degustacjom. Najprościej wybrać jedną wieś i jeździć tam częściej."},
+      "outro": [
+        {"who": "krysia", "text": "Wrócili. Mówią, że jajko za dziewięć groszy smakuje jak dziewięć groszy. Zapytałam, skąd wiedzą, jak smakuje dziewięć groszy. Cisza."},
+        {"who": "heniek", "text": "Ja wróciłem pierwszy. Chciałem zwrócić jajka, ale kazali mi przynieść paragon od kury."}
+      ],
+      "page": "Protokół nr 14. Ustalono, że taniej nie znaczy lepiej, a lepiej znaczy bliżej. Heniek wnosi o zwrot dwóch złotych siedemdziesięciu. Wniosek przekazano kurze.",
+      "reward": {"xp": 200, "cash": 100, "text": "100 zł i pierwsza wieś po naszej stronie"}
+    },
+    {
+      "id": "autobus", "title": "Autobus za darmo", "icon": "🚌", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "walenty", "text": "Jeździ autobus do AGROMAX-u. Darmowy, z klimatyzacją i muzyką. Na moim przystanku pierwszy wsiadł łoś."},
+        {"who": "heniek", "text": "Pojechałem zobaczyć. Po godzinie byłem na miejscu, po trzech znalazłem wyjście. Kupiłem drabinę. Mam już dwie."},
+        {"who": "lucja", "text": "Kuracjusze pytają, czy to wycieczka. Gdyby na rynku stał wóz z porządnym towarem, nikomu nie chciałoby się wsiadać. Mówię to jako lekarz."}
+      ],
+      "goal": {"type": "agroStop", "amount": 1, "text": "Niech autobus AGROMAX-u odjedzie pusty", "hint": "Autobus zawsze zapowiada, do której wsi jedzie. Wyślij tam towar za co najmniej 30 zł, zanim przyjedzie. Jak się nie uda, za chwilę będzie następny."},
+      "outro": [
+        {"who": "walenty", "text": "Odjechał pusty! To znaczy z łosiem. Wysiadł na następnym przystanku, bo nie było promocji na szyszki."},
+        {"who": "sylwia", "text": "W raporcie napisałam: „frekwencja: jeden łoś”. Centrala pyta, czy ma kartę stałego klienta."}
+      ],
+      "page": "Protokół nr 15. Łoś podróżował bez biletu, ale i bez zakupów, więc uznajemy go za swojego. Drabinę Heńka zapisano jako wspólną. Obie.",
+      "reward": {"xp": 180, "cash": 90, "rep": 2, "text": "90 zł i reputacja +2"}
+    },
+    {
+      "id": "stol", "title": "Stół z obrusem", "icon": "🥄", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "stefania", "text": "Koło Gospodyń wystawia stół. Obrus, chleb, ogórki i ani jednej ulotki. Kto raz spróbuje, ten już nasz."},
+        {"who": "krysia", "text": "Tylko gdzie ten stół? Na rynku ładniej. Ale na parkingu AGROMAX-u stoją ludzie, którzy właśnie się rozczarowali."}
+      ],
+      "choice": {
+        "text": "Gdzie stanie stół?",
+        "options": [
+          {"id": "parking", "label": "Na parkingu AGROMAX-u", "desc": "Między wózkami a automatem do wózków.", "flag": "tableParking", "reply": {"who": "sylwia", "text": "Na naszym parkingu nie wolno. Chyba że stół ma bilet. Proszę, tu jest bilet. Dla stołu, normalny."}, "mods": [{"param": "agroCut", "op": "mul", "value": 1.15}], "effect": "Dostawy i degustacje odbierają AGROMAX-owi o 15% więcej klientów"},
+          {"id": "square", "label": "Na rynku, pod lipą", "desc": "Jak zawsze, tylko z większym obrusem.", "flag": "tableSquare", "trust": 5, "reply": {"who": "bolek", "text": "Pod lipą! Tam się oświadczałem. Też przy stole i też wszyscy jedli."}, "effect": "Zaufanie każdej z czterech wsi +5"}
+        ]
+      },
+      "goal": {"type": "agroTasting", "amount": 3, "text": "Zrób trzy degustacje w okolicy", "hint": "Okno AGROMAX-u (🏬), przycisk „Degustacja” przy wsi. Potrzeba 5 sztuk własnych wyrobów, dowolnych. Krysia może tego pilnować za ciebie."},
+      "outro": [
+        {"who": "stefania", "text": "Obrus do prania, półmiski puste. Jedna pani wyniosła w torebce sześć pierogów i mój przepis."},
+        {"who": "sylwia", "if": "tableParking", "text": "Przyszłam tylko sprawdzić, czy stół ma bilet. Sprawdzałam do czwartej dokładki."},
+        {"who": "bolek", "if": "tableSquare", "text": "Pod lipą została jedna okruszka. Zjadłem. Protokół ma być zgodny z prawdą."}
+      ],
+      "page": "Protokół nr 16. Obrus zostaje sztandarem Spółki. Plama po barszczu: oficjalny herb. Głosowano przez podniesienie widelca.",
+      "reward": {"xp": 200, "cash": 80, "items": {"jar": 20}, "text": "80 zł i 20 słoików"}
+    },
+    {
+      "id": "dyrektor", "title": "Dyrektor z centrali", "icon": "📉", "when": {"afterDays": 2},
+      "intro": [
+        {"who": "norbert", "text": "Norbert, dyrektor do spraw wsi. Na wsi jestem pierwszy raz, ale mam ją w tabeli. Państwa wiersz psuje mi kolor."},
+        {"who": "norbert", "text": "Proponuję partnerstwo. Państwo oddają nam klientów, my dajemy kubek z logo. Kubek jest naprawdę duży."},
+        {"who": "sylwia", "text": "Jest też koperta. Pan dyrektor zapomniał o kopercie. Pan dyrektor zawsze zapomina o kopercie, dopiero w samochodzie się śmieje."}
+      ],
+      "choice": {
+        "text": "Co z propozycją dyrektora?",
+        "options": [
+          {"id": "refuse", "label": "Kubki mamy swoje", "desc": "Odprowadź dyrektora do samochodu. Koza już tam czeka.", "flag": "mugRefused", "trust": 5, "reply": {"who": "norbert", "text": "Odmowa? Nie mam na to rubryki. Czy mogę zaznaczyć „może”?"}, "effect": "Zaufanie każdej z czterech wsi +5"},
+          {"id": "take", "label": "Weź kopertę", "desc": "Pieniądze się przydadzą. Kubek też, koza lubi pić z dużego.", "flag": "mugTaken", "cash": 280, "reply": {"who": "krysia", "text": "Kopertę rozumiem. Ale kubek na mojej ladzie stać nie będzie. Może stać u kozy."}, "mods": [{"param": "agroGrowth", "op": "mul", "value": 1.15}], "effect": "280 zł od razu, ale AGROMAX przyciąga klientów o 15% szybciej"}
+        ]
+      },
+      "goal": {"type": "sellMade", "village": "zdroj", "amount": 300, "text": "Sprzedaj wsiom własne wyroby za 300 zł", "hint": "Własnych wyrobów AGROMAX nie podrobi, więc ich cen nie obniża. Wieź je tam, gdzie lubią je najbardziej."},
+      "outro": [
+        {"who": "norbert", "text": "Spróbowałem państwa chleba. W celach służbowych. Czy jest jeszcze? Też w celach służbowych."},
+        {"who": "sylwia", "text": "Wpisał w tabelę „chleb: zagrożenie”. Potem zjadł zagrożenie z masłem."},
+        {"who": "heniek", "if": "mugTaken", "text": "Koza nosi kubek na rogu. Wygląda jak dyrektor."}
+      ],
+      "page": "Protokół nr 17. Gość z centrali zapytał, gdzie tu jest dział obsługi klienta. Wskazano ławkę. Siedział godzinę i wstał obsłużony.",
+      "reward": {"xp": 240, "cash": 120, "mods": [{"param": "homemadePrice", "op": "mul", "value": 1.03}], "text": "120 zł, a wsie płacą za wyroby o 3% więcej"}
+    },
+    {
+      "id": "festyn", "title": "Festyn Pięciu Wsi", "icon": "🎪", "when": {"afterDays": 2},
+      "intro": [
+        {"who": "bolek", "text": "Zróbmy festyn. Taki, żeby w AGROMAX-ie było słychać, jak tam cicho."},
+        {"who": "heniek", "text": "Poprowadzę konkurs rzutu kaloszem. Kalosz mam. Drugi też mam, ale na nodze, to będzie finał."},
+        {"who": "lucja", "text": "Zagra orkiestra kuracjuszy. Średnia wieku osiemdziesiąt jeden. Średnia głośności podobnie."}
+      ],
+      "goal": {"type": "agroFest", "amount": 1, "text": "Urządź Festyn Pięciu Wsi", "hint": "Okno AGROMAX-u (🏬), na dole. Potrzebne są pieniądze na orkiestrę i własne wyroby na stoły. Bez pośpiechu, festyn poczeka."},
+      "outro": [
+        {"who": "heniek", "text": "Finałowy kalosz wylądował na dachu AGROMAX-u. Uznajemy go za rekord i za odwet."},
+        {"who": "sylwia", "text": "Przyszłam. Nasze drzwi otwierały się dziś same i nikt nie wchodził. Chyba było im smutno, więc zgasiłam światło."},
+        {"who": "stefania", "text": "Tańczyłam z Walentym. Nadepnął mi na stopę, przeprosił i wpisał to do protokołu."}
+      ],
+      "page": "Protokół nr 18. Festyn zakończono o świcie. Bilans: zero obrażonych, jedna stopa, kalosz w użytkowaniu sąsiada. Powtórzyć za rok albo w piątek.",
+      "reward": {"xp": 260, "cash": 120, "rep": 3, "text": "120 zł i reputacja +3"}
+    },
+    {
+      "id": "identyfikator", "title": "Identyfikator pani Sylwii", "icon": "📛", "when": {"afterDays": 2},
+      "intro": [
+        {"who": "sylwia", "text": "Centrala kazała mi zamknąć sklep pani Krysi. Nie wiem, jak to się robi. Dostałam formularz."},
+        {"who": "krysia", "text": "Pokaż. Tu brakuje pieczątki. Tu daty. A tutaj serca, ale na to nie ma rubryki. Siadaj, zrobię herbatę."},
+        {"who": "sylwia", "text": "Mogę zostać i pilnować, żeby było po ludzku. Albo oddać identyfikator i liczyć wam słoiki. Co państwo radzą?"}
+      ],
+      "choice": {
+        "text": "Co doradzisz pani Sylwii?",
+        "options": [
+          {"id": "stay", "label": "Zostań i pilnuj ich", "desc": "Ktoś w AGROMAX-ie musi mieć serce.", "flag": "sylwiaStays", "reply": {"who": "sylwia", "text": "Zostaję. Zacznę od muzyki. Od roku leci u nas jedna piosenka i nikt nie wie, o czym jest."}, "mods": [{"param": "agroGrowth", "op": "mul", "value": 0.75}], "effect": "AGROMAX przyciąga klientów o 25% wolniej"},
+          {"id": "join", "label": "Chodź do Spółki", "desc": "Mamy ławkę, słoiki i kozę.", "flag": "sylwiaJoins", "reply": {"who": "sylwia", "text": "Naprawdę? A tabelki? Mogę mieć chociaż jedną małą tabelkę?"}, "mods": [{"param": "homemadePrice", "op": "mul", "value": 1.04}, {"param": "contractPrice", "op": "mul", "value": 1.03}], "effect": "Wsie płacą za wyroby o 4% więcej, a stałe ceny w nowych umowach rosną o 3%"}
+        ]
+      },
+      "goal": {"type": "agroOwn", "amount": 3, "text": "Niech trzy wsie naraz kupują u swoich", "hint": "Rozłóż kursy na różne wsie, a tam, gdzie nie dojeżdżasz, zrób degustację albo rozwieś plakaty. Zaufanie spowalnia AGROMAX."},
+      "outro": [
+        {"who": "norbert", "text": "Centrala kończy wojnę cenową. Z tabeli wynika, że przegraliśmy z obrusem. Poprosiłem o rubrykę „obrus”."},
+        {"who": "sylwia", "if": "sylwiaStays", "text": "Zmieniłam piosenkę. Pierwszego dnia trzech klientów się uśmiechnęło. Wezwali ochronę, ale ochrona też się uśmiechała."},
+        {"who": "sylwia", "if": "sylwiaJoins", "text": "Policzyłam słoiki. Zgadza się co do jednego. Ten jeden zjadł Walenty, mam to w tabelce."},
+        {"who": "krysia", "text": "Sklep stoi, klamka działa, herbata gorąca. AGROMAX też niech sobie stoi. Gdzieś trzeba kupować drabiny."}
+      ],
+      "page": "Protokół nr 19. Wojnę cenową uznaje się za zakończoną. Straty: obrus, kalosz, dziewięć groszy. Zyski: wszyscy.",
+      "reward": {"xp": 320, "cash": 200, "rep": 5, "mods": [{"param": "agroGrowth", "op": "mul", "value": 0.7}], "text": "200 zł, reputacja +5, a AGROMAX wyraźnie zwalnia"}
     }
   ],
-  "end": "Wasze słoiki mają swój znak, a przepisy zostały w domu. Tylko na parkingu AGROMAX-u wisi nowy plakat: „Jajka po dziewięć groszy. Od poniedziałku”. O tym opowie następna część gry."
+  "end": "AGROMAX stoi, gdzie stał, ale ludzie znowu kupują u swoich. A na płocie przy gminie ktoś przybił kartkę: „Gmina szuka Gospodarza Roku. Zgłoszenia u sołtysa, bałagan u wszystkich”. O tym opowie następna część gry."
 }

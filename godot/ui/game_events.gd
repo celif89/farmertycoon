@@ -6,6 +6,7 @@ extends RefCounted
 
 const BranchActions := preload("res://ui/branch_actions.gd")
 const Story := preload("res://sim/story.gd")
+const Agromax := preload("res://sim/agromax.gd")
 
 ## Ważne zdarzenia gracza: przerywają „Przewiń do…” i zwalniają grę do ×1 (main.js → IMPORTANT).
 const IMPORTANT := {
@@ -191,6 +192,8 @@ func open_branch(kind: String) -> void:
 			ui.open_panel("stand")
 		"workshop":
 			ui.toggle_panel("workshop")
+		"agromax":
+			ui.toggle_panel("agromax")
 		"holding":
 			ui.open_panel("holding")
 
@@ -293,7 +296,10 @@ func world_click(info: Dictionary) -> void:
 		"town":
 			ui.open_panel("town")
 		"agromax":
-			_toast("🪧 AGROMAX. Wielkie litery, a kury i tak nie umieją czytać.")
+			if Agromax.of(p) != null:
+				ui.open_panel("agromax")
+			else:
+				_toast("🪧 AGROMAX. Wielkie litery, a kury i tak nie umieją czytać.")
 		"regionTrip":
 			ui.open_panel("region", {"village": info.get("village", "")})
 		"milkCans":
@@ -756,6 +762,42 @@ func _handle_main(e: Dictionary, t: String, mine: bool, pid: String) -> void:
 				var tool: Variant = d.machines.tools.get(item)
 				var nm: String = tool.name if tool is Dictionary else (d.machines.tractors.old.name if item == "tractor" else d.machines.tractors.new.name)
 				_toast("🚜 Kupiono: %s!" % nm, "good", 4000)
+		"agroOpen":
+			if mine:
+				_toast("🏬 AGROMAX rusza po klientów! Kto gdzie kupuje, zobaczysz pod przyciskiem 🏬.", "warn", 6000)
+		"agroTier":
+			if mine:
+				var at: Dictionary = d.agromax.tiers[int(e.tier)]
+				var av: String = d.region.villages[e.village].name
+				if not e.up and int(e.tier) == 0:
+					_fx().call("confetti", 30)
+				_toast("%s %s: %s." % [at.icon, av, str(at.name).to_lower()], "warn" if e.up else "good", 4500, e.up)
+		"agroPromo":
+			if mine:
+				_toast("📰 Gazetka AGROMAX-u: „%s”. Od jutra wsie mniej zapłacą za: %s." % [Agromax.promo_def(d, e.promo).title, UITexts.category_name(d, e.promo.cat)], "warn", 6000)
+		"agroPromoEnd":
+			if mine:
+				_toast("📰 Promocja w AGROMAX-ie skończona. Gazetka poszła na podpałkę.", "info", 3500, true)
+		"agroBus":
+			if mine:
+				_toast("🚌 Za kilka dni darmowy autobus AGROMAX-u jedzie %s. Zdążysz tam przed nim z towarem?" % d.region.villages[e.village].to, "warn", 6000)
+		"agroBusEmpty":
+			if mine:
+				_fx().call("confetti", 40)
+				_toast("🎉 %s: autobus odjechał pusty! Ludzie wolą twój towar." % d.region.villages[e.village].name, "good", 5000)
+		"agroBusGone":
+			if mine:
+				_toast("🚌 Autobus zabrał trochę klientów: %s. Wrócą, gdy znów przyjedziesz." % d.region.villages[e.village].name, "info", 4500)
+		"agroTasted":
+			if mine:
+				_toast("🥄 %s: półmiski puste, ludzie wracają do swoich.%s" % [d.region.villages[e.village].name, " Krysia dopilnowała." if e.auto else ""], "good", 3500, e.auto)
+		"agroPosted":
+			if mine:
+				_toast("📌 %s: plakaty wiszą. Jeden krzywo, ale to celowo." % d.region.villages[e.village].name, "good", 3500)
+		"agroFest":
+			if mine:
+				_fx().call("confetti", 120)
+				_toast("🎪 Festyn Pięciu Wsi! Orkiestra gra, kalosz leci, AGROMAX świeci pustkami.", "good", 6000)
 		"batchReady":
 			if mine:
 				var wb: Variant = Livestock.find_building(_player(), e.buildingId)

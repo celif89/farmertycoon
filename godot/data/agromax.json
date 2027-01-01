@@ -1,0 +1,48 @@
+{
+  "_opis": "Etap 7.2 (tylko Godot): AGROMAX – wielki sklep przy skrzyżowaniu, konkurent Spółki Pięciu Wsi. share – ilu klientów danej wsi (0–100) jeździ do AGROMAX-u. Im więcej, tym mniej wieś płaci za zwykłe towary (tiers → price). Własnych wyrobów i umów nie dotyczy, targ i skup w Kokoszkowie zostają bez zmian. openLevel – od którego poziomu AGROMAX rusza, gdy fabuła jest wyłączona (z fabułą: rozdział z opens: agromax).",
+  "name": "AGROMAX",
+  "openLevel": 8,
+  "start": 38,
+  "max": 85,
+  "immune": ["homemade"],
+  "growPerDay": 2.6,
+  "trustShield": 0.7,
+  "tiers": [
+    { "min": 0, "name": "Kupuje u swoich", "icon": "💚", "price": 1.05 },
+    { "min": 15, "name": "Zagląda do AGROMAX-u", "icon": "👀", "price": 1 },
+    { "min": 40, "name": "Jeździ na promocje", "icon": "🛒", "price": 0.93 },
+    { "min": 65, "name": "Zna gazetkę na pamięć", "icon": "📰", "price": 0.85 }
+  ],
+  "visit": {
+    "_opis": "O ile spada share po przyjeździe z towarem: base + wartość / zlPerPoint (wyroby liczą się × homemade), najwyżej max. contractPart – dodatkowo za dostawę z umowy.",
+    "base": 3, "zlPerPoint": 16, "homemade": 1.5, "max": 15, "contractPart": 5
+  },
+  "promo": {
+    "_opis": "Gazetka: promocja na jeden rodzaj towaru, zapowiedziana dzień wcześniej. factor – mnożnik ceny we wsiach (poza tymi, które kupują u swoich). mine – szansa, że trafi w to, co gracz sprzedaje najwięcej.",
+    "first": 3, "every": [6, 9], "days": 3, "factor": 0.75, "mine": 0.5,
+    "list": [
+      { "cat": "eggs", "title": "Jajka po dziewięć groszy", "text": "Ugotowane na twardo już w drodze do domu." },
+      { "cat": "eggs", "title": "Trzydzieści jajek, płacisz za karton", "text": "Karton kosztuje tyle co trzydzieści jajek." },
+      { "cat": "dairy", "title": "Mleko prosto od kartonu", "text": "Zdjęcie krowy ma charakter poglądowy." },
+      { "cat": "veg", "title": "Warzywa idealnie okrągłe", "text": "Marchew też. Nie pytać." },
+      { "cat": "fruit", "title": "Jabłka z dalekiego świata", "text": "Zwiedziły więcej niż kierownik działu." },
+      { "cat": "honey", "title": "Miód o smaku miodu", "text": "Pszczoły proszą, żeby ich z tym nie łączyć." },
+      { "cat": "grain", "title": "Zboże na wagę złota", "text": "Złota nie dodajemy. Wagi też nie." }
+    ]
+  },
+  "bus": {
+    "_opis": "Darmowy autobus: zapowiedź, po days dniach zabiera klientów jednej wsi (share + gain). Kurs z towarem za co najmniej minValue zł do tej wsi przed terminem – autobus odjeżdża pusty (share − stop).",
+    "first": 5, "every": [8, 12], "days": 4, "gain": 14, "stop": 8, "minValue": 30
+  },
+  "tasting": {
+    "_opis": "Degustacja: pieces sztuk własnych wyrobów (gra bierze te, których jest najwięcej).",
+    "pieces": 5, "cut": 16, "trust": 2, "cooldown": 4
+  },
+  "posters": { "cost": 40, "days": 8, "factor": 0.35 },
+  "fest": { "cost": 240, "pieces": 10, "cut": 20, "trust": 3, "rep": 3, "cooldown": 20 },
+  "watch": {
+    "_opis": "Krysia pilnuje: raz dziennie o hour sama robi degustację we wsi z największym share, gdy jest co najmniej from i w spiżarni zostanie keep wyrobów.",
+    "hour": 9, "from": 25, "keep": 10
+  },
+  "routineCommands": ["agroTasting", "agroPosters"]
+}

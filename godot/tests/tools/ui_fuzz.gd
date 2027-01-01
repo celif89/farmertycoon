@@ -43,6 +43,10 @@ func _run() -> void:
 	bank.loan = {"amount": 300.0, "left": 262.5, "part": 37.5, "rate": 0.03, "n": 8.0, "k": 1.0, "ok": 1.0, "due": 999.0, "late": false}
 	bank.bill = {"title": "Wspólna spiżarnia", "total": 600.0, "paid": 150.0}
 	DebugTools.all_branches(g)
+	# etap 7.1: warsztaty – jeden pracuje, jeden gotowy
+	DebugTools.workshops(g)
+	g.dispatch({"type": "startBatch", "buildingId": _workshop(g, "kitchen"), "recipe": "mayo", "n": 2.0, "repeat": true})
+	g.dispatch({"type": "startBatch", "buildingId": _workshop(g, "bakery"), "recipe": "pasta", "n": 2.0})
 	DebugTools.skip_time(g, 4 * 60)
 	var ui: Node = load("res://ui/ui_root.gd").new()
 	root.add_child(ui)
@@ -61,6 +65,15 @@ func _run() -> void:
 		await _panel(ui, n, _args(n))
 	print("NAJDŁUŻSZA KLATKA %.0f ms; PROBLEMY: %d" % [worst, problems])
 	quit(1 if problems > 0 else 0)
+
+
+func _workshop(g: Node, kind: String) -> Variant:
+	for b in g.sim.player().buildings:
+		if b.type == kind:
+			return b.id
+	print("BRAK WARSZTATU ", kind)
+	problems += 1
+	return null
 
 
 func _args(n: String) -> Dictionary:

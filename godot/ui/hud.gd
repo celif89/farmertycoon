@@ -11,6 +11,7 @@ const Region := preload("res://sim/region.gd")
 const Story := preload("res://sim/story.gd")
 const Bank := preload("res://sim/bank.gd")
 const Deals := preload("res://sim/deals.gd")
+const Processing := preload("res://sim/processing.gd")
 
 var ui: Node
 var bar: PanelContainer
@@ -199,7 +200,7 @@ func _build_bar() -> void:
 	_btn("story", "📓", "Zeszyt dziadka – fabuła (Z)", func() -> void: ui.events.call("open_story"))
 	_btn("helper", "👨‍🌾", "Pomocnicy", func() -> void: ui.toggle_panel("helper"))
 	# króliki, świnka, pasieka, sad i kojec otwierają się z rzędu „dobytek” (te same znaki – bez podwójnych przycisków)
-	for bb in [["garden", "🥕", "Ogródek – grządki, podlewanie, zbiór"], ["stand", "🧺", "Stoisko przy drodze"]]:
+	for bb in [["garden", "🥕", "Ogródek – grządki, podlewanie, zbiór"], ["workshop", "🍲", "Warsztaty – własne wyroby"], ["stand", "🧺", "Stoisko przy drodze"]]:
 		var kind: String = bb[0]
 		var b := _btn("branch_" + kind, bb[1], bb[2], func() -> void: ui.events.call("open_branch", kind))
 		b.visible = false
@@ -720,6 +721,7 @@ func _update_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	var show := {
 		"garden": garden.size() > 0 or Progression.is_unlocked(d, farm, "garden"),
 		"stand": types.has("roadStand"),
+		"workshop": Processing.active(farm) and not Processing.workshops(d, farm).is_empty(),
 	}
 	_alert = {
 		"rabbits": farm.get("livestock", []).any(func(a: Dictionary) -> bool: return a.species == "rabbit" and (J.truthy(a.get("escaped")) or float(J.nz(a.get("sickUntil"), 0.0)) > now)),
@@ -729,10 +731,11 @@ func _update_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 		"held": true,
 	}
 	var ready: bool = garden.any(func(b: Dictionary) -> bool: return Fields.is_ready(b))
+	var made: bool = show.workshop and not Processing.attention(st, d, farm).is_empty()
 	for k in branch_btns:
 		var b: Button = branch_btns[k]
 		_show(b, show[k])
-		_variation(b, "HudButtonGlow" if k == "garden" and ready else "HudButton")
+		_variation(b, "HudButtonGlow" if (k == "garden" and ready) or (k == "workshop" and made) else "HudButton")
 
 
 ## Etap 6.1: okolica (🗺️) i fabuła (📓 świeci, gdy ktoś czeka na rozmowę; w „Na dziś” – cel z zeszytu).
@@ -750,7 +753,7 @@ func _update_story(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	if talk:
 		UIKit.set_text(story_line, "💬 Ktoś chce z tobą porozmawiać")
 	elif g is Dictionary:
-		UIKit.set_text(story_line, "%s%s" % [g.text, " (%s)" % UITexts.goal_text(g) if not ["trip", "contract", "account"].has(g.type) else ""])
+		UIKit.set_text(story_line, "%s%s" % [g.text, " (%s)" % UITexts.goal_text(g) if not ["trip", "contract", "account", "workshop"].has(g.type) else ""])
 
 
 ## Etap 6.2–6.3: rata kredytu, umowy i propozycje sąsiednich wsi – stuknięcie otwiera bank albo kartę wsi.

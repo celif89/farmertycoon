@@ -58,6 +58,8 @@ static func remove(ui: Node, id: String, back: Callable = Callable()) -> void:
 		lines.append("🐝 Rodziny pszczół bez ula (%d) odkupi pszczelarz za %s." % [int(info.colonies), UITexts.zl(info.colonyPay)])
 	if float(info.honey) >= 0.1:
 		lines.append("🍯 W ulu jest jeszcze ok. %s miodu – najpierw go wybierz, bo przepadnie." % UITexts.kg(info.honey))
+	if int(info.jobs) > 0:
+		lines.append("🏺 Gotowe wyroby i składniki z warsztatu wrócą do spiżarni.")
 	if info.growing:
 		lines.append("🌱 To, co tu rośnie, przepadnie.")
 	lines.append("Tego nie da się cofnąć. Jeśli tylko stoi w złym miejscu, wybierz „📍 Przestaw” – to nic nie kosztuje.")

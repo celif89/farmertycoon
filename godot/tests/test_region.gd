@@ -198,7 +198,7 @@ func test_story_from_start_to_end() -> void:
 				cmd["choice"] = ch.choice.options[pick].id
 			var r := sim.dispatch(cmd)
 			check(r.ok, str(r.get("error")))
-			if ["trip", "sell", "contract", "contractAny", "bill", "tour"].has(ch.goal.type):
+			if ["trip", "sell", "contract", "contractAny", "bill", "tour", "make", "sellMade"].has(ch.goal.type):
 				check_eq(Story.goal_progress(sim.data, farm).value, 0.0, "postęp od zera")
 			# wóz jajek aż do skutku
 			var tries := 0
@@ -218,11 +218,24 @@ func test_story_from_start_to_end() -> void:
 					check_near(farm.cash, 1000.0 - want, 0.011)
 					sim.advance(10)
 					continue
+				# etap 7.1: warsztat i wyroby
+				if ch.goal.type == "workshop":
+					farm.buildings.append({"id": "kuchnia", "type": "kitchen", "plotId": farm.plotId, "x": 30.0, "z": 30.0, "rot": 0.0, "level": 1.0})
+				elif ch.goal.type == "make":
+					farm.workshop.made["mayo"] = J.nz(farm.workshop.made.get("mayo"), 0.0) + ch.goal.amount
+				elif ch.goal.type == "makeKinds":
+					farm.workshop.made.merge({"bread": 1.0, "pasta": 1.0})
+				if Story.goal_village(sim.data, farm, ch.goal) == "":
+					sim.advance(10)
+					continue
 				var v: String = Story.goal_progress(sim.data, farm).village
 				sim.advance(10) # czas na propozycję umowy
 				if ch.goal.type.begins_with("contract") and farm.region.offers.has(v):
 					check(sim.dispatch({"type": "signContract", "farmId": P, "village": v, "size": "small"}).ok)
 				var load := {"egg": 100.0}
+				if ch.goal.type == "sellMade":
+					farm.inventory["cheese"] = 15.0
+					load = {"cheese": 15.0}
 				var c: Variant = farm.region.contracts.get(v)
 				if c != null and c.item != "egg":
 					farm.inventory[c.item] = 200.0
@@ -230,7 +243,7 @@ func test_story_from_start_to_end() -> void:
 				check(_send(sim, v, load).ok)
 				_finish_trip(sim)
 				sim.advance(10)
-			check(tries <= (3 if ["trip", "sell", "contract", "account", "bill"].has(ch.goal.type) else 20), "rozdział %s: %d kursów" % [ch.id, tries])
+			check(tries <= (3 if ["trip", "sell", "contract", "account", "bill", "workshop", "make", "makeKinds", "sellMade"].has(ch.goal.type) else 20), "rozdział %s: %d kursów" % [ch.id, tries])
 			check_eq(farm.story.phase, "outro")
 			check(Story.lines(sim.data, farm.story, ch.outro).size() >= 2)
 			check(sim.dispatch({"type": "storyNext", "farmId": P}).ok)
@@ -273,5 +286,5 @@ func test_story_data_is_consistent() -> void:
 			check(d.story.people.has(l.who), "osoba " + str(l.who))
 			check(not l.has("if") or flags.has(l["if"]), "nieznana decyzja")
 			check(str(l.text).length() < 260, "za długa kwestia: " + str(l.text))
-		check(["trustAll", "account", "bill", "contractAny", "tour"].has(ch.goal.type) or d.region.villages.has(ch.goal.village), ch.id)
+		check(["trustAll", "account", "bill", "contractAny", "tour", "workshop", "make", "makeKinds"].has(ch.goal.type) or d.region.villages.has(ch.goal.village), ch.id)
 		check(ch.has("page") and ch.reward.has("text"), ch.id)

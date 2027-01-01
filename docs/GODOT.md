@@ -246,6 +246,24 @@ Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_tea
 - Zdarzenia: `bankOpen`, `accountOpened`, `bankTier`, `loanTaken/Remind/Paid/Repaid/Late/Extended/Done`, `billPaid/Done`. Testy: `tests/test_bank.gd`.
   F9 → „Bank: konto, zaufanie, rata dziś”.
 
+## Etap 7.1 – warsztaty i własne wyroby, AGROMAX wchodzi do gry (tylko Godot)
+- **Dane** `processing.json` (towary, budynki `kitchen/bakery/dairyHouse`, przepisy, urządzenie, odblokowania). To dodatek do danych wspólnych:
+  `SimData.full_data()` = `game_data()` + `SimData.extend`. `enable_region` podmienia `sim.data` na pełne dane (scenariusze, parity i raport balansu
+  dalej widzą same dane wspólne – dlatego zgodność z JS zostaje 1:1). `Game.data` = `sim.data`; widok i modele biorą `full_data()`.
+- **Logika** `sim/processing.gd`: warsztat to zwykły budynek ze stanowiskami `b.slots = [{job, plan}]`. `startBatch {buildingId, recipe, n, slot?, repeat?}`,
+  `collectBatch {buildingId}`, `cancelBatch {buildingId, slot}` (składniki wracają), `setBatchPlan {buildingId, slot, repeat}` albo `{buildingId, keep}`.
+  Czas nie zależy od liczby porcji. Poziom warsztatu = więcej stanowisk, większe porcje, szybsza robota i nowe przepisy.
+- **Automatyzacja**: „Powtarzaj” (plan), obchód gospodarza odbiera sam, a „Budzik i wózek” (`workshopTimer`) prowadzi warsztat bez gracza. `keep` = zapas składników,
+  którego warsztat nie ruszy; mleko dla serowarni = `setDairyReserve`.
+- **Zbyt**: kategoria `homemade` („Wyroby”) – skup, targ, wsie, umowy jak każdy towar. Premia za wyroby: parametr `homemadePrice` (`Region._bonus`).
+  Losowość cen wyrobów idzie z `state.region.rng`, żeby reszta wsi grała tak samo jak bez nich (test `test_off_by_default_and_without_side_effects`).
+- **Fabuła**: 6 rozdziałów po „Kartce” (tablica, sloik, otwarcie, etykieta, polka, oferta), nowa postać – pani Sylwia, kierowniczka AGROMAX-u. Cele: `workshop`,
+  `make` (sztuki od początku rozdziału), `makeKinds` (różne wyroby od początku gry), `sellMade` (zł za wyroby w dowolnych wsiach); nagroda może mieć `items`.
+  Zapisy ze skończonym „Spadkiem” same dostają nowe rozdziały.
+- **Widok**: `view/models/workshops.gd` (meta `chimney` → dym, gdy trwa robota), tablica AGROMAX-u przy skrzyżowaniu (`farm_layer._sync_billboard`).
+- Nowy wyrób = wpis w `items` (z `trade`) i `recipes` w `processing.json`; test pilnuje, że wyrób jest wart więcej niż składniki (1,15–2,9×).
+- Zdarzenia: `batchStarted/Ready/Collected/Cancelled`, `batchPlanSet`. Testy: `tests/test_processing.gd`. F9 → „Warsztaty i składniki”.
+
 ## Płynność w przeglądarce (co ją psuło i czego pilnować)
 - **Pytania do karty graficznej**: Godot co klatkę woła `getParameter(SCISSOR_TEST)`, co zatrzymuje grę do końca pracy karty (ok. 5 ms).
   `web/shell.html` odpowiada z pamięci (nakładka na `enable/disable/getParameter`).

@@ -13,6 +13,7 @@ const Region := preload("res://sim/region.gd")
 const Deals := preload("res://sim/deals.gd")
 const Contracts := preload("res://sim/contracts.gd")
 const Bank := preload("res://sim/bank.gd")
+const Processing := preload("res://sim/processing.gd")
 const TICK_MIN := 10.0
 
 
@@ -90,6 +91,17 @@ static func _counter(data: Dictionary, farm: Dictionary, goal: Dictionary) -> fl
 			return 1.0 if J.truthy(farm.bank.account) else 0.0
 		"bill":
 			return float(farm.bank.bill.paid) if farm.bank.bill != null else 0.0
+		"workshop":
+			return float(Processing.workshops(data, farm).size())
+		"make":
+			return Processing.made_total(farm)
+		"makeKinds":
+			return float(farm.workshop.made.size())
+		"sellMade":
+			var sum := 0.0
+			for v in data.region.order:
+				sum += float(J.nz(R.soldCats.get("%s:homemade" % v), 0.0))
+			return sum
 		"contractAny":
 			var n := 0.0
 			for v in R.done:
@@ -110,7 +122,7 @@ static func _counter(data: Dictionary, farm: Dictionary, goal: Dictionary) -> fl
 
 ## Te cele liczą stan, a nie przyrost od początku rozdziału.
 static func _absolute(goal: Dictionary) -> bool:
-	return ["trust", "trustAll", "account", "bill", "tour"].has(goal.type)
+	return ["trust", "trustAll", "account", "bill", "tour", "workshop", "makeKinds"].has(goal.type)
 
 
 static func _target(data: Dictionary, farm: Dictionary, goal: Dictionary) -> float:
@@ -124,11 +136,11 @@ static func _target(data: Dictionary, farm: Dictionary, goal: Dictionary) -> flo
 	return float(J.nz(goal.get("amount"), 1.0))
 
 
-## Wieś, którą warto pokazać na mapie: z celu, a przy celu o wielu wsiach – pierwsza, w której jest coś do zrobienia. „” = cel nie dotyczy wsi (bank).
+## Wieś, którą warto pokazać na mapie: z celu, a przy celu o wielu wsiach – pierwsza, w której jest coś do zrobienia. „” = cel nie dotyczy wsi (bank, warsztat).
 static func goal_village(data: Dictionary, farm: Dictionary, goal: Dictionary) -> String:
 	if goal.has("village"):
 		return goal.village
-	if goal.type == "account" or goal.type == "bill":
+	if ["account", "bill", "workshop", "make", "makeKinds"].has(goal.type):
 		return ""
 	for v in data.region.order:
 		match goal.type:
@@ -151,7 +163,7 @@ static func goal_progress(data: Dictionary, farm: Dictionary) -> Variant:
 		return null
 	var g: Dictionary = chapter_def(data, S.chapter).goal
 	var target := _target(data, farm, g)
-	return {"type": g.type, "text": g.text, "hint": g.get("hint", ""), "village": goal_village(data, farm, g), "money": g.type == "sell" or g.type == "bill",
+	return {"type": g.type, "text": g.text, "hint": g.get("hint", ""), "village": goal_village(data, farm, g), "money": ["sell", "bill", "sellMade"].has(g.type),
 		"value": clampf(_counter(data, farm, g) - float(S.base), 0.0, target), "target": target}
 
 
@@ -271,6 +283,8 @@ static func _reward(state: Dictionary, data: Dictionary, farm: Dictionary, r: Di
 		else:
 			cash += float(r.hen.elseCash)
 			gift = "cash"
+	for item in J.nz(r.get("items"), {}):
+		farm.inventory[item] = J.nz(farm.inventory.get(item), 0.0) + float(r["items"][item])
 	if cash > 0.0:
 		Economy.earn(farm, cash, "prizes")
 	if r.has("xp"):

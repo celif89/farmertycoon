@@ -13,6 +13,7 @@ extends RefCounted
 const Bank := preload("res://sim/bank.gd")
 const Region := preload("res://sim/region.gd")
 const Story := preload("res://sim/story.gd")
+const Processing := preload("res://sim/processing.gd")
 
 var state: Dictionary
 var data: Dictionary
@@ -54,9 +55,17 @@ func enable_region(story: bool = true) -> void:
 	var m: Variant = state.get("mode")
 	var kind: String = str(m.get("type", "free")) if m is Dictionary else "free"
 	if kind == "scenario":
+		if is_same(data, SimData.full_data()):
+			data = SimData.game_data()
 		return
+	# etap 7.1: warsztaty i wyroby dokładają się do danych (własne dane z testów – na miejscu)
+	if is_same(data, SimData.game_data()):
+		data = SimData.full_data()
+	elif not data.items.has("bread"):
+		data = SimData.extend(data)
 	Region.ensure(state, data)
 	Bank.ensure(player())
+	Processing.ensure(state, data, player())
 	if kind != "sandbox":
 		Story.ensure(state, data, story)
 

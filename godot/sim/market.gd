@@ -154,7 +154,8 @@ static func market_midnight(state: Dictionary, data: Dictionary) -> Variant:
 		while m.history.size() > data.balance.market.historyDays:
 			m.history.pop_front()
 		m.factor += (1.0 - m.factor) * def.recoveryPerDay
-		m.noise = (SimRng.random(state) - 0.5) * 2.0 * vol
+		# wyroby z warsztatów (etap 7.1) losują z generatora regionu – reszta wsi gra tak samo jak bez nich
+		m.noise = (SimRng.random(state.region if J.truthy(data.items[id].get("made")) else state) - 0.5) * 2.0 * vol
 		m.soldToday = 0.0
 		m.revenueToday = 0.0
 		m.demandToday = 0.0

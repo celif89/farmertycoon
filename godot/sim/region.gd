@@ -112,18 +112,19 @@ static func _base_price(state: Dictionary, data: Dictionary, farm: Dictionary, v
 
 
 ## Premie gospodarstwa: zaufanie wsi i fabuła (regionPrice – wszędzie, regionPrice:<wieś> – w jednej wsi).
-static func _bonus(data: Dictionary, farm: Dictionary, village: String) -> float:
-	return Params.param(data, farm, "regionPrice:" + village, Params.param(data, farm, "regionPrice", float(Deals.tier(data, farm, village).price)))
+static func _bonus(data: Dictionary, farm: Dictionary, village: String, item: Variant) -> float:
+	var own: float = Params.param(data, farm, "homemadePrice", 1.0) if _cat(data, item) == "homemade" else 1.0 # etap 7.1: znak na własnych wyrobach
+	return own * Params.param(data, farm, "regionPrice:" + village, Params.param(data, farm, "regionPrice", float(Deals.tier(data, farm, village).price)))
 
 
 ## Cena bez nasycenia i bez chwilowego „brakuje” – podstawa stałej ceny w umowie.
 static func fresh_price(state: Dictionary, data: Dictionary, farm: Dictionary, village: String, item: Variant) -> float:
-	return Trade.reference_price(state, data, farm, item) * liking(data, village, item) * _bonus(data, farm, village)
+	return Trade.reference_price(state, data, farm, item) * liking(data, village, item) * _bonus(data, farm, village, item)
 
 
 ## Cena pierwszej sztuki dziś we wsi.
 static func price(state: Dictionary, data: Dictionary, farm: Dictionary, village: String, item: Variant) -> float:
-	return Economy.round_money(_base_price(state, data, farm, village, item) * _factor(state, village, _cat(data, item)) * _bonus(data, farm, village))
+	return Economy.round_money(_base_price(state, data, farm, village, item) * _factor(state, village, _cat(data, item)) * _bonus(data, farm, village, item))
 
 
 ## Wycena całego ładunku: { total, lines: { towar: zł }, factor: { kategoria: po sprzedaży }, deal }. Nic nie zmienia.
@@ -131,7 +132,6 @@ static func price(state: Dictionary, data: Dictionary, farm: Dictionary, village
 static func quote(state: Dictionary, data: Dictionary, farm: Dictionary, village: String, cargo: Dictionary, milk_quality: float = 1.0) -> Dictionary:
 	var purse := float(data.region.villages[village].purse)
 	var lo := float(data.region.minFactor)
-	var bonus := _bonus(data, farm, village)
 	var factor := {}
 	var lines := {}
 	var total := 0.0
@@ -151,7 +151,7 @@ static func quote(state: Dictionary, data: Dictionary, farm: Dictionary, village
 		var a := minf(x, to_min)
 		var got := purse * f * (1.0 - exp(-a / purse)) + (x - a) * minf(f, lo)
 		factor[cat] = maxf(minf(f, lo), f * exp(-a / purse))
-		got = Economy.round_money(got * bonus)
+		got = Economy.round_money(got * _bonus(data, farm, village, item))
 		lines[item] = Economy.round_money(J.nz(lines.get(item), 0.0) + got)
 		total += got
 	return {"total": Economy.round_money(total), "lines": lines, "factor": factor, "deal": deal}

@@ -1,0 +1,71 @@
+{
+  "_opis": "Etap 7.1 (tylko Godot): warsztaty i własne wyroby. Ten plik DOKŁADA rzeczy do danych gry (SimData.full_data, włącza Simulation.enable_region) – wersja wzorcowa JS i test zgodności go nie widzą. items – nowe towary (format jak items.json, made: true = wyrób); buildings – warsztaty (slots: stanowiska, size: ile porcji przepisu naraz, speed: ile razy szybciej); recipes – przepis: workshop, level (od którego poziomu warsztatu), in (składniki jednej porcji), out (wyrób), hours (godziny gry, niezależnie od liczby porcji), xp (za porcję). Wartość wyrobu na targu to ok. 1,5–2,5 × wartość składników. unlockLevels – poziom gospodarza, unlockRungs – szczebel drzewka rozwoju. packaging – opakowania (nie liczą się do „zostaw w spiżarni”). Urządzenie z task: collect samo wyjmuje gotowe i nastawia powtarzane przepisy.",
+  "category": {"id": "homemade", "name": "Wyroby", "icon": "🥧"},
+  "income": {"homemade": "Własne wyroby"},
+  "items": {
+    "jamStrawberry": {"name": "Dżem truskawkowy", "unit": "szt.", "icon": "🍓", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 6.2, "demand": 22, "dropPerUnit": 0.011, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1.05, "summer": 0.9, "autumn": 1, "winter": 1.2}}}},
+    "jamPlum": {"name": "Powidła śliwkowe", "unit": "szt.", "icon": "🟣", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 4.2, "demand": 22, "dropPerUnit": 0.009, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1.05, "summer": 0.9, "autumn": 1, "winter": 1.2}}}},
+    "compote": {"name": "Kompot wiśniowy", "unit": "szt.", "icon": "🍹", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 4.4, "demand": 20, "dropPerUnit": 0.009, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1.05, "summer": 0.9, "autumn": 1, "winter": 1.2}}}},
+    "appleJuice": {"name": "Sok jabłkowy", "unit": "szt.", "icon": "🧃", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 3.6, "demand": 26, "dropPerUnit": 0.008, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1.05, "summer": 0.9, "autumn": 1, "winter": 1.2}}}},
+    "pickledPears": {"name": "Gruszki w occie", "unit": "szt.", "icon": "🍐", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 4.2, "demand": 16, "dropPerUnit": 0.01, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1.05, "summer": 0.9, "autumn": 1, "winter": 1.2}}}},
+    "sauerkraut": {"name": "Kiszona kapusta", "unit": "szt.", "icon": "🥬", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 3.2, "demand": 26, "dropPerUnit": 0.008, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1.05, "summer": 0.85, "autumn": 1, "winter": 1.25}}}},
+    "vegSalad": {"name": "Sałatka warzywna", "unit": "szt.", "icon": "🥗", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 3.4, "demand": 24, "dropPerUnit": 0.008, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1.05, "summer": 0.9, "autumn": 1, "winter": 1.2}}}},
+    "mayo": {"name": "Majonez", "unit": "szt.", "icon": "🥫", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 6.0, "demand": 18, "dropPerUnit": 0.012, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1.25, "summer": 0.95, "autumn": 1, "winter": 1.1}}}},
+    "candle": {"name": "Świeca z wosku", "unit": "szt.", "icon": "🕯️", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 6.2, "demand": 14, "dropPerUnit": 0.014, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 0.9, "summer": 0.8, "autumn": 1.15, "winter": 1.35}}}},
+    "flour": {"name": "Mąka", "unit": "kg", "icon": "🥡", "made": true, "trade": {"cat": "grain", "skup": 0.6, "market": {"basePrice": 1.05, "demand": 120, "dropPerUnit": 0.0022, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1, "summer": 1, "autumn": 1, "winter": 1}}}},
+    "bread": {"name": "Chleb na zakwasie", "unit": "szt.", "icon": "🍞", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 1.9, "demand": 60, "dropPerUnit": 0.004, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1, "summer": 1, "autumn": 1, "winter": 1}}}},
+    "pasta": {"name": "Makaron jajeczny", "unit": "szt.", "icon": "🍝", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 4.9, "demand": 24, "dropPerUnit": 0.01, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1, "summer": 1, "autumn": 1, "winter": 1}}}},
+    "gingerbread": {"name": "Piernik z miodem", "unit": "szt.", "icon": "🍪", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 4.6, "demand": 24, "dropPerUnit": 0.01, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 0.9, "summer": 0.8, "autumn": 1.1, "winter": 1.45}}}},
+    "applePie": {"name": "Szarlotka", "unit": "szt.", "icon": "🥧", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 10.5, "demand": 12, "dropPerUnit": 0.02, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1, "summer": 1, "autumn": 1, "winter": 1}}}},
+    "cheesecake": {"name": "Sernik", "unit": "szt.", "icon": "🍰", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 13.5, "demand": 10, "dropPerUnit": 0.022, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1, "summer": 1, "autumn": 1, "winter": 1}}}},
+    "twarog": {"name": "Twaróg", "unit": "kg", "icon": "🥣", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 5.5, "demand": 26, "dropPerUnit": 0.011, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1, "summer": 1, "autumn": 1, "winter": 1}}}},
+    "butter": {"name": "Masło", "unit": "szt.", "icon": "🧈", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 8, "demand": 18, "dropPerUnit": 0.016, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1, "summer": 1, "autumn": 1, "winter": 1}}}},
+    "cheese": {"name": "Ser dojrzewający", "unit": "kg", "icon": "🧀", "made": true, "trade": {"cat": "homemade", "skup": 0.6, "market": {"basePrice": 12.5, "demand": 14, "dropPerUnit": 0.022, "minFactor": 0.45, "recoveryPerDay": 0.15, "maxOverPrice": 1.3, "overflowShare": 0.35, "seasonFactors": {"spring": 1, "summer": 1, "autumn": 1, "winter": 1}}}}
+  },
+  "buildings": {
+    "kitchen": {"name": "Kuchnia przetworów", "icon": "🍲", "unlock": "kitchen", "buildable": true, "workshop": true, "desc": "Dżemy, soki, kiszonki, majonez i świece. Do przetworów potrzebne są słoiki.", "levels": [
+      {"level": 1, "name": "Letnia kuchnia", "cost": 120, "value": 150, "unlock": "kitchen", "slots": 1, "size": 2, "speed": 1, "footprint": [-2.5, -2, 2.5, 2.5], "body": {"w": 4, "d": 3, "h": 2.2}},
+      {"level": 2, "name": "Kuchnia z piwniczką", "cost": 200, "value": 340, "unlock": "kitchen2", "slots": 2, "size": 3, "speed": 1.15, "footprint": [-3, -2.5, 3, 3], "body": {"w": 5, "d": 4, "h": 2.4}},
+      {"level": 3, "name": "Mała przetwórnia", "cost": 340, "value": 620, "unlock": "kitchen3", "slots": 3, "size": 4, "speed": 1.3, "footprint": [-4, -2.5, 4, 3], "body": {"w": 7, "d": 4, "h": 2.6}}
+    ]},
+    "bakery": {"name": "Piekarnia", "icon": "🥖", "unlock": "bakery", "buildable": true, "workshop": true, "desc": "Żarna mielą zboże na mąkę, a piec chlebowy robi resztę.", "levels": [
+      {"level": 1, "name": "Piec chlebowy", "cost": 150, "value": 190, "unlock": "bakery", "slots": 1, "size": 2, "speed": 1, "footprint": [-2.5, -2.5, 2.5, 3], "body": {"w": 4, "d": 4, "h": 2.3}},
+      {"level": 2, "name": "Piekarnia wiejska", "cost": 240, "value": 400, "unlock": "bakery2", "slots": 2, "size": 3, "speed": 1.15, "footprint": [-3, -3, 3, 3.5], "body": {"w": 5, "d": 5, "h": 2.5}},
+      {"level": 3, "name": "Piekarnia i cukiernia", "cost": 400, "value": 740, "unlock": "bakery3", "slots": 3, "size": 4, "speed": 1.3, "footprint": [-4, -3, 4, 3.5], "body": {"w": 7, "d": 5, "h": 2.7}}
+    ]},
+    "dairyHouse": {"name": "Serowarnia", "icon": "🧀", "unlock": "dairyHouse", "buildable": true, "workshop": true, "desc": "Twaróg, masło i sery z mleka od własnych krów.", "levels": [
+      {"level": 1, "name": "Izba serowarska", "cost": 170, "value": 210, "unlock": "dairyHouse", "slots": 1, "size": 2, "speed": 1, "footprint": [-2.5, -2.5, 2.5, 2.5], "body": {"w": 4, "d": 3.6, "h": 2.3}},
+      {"level": 2, "name": "Serowarnia", "cost": 260, "value": 440, "unlock": "dairyHouse2", "slots": 2, "size": 3, "speed": 1.15, "footprint": [-3, -2.5, 3, 3], "body": {"w": 5, "d": 4, "h": 2.5}},
+      {"level": 3, "name": "Duża serowarnia", "cost": 430, "value": 800, "unlock": "dairyHouse3", "slots": 3, "size": 4, "speed": 1.3, "footprint": [-4, -2.5, 4, 3], "body": {"w": 7, "d": 4, "h": 2.7}}
+    ]}
+  },
+  "recipes": {
+    "mayo": {"workshop": "kitchen", "level": 1, "in": {"egg": 8, "jar": 4}, "out": {"mayo": 4}, "hours": 4, "xp": 5},
+    "sauerkraut": {"workshop": "kitchen", "level": 1, "in": {"cabbage": 12, "jar": 4}, "out": {"sauerkraut": 4}, "hours": 24, "xp": 4},
+    "vegSalad": {"workshop": "kitchen", "level": 1, "in": {"carrot": 8, "cabbage": 4, "jar": 4}, "out": {"vegSalad": 4}, "hours": 6, "xp": 5},
+    "jamStrawberry": {"workshop": "kitchen", "level": 1, "in": {"strawberry": 3, "jar": 4}, "out": {"jamStrawberry": 4}, "hours": 6, "xp": 6},
+    "appleJuice": {"workshop": "kitchen", "level": 1, "in": {"apple": 8, "jar": 4}, "out": {"appleJuice": 4}, "hours": 5, "xp": 5},
+    "jamPlum": {"workshop": "kitchen", "level": 1, "in": {"plum": 7, "jar": 4}, "out": {"jamPlum": 4}, "hours": 12, "xp": 5},
+    "compote": {"workshop": "kitchen", "level": 1, "in": {"cherry": 3, "jar": 4}, "out": {"compote": 4}, "hours": 5, "xp": 5},
+    "pickledPears": {"workshop": "kitchen", "level": 1, "in": {"pear": 6, "jar": 4}, "out": {"pickledPears": 4}, "hours": 10, "xp": 5},
+    "candle": {"workshop": "kitchen", "level": 2, "in": {"wax": 1}, "out": {"candle": 6}, "hours": 6, "xp": 6},
+    "flour": {"workshop": "bakery", "level": 1, "in": {"wheat": 15}, "out": {"flour": 12}, "hours": 3, "xp": 2},
+    "bread": {"workshop": "bakery", "level": 1, "in": {"flour": 8}, "out": {"bread": 8}, "hours": 5, "xp": 5},
+    "pasta": {"workshop": "bakery", "level": 1, "in": {"flour": 4, "egg": 5}, "out": {"pasta": 5}, "hours": 8, "xp": 6},
+    "applePie": {"workshop": "bakery", "level": 2, "in": {"flour": 3, "apple": 5, "egg": 3, "butter": 1}, "out": {"applePie": 3}, "hours": 4, "xp": 8},
+    "gingerbread": {"workshop": "bakery", "level": 2, "in": {"flour": 4, "egg": 2, "honeyMulti": 1}, "out": {"gingerbread": 12}, "hours": 5, "xp": 9},
+    "cheesecake": {"workshop": "bakery", "level": 2, "in": {"flour": 1, "egg": 4, "twarog": 2}, "out": {"cheesecake": 3}, "hours": 5, "xp": 9},
+    "twarog": {"workshop": "dairyHouse", "level": 1, "in": {"milk": 10}, "out": {"twarog": 2}, "hours": 8, "xp": 6},
+    "butter": {"workshop": "dairyHouse", "level": 1, "in": {"milk": 14}, "out": {"butter": 2}, "hours": 6, "xp": 7},
+    "cheese": {"workshop": "dairyHouse", "level": 2, "in": {"milk": 16}, "out": {"cheese": 2}, "hours": 48, "xp": 12}
+  },
+  "unlockLevels": {"5": ["kitchen"], "6": ["bakery"], "7": ["kitchen2"], "8": ["bakery2", "dairyHouse2"], "10": ["kitchen3"], "11": ["bakery3", "dairyHouse3"]},
+  "unlockRungs": {"dairy1": ["dairyHouse"]},
+  "unlockNames": {"kitchen": "Kuchnia przetworów", "kitchen2": "Kuchnia z piwniczką", "kitchen3": "Mała przetwórnia", "bakery": "Piekarnia", "bakery2": "Piekarnia wiejska", "bakery3": "Piekarnia i cukiernia", "dairyHouse": "Serowarnia", "dairyHouse2": "Większa serowarnia", "dairyHouse3": "Duża serowarnia"},
+  "rungDesc": {"dairy1": "Obora i pierwsze krowy, zlewnia mleka, serowarnia. Wymaga łąki (Ogród i pole: Zagony i łąka) albo 10 kostek siana w magazynie.", "orchard3": "Lepsza cena owoców (skrzynki, sortowanie). Soki, dżemy i powidła zrobisz w kuchni przetworów."},
+  "devices": {"workshopTimer": {"name": "Budzik i wózek", "icon": "⏰", "place": "workshop", "task": "collect", "cost": 70, "fee": 0.4, "unlock": "kitchen", "desc": "Dzwoni, gdy wyrób jest gotowy, a wózek sam odwozi go do spiżarni. Przepisy z „Powtarzaj” nastawiają się od nowa bez ciebie."}},
+  "place": {"name": "Warsztat", "icon": "🥧"},
+  "packaging": ["jar"],
+  "firsts": {"firstMade": "Pierwszy własny wyrób"},
+  "routineCommands": ["collectBatch"]
+}

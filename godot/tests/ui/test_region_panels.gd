@@ -263,8 +263,13 @@ func test_whole_story_by_buttons() -> void:
 			talk.call("_choose", ch.choice.options[0])
 		check_eq(farm.story.phase, "goal", "%s: cel" % ch.id)
 		var bank: bool = ["account", "bill"].has(ch.goal.type)
-		_press(talk, "Idź do banku" if bank else "Pokaż na mapie", true)
-		check_eq(ui.opened.back()[0], "bank" if bank else "region", ch.id)
+		# etap 7.1: bez warsztatu cel prowadzi do budowy, z warsztatem – do jego okna
+		var shop: bool = ["workshop", "make", "makeKinds"].has(ch.goal.type)
+		var built: bool = farm.buildings.any(func(x: Dictionary) -> bool: return x.type == "kitchen")
+		_press(talk, "Idź do banku" if bank else (("Idź do warsztatu" if built else "Postaw warsztat") if shop else "Pokaż na mapie"), true)
+		check_eq(ui.opened.back()[0], "bank" if bank else (("workshop" if built else "build") if shop else "region"), ch.id)
+		if ch.goal.type == "workshop":
+			farm.buildings.append({"id": "kuchnia", "type": "kitchen", "plotId": farm.plotId, "x": 30.0, "z": 30.0, "rot": 0.0, "level": 1.0})
 		check(_open("story").now_box.get_child_count() > 0, "zeszyt pokazuje cel")
 		farm.story.phase = "outro"
 		var end := _open("story_talk")
@@ -273,6 +278,50 @@ func test_whole_story_by_buttons() -> void:
 		check(farm.story.done.has(ch.id), "%s: kartka w zeszycie" % ch.id)
 	check_eq(farm.story.phase, "end")
 	_open("story")
+	check(ui.errors.is_empty(), str(ui.errors))
+	_stop()
+
+
+## Etap 7.1: warsztat od budowy do odbioru – stanowisko, przepisy, powtarzanie, przerwanie, słoiki, zapas.
+func test_workshop_by_buttons() -> void:
+	_start()
+	var farm: Dictionary = Game.sim.player()
+	var none := _open("workshop")
+	_press(none, "Postaw warsztat", true)
+	check_eq(ui.opened.back()[0], "build")
+	check(_find(_open("build", {"tab": "workshops"}).body, "Postaw (") != null)
+	var spot: Dictionary = Land.find_free_spot(Game.sim.state, Game.data, farm, 3.0, "kitchen", {})
+	farm.buildings.append(J.merged({"id": "kuchnia", "type": "kitchen", "level": 1.0}, spot))
+	J.assign(farm.inventory, {"egg": 40.0, "jar": 0.0})
+	var p := _open("workshop")
+	check(p.title().contains("Letnia kuchnia"), p.title())
+	check(p.recipe_rows.mayo.qty.get_meta("button").disabled, "bez słoików nie ma majonezu")
+	_press(p, "Kup 10 słoików", true)
+	check_eq(farm.inventory.jar, 10.0)
+	p.refresh()
+	check(not p.recipe_rows.mayo.qty.get_meta("button").disabled)
+	p.repeat.button_pressed = true
+	p.recipe_rows.mayo.qty.get_meta("button").pressed.emit()
+	p.refresh()
+	var s: Dictionary = farm.buildings.back().slots[0]
+	check_eq([s.job.recipe, s.job.n, s.plan.recipe], ["mayo", 2.0, "mayo"], str(ui.errors))
+	check(str(p.slot_rows[0].text.text).begins_with("Zostało"))
+	_press(p, "Przerwij", true)
+	check_eq([s.job, farm.inventory.egg, farm.inventory.jar], [null, 40.0, 10.0], "składniki wróciły")
+	p.recipe_rows.mayo.qty.get_meta("button").pressed.emit()
+	Game.sim.advance(60 * 5)
+	p.refresh()
+	check_eq(p.slot_rows[0].text.text, "Gotowe!")
+	_press(p, "Odbierz gotowe", true)
+	check_eq(farm.inventory.mayo, 8.0)
+	check(s.job == null and s.plan != null, "powtarzanie czeka na słoiki")
+	_press(p, "Nie powtarzaj", true)
+	check(s.plan == null)
+	p.keep.get_line_edit().text = "12"
+	_press(p, "Ustaw", true)
+	check_eq(farm.buildings.back().keep, 12.0)
+	_press(p, "Rozbuduj", true)
+	check_eq(farm.buildings.back().level, 2.0)
 	check(ui.errors.is_empty(), str(ui.errors))
 	_stop()
 

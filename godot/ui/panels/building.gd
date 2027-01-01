@@ -62,6 +62,8 @@ func build(body_box: VBoxContainer) -> void:
 		aa.erase("id")
 		aa["buildingId"] = b.id
 		target = ["apiary", aa]
+	elif J.truthy(def.get("workshop")):
+		target = ["workshop", {"id": b.id}]
 	elif b.type == "greenhouse":
 		target = ["garden", {"coverId": b.id}]
 	elif b.type == "roadStand":

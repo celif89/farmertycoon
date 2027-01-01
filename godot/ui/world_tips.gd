@@ -3,6 +3,7 @@ extends RefCounted
 ## Pokazywane po najechaniu myszą (komputer) albo po przytrzymaniu palca (tablet).
 ## info – to, co widok podał w sygnale (jak userData.pick w JS): {"type", "id", "farmId", …}.
 
+const Processing := preload("res://sim/processing.gd")
 const NEW_KINDS := ["hutch", "pigPen", "hive", "beePavilion", "greenhouse", "roadStand"]
 
 
@@ -147,6 +148,14 @@ static func tip_for(ui: Node, info: Dictionary) -> String:
 				text += "\n%s\nMiejsc: %d/%s" % [" · ".join(parts), n, J.str(def.capacity)]
 				if mine:
 					text += "\nŻłób: %s porcji · woda %s%%" % [_r(bl.trough), _pct(bl.water)]
+			if mine and J.truthy(data.buildings[bl.type].get("workshop")):
+				for s in Processing.slots_of(data, bl):
+					if s.job != null:
+						var it: Dictionary = data.items[Processing.output_of(data, s.job.recipe)]
+						var left: float = s.job.done - state.time.minute
+						text += "\n%s %s: %s" % [it.icon, it.name, "gotowe!" if left <= 0.0 else "za " + UITexts.minutes_text(left)]
+					else:
+						text += "\n🪑 Wolne stanowisko"
 			return text + (_tip("Kliknij, aby otworzyć") if mine else "")
 		"beast":
 			if farm == null:
@@ -183,6 +192,8 @@ static func tip_for(ui: Node, info: Dictionary) -> String:
 				GameTime.format_clock(trip.end, data), _tip("Kliknij – mapa okolicy")]
 		"town":
 			return "%s\nSkup zboża i żywca, paliwo, nawóz, maszyny, mechanik.\n%s%s" % [_b("🏘️ Do miasteczka"), "Teraz otwarte." if Town.is_town_open(state, data) else "Teraz zamknięte.", _tip("Kliknij, aby pojechać")]
+		"agromax":
+			return "%s\nWidać ją z każdego okna w Kokoszkowie. O to chodziło." % _b("🪧 Tablica AGROMAX-u")
 		"milkCans":
 			if farm == null:
 				return ""

@@ -72,7 +72,7 @@ func new_game(options: Dictionary = {}) -> void:
 	if not opts.has("rivals"):
 		opts["rivals"] = "classic"
 	last_save = {}
-	var s := Simulation.new_game(opts, data)
+	var s := Simulation.new_game(opts, SimData.game_data())
 	s.enable_region(opts.get("story", true) == true)
 	_attach(s)
 	started = true
@@ -80,6 +80,7 @@ func new_game(options: Dictionary = {}) -> void:
 
 func _attach(s: Simulation) -> void:
 	sim = s
+	data = s.data # scenariusze grają na danych wspólnych, zwykła gra także z warsztatami
 	acc = 0.0
 	event_log.clear()
 	if not skip.is_empty():
@@ -353,7 +354,7 @@ func load_game(path: String = "") -> String:
 
 
 func load_text(text: String) -> String:
-	var r := Simulation.from_save(text, data)
+	var r := Simulation.from_save(text, SimData.full_data()) # zapis może mieć warsztaty – dane dopasuje enable_region
 	if r.has("error"):
 		return str(r.error)
 	last_save = r.save if r.save is Dictionary else {}

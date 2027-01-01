@@ -16,28 +16,28 @@
       "name": "Młynary", "where": "w Młynarach", "to": "do Młynar", "icon": "🌾", "person": "bolek", "km": 6, "pos": [0.2, 0.36], "exit": "west",
       "desc": "Wieś nad rzeczką, ze starym wodnym młynem. Biorą zboże i jajka na makaron, a paszę mają prosto z młyna.",
       "purse": 420, "other": 0.85,
-      "likes": { "grain": 1.3, "eggs": 1.15, "dairy": 1.4 },
-      "sells": { "feed": 6.4, "straw": 0.4 }
+      "likes": { "grain": 1.3, "eggs": 1.15, "dairy": 1.4, "homemade": 1.05, "cheese": 1.2, "mayo": 1.15, "flour": 0.9 },
+      "sells": { "feed": 6.4, "flour": 1.3, "straw": 0.4 }
     },
     "debina": {
       "name": "Dębina", "where": "w Dębinie", "to": "do Dębiny", "icon": "🌲", "person": "walenty", "km": 9, "pos": [0.76, 0.24], "exit": "town",
       "desc": "Osada w środku lasu. Ziemia licha, więc warzywa i ziemniaki idą na pniu. Mają za to tanie siano z leśnych łąk.",
       "purse": 520, "other": 0.85,
-      "likes": { "veg": 1.35, "dairy": 1.5, "eggs": 1.1 },
+      "likes": { "veg": 1.35, "dairy": 1.5, "eggs": 1.1, "homemade": 1.15, "bread": 1.35, "pasta": 1.25 },
       "sells": { "hay": 0.7, "fertilizer": 3.4 }
     },
     "malowanki": {
       "name": "Malowanki", "where": "w Malowankach", "to": "do Malowanek", "icon": "🌻", "person": "stefania", "km": 12, "pos": [0.27, 0.8], "exit": "west",
       "desc": "Domy malowane w kwiaty i Koło Gospodyń, które piecze na wszystkie wesela w okolicy. Owoce, miód i jajka – tyle, ile dasz radę przywieźć.",
       "purse": 640, "other": 0.9,
-      "likes": { "fruit": 1.35, "honey": 1.2, "eggs": 1.2, "dairy": 1.4 },
+      "likes": { "fruit": 1.35, "honey": 1.2, "eggs": 1.2, "dairy": 1.4, "homemade": 1.1, "butter": 1.25, "twarog": 1.25, "candle": 1.35 },
       "sells": { "jar": 0.35, "syrup": 3.8 }
     },
     "zdroj": {
       "name": "Brzozówka-Zdrój", "where": "w Brzozówce-Zdroju", "to": "do Brzozówki-Zdroju", "icon": "⛲", "person": "lucja", "km": 20, "pos": [0.82, 0.74], "exit": "town",
       "desc": "Małe uzdrowisko z pijalnią i pensjonatami. Daleko, ale kuracjusze płacą najlepiej, zwłaszcza za miód i jajka od szczęśliwych kur.",
       "purse": 1100, "other": 1.0,
-      "likes": { "honey": 1.35, "eggs": 1.4, "eggPremium": 1.9, "dairy": 1.8, "fruit": 1.25, "veg": 1.2 },
+      "likes": { "honey": 1.35, "eggs": 1.4, "eggPremium": 1.9, "dairy": 1.8, "fruit": 1.25, "veg": 1.2, "homemade": 1.3, "cheese": 1.45, "jamStrawberry": 1.4 },
       "sells": { "slugPellets": 4.5 }
     }
   },
@@ -51,7 +51,8 @@
   "weights": {
     "_opis": "Ile waży jednostka towaru (kg). Reszta – default.",
     "default": 1, "egg": 0.1, "eggPremium": 0.1, "eggGolden": 0.1, "pumpkin": 5, "silage": 5, "hay": 10, "straw": 8, "feed": 10,
-    "radish": 0.3, "lettuce": 0.4, "parsley": 0.1, "fertilizer": 5, "jar": 0.3, "pollen": 0.3
+    "radish": 0.3, "lettuce": 0.4, "parsley": 0.1, "fertilizer": 5, "jar": 0.3, "pollen": 0.3,
+    "bread": 0.8, "pasta": 0.5, "candle": 0.2, "gingerbread": 0.3, "butter": 0.3, "jamStrawberry": 0.5, "jamPlum": 0.5, "mayo": 0.4, "applePie": 1.2, "cheesecake": 1.3
   },
   "trust": {
     "_opis": "Etap 6.2: zaufanie wsi do gospodarstwa (0–100). Rośnie od kursów z towarem, trafionych braków i umów; nie maleje samo. tiers – progi: price (mnożnik cen sprzedaży), buy (mnożnik cen zakupów), value (za ile zł wieś zamawia jedną dostawę w umowie; 0 = jeszcze nie proponuje umów).",

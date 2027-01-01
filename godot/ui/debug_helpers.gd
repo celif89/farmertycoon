@@ -253,3 +253,10 @@ static func region_ready(ui: Node) -> void:
 		t.end = Game.sim.state.time.minute + 1.0
 	_sync(ui)
 	ui.toast("🗺️ Masz wszystkie pojazdy, a kursy zaraz wracają.", "good")
+
+
+## Etap 7.1: wszystkie warsztaty na wolnych miejscach i po 30 sztuk każdego składnika.
+static func workshops_ready(ui: Node) -> void:
+	DebugTools.workshops(Game)
+	_sync(ui)
+	ui.toast("🍲 Warsztaty stoją, składniki w spiżarni.", "good")

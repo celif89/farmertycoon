@@ -35,7 +35,7 @@ static func register_all() -> void:
 
 ## Bryła budynku dla poziomu: {w, d, h}. Nieznany typ/poziom – rozsądne wymiary zamiast błędu.
 static func body_of(type: String, level: float = 1.0) -> Dictionary:
-	var bd: Dictionary = SimData.game_data().get("buildings", {})
+	var bd: Dictionary = SimData.full_data().get("buildings", {})
 	var def: Variant = bd.get(type)
 	if not (def is Dictionary) or not def.has("levels"):
 		return {"w": 3.0, "d": 3.0, "h": 2.0}

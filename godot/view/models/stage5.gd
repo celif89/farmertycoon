@@ -129,7 +129,7 @@ static func _foil_mat() -> Material:
 
 
 static func _level_def(kind: String, level: Variant) -> Dictionary:
-	var b: Dictionary = SimData.game_data().get("buildings", {}).get(kind, {})
+	var b: Dictionary = SimData.full_data().get("buildings", {}).get(kind, {})
 	var lv: Array = b.get("levels", [])
 	if lv.is_empty():
 		return {}

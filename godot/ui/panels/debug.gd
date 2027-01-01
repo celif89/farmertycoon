@@ -75,6 +75,9 @@ func build(b: VBoxContainer) -> void:
 		["📓 Fabuła: następny krok", func() -> void: DH.story_step(ui)],
 		["🏦 Bank: konto, zaufanie, rata dziś", func() -> void: DH.bank_ready(ui)],
 		["✍️ Umowy i zaufanie +20", func() -> void: DH.deals_ready(ui)],
+		["🍲 Warsztaty i składniki", func() -> void:
+			close()
+			DH.workshops_ready(ui)],
 		["🚐 Wszystkie pojazdy, kursy wracają", func() -> void: DH.region_ready(ui)],
 	])
 	var s4 := section("🎲 Zdarzenia")

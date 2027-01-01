@@ -338,7 +338,7 @@ static func cmd_build(state: Dictionary, data: Dictionary, farm: Dictionary, cmd
 	if not _can_build_kind(data, kind):
 		return _fail("badCommand")
 	var def: Dictionary = data.buildings[kind]
-	if not Progression.is_unlocked(data, farm, def.get("unlock")):
+	if not Progression.is_unlocked(data, farm, def.get("unlock")) or (J.truthy(def.get("workshop")) and not farm.get("workshop") is Dictionary):
 		return _fail("locked")
 	var grid: float = data.balance.land.grid
 	var sx: float = J.round(_arg_num(cmd, "x") / grid) * grid
@@ -922,6 +922,8 @@ static func note_sold(data: Dictionary, farm, item, qty) -> Variant:
 
 
 static func income_category(data: Dictionary, item) -> Variant:
+	if data.items.get(item) != null and J.truthy(data.items[item].get("made")):
+		return "homemade" # etap 7.1: wyroby z warsztatów (tylko Godot)
 	var bees: Variant = data.get("bees")
 	if J.truthy(bees):
 		var honey := J.eq(item, "wax") or J.eq(item, "pollen")

@@ -210,6 +210,17 @@ Szybkie sprawdzanie z F9 (adres z `?debug=1`): „Nowa gra: …” dla każdego 
 | 5.20 | Wydaj wszystkie pieniądze przed ratą | Bank czeka 2 dni, potem przesuwa ratę z małą opłatą. Nie ma bankructwa | | |
 | 5.21 | Zeszyt dziadka po święcie na moście | Sześć ostatnich rozdziałów: list z banku, dług za most, ostatnia kartka | | |
 
+### Warsztaty i AGROMAX (etap 7.1)
+
+| # | Co sprawdzić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 5.22 | Od 5. poziomu: 🔨 Budowa → „🍲 Warsztaty” → postaw kuchnię przetworów | Domek z kominem, na pasku pojawia się przycisk 🍲 | | |
+| 5.23 | Kliknij kuchnię, kup 10 słoików, przy majonezie naciśnij „Nastaw” | Pasek postępu i czas, z komina leci dym, składniki znikają ze spiżarni | | |
+| 5.24 | Gdy coś gotowe, stuknij ikonę nad dachem | Wyroby trafiają do spiżarni, na pasku rośnie licznik 🏺 | | |
+| 5.25 | Zaznacz „Powtarzaj” i kup „Budzik i wózek” | Warsztat chodzi sam, dopóki są składniki | | |
+| 5.26 | Zawieź wyroby do Brzozówki-Zdroju | Płacą lepiej niż skup w miasteczku | | |
+| 5.27 | Zeszyt dziadka (po ostatniej kartce) | Sześć nowych rozdziałów: tablica, własna etykieta, otwarcie AGROMAX-u, pani Sylwia | | |
+
 ---
 
 **Na koniec:** trzy rzeczy, które najbardziej przeszkadzały, i trzy, które najbardziej się podobały.

@@ -184,6 +184,26 @@ static func big_farm(g: Node) -> void:
 	p.inventory["barley"] = float(p.inventory.get("barley", 0.0)) + 60.0
 
 
+## Etap 7.1: po jednym warsztacie każdego rodzaju i składniki na wszystkie przepisy.
+static func workshops(g: Node) -> void:
+	var p: Dictionary = g.sim.player()
+	p.level = maxf(p.level, 11.0)
+	unlock_tree(g)
+	p["cash"] = float(p.cash) + 5000.0
+	for kind in g.data.processing.buildings:
+		if p.buildings.any(func(b: Dictionary) -> bool: return b.type == kind):
+			continue
+		var spot: Variant = Land.find_free_spot(g.sim.state, g.data, p, 1.0, kind, {})
+		if spot != null:
+			g.sim.dispatch(J.merged({"type": "build", "farmId": p.id, "kind": kind}, spot))
+	for r in g.data.processing.recipes:
+		var inp: Dictionary = g.data.processing.recipes[r]["in"]
+		for item in inp:
+			if item == "milk":
+				p.milk.append({"l": 30.0, "q": 1.0, "at": g.sim.state.time.minute})
+			p.inventory[item] = float(J.nz(p.inventory.get(item), 0.0)) + 30.0
+
+
 ## Gospodarstwo z każdą gałęzią etapu 5 – do zrzutów widoku gałęzi: ogródek (grządki z warzywami), króliczarnia z wybiegiem
 ## i królikami (dorosłe różnych ras i młode), ule z rodzinami, zagroda dla świnki, tunel foliowy, stragan, a na dokupionej
 ## działce obok: stary sad, młode drzewa (jabłoń, grusza, śliwa, wiśnia, lipa, akacja), staw, łąka kwietna, ruina stodoły

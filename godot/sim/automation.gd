@@ -10,6 +10,8 @@ extends RefCounted
 ## - Ikony uwagi (attentionList): co wymaga ręki gospodarza i jaka akcja to załatwia.
 ## - Pomiar rutyny (countAction): udział czynności rutynowych w akcjach gracza i botów.
 
+const Processing := preload("res://sim/processing.gd") # etap 7.1: warsztaty (tylko Godot)
+
 
 static func _fail(error: String, extra: Dictionary = {}) -> Dictionary:
 	return J.merged({"ok": false, "error": error}, extra)
@@ -36,7 +38,7 @@ static func place_kind(data: Dictionary, place) -> Variant:
 		return "pig"
 	if J.eq(sp, "cow"):
 		return "cowshed"
-	return null
+	return "workshop" if Processing.is_workshop(data, place) else null
 
 
 ## Urządzenia, które pasują do rodzaju miejsca: [[id, def]].
@@ -110,8 +112,8 @@ static func work_places(data: Dictionary, farm) -> Array:
 	var counts := {}
 	for b in J.nz(farm.get("buildings"), []):
 		var kind: Variant = place_kind(data, b)
-		if not J.truthy(kind):
-			continue
+		if not J.truthy(kind) or J.eq(kind, "workshop"):
+			continue # warsztaty nie należą do rewiru pomocników – ma je urządzenie i obchód
 		counts[kind] = J.nz(counts.get(kind), 0.0) + 1.0
 		var bdef: Variant = data.buildings.get(b.type)
 		var icon: Variant = bdef.get("icon") if bdef != null else null
@@ -142,6 +144,9 @@ static func find_work_place(data: Dictionary, farm, id) -> Variant:
 	for p in work_places(data, farm):
 		if J.eq(p.id, id):
 			return p
+	var w: Variant = Livestock.find_building(farm, id)
+	if Processing.is_workshop(data, w):
+		return {"id": w.id, "kind": "workshop", "obj": w, "icon": data.buildings[w.type].icon, "name": data.buildings[w.type].name}
 	return null
 
 
@@ -256,6 +261,8 @@ static func device_commands(state: Dictionary, data: Dictionary, farm, mod, plan
 		for c in farm.coops:
 			if c.nest.size() > 0 and device_for(data, farm, c, "eggs") != null:
 				cmds.append(J.merged({"type": "collectEggs", "farmId": fid, "coopId": c.id}, by))
+	if fmod(mod, 30.0) == 25.0:
+		cmds.append_array(Processing.collect_commands(state, data, farm, true, by))
 	for b in J.nz(farm.get("buildings"), []):
 		if b.get("auto") == null:
 			continue
@@ -389,6 +396,7 @@ static func round_commands(state: Dictionary, data: Dictionary, farm, plan_feed,
 			for b in dry:
 				ids.append(b.id)
 			cmds.append(J.merged({"type": "fieldWork", "farmId": fid, "bedIds": ids, "action": "water", "method": "hand"}, by))
+	cmds.append_array(Processing.collect_commands(state, data, farm, false, by))
 	return {"cmds": cmds, "notes": notes.keys()}
 
 
@@ -492,6 +500,7 @@ static func attention_list(state: Dictionary, data: Dictionary, farm) -> Array:
 				out.append({"placeId": b.id, "icon": "🥛", "reason": "milk", "text": "Czas doić", "action": {"type": "milk", "farmId": fid, "buildingId": b.id}})
 		if Capacity.used_places(farm, b) >= Capacity.capacity_of(data, b):
 			out.append({"placeId": b.id, "icon": "🚧", "reason": "full", "text": "Pełna zagroda", "action": null})
+	out.append_array(Processing.attention(state, data, farm))
 	return out
 
 

@@ -1,5 +1,5 @@
 {
-  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats; etap 6.2: contract – dotrzymaj umowy z wsią, propozycja czeka na pewno; trust – zaufanie wsi min; trustAll – zaufanie min we wszystkich wsiach; etap 6.3: account – konto w banku; bill – wpłać w banku na wspólny cel, kwota z opcji bill albo amount; contractAny – dotrzymaj tylu umów, z kim chcesz; tour – kurs do każdej wsi). Opcja wyboru może mieć też bill (kwota), score (zaufanie banku), trust (zaufanie wszystkich wsi) i later (mods dopiero po ukończeniu rozdziału), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
+  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats; etap 6.2: contract – dotrzymaj umowy z wsią, propozycja czeka na pewno; trust – zaufanie wsi min; trustAll – zaufanie min we wszystkich wsiach; etap 6.3: account – konto w banku; bill – wpłać w banku na wspólny cel, kwota z opcji bill albo amount; contractAny – dotrzymaj tylu umów, z kim chcesz; tour – kurs do każdej wsi; etap 7.1: workshop – postaw warsztat; make – zrób tyle sztuk własnych wyrobów; makeKinds – zrób tyle różnych wyrobów; sellMade – sprzedaj wsiom własne wyroby za kwotę, w dowolnych wsiach). Opcja wyboru może mieć też bill (kwota), score (zaufanie banku), trust (zaufanie wszystkich wsi) i later (mods dopiero po ukończeniu rozdziału), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
   "title": "Zeszyt dziadka",
   "people": {
     "krysia": { "name": "Krysia", "icon": "👵", "role": "sklep w Kokoszkowie" },
@@ -9,6 +9,7 @@
     "walenty": { "name": "Walenty", "icon": "🎩", "role": "gajowy z Dębiny" },
     "lucja": { "name": "Doktor Łucja", "icon": "👩‍⚕️", "role": "uzdrowisko w Brzozówce" },
     "dariusz": { "name": "Pan Dariusz", "icon": "💼", "role": "AGROMAX" },
+    "sylwia": { "name": "Pani Sylwia", "icon": "👩‍💼", "role": "kierowniczka AGROMAX-u" },
     "ignacy": { "name": "Pan Ignacy", "icon": "🏦", "role": "bank w miasteczku" },
     "jozef": { "name": "Dziadek Józef", "icon": "📖", "role": "z zeszytu" }
   },
@@ -341,7 +342,122 @@
       ],
       "page": "Jeśli to czytasz, to most stoi i ludzie po nim chodzą. Więcej nie planowałem. Gospodarstwo jest twoje, ale to nie ono było spadkiem. Spadkiem są ci wszyscy, którzy dzisiaj przyszli. Nakarm kury. Józef.",
       "reward": {"xp": 250, "cash": 150, "rep": 6, "mods": [{"param": "regionPrice", "op": "mul", "value": 1.03}], "text": "150 zł, reputacja +6, a wszystkie wsie płacą o 3% więcej"}
+    },
+    {
+      "id": "tablica", "title": "Tablica przy skrzyżowaniu", "icon": "🪧", "when": {"level": 5, "afterDays": 1},
+      "intro": [
+        {"who": "heniek", "text": "Przy skrzyżowaniu postawili tablicę. Wielką. Kura sąsiadki weszła za nią w cień i myślała, że już noc. Zniosła się i poszła spać."},
+        {"who": "krysia", "text": "AGROMAX. Otwarcie wkrótce. Trzydzieści rodzajów dżemu, a w żadnym nie było truskawki, tylko jej zdjęcie."},
+        {"who": "stefania", "text": "Surowe jajko mogą kupić od każdego. Słoika z naszego przepisu nie kupią nigdzie. Postaw warsztat, a ja przyniosę łyżkę. Tę dużą."}
+      ],
+      "goal": {"type": "workshop", "text": "Postaw swój pierwszy warsztat", "hint": "Budowa (🔨), zakładka „Warsztaty”. Najtańsza jest kuchnia przetworów. Majonez zrobisz w niej z samych jajek."},
+      "outro": [
+        {"who": "stefania", "text": "Komin jest, stół jest, łyżka wisi. Od tej chwili to nie jest budynek, tylko kuchnia."},
+        {"who": "heniek", "text": "A ja wypróbowałem ławkę. Trzyma. Wypróbuję jeszcze po obiedzie."}
+      ],
+      "page": "Zeszyt drugi, strona pierwsza. Ten prowadzimy razem, bo Józef miał rację, że jeden człowiek wszystko zgubi. Łyżka: własność Stefanii. Podpisano: Stefania.",
+      "reward": {"xp": 120, "items": {"jar": 20}, "text": "20 słoików od Koła Gospodyń"}
+    },
+    {
+      "id": "sloik", "title": "Jak się nazywa słoik", "icon": "🫙", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "bolek", "text": "Ludzie pytają, co to za wyroby. Mówię, że dobre. Oni, że na etykiecie nic nie ma. No to mówię, że skromne."},
+        {"who": "lucja", "text": "Nazwa jest potrzebna. W pensjonacie ktoś podpisał słoik „chyba majonez”. Kuracjusze przestali ufać lodówce."}
+      ],
+      "choice": {
+        "text": "Jaki znak dasz na etykiecie?",
+        "options": [
+          {"id": "jozef", "label": "„U Józefa”", "desc": "Nazwisko dziadka i rysunek roweru.", "flag": "brandJozef", "rep": 4, "reply": {"who": "krysia", "text": "„U Józefa”. Będę to sprzedawać i jednocześnie chlipać. Dwie rzeczy naraz, jak w dużym sklepie."}, "mods": [{"param": "homemadePrice", "op": "mul", "value": 1.05}], "effect": "Reputacja +4, wsie płacą za wyroby o 5% więcej"},
+          {"id": "spolka", "label": "„Pięć Wsi”", "desc": "Wspólny znak całej Spółki.", "flag": "brandSpolka", "trust": 4, "reply": {"who": "bolek", "text": "Nasza nazwa na słoiku! To ja od dziś nie mówię „dżem”. Ja mówię „nasz dżem”."}, "mods": [{"param": "homemadePrice", "op": "mul", "value": 1.03}], "effect": "Zaufanie każdej z czterech wsi +4, wsie płacą za wyroby o 3% więcej"}
+        ]
+      },
+      "goal": {"type": "make", "amount": 16, "text": "Zrób 16 sztuk własnych wyrobów", "hint": "Kliknij warsztat, wybierz przepis i nastaw robotę. Gotowe odbierasz stuknięciem w ikonę nad dachem."},
+      "outro": [
+        {"who": "walenty", "text": "Zjadłem wczoraj cały słoik. Dla kontroli jakości. Jakość była, kontroli nie pamiętam."},
+        {"who": "stefania", "text": "Szesnaście sztuk i żadna nie wybuchła. Moja pierwsza partia kompotu odnowiła sufit."}
+      ],
+      "page": "Protokół nr 9. Próbę jakości przeprowadza odtąd więcej niż jedna osoba. Walenty głosował przeciw.",
+      "reward": {"xp": 130, "cash": 60, "text": "60 zł z pierwszych zamówień"}
+    },
+    {
+      "id": "otwarcie", "title": "Wielkie otwarcie", "icon": "🎈", "when": {"afterDays": 2},
+      "intro": [
+        {"who": "heniek", "text": "Otworzyli! Dawali balony i kawałek sera na wykałaczce. Wziąłem sześć. Wykałaczek. Ser był jeden i obchodził wszystkich po kolei."},
+        {"who": "sylwia", "text": "Dzień dobry, Sylwia, kierowniczka. Rozdaję ulotki. To znaczy rozdawałam, bo koza zjadła wszystkie. Czy ona ma u państwa konto?"},
+        {"who": "dariusz", "if": "dariuszFed", "text": "Ja tu służbowo, po marchew. Pracowałem z panią Sylwią. To dobry człowiek, tylko centrala dzwoni do niej co jedenaście minut."},
+        {"who": "dariusz", "if": "dariuszAsk", "text": "Ja tylko przejazdem, z działu bez okien. Pani Sylwia jest w porządku. To centrala dzwoni do niej co jedenaście minut."},
+        {"who": "krysia", "text": "Pół wsi pojechało oglądać drzwi, które same się otwierają. Trzeba im przypomnieć, co jest na drugim końcu drogi."}
+      ],
+      "goal": {"type": "sellMade", "village": "zdroj", "amount": 120, "text": "Sprzedaj wsiom własne wyroby za 120 zł", "hint": "Dowolne wsie i dowolne wyroby, na raty. Najlepiej płaci Brzozówka-Zdrój. Na mapie widać, kto co lubi."},
+      "outro": [
+        {"who": "lucja", "text": "Trzech kuracjuszy odmówiło wyjazdu, dopóki nie dostaną przepisu. Jednego wypisałam tydzień temu."},
+        {"who": "heniek", "text": "A drzwi w AGROMAX-ie zacięły się na Bolku. Stał godzinę i mówił, że go szanują, bo się nie zamykają."}
+      ],
+      "page": "Protokół nr 10. Drzwi automatyczne: atrakcja na jeden dzień. Chleb: atrakcja na każdy dzień. Wniosek przyjęto i zjedzono.",
+      "reward": {"xp": 150, "cash": 80, "text": "80 zł, a wieś wróciła z parkingu"}
+    },
+    {
+      "id": "etykieta", "title": "Smak identyczny z babcią", "icon": "🔍", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "krysia", "text": "Zobacz, co mają na półce. „Dżem od babci”. Na etykiecie kobieta w chustce. To ja! To moje zdjęcie z dożynek!"},
+        {"who": "lucja", "text": "Zbadałam. Cukier, woda, barwnik i „aromat identyczny z babcią”. Babci nie wykryto."},
+        {"who": "sylwia", "text": "Przepraszam, etykiety robi centrala. Ja tylko naklejam. Prywatnie dżem kupuję… gdzie indziej. Proszę nie patrzeć na tę torbę."}
+      ],
+      "choice": {
+        "text": "Jak odpowiesz na „Dżem od babci”?",
+        "options": [
+          {"id": "invite", "label": "Zaproś na degustację", "desc": "Dwa słoiki na stół, niech ludzie spróbują sami. Panią Sylwię też.", "cash": -30, "rep": 5, "flag": "sylwiaInvited", "reply": {"who": "sylwia", "text": "Mnie? Na próbowanie? Bez tabelki? Zaraz, muszę usiąść."}, "effect": "Kosztuje 30 zł, reputacja +5, pani Sylwia to zapamięta"},
+          {"id": "post", "label": "Powieś skład na tablicy", "desc": "Łucja przepisze go wielkimi literami.", "flag": "labelPosted", "reply": {"who": "lucja", "text": "Przepiszę wyraźnie. To będzie pierwszy tekst w mojej karierze, który ktoś odczyta."}, "mods": [{"param": "homemadePrice", "op": "mul", "value": 1.04}], "effect": "Wsie płacą za twoje wyroby o 4% więcej, pani Sylwia będzie miała kłopoty"}
+        ]
+      },
+      "goal": {"type": "makeKinds", "amount": 3, "text": "Miej w ofercie trzy różne wyroby", "hint": "Liczą się wszystkie, które udało się zrobić od początku gry. Nie masz składników? Mąkę na chleb i makaron kupisz w Młynarach."},
+      "outro": [
+        {"who": "sylwia", "if": "sylwiaInvited", "text": "Spróbowałam trzech. Potem jeszcze raz trzech, żeby porównać. Napiszę w raporcie, że konkurencja jest… nieuczciwie dobra."},
+        {"who": "sylwia", "if": "labelPosted", "text": "Przeczytałam skład na tablicy. Na głos, przy klientach. Nie wiedziałam, że tyle cyfr mieści się w dżemie."},
+        {"who": "krysia", "text": "A moje zdjęcie mają zdjąć. Chyba że zapłacą. Albo zrobią lepsze, z lewego profilu."}
+      ],
+      "page": "Protokół nr 11. Wynik degustacji: nasz słoik pusty, tamten słoik pełny. Łoś też głosował. Wybrał słoik, nie zawartość.",
+      "reward": {"xp": 160, "cash": 60, "rep": 3, "text": "60 zł i reputacja +3"}
+    },
+    {
+      "id": "polka", "title": "Półka u Krysi", "icon": "🏪", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "krysia", "text": "W sklepie cicho. Wczoraj miałam dwóch klientów, a jeden pytał o drogę do AGROMAX-u. Narysowałam mu. Przez Dębinę."},
+        {"who": "walenty", "text": "Był u mnie. Miły. Został do wieczora, liczyliśmy dziki."},
+        {"who": "krysia", "text": "Zrobiłam miejsce na całą półkę waszych wyrobów. Jak będzie pełna, to ludzie przyjdą choćby popatrzeć. Potem ja ich już nie wypuszczę."}
+      ],
+      "goal": {"type": "make", "amount": 40, "text": "Zrób 40 sztuk wyrobów na półkę Krysi", "hint": "Zaznacz „Powtarzaj”, a warsztat nastawi się sam przy odbiorze. Budzik i wózek zrobi za ciebie także odbiór."},
+      "outro": [
+        {"who": "krysia", "text": "Półka pełna, kolejka do drzwi. Zwykłych drzwi, na klamkę. Ludzie mówią, że z klamką jest jakoś pewniej."},
+        {"who": "heniek", "text": "Stałem w kolejce godzinę. Nic nie chciałem. Po prostu dawno nie było takiej ładnej kolejki."}
+      ],
+      "page": "Protokół nr 12. Półka u Krysi ma dwa metry i jedenaście centymetrów. Te jedenaście centymetrów to dla Heńka, na łokieć.",
+      "reward": {"xp": 180, "cash": 100, "mods": [{"param": "homemadePrice", "op": "mul", "value": 1.03}], "text": "100 zł, a wsie płacą za wyroby o 3% więcej"}
+    },
+    {
+      "id": "oferta", "title": "Oferta z centrali", "icon": "📨", "when": {"afterDays": 2},
+      "intro": [
+        {"who": "sylwia", "text": "Mam dla państwa list. Centrala chce kupić przepisy. Wszystkie. Zaproponowali kwotę, a ja mam się uśmiechać, kiedy ją mówię."},
+        {"who": "sylwia", "text": "Trzysta złotych. Przepraszam, zapomniałam o uśmiechu. Jeszcze raz: trzysta złotych!"},
+        {"who": "stefania", "text": "Mój przepis na powidła ma osiemdziesiąt lat i plamę w kształcie Mazur. Plamę też chcą?"}
+      ],
+      "choice": {
+        "text": "Co odpowiesz centrali?",
+        "options": [
+          {"id": "refuse", "label": "Przepisy zostają", "desc": "Niektórych rzeczy się nie sprzedaje.", "trust": 6, "flag": "recipesKept", "reply": {"who": "stefania", "text": "Podejdź no tu. Nie, nie dam ci łyżką. Przytulić chcę."}, "effect": "Zaufanie każdej z czterech wsi +6"},
+          {"id": "sell", "label": "Sprzedaj jeden", "desc": "Przepis na wodę z ogórków. Nikt nie powiedział, że ma być dobry.", "cash": 300, "flag": "recipeSold", "reply": {"who": "sylwia", "text": "„Woda z ogórków, wersja uroczysta”. Przekażę. Centrala będzie zachwycona, oni nie jedzą."}, "effect": "300 zł od razu. Centrala wróci po więcej"}
+        ]
+      },
+      "goal": {"type": "contractAny", "amount": 2, "text": "Dotrzymaj dwóch umów z dowolnymi wsiami", "hint": "Pokaż centrali, że Spółka radzi sobie sama. Wyroby z warsztatów też trafiają do umów."},
+      "outro": [
+        {"who": "bolek", "text": "Dwie umowy co do słoika! Niech centrala zobaczy, że my tu mamy swoją centralę. Jest na moście i ma ławkę."},
+        {"who": "sylwia", "if": "recipesKept", "text": "Napisałam im: „odmówili grzecznie, dali sernik”. Odpisali jedno zdanie. Nie podoba mi się to zdanie."},
+        {"who": "sylwia", "if": "recipeSold", "text": "Wyprodukowali tej wody dwa tysiące butelek. Teraz szukają kogoś, kto ją wypije. I winnego."},
+        {"who": "sylwia", "text": "Od poniedziałku obniżają ceny. Wszystkie. Nie powinnam tego mówić, więc proszę uznać, że głośno myślałam."}
+      ],
+      "page": "Protokół nr 13. Spółka uchwala, że przepisy są nie na sprzedaż. Wyjątek: woda z ogórków. Kto ją wypił, niech się zgłosi do Łucji.",
+      "reward": {"xp": 220, "cash": 120, "rep": 4, "text": "120 zł i reputacja +4"}
     }
   ],
-  "end": "Zeszyt dziadka jest cały, a most pełen ludzi. Tylko przy skrzyżowaniu stanęła wielka tablica: „Tu powstaje AGROMAX. Otwarcie wkrótce”. O tym opowie następny etap gry."
+  "end": "Wasze słoiki mają swój znak, a przepisy zostały w domu. Tylko na parkingu AGROMAX-u wisi nowy plakat: „Jajka po dziewięć groszy. Od poniedziałku”. O tym opowie następna część gry."
 }

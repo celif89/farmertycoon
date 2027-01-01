@@ -478,6 +478,7 @@ func _spots() -> Array:
 		_spots_cache.append([s.x, s.z, 7.0])
 		_spots_cache.append([ViewLayout.SHRINE.x, ViewLayout.SHRINE.z, 2.5])
 		_spots_cache.append([-36.0, 21.0, 3.0])
+		_spots_cache.append([59.0, 3.0, 4.0]) # tablica AGROMAX-u (etap 7.1, farm_layer.gd)
 		var nb: Dictionary = ViewLayout.places().get("noticeBoard", {})
 		if not nb.is_empty():
 			_spots_cache.append([nb.x, nb.z, 2.0])

@@ -98,6 +98,7 @@ Do zrobienia (nazwa pliku i argumenty, których już używa reszta interfejsu):
 Etap 6: `region {village}` (mapa okolicy `ui/widgets/region_map.gd`, zaufanie, propozycja i umowa, pakowanie, zakupy, stały kurs; umowy są też w „Na dziś”), `story` (zeszyt dziadka),
 `story_talk` (rozmowa – otwieraj przez `ui.events.open_story()`, które samo wybiera rozmowę albo zeszyt). HUD: 🗺️ (N), 📓 (Z).
 Etap 6.3: `bank` (konto, kredyt, wpłaty na cel; HUD 🏦, klawisz X, przycisk w oknie `town`; przycisk świeci na zielono, gdy trwa kredyt). Najbliższa rata jest w „Na dziś”.
+Etap 7.1: `workshop {id?}` (stanowiska, przepisy, zapas, automatyka, rozbudowa; HUD 🍲, gdy gracz ma warsztat – świeci, gdy coś gotowe), zakładka `build {tab: "workshops"}`. Wyroby mają jeden wspólny licznik 🏺 w „Dobytku”.
 (Zagroda świnki = `building {id}` – jak `barn.js` w JS.)
 
 ## UIRoot – API dla okien i widoku

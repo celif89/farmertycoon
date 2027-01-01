@@ -23,7 +23,7 @@ const SYNC_EVENTS := [
 	"orderDone", "animalMoved", "coopUpgraded", "coopBuilt", "upgradeBought", "chickGrown", "broodHatched",
 	"incubatorHatched", "animalSold", "buildingBuilt", "buildingUpgraded", "livestockBought", "livestockSold",
 	"livestockMoved", "calfGrown", "pigletsWeaned", "bedBuilt", "bedRemoved", "calfBorn", "pigletsBorn",
-	"machineBought", "tripStarted", "tripReturned", "objectMoved", "objectRemoved", "fieldLaidOut", "meadowSet", "rareHatched", "fieldWorkDone", "weatherDamage", "cropLost",
+	"machineBought", "tripStarted", "tripReturned", "objectMoved", "objectRemoved", "storyTalk", "fieldLaidOut", "meadowSet", "rareHatched", "fieldWorkDone", "weatherDamage", "cropLost",
 ]
 
 ## Warstwy w kolejności aktualizacji. Brakujący plik (jeszcze nieprzeniesiony) jest pomijany.
@@ -118,7 +118,9 @@ func _on_game_loaded() -> void:
 		home = Vector3((plot.rect[0] + plot.rect[2]) / 2.0, 0.0, (plot.rect[1] + plot.rect[3]) / 2.0)
 	camera.set_home(home, 46.0)
 	# _picks nie czyścimy: obiekty usuwane z drzewa same wypisują się (tree_exiting), a te z setup() mają zostać
+	data = Game.data
 	for layer in layers:
+		layer.data = data
 		layer.reset(st)
 	for layer in layers:
 		layer.sync(st)

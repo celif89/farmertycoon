@@ -189,7 +189,7 @@ static func upgrade_row(panel: UIPanel, parent: Control, data: Dictionary, farm:
 	up.disabled = not ok or float(farm.cash) < price
 	var note_text := ""
 	if next != null:
-		note_text = "Następny poziom: %s%s." % [J.str(next.capacity), " miejsc" if species_of(data, b.type) != "" else " jednostek miejsca"]
+		note_text = "Następny poziom: %d %s, do %s porcji naraz, robota idzie %s× szybciej niż na początku.%s" % [int(next.slots), UITexts.plural(next.slots, "stanowisko", "stanowiska", "stanowisk"), J.str(next.size), J.str(next.speed).replace(".", ","), " Dojdą nowe przepisy." if data.processing.recipes.values().any(func(r: Dictionary) -> bool: return r.workshop == b.type and float(r.level) == float(next.level)) else ""] if J.truthy(def.get("workshop")) else "Następny poziom: %s%s." % [J.str(next.capacity), " miejsc" if species_of(data, b.type) != "" else " jednostek miejsca"]
 	var extras: Array = []
 	if next != null and not ok:
 		extras.append(UIKit.lock_note(Progression.unlock_hint(data, next.get("unlock"))))

@@ -10,6 +10,8 @@ extends RefCounted
 ##
 ## Boty tych poleceń nie używają, więc wynik gry (test zgodności z JS) się nie zmienia.
 
+const Processing := preload("res://sim/processing.gd") # etap 7.1: warsztaty
+
 
 static func handlers() -> Dictionary:
 	return {"moveObject": cmd_move, "removeObject": cmd_remove}
@@ -202,7 +204,7 @@ static func removal_info(_state: Dictionary, data: Dictionary, farm: Dictionary,
 		return {"error": "unknownObject"}
 	var o: Dictionary = found.obj
 	var info := {"found": found, "refund": refund_of(data, found), "moved": 0, "held": 0, "colonies": 0, "colonyPay": 0.0, "honey": 0.0,
-		"growing": false}
+		"growing": false, "jobs": 0}
 	var beds: Array = [o] if found.group == "bed" else _covered_beds(farm, o.id)
 	if found.group == "bed" and J.truthy(o.get("cover")):
 		return {"error": "bedInGreenhouse"}
@@ -221,6 +223,8 @@ static func removal_info(_state: Dictionary, data: Dictionary, farm: Dictionary,
 		var cap := Storage.store_capacity(data, farm, found.kind) - float(data.buildings[found.kind].levels[int(o.level) - 1].capacity)
 		if Storage.store_used(data, farm, found.kind) > cap:
 			return {"error": "storeInUse"}
+	if found.group == "building" and Processing.is_workshop(data, o):
+		info.jobs = Processing.slots_of(data, o).filter(func(s: Dictionary) -> bool: return s.job != null).size()
 	for m in _plan_animals(data, farm, found):
 		info["moved" if m[1] != null else "held"] += 1
 	for m in _plan_hives(data, farm, o.id):
@@ -254,6 +258,8 @@ static func cmd_remove(state: Dictionary, data: Dictionary, farm: Dictionary, cm
 			farm.inventory.feed += floorf(float(o.feeder) / float(data.balance.feed.portionsPerBag))
 			farm.coops = farm.coops.filter(func(c: Dictionary) -> bool: return not is_same(c, o))
 		"building":
+			if Processing.is_workshop(data, o):
+				Processing.empty_out(state, data, farm, o, events)
 			farm.buildings = farm.buildings.filter(func(b: Dictionary) -> bool: return not is_same(b, o))
 			farm.beds = farm.beds.filter(func(b: Dictionary) -> bool: return not J.eq(b.get("cover"), o.id))
 			if found.kind == "roadStand" and farm.get("stand") != null and not Storage.has_building(farm, "roadStand"):

@@ -189,6 +189,8 @@ func open_branch(kind: String) -> void:
 			ui.toggle_panel("orchard")
 		"stand":
 			ui.open_panel("stand")
+		"workshop":
+			ui.toggle_panel("workshop")
 		"holding":
 			ui.open_panel("holding")
 
@@ -290,6 +292,8 @@ func world_click(info: Dictionary) -> void:
 				ui.open_panel("field")
 		"town":
 			ui.open_panel("town")
+		"agromax":
+			_toast("🪧 AGROMAX. Wielkie litery, a kury i tak nie umieją czytać.")
 		"regionTrip":
 			ui.open_panel("region", {"village": info.get("village", "")})
 		"milkCans":
@@ -752,6 +756,15 @@ func _handle_main(e: Dictionary, t: String, mine: bool, pid: String) -> void:
 				var tool: Variant = d.machines.tools.get(item)
 				var nm: String = tool.name if tool is Dictionary else (d.machines.tractors.old.name if item == "tractor" else d.machines.tractors.new.name)
 				_toast("🚜 Kupiono: %s!" % nm, "good", 4000)
+		"batchReady":
+			if mine:
+				var wb: Variant = Livestock.find_building(_player(), e.buildingId)
+				var made: String = d.processing.recipes[e.recipe].out.keys()[0]
+				_toast("%s %s: %s gotowe do odbioru." % [_item_icon(made), d.buildings[wb.type].name if wb != null else "Warsztat", _item_name(made).to_lower()], "good", 3500, true)
+		"batchCollected":
+			if mine and not J.truthy(e.get("byMachine")):
+				var got: Array = e.got.keys().map(func(i: String) -> String: return "%s %s %s" % [_item_icon(i), _item_name(i).to_lower(), UITexts.qty_text(i, e.got[i])])
+				_toast("🧺 Odebrane: %s.%s" % [", ".join(got), " Następna porcja już się robi." if float(e.again) > 0.0 else ""], "good", 3000)
 		"feedMilled":
 			if mine:
 				_toast("⚙️ Śrutownik zrobił %s worków paszy." % J.str(e.get("bags", 0)), "good", 2500)

@@ -4,6 +4,11 @@ extends RefCounted
 ## Kody błędów symulacji → polskie zdania (test: tests/ui/test_ui_texts.gd – każdy kod z godot/sim ma tekst).
 
 const ERRORS := {
+	"unknownRecipe": "W tym warsztacie nie zrobisz tego wyrobu.",
+	"recipeLocked": "Ten przepis wymaga rozbudowy warsztatu.",
+	"slotBusy": "Wszystkie stanowiska są zajęte. Poczekaj, aż coś będzie gotowe.",
+	"noIngredients": "Brakuje składników na tę robotę.",
+	"nothingReady": "Jeszcze nic nie jest gotowe.",
 	"regionClosed": "Do sąsiednich wsi pojedziesz od 2. poziomu.",
 	"unknownVillage": "Nie ma takiej wsi w okolicy.",
 	"noVehicle": "Nie masz takiego pojazdu.",
@@ -240,6 +245,10 @@ static func goal_text(g: Dictionary) -> String:
 			return "%s z %s" % [zl(g.value), zl(g.target)]
 		"bill":
 			return "%s z %s" % [zl(g.value), zl(g.target)]
+		"sellMade":
+			return "%s z %s" % [zl(g.value), zl(g.target)]
+		"make", "makeKinds":
+			return "%s: %d z %d" % ["Sztuk" if g.type == "make" else "Różnych wyrobów", int(g.value), int(g.target)]
 		"contractAny":
 			return "Umowy: %d z %d" % [int(g.value), int(g.target)]
 		"tour":
@@ -415,7 +424,8 @@ const SOIL_NAMES := {"grass": "darń (trzeba zaorać)", "plowed": "zaorany", "so
 const PHASE_NAMES := ["kiełki", "młode rośliny", "dojrzewa", "gotowe do zbioru!"]
 const ROLE_NAMES := {"cow": "krowa", "bull": "byk", "calf": "cielę", "heifer": "jałówka", "fattener": "tucznik", "sow": "maciora", "piglet": "warchlak", "boar": "knur", "doe": "samica", "buck": "samiec", "kit": "młode"}
 const BUILDING_ICONS := {"cowshed": "🐄", "pigsty": "🐖", "barn": "🛖", "granary": "🏛️", "cellar": "🚪",
-	"hutch": "🐇", "pigPen": "🐷", "hive": "🐝", "beePavilion": "🏠", "greenhouse": "🫧", "roadStand": "🧺"}
+	"hutch": "🐇", "pigPen": "🐷", "hive": "🐝", "beePavilion": "🏠", "greenhouse": "🫧", "roadStand": "🧺",
+	"kitchen": "🍲", "bakery": "🥖", "dairyHouse": "🧀"}
 const UNITS := {"wheat": "kg", "barley": "kg", "potato": "kg", "milk": "l", "fuel": "l", "hay": "bel", "straw": "bel", "silage": "kg",
 	"cabbage": "szt.", "pumpkin": "szt.", "manure": "wozów", "fertilizer": "worków", "feed": "worków", "rabbitManure": "wiader", "wax": "kg",
 	"apple": "kg", "pear": "kg", "plum": "kg", "cherry": "kg", "strawberry": "kg", "carrot": "kg", "rapeseed": "kg", "buckwheat": "kg"}
@@ -451,6 +461,17 @@ static func weather_text(data: Dictionary, w: Variant) -> String:
 		return "—"
 	var def: Variant = data.weather.types.get(w.type)
 	return "%s %s%s" % [def.icon if def != null else "❔", def.name if def != null else w.type, " + grad!" if J.truthy(w.get("hail")) else ""]
+
+
+## Czas trwania: „40 min”, „5 godz.”, „1 dzień 2 godz.”.
+static func minutes_text(m: float) -> String:
+	if m < 60.0:
+		return "%d min" % int(ceilf(m))
+	var h := int(J.round(m / 60.0))
+	var days := h / 24
+	if days == 0:
+		return "%d godz." % h
+	return "%d %s%s" % [days, plural(float(days), "dzień", "dni", "dni"), " %d godz." % (h % 24) if h % 24 > 0 else ""]
 
 
 ## Godzina z ułamkiem → „9:30”.

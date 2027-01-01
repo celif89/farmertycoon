@@ -45,6 +45,8 @@ static func entries(d: Dictionary, farm: Dictionary, eggs_in_flight: float = 0.0
 	# reszta zapasów w kolejności katalogu (items.json)
 	var honey := 0.0
 	var honey_tip: Array = []
+	var made := 0.0
+	var made_tip: Array = []
 	for id in d.items:
 		if id in ["egg", "eggPremium", "eggGolden", "feed"] or not (d.items[id] is Dictionary):
 			continue
@@ -56,6 +58,10 @@ static func entries(d: Dictionary, farm: Dictionary, eggs_in_flight: float = 0.0
 			honey += float(raw)
 			honey_tip.append("%s: %s" % [it.name, short_qty(raw)])
 			continue
+		if J.truthy(it.get("made")) and id != "flour": # wyroby z warsztatów (etap 7.1) – jeden licznik, mąka osobno (to składnik)
+			made += float(raw)
+			made_tip.append("%s %s: %s" % [it.icon, it.name, short_qty(raw)])
+			continue
 		var unit := str(it.get("unit", ""))
 		var on_stall := float(Goods.stall_qty(farm, id))
 		out.append(_entry("milk" if id == "milk" else "item_" + str(id), str(it.get("icon", "📦")), str(it.name).to_lower(), short_qty(raw),
@@ -63,6 +69,8 @@ static func entries(d: Dictionary, farm: Dictionary, eggs_in_flight: float = 0.0
 			"%s: %s %s%s" % [it.name, short_qty(raw), unit, " · na straganie: %s" % short_qty(on_stall) if on_stall > 0.0 else ""]))
 	if honey > 0.0:
 		out.append(_entry("honey", HONEY_ICON, "miód", short_qty(honey), ["apiary", {}], "Miód (słoiki)\n" + "\n".join(honey_tip)))
+	if made > 0.0:
+		out.append(_entry("made", "🏺", "wyroby", short_qty(made), ["workshop", {}], "Własne wyroby\n" + "\n".join(made_tip)))
 	# dwie rzeczy z tym samym znakiem (🌾 pasza, pszenica, słoma…) → przy liczbie także nazwa
 	var seen := {}
 	for e in out:

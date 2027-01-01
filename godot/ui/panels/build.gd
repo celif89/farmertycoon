@@ -2,10 +2,11 @@ extends UIPanel
 ## Budowa (src/ui/panels/build.js): kurniki (rozbudowa, nowy kurnik stawiany na siatce z podglądem), budynki gospodarskie (etap 4),
 ## „🌱 Zagroda i ogród” (etap 5: grządka, drzewko, klatki, zagroda świnki, ul, pawilon, szklarnia, stoisko) i działki.
 ## Stawianie budynku = tryb budowy (ui/panels/p2_build_mode.gd): podgląd pod myszą/palcem, R – obrót, Esc – anuluj.
-## args: {tab?} – "coops" | "farm" | "branches" | "plots" | "edit".
+## args: {tab?} – "coops" | "farm" | "branches" | "plots" | "edit" | "workshops".
 
 const C := preload("res://ui/panels/p2_common.gd")
 const ObjectTools := preload("res://ui/object_tools.gd")
+const Processing := preload("res://sim/processing.gd")
 const BuildMode := preload("res://ui/panels/p2_build_mode.gd")
 
 const FARM_KINDS := ["cowshed", "pigsty", "barn", "granary", "cellar"]
@@ -18,6 +19,7 @@ var new_info: VBoxContainer
 var new_btn: Button
 var farm_list: VBoxContainer
 var branch_list: VBoxContainer
+var workshop_list: VBoxContainer
 var plots_list: VBoxContainer
 var sale_list: VBoxContainer
 var edit_list: VBoxContainer
@@ -50,16 +52,20 @@ func build(b: VBoxContainer) -> void:
 	edit_list = _vbox()
 	farm_list = _vbox()
 	branch_list = _vbox()
+	workshop_list = _vbox()
 	var plots_body := _vbox()
 	plots_list = section("Twoje działki", plots_body)
 	sale_list = section("Na sprzedaż", plots_body)
-	b.add_child(UIKit.tabs([
+	var tabs: Array = [
 		{"id": "coops", "label": "🏚️ Kurniki", "body": coops_body},
 		{"id": "farm", "label": "🐄 Gospodarstwo", "body": farm_list},
 		{"id": "branches", "label": "🌱 Zagroda i ogród", "body": branch_list},
 		{"id": "plots", "label": "🗺️ Działki", "body": plots_body},
 		{"id": "edit", "label": "📍 Przestaw i usuń", "body": edit_list},
-	], Callable(), str(args.get("tab", ""))))
+	]
+	if Processing.active(player):
+		tabs.insert(2, {"id": "workshops", "label": "🍲 Warsztaty", "body": workshop_list})
+	b.add_child(UIKit.tabs(tabs, Callable(), str(args.get("tab", ""))))
 
 
 func _vbox() -> VBoxContainer:
@@ -89,6 +95,8 @@ func refresh() -> void:
 	_render_coops(d, farm)
 	_render_farm(d, farm)
 	_render_branches(st, d, farm)
+	if Processing.active(farm):
+		_render_workshops(d, farm)
 	_render_plots(st, d, farm)
 
 
@@ -171,6 +179,27 @@ func _render_farm(d: Dictionary, farm: Dictionary) -> void:
 		if not ok:
 			extras.append(UIKit.lock_note(Progression.unlock_hint(d, lvl.get("unlock"))))
 		C.row_card(farm_list, str(def.name), "%s: %s%s" % [lvl.name, what, (" · masz: %d" % own.size()) if own.size() > 0 else ""], right, extras, str(def.get("icon", "🏠")))
+
+
+## Etap 7.1: kuchnia przetworów, piekarnia, serowarnia – co robią i ile kosztują.
+func _render_workshops(d: Dictionary, farm: Dictionary) -> void:
+	UIKit.clear(workshop_list)
+	note(workshop_list, "W warsztacie zrobisz z plonów własne wyroby. Są warte więcej niż składniki, nie psują się i kupują je wszystkie wsie.")
+	for k in d.processing.buildings:
+		var kd: String = k
+		var def: Dictionary = d.buildings[kd]
+		var lvl: Dictionary = def.levels[0]
+		var price := float(Economy.build_price(d, farm, lvl.cost))
+		var unlock: Variant = J.nz(lvl.get("unlock"), def.get("unlock"))
+		var ok := Progression.is_unlocked(d, farm, unlock)
+		var bt := button("📐 Postaw (%s)" % UITexts.zl(price), func() -> void: BuildMode.enter(ui, kd), "primary small")
+		bt.disabled = not ok or float(farm.cash) < price
+		var right: Array = [bt]
+		for x in farm.buildings.filter(func(y: Dictionary) -> bool: return y.type == kd):
+			var xid: String = x.id
+			right.append(button("Otwórz", func() -> void: ui.open_panel("workshop", {"id": xid}), "tiny"))
+		var goods: Array = Processing.recipes_for(d, kd).map(func(r: String) -> String: return str(d.items[Processing.output_of(d, r)].name).to_lower())
+		C.row_card(workshop_list, str(def.name), "%s Przepisy: %s." % [def.desc, ", ".join(goods)], right, [] if ok else [UIKit.lock_note(Progression.unlock_hint(d, unlock))], str(def.icon))
 
 
 static func _branch_note(kind_id: String, l: Dictionary, def: Dictionary) -> String:

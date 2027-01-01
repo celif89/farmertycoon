@@ -8,7 +8,7 @@ extends UIPanel
 const AUTOMATION_SECTION := "res://ui/panels/automation_section.gd"
 const BUILD_MODE := "res://ui/panels/p2_build_mode.gd"
 
-const PARAM_NAMES := {"marketPrice": "ceny na targu", "standTraffic": "kupcy przy stoisku", "rabbitPrice": "ceny królików", "shopPrice": "ceny w sklepie"}
+const PARAM_NAMES := {"marketPrice": "ceny na targu", "standTraffic": "kupcy przy stoisku", "rabbitPrice": "ceny królików", "shopPrice": "ceny w sklepie", "homemadePrice": "ceny wyrobów w okolicy"}
 
 const LOSE_REASONS := {
 	"missedInstallment": "Rata nie wpłynęła na czas – bank nie czekał.",

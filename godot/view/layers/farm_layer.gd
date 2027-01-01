@@ -17,6 +17,7 @@ const Fence := preload("res://view/farm_parts/fence.gd")
 const Weather := preload("res://view/farm_parts/weather.gd")
 const Plants := preload("res://view/models/plants.gd")
 const FarmModels := preload("res://view/models/farm.gd")
+const Processing := preload("res://sim/processing.gd")
 
 ## Budynki z wybiegiem, po którym zwierzęta chodzą trasami z symulacji (zagroda dla świnki – etap 5).
 const SHEDS := ["cowshed", "pigsty", "pigPen"]
@@ -58,6 +59,8 @@ var _bed_sig := ""
 var _meadow_sig := ""
 var _bale_sig := ""
 var _town_sign: Node3D
+var _billboard: Node3D # tablica AGROMAX-u (fabuła 7.1)
+var _billboard_kind := ""
 var _weather: Node3D
 var _time := 0.0
 var _soil_mat: Material
@@ -183,6 +186,8 @@ func world_pos(what: String) -> Variant:
 		var m: Node3D = a.model
 		if m.visible:
 			return m.position + Vector3(0, 1.5, 0)
+	if w == "agromax" and _billboard != null:
+		return _billboard.position + Vector3(0, 4.0, 0)
 	if w == "town":
 		return Vector3(_town_sign.position.x, 3.0, _town_sign.position.z)
 	return null
@@ -197,6 +202,7 @@ func sync(state: Dictionary) -> void:
 	_sync_meadows(state)
 	_sync_beasts(state)
 	_sync_machines(state)
+	_sync_billboard(state)
 
 
 func on_event(e: Dictionary, state: Dictionary) -> void:
@@ -312,6 +318,9 @@ func _build_building(farm: Dictionary, b: Dictionary, is_player: bool, supers: i
 	if object.has_meta("goods"):
 		ref["goods"] = object.get_meta("goods")
 	var def: Variant = data.buildings.get(b.type)
+	if object.has_meta("chimney"):
+		ref["chimney"] = object.transform * (object.get_meta("chimney") as Vector3)
+		ref["smokeT"] = 0.0
 	if SHEDS.has(b.type):
 		_build_shed(ref, b, object, body, def, is_player)
 	# plakietki (tylko gracz, budynki ze zwierzętami – też klatki królików): puste koryto, brak wody, brudno
@@ -935,6 +944,13 @@ func update(ctx: Dictionary) -> void:
 				continue
 			if r.has("goods"):
 				_update_stand_goods(r, farm)
+			if r.has("chimney"):
+				# warsztat (etap 7.1): dym leci, dopóki coś się robi
+				r["smokeT"] = float(r.smokeT) - dt * clampf(speed, 0.0, 3.0)
+				if r.smokeT <= 0.0 and (r.chimney as Vector3).distance_squared_to(focus) <= far_r2:
+					r["smokeT"] = VRand.fx.range_f(0.7, 1.3)
+					if Processing.slots_of(data, b).any(func(s: Dictionary) -> bool: return s.job != null and not Processing.is_ready(state, s)):
+						view.fx("puff", [r.chimney])
 			if r.has("badges"):
 				_update_badges(r, farm, b, night, k, bob)
 			if not r.has("pen"):
@@ -1229,3 +1245,28 @@ func _animate_glb(actor: Dictionary, moving: bool, moved: float, move_dt: float,
 func _pen_point(ref: Dictionary, margin: float = 0.8) -> Vector3:
 	var p: Array = ref.pen
 	return _to_world(ref.building, VRand.fx.range_f(float(p[0]) + margin, float(p[2]) - margin), VRand.fx.range_f(float(p[1]) + margin + 0.6, float(p[3]) - margin))
+
+
+## Tablica AGROMAX-u przy skrzyżowaniu: stoi od rozdziału „tablica”, po „Wielkim otwarciu” zmienia napis.
+func _sync_billboard(state: Dictionary) -> void:
+	var want := ""
+	for farm in state.farms:
+		if farm.get("ownerType") == "player" and farm.get("story") is Dictionary:
+			var S: Dictionary = farm.story
+			if S.done.has("sloik") and (S.chapter != "otwarcie" or S.phase != "wait"):
+				want = "open"
+			elif S.done.has("tablica") or (S.chapter == "tablica" and S.phase != "wait"):
+				want = "soon"
+	if want == _billboard_kind:
+		return
+	_billboard_kind = want
+	if _billboard != null:
+		_billboard.queue_free()
+		_billboard = null
+	if want != "":
+		_billboard = Models.create("agromaxBoard", {"open": want == "open"})
+		MeshKit.merge_static(_billboard)
+		_billboard.position = ViewLayout.ground(59.0, 3.0)
+		_billboard.rotation.y = -0.25
+		add_child(_billboard)
+		view.add_pick(_billboard, {"type": "agromax"}, AABB(Vector3(-3.1, 0, -0.5), Vector3(6.2, 5.0, 1.0)))

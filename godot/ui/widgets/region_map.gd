@@ -4,7 +4,7 @@ extends Control
 
 signal village_picked(id: String)
 
-const Region := preload("res://sim/region.gd")
+const Deals := preload("res://sim/deals.gd")
 
 const PAPER := Color("#f3e6c4")
 const PAPER_SPOT := Color("#ead9ae")
@@ -153,7 +153,11 @@ func _draw() -> void:
 			draw_circle(p + Vector2(0, 2), 36.0, Color(UITheme.GOLD, 0.45 if id == selected else 0.22))
 		_houses(p, 3, rng)
 		var need: Variant = Game.sim.state.region.villages[id].need if Game.sim.state.get("region") is Dictionary else null
-		_label(p, "%s %s" % [v.icon, v.name], "%s km" % J.str(v.km), id == selected, false)
+		var farm: Dictionary = Game.sim.player()
+		var near: bool = farm.get("region") is Dictionary
+		_label(p, "%s %s" % [v.icon, v.name], "%s km%s" % [J.str(v.km), " · zaufanie %d" % floori(Deals.trust(farm, id)) if near else ""], id == selected, false)
+		if near and (farm.region.contracts.has(id) or farm.region.offers.has(id)):
+			_badge(p + Vector2(0, -36), "📜" if farm.region.contracts.has(id) else "✍️")
 		if need is Dictionary:
 			_badge(p + Vector2(30, -26), str(Game.data.items[need.item].icon))
 		if id == story_village:
@@ -188,10 +192,13 @@ func _houses(p: Vector2, n: int, rng: RandomNumberGenerator) -> void:
 func _label(p: Vector2, text: String, sub: String, sel: bool, _x: bool) -> void:
 	var f := UITheme.font("black")
 	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var tw := w
+	if sub != "":
+		w = maxf(w, UITheme.font("bold").get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x)
 	var x := clampf(p.x - w / 2.0, 8.0, size.x - w - 8.0)
 	var r := Rect2(x - 6.0, p.y + 13.0, w + 12.0, 31.0 if sub != "" else 20.0)
 	draw_style_box(UITheme.box(Color("#fff6dc") if sel else Color("#fffaf0", 0.92), 8, 2, UITheme.GOLD if sel else UITheme.PAPER_EDGE, Vector4.ZERO), r)
-	draw_string(f, Vector2(x, r.position.y + 15.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UITheme.INK)
+	draw_string(f, Vector2(x + (w - tw) / 2.0, r.position.y + 15.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UITheme.INK)
 	if sub != "":
 		draw_string(UITheme.font("bold"), Vector2(r.position.x, r.position.y + 27.0), sub, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 10, UITheme.INK_SOFT)
 

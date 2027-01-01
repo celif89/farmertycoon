@@ -53,5 +53,32 @@
     "default": 1, "egg": 0.1, "eggPremium": 0.1, "eggGolden": 0.1, "pumpkin": 5, "silage": 5, "hay": 10, "straw": 8, "feed": 10,
     "radish": 0.3, "lettuce": 0.4, "parsley": 0.1, "fertilizer": 5, "jar": 0.3, "pollen": 0.3
   },
+  "trust": {
+    "_opis": "Etap 6.2: zaufanie wsi do gospodarstwa (0–100). Rośnie od kursów z towarem, trafionych braków i umów; nie maleje samo. tiers – progi: price (mnożnik cen sprzedaży), buy (mnożnik cen zakupów), value (za ile zł wieś zamawia jedną dostawę w umowie; 0 = jeszcze nie proponuje umów).",
+    "perTrip": 1.5, "zlPerPoint": 40, "maxPerTrip": 5, "need": 2, "contractPart": 3, "contractDone": 6, "late": -3, "broken": -10,
+    "tiers": [
+      { "min": 0, "name": "Nowa twarz", "icon": "👋", "price": 1, "buy": 1, "value": 0 },
+      { "min": 10, "name": "Znajoma twarz", "icon": "🙂", "price": 1.02, "buy": 1, "value": 60 },
+      { "min": 40, "name": "Mile widziany gość", "icon": "🤝", "price": 1.04, "buy": 0.95, "value": 140 },
+      { "min": 75, "name": "Jak rodzina", "icon": "💛", "price": 1.07, "buy": 0.9, "value": 300 }
+    ]
+  },
+  "contract": {
+    "_opis": "Etap 6.2: umowy na dostawy. Wieś, która już cię zna, proponuje kilka dostaw jednego towaru po stałej cenie (factor × cena dnia, bez nasycenia). every – co ile dni dostawa, times – ile dostaw (steady: towary dostępne cały rok, na resztę starczyć musi tego, co już leży w magazynie), bonusShare – premia na koniec (część wartości umowy), graceDays – o ile dni wieś poczeka przy pierwszym spóźnieniu. Ilość nie przekracza tego, co gospodarstwo realnie ma: hensPerDay – jajek od kury dziennie, milkShare – część dziennego udoju, stockShare – część zapasu, loadShare – część ładowności największego pojazdu. story – krótsza umowa, na którą czeka fabuła. sizes – trzy warianty do wyboru przy podpisie.",
+    "chancePerDay": 0.35, "offerDays": [4, 6], "every": [4, 6], "timesSteady": [3, 4], "times": [1, 2], "steady": ["egg", "milk"],
+    "factor": 1.1, "bonusShare": 0.12, "graceDays": 2, "minQty": 4, "hensPerDay": 0.4, "milkShare": 0.5, "stockShare": 0.6, "loadShare": 0.6, "remindHour": 6, "rep": 1, "story": { "every": 4, "times": 2 },
+    "sizes": {
+      "order": ["small", "normal", "big"],
+      "small": { "name": "Ostrożnie", "icon": "🐢", "qty": 0.6, "price": 1 },
+      "normal": { "name": "Normalnie", "icon": "👌", "qty": 1, "price": 1.04 },
+      "big": { "name": "Z rozmachem", "icon": "🐂", "qty": 1.5, "price": 1.1 }
+    },
+    "texts": {
+      "mlynary": { "eggs": "Makaron sam się nie zagniecie. Przydałyby się jajka, ale regularnie, a nie od święta.", "dairy": "Dzieciaki w szkole piją już tylko oranżadę. Mleka potrzeba.", "grain": "Młyn lubi jeść o stałych porach. Ja zresztą też.", "other": "Ludzie pytają, czy przywieziesz tego więcej. Spiszmy to, bo ja zapominam." },
+      "debina": { "eggs": "Jajecznica na boczku to podstawa leśnictwa. Boczek mam.", "dairy": "Leśniczówka stoi na kawie z mlekiem. Kawa już jest.", "veg": "Dziki zjadły nam ogródki. Sam je lubię, ale zupa musi być.", "other": "Do sklepu mam dziewięć kilometrów i jednego łosia po drodze. Wolę umowę." },
+      "malowanki": { "eggs": "Trzy wesela i jedne chrzciny. Liczyłam jajka dwa razy i dwa razy mi słabo.", "dairy": "Sernik bez mleka to jest smutek na talerzu.", "fruit": "Placek ma być z owocami, a nie ze wspomnieniem po owocach.", "honey": "Piernik dojrzewa sześć tygodni. Miód potrzebny na wczoraj.", "other": "Koło Gospodyń przegłosowało: bierzemy. Jeden głos się wstrzymał, ale on zawsze się wstrzymuje." },
+      "zdroj": { "eggs": "Zalecam kuracjuszom jajka na miękko. Trzy razy w tygodniu, przed narzekaniem.", "eggPremium": "Kuracjusze rozpoznają jajka po kolorze skorupki. Mają dużo czasu.", "dairy": "Kąpiele mleczne skreśliłam. Niech chociaż mają co pić.", "honey": "Miód na gardło, na sen i na pana spod siódemki.", "fruit": "Witaminy w tabletkach chowają do doniczek. Owoce zjadają.", "other": "Kuchnia prosi o stałe dostawy. Ja proszę o dobry nastrój kuchni." }
+    }
+  },
   "route": { "_opis": "Stały kurs – woźnica sam ładuje i jedzie w wybrane dni (automatyzacja wysyłki).", "hour": 8, "driverFee": 6, "minValue": 15 }
 }

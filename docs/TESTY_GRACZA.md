@@ -187,6 +187,18 @@ Szybkie sprawdzanie z F9 (adres z `?debug=1`): „Nowa gra: …” dla każdego 
 | 5.7 | Zeszyt → „Wyłącz fabułę”, potem włącz | Rozmowy znikają i wracają w tym samym miejscu; handel z wsiami działa cały czas | | |
 | 5.8 | Wczytaj dawny zapis | Okolica i zeszyt dołączają do starej gry | | |
 
+### Umowy i zaufanie (etap 6.2)
+
+| # | Co sprawdzić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 5.9 | 🗺️ → kliknij wieś, do której już jeździsz | Pod opisem pasek zaufania i co daje następny próg | | |
+| 5.10 | Zawieź towar parę razy do jednej wsi | Przy 10 punktach zaufania wieś zaczyna proponować umowy (✍️ na mapie i w „Na dziś”) | | |
+| 5.11 | Wybierz wielkość dostaw i „Podpisz umowę” | W „Na dziś” widać, ile brakuje i do kiedy; 📜 na mapie | | |
+| 5.12 | „Zapakuj na umowę” → „W drogę!” | Dostawa odhaczona, po ostatniej przychodzi premia | | |
+| 5.13 | Ustaw stały kurs do wsi, z którą masz umowę | Woźnica sam wozi dostawy z umowy | | |
+| 5.14 | Nie dowieź na czas | Najpierw ostrzeżenie i dwa dni więcej, potem umowa przepada i spada zaufanie; pieniądze zostają | | |
+| 5.15 | Zeszyt dziadka po rozdziale o uzdrowisku | Sześć nowych rozdziałów o Spółce Pięciu Wsi i panu z AGROMAX-u | | |
+
 ---
 
 **Na koniec:** trzy rzeczy, które najbardziej przeszkadzały, i trzy, które najbardziej się podobały.

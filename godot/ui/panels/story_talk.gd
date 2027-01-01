@@ -142,7 +142,7 @@ func _goal_card() -> void:
 	v.add_child(UIKit.para(ch.goal.hint))
 	v.add_child(UIKit.para("Bez pośpiechu, nie ma terminu.", "Note"))
 	next_btn.visible = true
-	_rewire(next_btn, "🗺️ Pokaż na mapie", func() -> void: ui.open_panel("region", {"village": ch.goal.village}))
+	_rewire(next_btn, "🗺️ Pokaż na mapie", func() -> void: ui.open_panel("region", {"village": Story.goal_village(data, player, ch.goal)}))
 	row.add_child(button("Później", close))
 	if ch.id == data.story.chapters[0].id:
 		row.add_child(button("Gram bez fabuły", func() -> void:

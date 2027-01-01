@@ -71,7 +71,7 @@ func refresh() -> void:
 	var g: Variant = Story.goal_progress(data, player)
 	if g is Dictionary and bar != null:
 		UIKit.set_meter(bar, g.value / g.target)
-		UIKit.set_text(bar_text, "%s z %s" % [UITexts.zl(g.value), UITexts.zl(g.target)] if g.money else ("Jeszcze nie" if g.value < g.target else "Zrobione"))
+		UIKit.set_text(bar_text, UITexts.goal_text(g))
 
 
 func _render_now(S: Dictionary) -> void:
@@ -103,6 +103,6 @@ func _render_now(S: Dictionary) -> void:
 			bar_text = UIKit.para("", "Small")
 			v.add_child(bar_text)
 			v.add_child(UIKit.para(ch.goal.hint, "Note"))
-			buttons(v).add_child(button("🗺️ Pokaż na mapie", func() -> void: ui.open_panel("region", {"village": ch.goal.village}), "primary small"))
+			buttons(v).add_child(button("🗺️ Pokaż na mapie", func() -> void: ui.open_panel("region", {"village": Story.goal_village(data, player, ch.goal)}), "primary small"))
 		"end":
 			v.add_child(UIKit.para(data.story.end))

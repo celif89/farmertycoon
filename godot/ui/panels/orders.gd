@@ -55,7 +55,7 @@ func refresh() -> void:
 			mine_count += 1
 	UIKit.set_text(head_note, "Przyjmij zamówienie, a potem oddaj towar przed terminem. Możesz mieć naraz %s przyjęte (masz %d). Spóźnienie = mała strata reputacji. Sąsiedzi też biorą zamówienia!" % [J.str(max_taken), mine_count])
 	var shown: Array = state.orders.active.filter(func(o: Dictionary) -> bool: return o.get("notFor") != farm.id)
-	var sig := JSON.stringify(shown.map(func(o: Dictionary) -> Array: return [o.id, o.get("takenBy"), _have(farm, o), floorf((float(o.deadline) - minute) / 60.0)])) + str(mine_count)
+	var sig := JSON.stringify(shown.map(func(o: Dictionary) -> Array: return [o.id, o.get("takenBy"), _have(farm, o), J.round((float(o.deadline) - minute) / 60.0)])) + str(mine_count)
 	if not changed("list", sig):
 		return
 	UIKit.clear(list)

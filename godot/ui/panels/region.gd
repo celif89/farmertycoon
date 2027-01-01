@@ -272,7 +272,7 @@ func _refresh_deal() -> void:
 	var o: Variant = player.region.offers.get(village)
 	var g: Variant = Story.goal_progress(data, player)
 	var waiting: bool = g is Dictionary and g.type == "contract" and g.village == village and c == null and o == null
-	if changed("deal", [village, c, o, waiting]):
+	if changed("deal", [village, c, o, waiting, floorf(float(state.time.minute) / 1440.0)]):
 		UIKit.clear(deal_box)
 		size_cards.clear()
 		deal_text = null

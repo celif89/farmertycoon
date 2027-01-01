@@ -90,6 +90,7 @@ Otwieranie: `UIRoot.instance.open_panel("coop", {"id": "coop1"})` (albo `ui.open
 - tabela (`widgets/table.gd`): `set_rows(rows, cell, sig)` – `sig(wiersz)` zwraca to, od czego zależy wygląd wiersza; `opts.key` = pole z id.
 - `later(klucz, praca)` – wykona się teraz albo w następnych klatkach, gdy ta jest już pełna (ok. 7 ms).
 - Podpis musi zawierać WSZYSTKO, co widać w danym kawałku (także gotówkę, jeśli od niej zależy przycisk), ale nie liczby rosnące co minutę.
+  Pilnuje tego `ui_fuzz.gd -- same=1` (okno odświeżone = okno otwarte od nowa; też w CI).
 
 Styl przycisku: `"" | "primary" | "danger" | "ghost" | "soft"` + rozmiar `"small" | "tiny" | "big"`, np. `"primary small"`.
 

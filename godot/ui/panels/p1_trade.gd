@@ -183,7 +183,7 @@ class TradeTable extends VBoxContainer:
 
 	## Wszystko, co widać w wierszu – gdy się nie zmieni, wiersz zostaje.
 	func _row_sig(r: Dictionary) -> Array:
-		return [r.have, r.onStall, r.market, r.skup, r.ownPrice, r.demandLeft, r.auto, r.history.size(), _ctx, open_item == r.item, edit_auto == r.item]
+		return [r.have, r.onStall, r.market, r.skup, r.ownPrice, r.demandLeft, r.auto, r.history.hash(), _ctx, open_item == r.item, edit_auto == r.item]
 
 	func _render_chips(rows: Array) -> void:
 		var d := _data()

@@ -126,8 +126,10 @@ func rebuild() -> void:
 	old.queue_free()
 	_make_body()
 	panel._jobs.clear()
+	panel._sigs.clear() # nowe kontenery są puste – wszystko trzeba wypełnić od nowa
 	panel.build(body)
 	title_label.text = panel.title()
+	panel.refresh()
 	await get_tree().process_frame
 	if is_instance_valid(scroll):
 		scroll.scroll_vertical = sv

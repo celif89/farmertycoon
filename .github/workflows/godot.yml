@@ -42,6 +42,8 @@ jobs:
         run: npm run godot:test
       - name: Okna – zmiana rozmiaru wszystkich okien (zawieszenia, ucięte napisy)
         run: node scripts/godot.js --script res://tests/tools/ui_fuzz.gd -- slow=3000
+      - name: Okna – po zmianach w grze nie zostaje stara treść
+        run: node scripts/godot.js --script res://tests/tools/ui_fuzz.gd -- same=1
       - name: Test zgodności JS ↔ Godot
         run: npm run parity -- --jobs 4
       - name: Raport balansu (Godot) zgodny z JS

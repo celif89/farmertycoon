@@ -3,6 +3,7 @@ extends SceneTree
 ## i co klatkę sprawdza: czy gra się nie zacina, czy okno nie wystaje poza swoją ramkę i czy napisy się mieszczą.
 ##   godot --headless --path godot --script res://tests/tools/ui_fuzz.gd -- [only=coop,stats] [size=1280x800] [slow=150] [dense=1] [touch=1]
 ## Z parametrem perf=1 tylko mierzy: otwarcie (kod / najdłuższa klatka / ile węzłów), ponowne otwarcie i odświeżenie po godzinie gry.
+## Z parametrem same=1: po zmianach w grze (pieniądze, zapasy, godziny, dni) odświeżone okno musi wyglądać tak samo jak otwarte od nowa.
 ## Kod wyjścia 1 = znalezione problemy.
 
 const ARGS := {
@@ -73,6 +74,13 @@ func _run() -> void:
 			await _perf(ui, n, _args(n))
 		quit()
 		return
+	if a.has("same"):
+		load("res://ui/kit.gd").set("instant", true)
+		for n in names:
+			await _same(ui, n)
+		print("PROBLEMY: %d" % problems)
+		quit(1 if problems > 0 else 0)
+		return
 	for n in names:
 		await _panel(ui, n, _args(n))
 	print("NAJDŁUŻSZA KLATKA %.0f ms; PROBLEMY: %d" % [worst, problems])
@@ -141,6 +149,78 @@ func _perf(ui: Node, n: String, args: Dictionary) -> void:
 	ui.windows.close(true)
 	await _longest(3)
 	print(line)
+
+
+## Okna budują od nowa tylko to, co się zmieniło – sprawdza, czy nigdzie nie zostaje stara treść.
+func _same(ui: Node, n: String) -> void:
+	if n in ["glory_won", "newgame"]:
+		return # ogłoszenie z chwili zwycięstwa się nie zmienia, a nowa gra losuje za każdym razem inny kod wsi
+	var g: Node = root.get_node("Game")
+	if ui.open_panel(n, _args(n)) == null:
+		return
+	await _longest(3)
+	var changes := {
+		"bez pieniędzy": func() -> void: g.sim.player().cash = 0.0,
+		"dużo pieniędzy": func() -> void: g.sim.player().cash = 99999.0,
+		"zapasy": func() -> void:
+			for k in ["egg", "feed", "barley", "hay", "milk", "honey_meadow", "apple", "manure", "syrup"]:
+				g.sim.player().inventory[k] = float(g.sim.player().inventory.get(k, 0.0)) + 25.0,
+		"godzina": func() -> void: _steps(g, 60),
+		"wieczór": func() -> void: _steps(g, 9 * 60),
+		"dwa dni": func() -> void: _steps(g, 2 * 1440),
+	}
+	for what in changes:
+		if ui.windows.current.is_empty() or ui.windows.current.panel.panel_name != n:
+			return # okno jednorazowe albo zastąpione komunikatem
+		changes[what].call()
+		_steps(g, 30) # statystyki celowo odświeżają się co pół godziny gry
+		ui.windows.refresh(true)
+		await _longest(2)
+		if ui.windows.current.is_empty():
+			return
+		var kept := _look(ui.windows.current.panel.body)
+		if n == "workshop":
+			ui.windows.current.panel.args["id"] = ui.windows.current.panel.bid
+			ui.windows.current.panel.rebuild() # otwarte od nowa wybrałoby warsztat, w którym coś jest gotowe
+		else:
+			ui.windows.close(true)
+			ui.open_panel(n, _args(n))
+		await _longest(2)
+		if ui.windows.current.is_empty():
+			return
+		var fresh := _look(ui.windows.current.panel.body)
+		if n == "region": # towary do załadunku celowo nie zmieniają kolejności, gdy okno jest otwarte
+			kept.sort()
+			fresh.sort()
+		if kept != fresh:
+			problems += 1
+			print("✗ %s po zmianie „%s” zostaje stara treść:" % [n, what])
+			print("    jest:     ", kept.filter(func(x: String) -> bool: return not fresh.has(x)).slice(0, 6))
+			print("    powinno:  ", fresh.filter(func(x: String) -> bool: return not kept.has(x)).slice(0, 6))
+			for i in mini(kept.size(), fresh.size()):
+				if kept[i] != fresh[i]:
+					print("    pierwsza różnica: ", kept[i], " | ", fresh[i])
+					break
+	ui.windows.close(true)
+	await _longest(2)
+
+
+func _steps(g: Node, n: int) -> void:
+	for i in n:
+		g.sim.step()
+
+
+## Wszystko, co widać w oknie: napisy i przyciski (bez pasków, bo się animują, i bez liczb wpisanych przez gracza).
+func _look(node: Node, out: Array = []) -> Array:
+	for c in node.get_children():
+		if c is Control and not c.visible:
+			continue
+		if c is Label or c is RichTextLabel:
+			out.append(str(c.text))
+		elif c is BaseButton:
+			out.append("[%s%s]%s" % [str(c.get("text")), " –" if c.disabled else "", " " + c.tooltip_text])
+		_look(c, out)
+	return out
 
 
 func _longest(count: int) -> float:

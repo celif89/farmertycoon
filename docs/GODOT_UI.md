@@ -97,6 +97,7 @@ Do zrobienia (nazwa pliku i argumenty, których już używa reszta interfejsu):
 `holding`, `scenario`, `scenario_intro {on_done}`, `scenario_end {newBest, nextId}`.
 Etap 6: `region {village}` (mapa okolicy `ui/widgets/region_map.gd`, zaufanie, propozycja i umowa, pakowanie, zakupy, stały kurs; umowy są też w „Na dziś”), `story` (zeszyt dziadka),
 `story_talk` (rozmowa – otwieraj przez `ui.events.open_story()`, które samo wybiera rozmowę albo zeszyt). HUD: 🗺️ (N), 📓 (Z).
+Etap 6.3: `bank` (konto, kredyt, wpłaty na cel; HUD 🏦, klawisz X, przycisk w oknie `town`; przycisk świeci na zielono, gdy trwa kredyt). Najbliższa rata jest w „Na dziś”.
 (Zagroda świnki = `building {id}` – jak `barn.js` w JS.)
 
 ## UIRoot – API dla okien i widoku

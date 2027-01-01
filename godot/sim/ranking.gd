@@ -77,6 +77,9 @@ static func farm_wealth(data: Dictionary, farm, state = null) -> float:
 	if farm.get("region") is Dictionary:
 		for id in farm.region.vehicles:
 			v += data.region.vehicles[id].price * 0.5
+	# etap 6.3: dług w banku nie jest majątkiem
+	if farm.get("bank") is Dictionary and farm.bank.loan != null:
+		v -= farm.bank.loan.left
 	if state != null and J.truthy(state.get("town")):
 		for item in Storage.STORE_ITEMS:
 			v += J.nz(inv.get(item), 0.0) * Storage.quick_sale_price(state, data, item)

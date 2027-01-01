@@ -37,6 +37,11 @@ func _run() -> void:
 	var R: Dictionary = g.sim.player().region
 	R.offers["mlynary"] = {"item": "egg", "qty": 20.0, "times": 3.0, "every": 5.0, "price": 1.1, "until": 999.0, "story": false}
 	R.contracts["malowanki"] = {"item": "egg", "qty": 30.0, "times": 3.0, "every": 5.0, "price": 1.1, "bonus": 11.9, "start": 1.0, "k": 1.0, "delivered": 38.0, "due": 999.0, "late": false}
+	# etap 6.3: kredyt w toku i wpłata na wspólny cel
+	var bank: Dictionary = g.sim.player().bank
+	bank.account = true
+	bank.loan = {"amount": 300.0, "left": 262.5, "part": 37.5, "rate": 0.03, "n": 8.0, "k": 1.0, "ok": 1.0, "due": 999.0, "late": false}
+	bank.bill = {"title": "Wspólna spiżarnia", "total": 600.0, "paid": 150.0}
 	DebugTools.all_branches(g)
 	DebugTools.skip_time(g, 4 * 60)
 	var ui: Node = load("res://ui/ui_root.gd").new()

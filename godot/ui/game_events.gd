@@ -561,6 +561,46 @@ func _handle_main(e: Dictionary, t: String, mine: bool, pid: String) -> void:
 				var v: Dictionary = d.region.villages[e.village]
 				var have: bool = float(J.nz(_player().inventory.get(e.item), 0.0)) >= 1.0
 				_toast("🗺️ %s brakuje towaru: %s %s. Płacą o %d%% więcej!" % [str(v.where).left(1).to_upper() + str(v.where).substr(1), _item_icon(e.item), _item_name(e.item).to_lower(), int(round((float(d.region.need.factor) - 1.0) * 100.0))], "good" if have else "info", 5000, not have)
+		"bankOpen":
+			if mine:
+				_toast("🏦 Bank w miasteczku zaprasza! Możesz założyć konto i wziąć kredyt na rozbudowę.", "good", 6000)
+		"accountOpened":
+			if mine:
+				_toast("🏦 Konto założone. Pan Ignacy przybił pieczątkę.", "good", 4000)
+		"bankTier":
+			if mine:
+				var bt: Dictionary = d.bank.tiers[int(e.tier)]
+				_toast("%s Bank ufa ci bardziej: %s. Większe kredyty, niższe odsetki." % [bt.icon, bt.name], "good", 5000)
+		"loanTaken":
+			if mine:
+				_fly_cash(float(e.amount), _center(-80), 8, 90.0)
+				_toast("🏦 Kredyt %s na koncie. Pierwsza rata %s, %s." % [UITexts.zl(e.amount), UITexts.zl(e.first), UITexts.due_text(d.bank.every)], "good", 5000)
+		"loanRemind":
+			if mine:
+				_toast("🏦 Rata %s: %s o %s:00.%s" % [UITexts.zl(e.sum), "dziś" if e.today else "jutro", J.str(d.bank.dueHour), "" if e.enough else " Na razie brakuje pieniędzy."], "info" if e.enough else "warn", 5000, e.enough)
+		"loanPaid":
+			if mine:
+				_toast("🏦 Rata %s zapłacona.%s" % [UITexts.zl(e.sum), " Zostało %s." % UITexts.zl(e.left) if float(e.left) > 0.0 else ""], "info", 4000)
+		"loanRepaid":
+			if mine:
+				_toast("🏦 Oddane do banku: %s." % UITexts.zl(e.amount), "good", 3500)
+		"loanDone":
+			if mine:
+				_fx().call("confetti", 50)
+				_toast("🎉 Kredyt spłacony w całości!", "good", 5000)
+		"loanLate":
+			if mine:
+				_toast("⏳ Zabrakło pieniędzy na ratę %s. Bank poczeka jeszcze %s." % [UITexts.zl(e.sum), UITexts.n_days(d.bank.graceDays)], "warn", 6000)
+		"loanExtended":
+			if mine:
+				_toast("🏦 Rata przesunięta o %s, opłata %s. Nic złego się nie stało, tylko kredyt potrwa dłużej." % [UITexts.n_days(d.bank.every), UITexts.zl(e.fee)], "warn", 6000)
+		"billPaid":
+			if mine and float(e.left) > 0.0:
+				_toast("📓 Wpłacone %s, zostało %s." % [UITexts.zl(e.amount), UITexts.zl(e.left)], "good", 3500)
+		"billDone":
+			if mine:
+				_fx().call("confetti", 40)
+				_toast("🎉 %s: wszystko wpłacone!" % e.title, "good", 5000)
 		"trustTier":
 			if mine:
 				_fx().call("confetti", 30)

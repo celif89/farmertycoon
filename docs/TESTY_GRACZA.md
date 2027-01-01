@@ -199,6 +199,17 @@ Szybkie sprawdzanie z F9 (adres z `?debug=1`): „Nowa gra: …” dla każdego 
 | 5.14 | Nie dowieź na czas | Najpierw ostrzeżenie i dwa dni więcej, potem umowa przepada i spada zaufanie; pieniądze zostają | | |
 | 5.15 | Zeszyt dziadka po rozdziale o uzdrowisku | Sześć nowych rozdziałów o Spółce Pięciu Wsi i panu z AGROMAX-u | | |
 
+### Bank i koniec opowieści (etap 6.3)
+
+| # | Co sprawdzić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 5.16 | Od 4. poziomu: 🏦 na pasku → „Załóż konto” | Pojawia się suwak kwoty i trzy sposoby spłaty, od razu widać, ile oddasz razem | | |
+| 5.17 | Weź mały kredyt | Pieniądze są od razu, w „Na dziś” widać najbliższą ratę, przycisk 🏦 jest zielony | | |
+| 5.18 | Poczekaj 5 dni | Rano przypomnienie, o 18:00 rata pobiera się sama | | |
+| 5.19 | Oddaj część albo całość wcześniej | Dług maleje od razu, nie ma żadnej opłaty | | |
+| 5.20 | Wydaj wszystkie pieniądze przed ratą | Bank czeka 2 dni, potem przesuwa ratę z małą opłatą. Nie ma bankructwa | | |
+| 5.21 | Zeszyt dziadka po święcie na moście | Sześć ostatnich rozdziałów: list z banku, dług za most, ostatnia kartka | | |
+
 ---
 
 **Na koniec:** trzy rzeczy, które najbardziej przeszkadzały, i trzy, które najbardziej się podobały.

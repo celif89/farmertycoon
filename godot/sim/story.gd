@@ -12,6 +12,7 @@ extends RefCounted
 const Region := preload("res://sim/region.gd")
 const Deals := preload("res://sim/deals.gd")
 const Contracts := preload("res://sim/contracts.gd")
+const Bank := preload("res://sim/bank.gd")
 const TICK_MIN := 10.0
 
 
@@ -85,6 +86,18 @@ static func _counter(data: Dictionary, farm: Dictionary, goal: Dictionary) -> fl
 			return J.nz(R.done.get(goal.village), 0.0)
 		"trust":
 			return Deals.trust(farm, goal.village)
+		"account":
+			return 1.0 if J.truthy(farm.bank.account) else 0.0
+		"bill":
+			return float(farm.bank.bill.paid) if farm.bank.bill != null else 0.0
+		"contractAny":
+			var n := 0.0
+			for v in R.done:
+				n += float(R.done[v])
+			return n
+		"tour":
+			# wsie odwiedzone od początku rozdziału
+			return float(data.region.order.filter(func(v): return float(J.nz(R.visits.get(v), 0.0)) > float(J.nz(J.nz(farm.story.get("tour"), {}).get(v), 0.0))).size())
 		"trustAll":
 			return float(data.region.order.filter(func(v): return Deals.trust(farm, v) + 1e-6 >= float(goal.min)).size())
 	if goal.has("cats"):
@@ -95,27 +108,39 @@ static func _counter(data: Dictionary, farm: Dictionary, goal: Dictionary) -> fl
 	return J.nz(R.sold.get(goal.village), 0.0)
 
 
-## Cele o zaufaniu liczą stan, a nie przyrost od początku rozdziału.
+## Te cele liczą stan, a nie przyrost od początku rozdziału.
 static func _absolute(goal: Dictionary) -> bool:
-	return goal.type == "trust" or goal.type == "trustAll"
+	return ["trust", "trustAll", "account", "bill", "tour"].has(goal.type)
 
 
-static func _target(data: Dictionary, goal: Dictionary) -> float:
+static func _target(data: Dictionary, farm: Dictionary, goal: Dictionary) -> float:
 	match goal.type:
 		"trust":
 			return float(goal.min)
-		"trustAll":
+		"trustAll", "tour":
 			return float(data.region.order.size())
+		"bill":
+			return float(farm.bank.bill.total) if farm.bank.bill != null else float(goal.amount)
 	return float(J.nz(goal.get("amount"), 1.0))
 
 
-## Wieś, którą warto pokazać na mapie: z celu, a przy celu „wszystkie wsie” – pierwsza, której jeszcze brakuje zaufania.
+## Wieś, którą warto pokazać na mapie: z celu, a przy celu o wielu wsiach – pierwsza, w której jest coś do zrobienia. „” = cel nie dotyczy wsi (bank).
 static func goal_village(data: Dictionary, farm: Dictionary, goal: Dictionary) -> String:
 	if goal.has("village"):
 		return goal.village
+	if goal.type == "account" or goal.type == "bill":
+		return ""
 	for v in data.region.order:
-		if Deals.trust(farm, v) + 1e-6 < float(goal.min):
-			return v
+		match goal.type:
+			"trustAll":
+				if Deals.trust(farm, v) + 1e-6 < float(goal.min):
+					return v
+			"tour":
+				if float(J.nz(farm.region.visits.get(v), 0.0)) <= float(J.nz(J.nz(farm.story.get("tour"), {}).get(v), 0.0)):
+					return v
+			"contractAny":
+				if farm.region.contracts.has(v) or farm.region.offers.has(v):
+					return v
 	return data.region.order[0]
 
 
@@ -125,8 +150,8 @@ static func goal_progress(data: Dictionary, farm: Dictionary) -> Variant:
 	if S == null or S.phase != "goal":
 		return null
 	var g: Dictionary = chapter_def(data, S.chapter).goal
-	var target := _target(data, g)
-	return {"type": g.type, "text": g.text, "hint": g.get("hint", ""), "village": goal_village(data, farm, g), "money": g.type == "sell",
+	var target := _target(data, farm, g)
+	return {"type": g.type, "text": g.text, "hint": g.get("hint", ""), "village": goal_village(data, farm, g), "money": g.type == "sell" or g.type == "bill",
 		"value": clampf(_counter(data, farm, g) - float(S.base), 0.0, target), "target": target}
 
 
@@ -181,6 +206,7 @@ static func cmd_next(state: Dictionary, data: Dictionary, farm: Dictionary, cmd:
 	var ch: Dictionary = chapter_def(data, S.chapter)
 	var events: Array = []
 	if S.phase == "intro":
+		var bill := float(J.nz(ch.goal.get("amount"), 0.0))
 		if ch.has("choice"):
 			var o: Variant = J.find(ch.choice.options, func(x): return J.eq(x.id, cmd.get("choice")))
 			if o == null:
@@ -194,15 +220,31 @@ static func cmd_next(state: Dictionary, data: Dictionary, farm: Dictionary, cmd:
 				Economy.earn(farm, cash, "other")
 			_add_rep(farm, o.get("rep"))
 			_add_mods(farm, o.get("mods"))
+			if o.has("score"):
+				Bank.add_score(data, farm, float(o.score), events)
+			if o.has("trust"):
+				for v in data.region.order:
+					Deals.add_trust(data, farm, v, float(o.trust), events, true)
+			if o.has("bill"):
+				bill = float(o.bill)
 			S.flags[o.flag] = true
 			S.choices[ch.id] = o.id
 		S.phase = "goal"
+		if ch.goal.type == "bill":
+			Bank.set_bill(farm, ch.goal.bill, bill)
+		elif ch.goal.type == "tour":
+			S["tour"] = farm.region.visits.duplicate()
 		S.base = 0.0 if _absolute(ch.goal) else _counter(data, farm, ch.goal)
 		if ch.goal.type == "contract":
 			Contracts.ensure_offer(state, data, farm, ch.goal.village, events)
 		events.append({"type": "storyGoal", "farmId": farm.id, "chapter": ch.id, "text": ch.goal.text})
 		return {"ok": true, "events": events}
 	var gift := _reward(state, data, farm, ch.reward, events)
+	# skutek decyzji, który działa dopiero po ukończeniu rozdziału (np. gdy spiżarnia już stoi)
+	if ch.has("choice"):
+		for o in ch.choice.options:
+			if J.eq(o.id, S.choices.get(ch.id)):
+				_add_mods(farm, o.get("later"))
 	S.done.append(ch.id)
 	S.since = GameTime.day_of(state.time.minute, data)
 	var next: Variant = _next_after(data, ch.id)

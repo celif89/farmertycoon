@@ -67,7 +67,7 @@ func build(b: VBoxContainer) -> void:
 	village = str(args.get("village", ""))
 	if Region.village_def(data, village) == null:
 		var g: Variant = Story.goal_progress(data, player)
-		village = g.village if g is Dictionary else data.region.order[0]
+		village = g.village if g is Dictionary and g.village != "" else data.region.order[0]
 	for id in data.region.vehicles.order:
 		if Region.owns(player, id) and Region.trip_of(player, id) == null:
 			vehicle = id

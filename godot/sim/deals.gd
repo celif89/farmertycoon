@@ -36,10 +36,10 @@ static func tier(data: Dictionary, farm: Dictionary, village: String) -> Diction
 	return data.region.trust.tiers[tier_index(data, farm, village)]
 
 
-## Zmiana zaufania; przekroczenie progu w górę daje zdarzenie trustTier.
-static func add_trust(data: Dictionary, farm: Dictionary, village: String, n: float, events: Array) -> void:
+## Zmiana zaufania (exact – dokładnie tyle, bez premii trustGain); przekroczenie progu w górę daje zdarzenie trustTier.
+static func add_trust(data: Dictionary, farm: Dictionary, village: String, n: float, events: Array, exact: bool = false) -> void:
 	var before := tier_index(data, farm, village)
-	var gain: float = Params.param(data, farm, "trustGain", n) if n > 0.0 else n
+	var gain: float = Params.param(data, farm, "trustGain", n) if n > 0.0 and not exact else n
 	farm.region.trust[village] = clampf(trust(farm, village) + gain, 0.0, 100.0)
 	var now := tier_index(data, farm, village)
 	if now > before:

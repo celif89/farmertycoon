@@ -12,6 +12,14 @@ const ERRORS := {
 	"noStorageRoom": "Tyle nie zmieści się w twoich magazynach.",
 	"tripEmpty": "Pojazd jest pusty – zapakuj coś na sprzedaż albo wybierz zakupy.",
 	"tripTooHeavy": "Za ciężko! Zdejmij trochę towaru albo weź większy pojazd.",
+	"bankClosed": "Bank zaprasza od 4. poziomu.",
+	"hasAccount": "Masz już konto w banku.",
+	"noAccount": "Najpierw załóż konto w banku.",
+	"hasLoan": "Najpierw oddaj kredyt, który już masz.",
+	"badAmount": "Podaj kwotę, którą bank może obsłużyć.",
+	"noLoan": "Nie masz teraz kredytu.",
+	"loanTooBig": "Tyle bank ci jeszcze nie pożyczy.",
+	"noBill": "Nie ma teraz na co wpłacać.",
 	"noOffer": "Tej propozycji już nie ma.",
 	"noContract": "Nie masz umowy z tą wsią.",
 	"contractActive": "Z tą wsią masz już umowę. Najpierw dokończ tamtą.",
@@ -230,6 +238,12 @@ static func goal_text(g: Dictionary) -> String:
 	match g.type:
 		"sell":
 			return "%s z %s" % [zl(g.value), zl(g.target)]
+		"bill":
+			return "%s z %s" % [zl(g.value), zl(g.target)]
+		"contractAny":
+			return "Umowy: %d z %d" % [int(g.value), int(g.target)]
+		"tour":
+			return "Wsie: %d z %d" % [int(g.value), int(g.target)]
 		"trust":
 			return "Zaufanie: %d z %d" % [floori(g.value), int(g.target)]
 		"trustAll":

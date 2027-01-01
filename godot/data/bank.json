@@ -1,0 +1,25 @@
+{
+  "_opis": "Etap 6.3 (tylko Godot): bank w miasteczku. openLevel – od którego poziomu; every – co ile dni rata; dueHour – godzina pobrania raty; graceDays – ile dni bank poczeka przy pierwszym braku pieniędzy; lateFee – opłata za przesunięcie raty (część raty); remindHour – godzina przypomnienia.",
+  "openLevel": 4, "every": 5, "dueHour": 18, "graceDays": 2, "lateFee": 0.05, "remindHour": 6,
+  "amount": {
+    "_opis": "Limit kredytu = base + część majątku (share z progu zaufania banku), zaokrąglony w dół do step.",
+    "min": 50, "step": 10, "base": 80
+  },
+  "plans": {
+    "_opis": "Tempo spłaty: n – liczba rat. Każda rata = równa część kwoty + odsetki od tego, co jeszcze zostało.",
+    "order": ["short", "normal", "long"],
+    "short": { "name": "Raz-dwa", "icon": "🐇", "n": 4 },
+    "normal": { "name": "Spokojnie", "icon": "🚶", "n": 8 },
+    "long": { "name": "Pomalutku", "icon": "🐢", "n": 12 }
+  },
+  "score": {
+    "_opis": "Zaufanie banku 0–100: account – za założenie konta, onTime – rata w terminie, done – cały kredyt (proporcjonalnie do rat zapłaconych w terminie), extended – rata przesunięta z braku pieniędzy.",
+    "account": 10, "onTime": 4, "done": 12, "extended": -12
+  },
+  "tiers": [
+    { "min": 0, "name": "Klient z ulicy", "icon": "🚪", "share": 0.3, "rate": 0.03, "quote": "Proszę wziąć numerek. Wiem, że nikogo nie ma. Numerek jest dla porządku." },
+    { "min": 25, "name": "Klient z numerkiem", "icon": "🎫", "share": 0.45, "rate": 0.025, "quote": "O, znajomy numerek. Proszę podejść do okienka. To drugie jest namalowane." },
+    { "min": 55, "name": "Klient z krzesłem", "icon": "🪑", "share": 0.6, "rate": 0.02, "quote": "Proszę usiąść. Krzesło wyciągamy dla osób, które oddają. Stoi prawie nowe." },
+    { "min": 85, "name": "Klient z herbatą", "icon": "☕", "share": 0.8, "rate": 0.015, "quote": "Herbata z cytryną, tak jak zawsze. Cytrynę księgujemy jako koszt reprezentacyjny." }
+  ]
+}

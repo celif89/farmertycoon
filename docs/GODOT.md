@@ -232,6 +232,20 @@ Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_tea
 - Fabuła: cel `contract` sam pilnuje propozycji (`Contracts.ensure_offer`, `story: true` – krótsza, bez progu zaufania, po terminie przychodzi nowa).
 - Zapisy z 6.1: `Deals.ensure` przelicza dotychczasowe kursy na zaufanie. Testy: `tests/test_contracts.gd`. F9 → „Umowy i zaufanie +20”.
 
+## Etap 6.3 – bank, kredyt i koniec „Spadku po dziadku” (tylko Godot)
+- `sim/bank.gd` + `bank.json` – `farm.bank` (konto, zaufanie banku `score` 0–100, `loan`, `bill`), tylko dla gracza i tylko po `enable_region`
+  (w scenariuszach brak – tam zostaje stary dług `debt`). Polecenia `openAccount`, `takeLoan {amount, plan}`, `repayLoan {amount}`, `payBill {amount}`.
+- **Kredyt**: limit = `amount.base` + część majątku (`tiers[].share`), jeden naraz, `plans` = liczba rat, rata = równa część + odsetki od reszty
+  (parametr `loanRate`). `Bank.terms` liczy dokładnie to, co zostanie pobrane (test). Rata pobiera się sama o `dueHour`.
+- **Kredyt nie może zaszkodzić**: nigdy nie robi debetu (więc nie prowadzi do bankructwa). Brak pieniędzy → `graceDays` dni czekania, potem
+  rata przesuwa się o okres z małą opłatą `lateFee` i spada zaufanie banku. Nie osłabiaj tej zasady.
+- Statystyki: pożyczka i spłata kapitału idą przez `Economy.add_cash` (to nie przychód ani wydatek), odsetki = kategoria `bank`. Dług odejmuje się od majątku.
+- `bill` – wpłaty na wspólny cel z fabuły: bez odsetek i terminu, po trochu.
+- Nowe cele fabuły: `account`, `bill` (kwota z `bill` wybranej opcji), `contractAny`, `tour`; opcja wyboru może mieć też `score`, `trust` i `later`
+  (premia dopiero po ukończeniu rozdziału). Dokąd prowadzi cel (mapa czy bank): `ui/goal_link.gd`.
+- Zdarzenia: `bankOpen`, `accountOpened`, `bankTier`, `loanTaken/Remind/Paid/Repaid/Late/Extended/Done`, `billPaid/Done`. Testy: `tests/test_bank.gd`.
+  F9 → „Bank: konto, zaufanie, rata dziś”.
+
 ## Płynność w przeglądarce (co ją psuło i czego pilnować)
 - **Pytania do karty graficznej**: Godot co klatkę woła `getParameter(SCISSOR_TEST)`, co zatrzymuje grę do końca pracy karty (ok. 5 ms).
   `web/shell.html` odpowiada z pamięci (nakładka na `enable/disable/getParameter`).

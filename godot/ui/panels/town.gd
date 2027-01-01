@@ -2,6 +2,7 @@ extends UIPanel
 ## Miasteczko gminne (src/ui/panels/town.js): skup (kupuje każdy towar i każde zwierzę – zawsze, tabela handlu),
 ## zaopatrzenie (paliwo, nawóz, siano, słoma), sklep z maszynami i mechanik. Sklepy czynne 7–17, w niedzielę zamknięte.
 
+const Bank := preload("res://sim/bank.gd")
 const C := preload("res://ui/panels/p2_common.gd")
 ## Wspólna tabela handlu (targ i skup) – pisze ją autor okna targu.
 const TRADE := "res://ui/panels/p1_trade.gd"
@@ -29,7 +30,12 @@ func build(b: VBoxContainer) -> void:
 	b.add_theme_constant_override("separation", 6)
 	var head := UIKit.boxed(b, "Inset")
 	status = UIKit.para("", "Small")
-	head.add_child(status)
+	var head_row := VBoxContainer.new()
+	head_row.add_theme_constant_override("separation", 5)
+	head.add_child(head_row)
+	head_row.add_child(status)
+	if Bank.is_open(data, player): # etap 6.3
+		buttons(head_row).add_child(button("🏦 Idź do banku", func() -> void: ui.open_panel("bank"), "soft small"))
 	var sell_box := VBoxContainer.new()
 	sell_box.add_theme_constant_override("separation", 6)
 	if ResourceLoader.exists(TRADE):

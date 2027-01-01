@@ -3,6 +3,7 @@ extends UIPanel
 ## Na czas rozmowy gra stoi. Okno można zamknąć (×) – rozmowa czeka w zeszycie (📓).
 
 const P3 := preload("res://ui/panels/p3_common.gd")
+const GoalLink := preload("res://ui/goal_link.gd")
 const Story := preload("res://sim/story.gd")
 
 var ch: Dictionary = {}
@@ -142,7 +143,8 @@ func _goal_card() -> void:
 	v.add_child(UIKit.para(ch.goal.hint))
 	v.add_child(UIKit.para("Bez pośpiechu, nie ma terminu.", "Note"))
 	next_btn.visible = true
-	_rewire(next_btn, "🗺️ Pokaż na mapie", func() -> void: ui.open_panel("region", {"village": Story.goal_village(data, player, ch.goal)}))
+	var link := GoalLink.of(data, player, ch.goal)
+	_rewire(next_btn, link.text, func() -> void: ui.open_panel(link.panel, link.args))
 	row.add_child(button("Później", close))
 	if ch.id == data.story.chapters[0].id:
 		row.add_child(button("Gram bez fabuły", func() -> void:

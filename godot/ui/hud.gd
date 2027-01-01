@@ -9,6 +9,7 @@ const UISettings := preload("res://ui/settings.gd")
 const Estate := preload("res://ui/estate.gd")
 const Region := preload("res://sim/region.gd")
 const Story := preload("res://sim/story.gd")
+const Bank := preload("res://sim/bank.gd")
 const Deals := preload("res://sim/deals.gd")
 
 var ui: Node
@@ -194,6 +195,7 @@ func _build_bar() -> void:
 	_btn("farm", "🏡", "Gospodarstwo – magazyny, mleko, pogoda, budynki (G)", func() -> void: ui.toggle_panel("farm"))
 	_btn("town", "🏘️", "Miasteczko – skup, paliwo, maszyny (M)", func() -> void: ui.toggle_panel("town"))
 	_btn("region", "🗺️", "Okolica – sąsiednie wsie, ceny i wysyłka towaru (N)", func() -> void: ui.toggle_panel("region"))
+	_btn("bank", "🏦", "Bank – konto, kredyt i raty (X)", func() -> void: ui.toggle_panel("bank"))
 	_btn("story", "📓", "Zeszyt dziadka – fabuła (Z)", func() -> void: ui.events.call("open_story"))
 	_btn("helper", "👨‍🌾", "Pomocnicy", func() -> void: ui.toggle_panel("helper"))
 	# króliki, świnka, pasieka, sad i kojec otwierają się z rzędu „dobytek” (te same znaki – bez podwójnych przycisków)
@@ -261,7 +263,7 @@ func _build_side() -> void:
 	goal_block.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and ui.mode() == "scenario":
 			ui.open_scenario())
-	deals_block = _side_block(side_body, "Umowy z wsiami")
+	deals_block = _side_block(side_body, "Umowy i raty")
 	deals_list = VBoxContainer.new()
 	deals_list.add_theme_constant_override("separation", 3)
 	deals_block.add_child(deals_list)
@@ -736,6 +738,8 @@ func _update_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 ## Etap 6.1: okolica (🗺️) i fabuła (📓 świeci, gdy ktoś czeka na rozmowę; w „Na dziś” – cel z zeszytu).
 func _update_story(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	_show(btns.region, Region.is_open(st, d, farm))
+	_show(btns.bank, Bank.is_open(d, farm))
+	_variation(btns.bank, "HudButtonActive" if Bank.of(farm) != null and farm.bank.loan != null else "HudButton")
 	_variation(btns.region, "HudButtonActive" if farm.get("region") is Dictionary and farm.region.trips.size() > 0 else "HudButton")
 	var S: Variant = Story.running(farm)
 	var talk: bool = S != null and ["intro", "outro"].has(S.phase)
@@ -746,14 +750,17 @@ func _update_story(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	if talk:
 		UIKit.set_text(story_line, "💬 Ktoś chce z tobą porozmawiać")
 	elif g is Dictionary:
-		UIKit.set_text(story_line, "%s%s" % [g.text, " (%s)" % UITexts.goal_text(g) if g.type != "trip" and g.type != "contract" else ""])
+		UIKit.set_text(story_line, "%s%s" % [g.text, " (%s)" % UITexts.goal_text(g) if not ["trip", "contract", "account"].has(g.type) else ""])
 
 
-## Etap 6.2: umowy i propozycje sąsiednich wsi – stuknięcie otwiera kartę wsi.
+## Etap 6.2–6.3: rata kredytu, umowy i propozycje sąsiednich wsi – stuknięcie otwiera bank albo kartę wsi.
 func _update_deals(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	var lines: Array = []
 	if Region.is_open(st, d, farm):
 		var day := GameTime.day_of(st.time.minute, d)
+		if Bank.of(farm) != null and farm.bank.loan != null:
+			var L: Dictionary = farm.bank.loan
+			lines.append(["", "🏦 Rata %s, %s%s" % [UITexts.zl(Bank.next_payment(L).sum), UITexts.due_text(float(L.due) - day), " ❗" if J.truthy(L.late) else ""]])
 		for id in d.region.order:
 			var c: Variant = Deals.contract_of(farm, id)
 			var v: String = d.region.villages[id].name
@@ -776,7 +783,11 @@ func _update_deals(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 		b.text = l[1]
 		b.add_theme_font_size_override("font_size", 13)
 		b.add_theme_color_override("font_color", UITheme.INK)
-		b.pressed.connect(func() -> void: ui.open_panel("region", {"village": vid}))
+		b.pressed.connect(func() -> void:
+			if vid == "":
+				ui.open_panel("bank")
+			else:
+				ui.open_panel("region", {"village": vid}))
 		deals_list.add_child(b)
 
 

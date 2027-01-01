@@ -209,6 +209,20 @@ static func story_step(ui: Node) -> void:
 	ui.open_panel("story_talk")
 
 
+## Etap 6.3: konto, zaufanie banku +25 i rata jeszcze dziś (gdy jest kredyt).
+static func bank_ready(ui: Node) -> void:
+	var farm: Dictionary = Game.sim.player()
+	if not farm.get("bank") is Dictionary:
+		return
+	farm.level = maxf(farm.level, 4.0)
+	farm.bank.account = true
+	farm.bank.score = minf(100.0, float(farm.bank.score) + 25.0)
+	if farm.bank.loan != null:
+		farm.bank.loan.due = GameTime.day_of(Game.sim.state.time.minute, Game.data)
+	_sync(ui)
+	ui.toast("🏦 Konto założone, zaufanie banku +25%s." % (", rata przypada dziś" if farm.bank.loan != null else ""), "good")
+
+
 ## Etap 6.2: każda wieś proponuje umowę i trochę ci ufa.
 static func deals_ready(ui: Node) -> void:
 	var farm: Dictionary = Game.sim.player()

@@ -3,6 +3,7 @@ extends UIPanel
 
 const P3 := preload("res://ui/panels/p3_common.gd")
 const Region := preload("res://sim/region.gd")
+const GoalLink := preload("res://ui/goal_link.gd")
 const Story := preload("res://sim/story.gd")
 
 var now_box: VBoxContainer
@@ -103,6 +104,7 @@ func _render_now(S: Dictionary) -> void:
 			bar_text = UIKit.para("", "Small")
 			v.add_child(bar_text)
 			v.add_child(UIKit.para(ch.goal.hint, "Note"))
-			buttons(v).add_child(button("🗺️ Pokaż na mapie", func() -> void: ui.open_panel("region", {"village": Story.goal_village(data, player, ch.goal)}), "primary small"))
+			var link := GoalLink.of(data, player, ch.goal)
+			buttons(v).add_child(button(link.text, func() -> void: ui.open_panel(link.panel, link.args), "primary small"))
 		"end":
 			v.add_child(UIKit.para(data.story.end))

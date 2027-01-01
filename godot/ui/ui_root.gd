@@ -810,6 +810,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		toggle_panel("town")
 	elif key == KEY_N:
 		toggle_panel("region")
+	elif key == KEY_X:
+		toggle_panel("bank")
 	elif key == KEY_Z:
 		events.call("open_story")
 	else:

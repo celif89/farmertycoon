@@ -262,8 +262,9 @@ func test_whole_story_by_buttons() -> void:
 		if ch.has("choice"):
 			talk.call("_choose", ch.choice.options[0])
 		check_eq(farm.story.phase, "goal", "%s: cel" % ch.id)
-		_press(talk, "Pokaż na mapie", true)
-		check_eq(ui.opened.back()[0], "region")
+		var bank: bool = ["account", "bill"].has(ch.goal.type)
+		_press(talk, "Idź do banku" if bank else "Pokaż na mapie", true)
+		check_eq(ui.opened.back()[0], "bank" if bank else "region", ch.id)
 		check(_open("story").now_box.get_child_count() > 0, "zeszyt pokazuje cel")
 		farm.story.phase = "outro"
 		var end := _open("story_talk")
@@ -273,6 +274,44 @@ func test_whole_story_by_buttons() -> void:
 	check_eq(farm.story.phase, "end")
 	_open("story")
 	check(ui.errors.is_empty(), str(ui.errors))
+	_stop()
+
+
+## Etap 6.3: konto → kredyt → oddanie części i reszty → wpłata na cel.
+func test_bank_by_buttons() -> void:
+	_start()
+	var farm: Dictionary = Game.sim.player()
+	farm.cash = 400.0
+	var p := _open("bank")
+	if p != null:
+		check(_find(p.body, "Weź kredyt") == null, "bez konta nie ma kredytu")
+		_press(p, "Załóż konto", true)
+		check(farm.bank.account)
+		check_eq(p.plan_cards.size(), 3)
+		p.slider.value_changed.emit(100.0)
+		check_eq([p.amount, p.spin.value], [100.0, 100.0], "suwak i pole razem")
+		p.plan_cards.short.pressed.emit()
+		check_eq(p.plan, "short")
+		check(str(p.summary.text).contains("Dostajesz"), p.summary.text)
+		_press(p, "Weź kredyt", true)
+		check_eq(farm.bank.loan.amount, 100.0, str(ui.errors))
+		check_eq(farm.cash, 500.0)
+		check(str(p.loan_text.text).contains("Najbliższa rata"), p.loan_text.text)
+		_press(p, "Oddaj zł", true)
+		check_eq(farm.bank.loan.left, 50.0)
+		_press(p, "Oddaj wszystko", true)
+		check(farm.bank.loan == null)
+		check(_find(p.body, "Weź kredyt") != null, "można wziąć następny")
+		farm.bank.bill = {"title": "Dług za most", "total": 250.0, "paid": 0.0}
+		p.refresh()
+		_press(p, "Wpłać zł", true)
+		check_eq(farm.bank.bill.paid, 50.0)
+		_press(p, "Wpłać resztę", true)
+		check_eq(farm.bank.bill.paid, 250.0)
+		check(_find(p.body, "Wpłać resztę") == null, "zapłacone znika")
+		check(ui.errors.is_empty(), str(ui.errors))
+		farm.erase("bank")
+		_open("bank") # scenariusz – bez banku, samo wyjaśnienie
 	_stop()
 
 

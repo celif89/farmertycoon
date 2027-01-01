@@ -10,6 +10,7 @@ extends RefCounted
 ## Boty (gospodarstwa „ai”) co minutę sprawdzają, czy to pora ich decyzji, i wysyłają
 ## polecenia przez ten sam dispatch co gracz.
 
+const Bank := preload("res://sim/bank.gd")
 const Region := preload("res://sim/region.gd")
 const Story := preload("res://sim/story.gd")
 
@@ -55,6 +56,7 @@ func enable_region(story: bool = true) -> void:
 	if kind == "scenario":
 		return
 	Region.ensure(state, data)
+	Bank.ensure(player())
 	if kind != "sandbox":
 		Story.ensure(state, data, story)
 

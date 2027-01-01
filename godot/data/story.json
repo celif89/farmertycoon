@@ -1,5 +1,5 @@
 {
-  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats; etap 6.2: contract – dotrzymaj umowy z wsią, propozycja czeka na pewno; trust – zaufanie wsi min; trustAll – zaufanie min we wszystkich wsiach), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
+  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats; etap 6.2: contract – dotrzymaj umowy z wsią, propozycja czeka na pewno; trust – zaufanie wsi min; trustAll – zaufanie min we wszystkich wsiach; etap 6.3: account – konto w banku; bill – wpłać w banku na wspólny cel, kwota z opcji bill albo amount; contractAny – dotrzymaj tylu umów, z kim chcesz; tour – kurs do każdej wsi). Opcja wyboru może mieć też bill (kwota), score (zaufanie banku), trust (zaufanie wszystkich wsi) i later (mods dopiero po ukończeniu rozdziału), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
   "title": "Zeszyt dziadka",
   "people": {
     "krysia": { "name": "Krysia", "icon": "👵", "role": "sklep w Kokoszkowie" },
@@ -9,6 +9,7 @@
     "walenty": { "name": "Walenty", "icon": "🎩", "role": "gajowy z Dębiny" },
     "lucja": { "name": "Doktor Łucja", "icon": "👩‍⚕️", "role": "uzdrowisko w Brzozówce" },
     "dariusz": { "name": "Pan Dariusz", "icon": "💼", "role": "AGROMAX" },
+    "ignacy": { "name": "Pan Ignacy", "icon": "🏦", "role": "bank w miasteczku" },
     "jozef": { "name": "Dziadek Józef", "icon": "📖", "role": "z zeszytu" }
   },
   "chapters": [
@@ -227,7 +228,120 @@
       ],
       "page": "Umowa Spółki Pięciu Wsi, na odwrocie, ręką Józefa: „Jeśli to czytasz, to podpis już jest. Wiedziałem. Tylko im nie mów, bo będzie im głupio, że tyle to trwało”.",
       "reward": {"xp": 180, "cash": 200, "mods": [{"param": "regionPrice", "op": "mul", "value": 1.04}, {"param": "contractPrice", "op": "mul", "value": 1.05}], "text": "Spółka działa: wsie płacą o 4% więcej, nowe umowy o 5% więcej, do tego 200 zł"}
+    },
+    {
+      "id": "list", "title": "List polecony", "icon": "✉️", "when": {"level": 4, "afterDays": 1},
+      "intro": [
+        {"who": "krysia", "text": "Otworzyłam ten list. Papier gruby, pieczątka większa od koguta. Bank zaprasza Józefa „celem wyjaśnienia”. Od dwudziestu dwóch lat."},
+        {"who": "krysia", "text": "Listonosz nosi go co roku, bo nikt mu nie powiedział, żeby przestał."},
+        {"who": "krysia", "text": "Idź do okienka i zapytaj Ignacego. Tylko weź numerek. Nawet jak nikogo nie ma. Zwłaszcza jak nikogo nie ma."}
+      ],
+      "goal": {"type": "account", "text": "Załóż konto w banku", "hint": "Bank jest pod przyciskiem 🏦 na pasku. Konto nic nie kosztuje i do niczego nie zobowiązuje."},
+      "outro": [
+        {"who": "ignacy", "text": "Numerek siedem! Aha, rodzina Józefa. Proszę usiąść. O ile krzesło pozwoli, bo ono ma dziś gorszy dzień."},
+        {"who": "ignacy", "text": "Józef miał u nas pożyczkę. Nie na siebie, tylko na most między wsiami. Spłacał co miesiąc, drobnymi, a czasem jajkami. Jajka księgowaliśmy jako „inne”."}
+      ],
+      "page": "Pożyczka na most. Bolek liczył deski, Stefka ludzi, Walenty drzewa, a Łucja siniaki. Ja podpisałem, bo tylko ja miałem przy sobie długopis.",
+      "reward": {"xp": 80, "cash": 30, "text": "30 zł od banku na dobry początek"}
+    },
+    {
+      "id": "dlug", "title": "Dług za most", "icon": "🌉", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "ignacy", "text": "Zostało pięćset złotych. Odsetki umorzyliśmy w dniu, w którym Józef przyniósł pierogi. Jest na to uchwała."},
+        {"who": "dariusz", "text": "Dzień dobry! AGROMAX chętnie odkupi ten dług. Razem z zabezpieczeniem. Zabezpieczeniem jest most. Taki drobiazg."},
+        {"who": "ignacy", "text": "Sprzedam najwcześniej w piątek. W który piątek, tego nie powiedziałem."}
+      ],
+      "choice": {
+        "text": "Jak spłacisz dług za most?",
+        "options": [
+          {"id": "alone", "label": "Spłać całość", "desc": "Pięćset złotych i święty spokój.", "bill": 500, "rep": 5, "score": 15, "flag": "bridgeAlone", "reply": {"who": "ignacy", "text": "Szlachetnie. Józef też tak powiedział. Chwilę później zapytał o raty."}, "effect": "Do spłaty 500 zł, reputacja +5, zaufanie banku +15"},
+          {"id": "together", "label": "Powiedz o tym wsiom", "desc": "Most jest wspólny, więc dług też może być.", "bill": 250, "trust": 5, "flag": "bridgeTogether", "reply": {"who": "bolek", "text": "To on to spłacał? I nic nie mówił? Dorzucamy połowę. Stefania już chodzi z kapeluszem."}, "effect": "Do spłaty 250 zł, zaufanie każdej z czterech wsi +5"}
+        ]
+      },
+      "goal": {"type": "bill", "bill": "Dług za most", "amount": 500, "text": "Spłać dług za most", "hint": "W banku (🏦) wpłacasz, ile chcesz i kiedy chcesz. Odsetek nie ma. Kredyt może pomóc, ale nie jest potrzebny."},
+      "outro": [
+        {"who": "ignacy", "text": "Zapłacone. Przybijam pieczątkę. I drugą. Trzecia jest dla przyjemności."},
+        {"who": "krysia", "if": "bridgeAlone", "text": "Całość naraz… Cała wieś już wie. Nie ode mnie. No dobrze, ode mnie."},
+        {"who": "stefania", "if": "bridgeTogether", "text": "W kapeluszu było dwieście pięćdziesiąt złotych i guzik. Guzik proszę oddać, Walenty go szuka."},
+        {"who": "ignacy", "text": "A to akt zastawu. Most jest wolny. Pan Dariusz poprosił o chusteczkę i formularz na chusteczkę."}
+      ],
+      "page": "Dopisek Józefa na odwrocie pokwitowania: „Im nie mówić. Będą chcieli oddawać, a ja wolę, żeby chodzili po moście, a nie liczyli deski”.",
+      "reward": {"xp": 120, "mods": [{"param": "loanRate", "op": "mul", "value": 0.9}], "text": "Odsetki od kredytów niższe o jedną dziesiątą"}
+    },
+    {
+      "id": "ruch", "title": "Ruch na moście", "icon": "🦌", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "walenty", "text": "Policzyłem ruch na moście. Wczoraj trzy rowery, koza i Heniek. Heniek dwa razy, bo zapomniał czapki."},
+        {"who": "lucja", "text": "Most nieużywany sztywnieje. Jak kolano. Zalecam trzy dotrzymane umowy, wsie dowolne, przed jedzeniem albo po."}
+      ],
+      "goal": {"type": "contractAny", "amount": 3, "text": "Dotrzymaj trzech umów z dowolnymi wsiami", "hint": "Propozycje umów są w oknie okolicy (🗺️). Przy kilku naraz pomaga stały kurs."},
+      "outro": [
+        {"who": "bolek", "text": "Trzy umowy i ani jednej awantury. Czuję się, jakbym mieszkał w innej wsi."},
+        {"who": "walenty", "text": "Łoś też przeszedł mostem. W połowie się zatrzymał i zawrócił. Pewnie zapomniał czapki."}
+      ],
+      "page": "Protokół nr 6. Liczenie ruchu na moście powierza się Walentemu. Kozę liczyć jako pół. Koza zgłosiła sprzeciw i zjadła protokół nr 5.",
+      "reward": {"xp": 130, "cash": 80, "mods": [{"param": "contractPrice", "op": "mul", "value": 1.03}], "text": "80 zł, a stałe ceny w nowych umowach wyższe o 3%"}
+    },
+    {
+      "id": "spizarnia", "title": "Wspólna spiżarnia", "icon": "🥫", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "stefania", "text": "Mamy Spółkę, umowy i most. Nie mamy gdzie postawić słoika. U mnie stoją już w wannie."},
+        {"who": "bolek", "text": "Przy moście jest stara szopa. Każda wieś da materiał i ręce. Trzeba tylko kogoś, kto zapłaci za resztę i powie, co ma w niej być."}
+      ],
+      "choice": {
+        "text": "Co stanie w szopie przy moście?",
+        "options": [
+          {"id": "cellar", "label": "Chłodna piwniczka", "desc": "Drożej, ale sernik będzie bezpieczny.", "bill": 600, "flag": "storeCellar", "reply": {"who": "stefania", "text": "Piwniczka! Wreszcie ktoś myśli o serniku."}, "later": [{"param": "regionPrice", "op": "mul", "value": 1.05}], "effect": "Koszt 600 zł. Po budowie wszystkie wsie płacą o 5% więcej"},
+          {"id": "shelves", "label": "Dębowe półki", "desc": "Taniej, prosto i ładnie pachnie.", "bill": 300, "flag": "storeShelves", "reply": {"who": "bolek", "text": "Półki, i słusznie. Walenty już rozmawia z dębem."}, "later": [{"param": "contractPrice", "op": "mul", "value": 1.05}], "effect": "Koszt 300 zł. Po budowie nowe umowy płacą o 5% więcej"}
+        ]
+      },
+      "goal": {"type": "bill", "bill": "Wspólna spiżarnia", "amount": 600, "text": "Zbierz pieniądze na wspólną spiżarnię", "hint": "Wpłacaj w banku (🏦), naraz albo po trochu. Jeśli wolisz od razu, wystarczy mały kredyt."},
+      "outro": [
+        {"who": "stefania", "text": "Stoi! Pachnie deskami i ogórkami. Odzyskałam wannę po trzech latach."},
+        {"who": "lucja", "if": "storeCellar", "text": "Temperatura sześć stopni, wilgotność w normie. Bolesław też w normie, siedzi tam od rana."},
+        {"who": "bolek", "if": "storeShelves", "text": "Półki wytrzymają dwieście słoików albo jednego Heńka. Sprawdziliśmy w złej kolejności."}
+      ],
+      "page": "Protokół nr 7. Klucz do spiżarni wisi na gwoździu obok drzwi. Zapasowy też. Walenty nazwał to luką w zabezpieczeniach i zjadł ogórka.",
+      "reward": {"xp": 150, "text": "Spiżarnia działa, premia z twojego wyboru zostaje na stałe"}
+    },
+    {
+      "id": "dariusz", "title": "Pan Dariusz prywatnie", "icon": "👔", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "dariusz", "text": "Dzień dobry. Dziś prywatnie. Centrala chce wiedzieć, dlaczego pięć wsi nie przyjęło darmowych tabletów."},
+        {"who": "dariusz", "text": "Napisałem w raporcie: „Mają placek”. Odpisali z pytaniem, kto jest właścicielem placka."},
+        {"who": "krysia", "text": "On schudł. Nie lubię, jak mi ktoś chudnie we wsi, nawet służbowo."}
+      ],
+      "choice": {
+        "text": "Co zrobisz z panem Dariuszem?",
+        "options": [
+          {"id": "feed", "label": "Nakarm go", "desc": "Rosół i dwie dokładki.", "cash": -20, "rep": 4, "flag": "dariuszFed", "reply": {"who": "dariusz", "text": "Czy to jest rosół? Taki, który nie był proszkiem? Przepraszam, coś mi wpadło do oka. Chyba makaron."}, "effect": "Kosztuje 20 zł, reputacja +4"},
+          {"id": "ask", "label": "Wypytaj o plany", "desc": "Może coś mu się wymsknie.", "flag": "dariuszAsk", "reply": {"who": "dariusz", "text": "Planów nie mogę zdradzić. Są w tej teczce. Teczka jest otwarta, a ja przez pięć minut patrzę na kaczki."}, "mods": [{"param": "contractPrice", "op": "mul", "value": 1.03}], "effect": "Wiesz, ile płaci AGROMAX: nowe umowy wyższe o 3%"}
+        ]
+      },
+      "goal": {"type": "sell", "village": "malowanki", "amount": 200, "text": "Sprzedaj w Malowankach towar za 200 zł", "hint": "Pan Dariusz pojedzie obok i zobaczy, jak to się robi. Może być na wiele razy, umowa też się liczy."},
+      "outro": [
+        {"who": "dariusz", "if": "dariuszFed", "text": "Złożyłem wypowiedzenie. Od poniedziałku gotuję u doktor Łucji. Dostałem fartuch z własnym imieniem."},
+        {"who": "dariusz", "if": "dariuszAsk", "text": "Przenieśli mnie do działu bez okien. Za to z kserokopiarką. Ta koperta to zupełny przypadek."},
+        {"who": "dariusz", "text": "Muszę cię ostrzec. Kupili pole przy skrzyżowaniu. Duże. Tam się nie będzie siało, tam się będzie parkowało."}
+      ],
+      "page": "Protokół nr 8. Pan Dariusz poprosił o członkostwo. Zapytany o majątek podał: dwa krawaty i apetyt. Przyjęto na okres próbny.",
+      "reward": {"xp": 160, "cash": 80, "rep": 3, "text": "80 zł i reputacja +3"}
+    },
+    {
+      "id": "kartka", "title": "Ostatnia kartka", "icon": "🌅", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "krysia", "text": "Zeszyt jest prawie cały. Brakuje jednej kartki, tej ostatniej. Ślad po niej jest, a kartki nie ma."},
+        {"who": "walenty", "text": "U mnie nie. Bolek też nie ma, Stefania przeszukała kredens, a Łucja sprawdziła pod każdą literą."},
+        {"who": "krysia", "text": "To zróbmy Święto Mostu i zapytajmy jeszcze raz. Ludzie przy jedzeniu więcej pamiętają. Zawieź każdej wsi coś na stół."}
+      ],
+      "goal": {"type": "tour", "text": "Zawieź coś na święto do każdej z czterech wsi", "hint": "Po jednym kursie z towarem do każdej wsi, w dowolnej kolejności. Kilka jajek wystarczy."},
+      "outro": [
+        {"who": "heniek", "text": "To ja mam tę kartkę. Józef dał mi ją, jak byłem mały. Kazał oddać, kiedy na moście znowu zrobi się tłoczno. Nosiłem ją w czapce, żeby nie zgubić."},
+        {"who": "krysia", "text": "To dlatego tak się po nią wracałeś… Czytaj, bo ja nie mam okularów. Mam, ale nie chcę płakać."}
+      ],
+      "page": "Jeśli to czytasz, to most stoi i ludzie po nim chodzą. Więcej nie planowałem. Gospodarstwo jest twoje, ale to nie ono było spadkiem. Spadkiem są ci wszyscy, którzy dzisiaj przyszli. Nakarm kury. Józef.",
+      "reward": {"xp": 250, "cash": 150, "rep": 6, "mods": [{"param": "regionPrice", "op": "mul", "value": 1.03}], "text": "150 zł, reputacja +6, a wszystkie wsie płacą o 3% więcej"}
     }
   ],
-  "end": "Spółka Pięciu Wsi ma pięć podpisów. Na stole leży nieotwarty list z banku na nazwisko dziadka. Ciąg dalszy nastąpi w następnej części gry."
+  "end": "Zeszyt dziadka jest cały, a most pełen ludzi. Tylko przy skrzyżowaniu stanęła wielka tablica: „Tu powstaje AGROMAX. Otwarcie wkrótce”. O tym opowie następny etap gry."
 }

@@ -6,6 +6,7 @@ extends RefCounted
 
 const Region := preload("res://sim/region.gd")
 const Contracts := preload("res://sim/contracts.gd")
+const Bank := preload("res://sim/bank.gd")
 const Story := preload("res://sim/story.gd")
 
 
@@ -98,6 +99,7 @@ static func step_minute(state: Dictionary, data: Dictionary, ai_decide) -> Array
 		Trade.auto_sell_tick(state, data, events, mod) # etap 5.1: automatyczna sprzedaż nadwyżek
 	Region.region_minute(state, data, events, mod) # etap 6.1: tylko gdy region jest włączony
 	Contracts.contracts_minute(state, data, events, mod) # etap 6.2: umowy na dostawy
+	Bank.bank_minute(state, data, events, mod) # etap 6.3: raty kredytu
 	Story.story_minute(state, data, events)
 	Land.land_minute(state, data, events, func(farm, amount): Economy.spend(farm, amount, "land"))
 

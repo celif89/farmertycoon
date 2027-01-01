@@ -14,6 +14,31 @@ const SortableList := preload("res://ui/widgets/sortable_list.gd")
 const DataTable := preload("res://ui/widgets/table.gd")
 
 
+# ---------- praca po kawałku (płynność okien) ----------
+
+## Ile milisekund jednej klatki okna mogą zająć budowaniem treści. Reszta czeka na następne klatki.
+const WORK_MS := 7.0
+## true = wszystko od razu, także w ukrytych zakładkach (testy bez klatek – tests/run_tests.gd).
+static var instant := false
+static var _work_frame := -1
+static var _work_usec := 0
+
+
+## Czy w tej klatce jest jeszcze czas na budowanie.
+static func may_work() -> bool:
+	if Engine.get_process_frames() != _work_frame:
+		_work_frame = Engine.get_process_frames()
+		_work_usec = 0
+	return instant or _work_usec < int(WORK_MS * 1000.0)
+
+
+## Wykonuje kawałek pracy i dolicza go do czasu tej klatki.
+static func work(job: Callable) -> void:
+	var t := Time.get_ticks_usec()
+	job.call()
+	_work_usec += Time.get_ticks_usec() - t
+
+
 # ---------- napisy ----------
 
 ## Napis bez zawijania. variant: "" | "Bold" | "Heading" | "Note" | "NoteWarn" | "NoteGood" | "Small" | "Big"…

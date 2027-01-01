@@ -24,6 +24,13 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+## Okna jednego miejsca (kurnik, budynek) – pierwszy z gospodarstwa.
+func _args(g: Node, shot: String) -> Dictionary:
+	var farm: Dictionary = g.sim.player()
+	var list: Array = farm.coops if shot == "coop" else (farm.buildings if shot == "building" else [])
+	return {"id": list[0].id} if not list.is_empty() else PANEL_ARGS.get(shot, {})
+
+
 func _run() -> void:
 	var a := {}
 	for s in OS.get_cmdline_user_args():
@@ -97,7 +104,7 @@ func _run() -> void:
 				ui.attention_layer.set_filter(true)
 			else:
 				ui.windows.close(true)
-				ui.open_panel(shot, {"tab": a.tab} if a.has("tab") else PANEL_ARGS.get(shot, {}))
+				ui.open_panel(shot, {"tab": a.tab} if a.has("tab") else _args(g, shot))
 			for i in frames:
 				await process_frame
 			await RenderingServer.frame_post_draw

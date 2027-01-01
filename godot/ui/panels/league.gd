@@ -160,7 +160,7 @@ func refresh() -> void:
 		"Komisja przyjedzie %s o %s:00." % [UITexts.due_text(left), J.str(data.potega.league.hour)] if J.truthy(L.joined) else "Na razie nieoficjalnie."])
 	UIKit.set_visible(join_row, not J.truthy(L.joined))
 	if changed("table", rows.map(func(r: Dictionary) -> Array: return [r.id, r.pts])):
-		table.call("set_rows", rows, _cell)
+		table.call("set_rows", rows, _cell, func(r: Dictionary) -> Array: return [r.place, r.pts, r.total])
 	var v := League.values(state, data, farm)
 	var weak: String = League.weakest(data, me.pts).id
 	for c in data.potega.league.cats:

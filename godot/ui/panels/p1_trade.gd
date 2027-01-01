@@ -31,6 +31,9 @@ class TradeTable extends VBoxContainer:
 	var detail: VBoxContainer
 	var foot: Label
 	var _sig := ""
+	var _chips_sig := ""
+	var _detail_sig := ""
+	var _quick := 0          # skrót stanu z ostatniego sprawdzenia
 	var _rows_by_item := {}
 	var _ctx := {}
 	var _rendering := false  # w trakcie przebudowy (usunięte pole ceny traci fokus – nie wysyłamy wtedy polecenia)
@@ -72,7 +75,7 @@ class TradeTable extends VBoxContainer:
 			refresh())
 		tools.add_child(all_check)
 		var touch: bool = UIRoot.instance != null and UIRoot.instance.touch
-		table = UIKit.table(_columns(), {"row_height": 46.0 if touch else 34.0})
+		table = UIKit.table(_columns(), {"row_height": 46.0 if touch else 34.0, "key": "item"})
 		add_child(table)
 		empty_note = UIKit.para("", "Note")
 		add_child(empty_note)
@@ -132,6 +135,12 @@ class TradeTable extends VBoxContainer:
 		var state: Dictionary = Game.sim.state
 		var d := _data()
 		var farm: Dictionary = Game.sim.player()
+		# nic się nie ruszyło od ostatniego razu – nie liczymy cen wszystkich towarów 4 razy na sekundę
+		var q := [floorf(float(state.time.minute) / 10.0), farm.inventory, farm.cash, farm.stall, farm.get("autoSell"), farm.animals.size(), farm.get("livestock", []).size(),
+			farm.get("holding", []).size(), table.get("sort_col"), table.get("sort_desc")].hash()
+		if _sig != "" and q == _quick:
+			return
+		_quick = q
 		var forecast: bool = place == "market" and float(Params.param(d, farm, "marketForecast", 0.0)) >= 1.0
 		_ctx = {
 			"canTrade": place != "market" or (Market.is_market_open(state) and Progression.is_unlocked(d, farm, "market")),
@@ -144,6 +153,7 @@ class TradeTable extends VBoxContainer:
 		if s == _sig:
 			return
 		if _sig != "" and _typing():
+			_quick = 0
 			return
 		_sig = s
 		_rendering = true
@@ -163,7 +173,7 @@ class TradeTable extends VBoxContainer:
 		_rows_by_item = {}
 		for r in rows:
 			_rows_by_item[r.item] = r
-		table.call("set_rows", list, _cell)
+		table.call("set_rows", list, _cell, _row_sig)
 		UIKit.set_text(empty_note, "" if not list.is_empty() else ("Nic nie pasuje." if show_all or query != ""
 			else "Nie masz nic do sprzedania w tej kategorii (zaznacz „wszystkie towary”, żeby zobaczyć ceny)."))
 		UIKit.set_visible(empty_note, list.is_empty())
@@ -171,12 +181,20 @@ class TradeTable extends VBoxContainer:
 		UIKit.set_text(foot, "Kupujący wybierają tańsze stragany (trochę wolą gospodarzy z dobrą reputacją). Sprzedaż ponad dzisiejszy popyt zbija cenę. Niesprzedany towar wraca po targu do magazynu, zwierzęta zostają w budynkach."
 			if place == "market" else "Skup kupuje wszystko – zawsze i bez limitu, ale taniej niż targ. Kliknij nazwę towaru, żeby zobaczyć wykres ceny; ⚙️ – automatyczna sprzedaż nadwyżek.")
 
+	## Wszystko, co widać w wierszu – gdy się nie zmieni, wiersz zostaje.
+	func _row_sig(r: Dictionary) -> Array:
+		return [r.have, r.onStall, r.market, r.skup, r.ownPrice, r.demandLeft, r.auto, r.history.hash(), _ctx, open_item == r.item, edit_auto == r.item]
+
 	func _render_chips(rows: Array) -> void:
 		var d := _data()
 		var counts := {}
 		for r in rows:
 			if float(r.have) > 0.0 or float(r.onStall) > 0.0:
 				counts[r.cat] = int(counts.get(r.cat, 0)) + 1
+		var cs := JSON.stringify([counts, cat])
+		if cs == _chips_sig:
+			return
+		_chips_sig = cs
 		UIKit.clear(chips)
 		var cats: Array = [{"id": "all", "name": "Wszystko", "icon": "📦"}]
 		cats.append_array(d.balance.trade.categories)
@@ -343,7 +361,7 @@ class TradeTable extends VBoxContainer:
 		ed.tooltip_text = "Twoja cena na straganie (zł/%s) – wpisz i naciśnij Enter" % UITexts.unit_of(item)
 		ed.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var submit := func(t: String) -> void:
-			if _rendering:
+			if _rendering or table.get("dropping"):
 				return
 			var v := t.strip_edges().replace(",", ".").to_float()
 			if v > 0.0 and absf(v - ask) >= 0.005:
@@ -409,8 +427,12 @@ class TradeTable extends VBoxContainer:
 	# ---------- wykres i automatyczna sprzedaż (pod tabelą) ----------
 
 	func _render_detail(state: Dictionary, farm: Dictionary) -> void:
-		UIKit.clear(detail)
 		var d := _data()
+		var ds := var_to_str([open_item, edit_auto, _rows_by_item.get(open_item), _rows_by_item.get(edit_auto), GameTime.day_of(state.time.minute, d), farm.get("helpers", []).size() > 0])
+		if ds == _detail_sig:
+			return
+		_detail_sig = ds
+		UIKit.clear(detail)
 		if open_item != "" and _rows_by_item.has(open_item):
 			var r: Dictionary = _rows_by_item[open_item]
 			var def: Dictionary = d.items[open_item]

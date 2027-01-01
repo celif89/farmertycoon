@@ -3,7 +3,7 @@
 Interfejs Godota to przeniesiony `src/ui/` (HTML/CSS) i część `src/main.js` (spinanie zdarzeń, zapis, błędy).
 Teksty **po polsku, skopiowane z JS** (`src/ui/texts.js` → `godot/ui/texts.gd`). Wygląd ma być ładniejszy niż w przeglądarce:
 zaokrąglone ramki, miękkie cienie, stany najechania i wciśnięcia, płynne animacje (tween), czcionka Nunito (licencja OFL
-w `godot/ui/fonts/OFL.txt`), emoji z czcionki systemowej (fallback).
+w `godot/ui/fonts/OFL.txt`), emoji z `EmojiWeb.ttf` i `SymbolsWeb.ttf` (ta sama czcionka wszędzie).
 
 ## Zasady
 - Interfejs **nie zmienia stanu gry**. Każda akcja gracza = polecenie: `ui.dispatch({...})` albo `UIPanel.dispatch/action`
@@ -83,6 +83,14 @@ Otwieranie: `UIRoot.instance.open_panel("coop", {"id": "coop1"})` (albo `ui.open
 `dispatch(cmd)`, `close()`, `toast(text, kind)`, `section(nagłówek, parent)`, `kv(parent, klucz, wartość) -> Label`,
 `buttons(parent)`, `button(text, fn, style, tip)`, `action(text, cmd, style, on_ok, tip)`, `note(parent, text, wariant)`,
 `changed(klucz, podpis) -> bool` (prawda, gdy „podpis” się zmienił – wtedy przebuduj część), `rebuild()` (całe okno od nowa).
+
+**Szybkie odświeżanie** (używaj zamiast „wyczyść i zbuduj”; `refresh()` chodzi 4 razy na sekundę):
+- `part(klucz, box, podpis, render)` – `render` rusza tylko, gdy zmienił się podpis i gdy `box` widać (ukryta zakładka poczeka na otwarcie).
+- `row_list(klucz, box, [[id, podpis, func() -> Control], …])` – lista wierszy: zmienione budują się od nowa, reszta zostaje. W `box` tylko te wiersze.
+- tabela (`widgets/table.gd`): `set_rows(rows, cell, sig)` – `sig(wiersz)` zwraca to, od czego zależy wygląd wiersza; `opts.key` = pole z id.
+- `later(klucz, praca)` – wykona się teraz albo w następnych klatkach, gdy ta jest już pełna (ok. 7 ms).
+- Podpis musi zawierać WSZYSTKO, co widać w danym kawałku (także gotówkę, jeśli od niej zależy przycisk), ale nie liczby rosnące co minutę.
+  Pilnuje tego `ui_fuzz.gd -- same=1` (okno odświeżone = okno otwarte od nowa; też w CI).
 
 Styl przycisku: `"" | "primary" | "danger" | "ghost" | "soft"` + rozmiar `"small" | "tiny" | "big"`, np. `"primary small"`.
 

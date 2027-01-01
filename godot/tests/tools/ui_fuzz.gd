@@ -1,7 +1,9 @@
 extends SceneTree
 ## Próba okien: otwiera każde okno na rozbudowanym gospodarstwie, przeciąga jego krawędź (szerzej, węziej, niżej, wyżej)
 ## i co klatkę sprawdza: czy gra się nie zacina, czy okno nie wystaje poza swoją ramkę i czy napisy się mieszczą.
-##   godot --headless --path godot --script res://tests/tools/ui_fuzz.gd -- [only=coop,stats] [size=1280x800] [slow=250] [dense=1] [touch=1]
+##   godot --headless --path godot --script res://tests/tools/ui_fuzz.gd -- [only=coop,stats] [size=1280x800] [slow=150] [dense=1] [touch=1]
+## Z parametrem perf=1 tylko mierzy: otwarcie (kod / najdłuższa klatka / ile węzłów), ponowne otwarcie i odświeżenie po godzinie gry.
+## Z parametrem same=1: po zmianach w grze (pieniądze, zapasy, godziny, dni) odświeżone okno musi wyglądać tak samo jak otwarte od nowa.
 ## Kod wyjścia 1 = znalezione problemy.
 
 const ARGS := {
@@ -15,7 +17,7 @@ const ARGS := {
 const SKIP := ["automation_section", "p1_kit", "p1_trade", "p2_bed_tile", "p2_build_mode", "p2_common", "p3_common", "p4_widgets", "scenario", "scenario_intro", "scenario_end"]
 
 var problems := 0
-var slow_ms := 250.0
+var slow_ms := 150.0
 var worst := 0.0
 
 
@@ -28,7 +30,7 @@ func _run() -> void:
 	for s in OS.get_cmdline_user_args():
 		var kv := s.split("=", true, 1)
 		a[kv[0]] = kv[1] if kv.size() > 1 else "1"
-	slow_ms = float(a.get("slow", "250"))
+	slow_ms = float(a.get("slow", "150"))
 	var wh := str(a.get("size", "1280x800")).split("x")
 	root.get_window().size = Vector2i(int(wh[0]), int(wh[1]))
 	var g: Node = root.get_node("Game")
@@ -67,6 +69,18 @@ func _run() -> void:
 		for f in DirAccess.get_files_at("res://ui/panels"):
 			if f.ends_with(".gd") and not SKIP.has(f.get_basename()):
 				names.append(f.get_basename())
+	if a.has("perf"):
+		for n in names:
+			await _perf(ui, n, _args(n))
+		quit()
+		return
+	if a.has("same"):
+		load("res://ui/kit.gd").set("instant", true)
+		for n in names:
+			await _same(ui, n)
+		print("PROBLEMY: %d" % problems)
+		quit(1 if problems > 0 else 0)
+		return
 	for n in names:
 		await _panel(ui, n, _args(n))
 	print("NAJDŁUŻSZA KLATKA %.0f ms; PROBLEMY: %d" % [worst, problems])
@@ -99,6 +113,123 @@ func _args(n: String) -> Dictionary:
 				if b.type == "hutch":
 					return {"id": b.id}
 	return {}
+
+
+## Pomiar (perf=1): czasy w ms.
+func _perf(ui: Node, n: String, args: Dictionary) -> void:
+	var g: Node = root.get_node("Game")
+	var line := "%-14s" % n
+	for k in 2:
+		var t := Time.get_ticks_usec()
+		if ui.open_panel(n, args) == null:
+			return
+		var code := (Time.get_ticks_usec() - t) / 1000.0
+		line += "  otwarcie %d: kod %4.0f, klatka %4.0f" % [k + 1, code, await _longest(8)]
+		if k == 0:
+			if ui.windows.current.is_empty():
+				return
+			line += ", węzły %4d" % (ui.windows.current.frame as Node).find_children("*", "", true, false).size()
+			ui.windows.close(true)
+			await _longest(3)
+	# gra idzie dalej: godzina i trochę grosza – okno samo się odświeża
+	for i in 60:
+		g.sim.step()
+	g.sim.player().cash = float(g.sim.player().cash) + 1.0
+	var t2 := Time.get_ticks_usec()
+	ui.windows.refresh(true)
+	line += "  odświeżenie: kod %4.0f, klatka %4.0f" % [(Time.get_ticks_usec() - t2) / 1000.0, await _longest(3)]
+	# co minutę gry (przy ×1 to ok. 6 razy na sekundę) nic się nie powinno przebudowywać
+	var per_min := 0.0
+	for i in 5:
+		g.sim.step()
+		t2 = Time.get_ticks_usec()
+		ui.windows.refresh(true)
+		per_min += (Time.get_ticks_usec() - t2) / 5000.0
+	line += "  co minutę: %5.1f" % per_min
+	ui.windows.close(true)
+	await _longest(3)
+	print(line)
+
+
+## Okna budują od nowa tylko to, co się zmieniło – sprawdza, czy nigdzie nie zostaje stara treść.
+func _same(ui: Node, n: String) -> void:
+	if n in ["glory_won", "newgame"]:
+		return # ogłoszenie z chwili zwycięstwa się nie zmienia, a nowa gra losuje za każdym razem inny kod wsi
+	var g: Node = root.get_node("Game")
+	if ui.open_panel(n, _args(n)) == null:
+		return
+	await _longest(3)
+	var changes := {
+		"bez pieniędzy": func() -> void: g.sim.player().cash = 0.0,
+		"dużo pieniędzy": func() -> void: g.sim.player().cash = 99999.0,
+		"zapasy": func() -> void:
+			for k in ["egg", "feed", "barley", "hay", "milk", "honey_meadow", "apple", "manure", "syrup"]:
+				g.sim.player().inventory[k] = float(g.sim.player().inventory.get(k, 0.0)) + 25.0,
+		"godzina": func() -> void: _steps(g, 60),
+		"wieczór": func() -> void: _steps(g, 9 * 60),
+		"dwa dni": func() -> void: _steps(g, 2 * 1440),
+	}
+	for what in changes:
+		if ui.windows.current.is_empty() or ui.windows.current.panel.panel_name != n:
+			return # okno jednorazowe albo zastąpione komunikatem
+		changes[what].call()
+		_steps(g, 30) # statystyki celowo odświeżają się co pół godziny gry
+		ui.windows.refresh(true)
+		await _longest(2)
+		if ui.windows.current.is_empty():
+			return
+		var kept := _look(ui.windows.current.panel.body)
+		if n == "workshop":
+			ui.windows.current.panel.args["id"] = ui.windows.current.panel.bid
+			ui.windows.current.panel.rebuild() # otwarte od nowa wybrałoby warsztat, w którym coś jest gotowe
+		else:
+			ui.windows.close(true)
+			ui.open_panel(n, _args(n))
+		await _longest(2)
+		if ui.windows.current.is_empty():
+			return
+		var fresh := _look(ui.windows.current.panel.body)
+		if n == "region": # towary do załadunku celowo nie zmieniają kolejności, gdy okno jest otwarte
+			kept.sort()
+			fresh.sort()
+		if kept != fresh:
+			problems += 1
+			print("✗ %s po zmianie „%s” zostaje stara treść:" % [n, what])
+			print("    jest:     ", kept.filter(func(x: String) -> bool: return not fresh.has(x)).slice(0, 6))
+			print("    powinno:  ", fresh.filter(func(x: String) -> bool: return not kept.has(x)).slice(0, 6))
+			for i in mini(kept.size(), fresh.size()):
+				if kept[i] != fresh[i]:
+					print("    pierwsza różnica: ", kept[i], " | ", fresh[i])
+					break
+	ui.windows.close(true)
+	await _longest(2)
+
+
+func _steps(g: Node, n: int) -> void:
+	for i in n:
+		g.sim.step()
+
+
+## Wszystko, co widać w oknie: napisy i przyciski (bez pasków, bo się animują, i bez liczb wpisanych przez gracza).
+func _look(node: Node, out: Array = []) -> Array:
+	for c in node.get_children():
+		if c is Control and not c.visible:
+			continue
+		if c is Label or c is RichTextLabel:
+			out.append(str(c.text))
+		elif c is BaseButton:
+			out.append("[%s%s]%s" % [str(c.get("text")), " –" if c.disabled else "", " " + c.tooltip_text])
+		_look(c, out)
+	return out
+
+
+func _longest(count: int) -> float:
+	var out := 0.0
+	for i in count:
+		var t := Time.get_ticks_usec()
+		await process_frame
+		out = maxf(out, (Time.get_ticks_usec() - t) / 1000.0)
+	return out
 
 
 func _panel(ui: Node, n: String, args: Dictionary) -> void:

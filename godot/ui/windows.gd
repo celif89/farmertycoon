@@ -99,6 +99,9 @@ func open(panel: UIPanel) -> void:
 	frame.connect("resize_reset", func() -> void: _reset_size(entry))
 	add_child(frame)
 	panel.build(panel.body)
+	panel.refresh() # treść od razu (bez tego okno było puste do najbliższego odświeżenia)
+	if current.is_empty() or not is_same(current.frame, frame):
+		return # okno samo się zamknęło
 	frame.call("refresh_tools")
 	(frame.get("title_label") as Label).text = panel.title()
 	# zasłona tylko pod oknem modalnym (zwykłe okno nie zasłania mapy – stuknięcie w mapę je zamyka)
@@ -139,6 +142,7 @@ func close(replacing: bool = false) -> void:
 		var tw0 := _backdrop.create_tween()
 		tw0.tween_property(_backdrop, "color:a", 0.0, 0.18)
 		_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	(entry.panel as UIPanel)._jobs.clear()
 	(entry.panel as UIPanel).on_close()
 	if not replacing and on_any_close.is_valid():
 		on_any_close.call()

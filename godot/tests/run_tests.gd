@@ -24,6 +24,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	load("res://ui/kit.gd").set("instant", true) # testy nie mają klatek – okna budują wszystko od razu
 	var filter := ""
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:

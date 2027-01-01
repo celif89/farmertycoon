@@ -47,6 +47,7 @@ Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-program
   gra toczy się dalej). Okna `league`, `manager`, `league_review`, `glory_won`, pomnik `view/models/monument.gd`. Nowa powtarzalna czynność = także obowiązek zarządcy.
   Cele fabuły `leagueJoin`, `leaguePoints`, `leagueWin`, `managerDays`, `glorySteps`.
 - **Płynność** (opis w `docs/GODOT.md`): przewijanie w oknach tylko `SCROLL_MODE_RESERVE` (AUTO zawieszało grę), nic ciężkiego co klatkę, autozapis po kawałku;
+  okna odświeżaj przez `part`/`row_list`/`set_rows(…, sig)` (buduje się tylko to, co zmienione i widoczne, po ~7 ms na klatkę), nie „wyczyść i zbuduj”; pomiar `ui_fuzz.gd -- perf=1`;
   po zmianach okien `tests/tools/ui_fuzz.gd`, po zmianach widoku `tests/tools/perf.gd -- big=1`.
 - **Powierzchnie**: rodzaj w alfie koloru – `Pal.tiles/planks/boards/plaster/brick`, wzór w `toy.gdshader`; łąka, drogi, trawa: osobne shadery w `view/world_parts`
   (opis w `docs/GODOT_WIDOK.md`).

@@ -53,6 +53,7 @@ var _hover_info: Dictionary = {}
 var _press_tip_until := 0
 var _last_error_ms := -100000
 var _ui_timer := 0.0
+var _panel_scripts: Array = [] # trzyma wczytane okna w pamięci
 
 
 func _init() -> void:
@@ -130,6 +131,14 @@ func _ready() -> void:
 		Game.started = false
 		Game.set_speed(0.0)
 		open_panel("newgame", {"first": true})
+
+
+## Kod okien wczytany od razu, pod ekranem „Wczytuję wieś…” – inaczej każde okno zacinało grę przy pierwszym otwarciu
+## (w przeglądarce 0,1–0,3 s). Wywołuje main.gd; testy i narzędzia wczytują okna dopiero, gdy są potrzebne.
+func preload_panels() -> void:
+	for f in ResourceLoader.list_directory("res://ui/panels"):
+		if f.ends_with(".gd"):
+			_panel_scripts.append(load("res://ui/panels/" + f))
 
 
 func _exit_tree() -> void:

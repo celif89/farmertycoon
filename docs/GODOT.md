@@ -315,9 +315,17 @@ a po zwycięstwie gra toczy się dalej. Zdarzenia `gloryStep`, `gloryWon {road, 
 - **Autozapis po kawałku** (`game/save_job.gd`, 1,5 ms na klatkę); zapis ręczny i przy zamykaniu karty – od razu.
 - **Strażnik płynności** (`DayNight.watch_fps`): < 50 kl./s przez 3 s → mniejsza rozdzielczość świata i cieni; gdy to nic nie daje – powrót.
 - **Okna**: `ScrollContainer` w oknie zawsze `SCROLL_MODE_RESERVE`, nigdy AUTO – znikający pasek + zawijane napisy = nieskończony układ i zawieszona gra.
+- **Okna budują się po kawałku**: najwyżej ok. 7 ms na klatkę (`UIKit.may_work/work`), tylko to, co się zmieniło i co widać –
+  `UIPanel.part(klucz, box, podpis, render)`, `row_list(klucz, box, [[id, podpis, fabryka]…])`, tabela `set_rows(rows, cell, sig)`.
+  Opis w `docs/GODOT_UI.md`. Testy bez klatek ustawiają `UIKit.instant = true` (robi to `run_tests.gd`).
+- **Kod okien** wczytuje się raz, przy starcie (`UIRoot.preload_panels`, ok. 2 s pod ekranem „Wczytuję wieś…”); wcześniej pierwsze otwarcie
+  każdego okna zacinało grę na 0,1–0,3 s.
+- **Emoji i pogrubienia**: czcionka domyślna silnika też jest nasza (`UITheme.build` → `ThemeDB`). Bez tego każdy napis z emoji
+  szukał znaku w systemie (0,5–1,5 ms), a pierwsze `[b]` w oknie kosztowało w przeglądarce prawie sekundę.
 - Rzeczy zmienne rzadko licz w warstwach widoku co pół sekundy (`traffic_layer._slowly`), nie co klatkę. Przezroczystość sztuk: `instance uniform`,
   bo `GeometryInstance3D.transparency` nie działa w przeglądarce.
-- Pomiary: `tests/tools/perf.gd` (czas skryptów na klatkę, `big=1`), `draw_report.gd` (wywołania rysowania), `ui_fuzz.gd` (rozciąga i zwęża każde okno; też w CI).
+- Pomiary: `tests/tools/perf.gd` (czas skryptów na klatkę, `big=1`), `draw_report.gd` (wywołania rysowania), `ui_fuzz.gd` (rozciąga i zwęża każde okno; też w CI;
+  z `perf=1` mierzy otwarcie i odświeżenie każdego okna).
 
 ## Na Macu – instrukcja dla autora
 

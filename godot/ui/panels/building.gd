@@ -12,6 +12,13 @@ var mode := "" # "shed" | "store" | "plain" | "missing" | "redirect"
 var sig := ""
 var tabs: VBoxContainer
 var care: VBoxContainer
+## Części zakładki „Opieka”: żłób i pasza, resztki, rozród, dojenie (każda odświeża się osobno).
+var care_boxes := {}
+var head: Label
+## Żłób, woda, czystość: {"trough"|"water"|"dirt": wiersz z C.care_row} + przyciski.
+var bars := {}
+var water_btn: Button
+var clean_btn: Button
 var animals: VBoxContainer
 var shop: VBoxContainer
 var upgrade: VBoxContainer
@@ -90,6 +97,11 @@ func _build_shed(body_box: VBoxContainer, b: Dictionary) -> void:
 	care = VBoxContainer.new()
 	care.add_theme_constant_override("separation", 6)
 	care.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_build_bars(b.id)
+	for k in ["feed", "scraps", "bull", "milk"]:
+		care_boxes[k] = VBoxContainer.new()
+		care_boxes[k].visible = k == "feed" # puste części nie robią dziur w oknie
+		care.add_child(care_boxes[k])
 	var care_tab := UIKit.columns(null, 300.0)
 	care_tab.add_child(care)
 	var dev_box := VBoxContainer.new()
@@ -136,100 +148,127 @@ func _refresh_shed(b: Dictionary) -> void:
 	var list: Array = Livestock.beasts_in(farm, b.id)
 	var def: Dictionary = Livestock.building_def(d, b)
 	var win: Variant = Livestock.milking_window(st, d)
-	var lsig: Array = []
-	for a in list:
-		lsig.append([a.id, a.role, J.round(float(J.nz(a.get("weight"), 0.0))), a.get("milked"), float(J.nz(a.get("sickUntil"), 0.0)) > float(st.time.minute),
-			a.get("pregnantDays"), a.get("hungry"), a.get("nurseDays"), a.get("yieldToday")])
-	var s := JSON.stringify([b, lsig, farm.inventory, floorf(float(farm.cash)), farm.level, win.id if win != null else null, Town.is_town_open(st, d),
-		floorf(float(st.time.minute) / 60.0), st.town.get("pigPrice"), farm.get("scraps"), farm.get("development", {}).get("owned")])
-	if s == sig:
-		return
-	sig = s
-	_render_care(st, d, farm, b, sp, L, list, def, win)
-	_render_animals(st, d, farm, b, list)
-	_render_shop(d, farm, b, sp, def)
+	var cash := floorf(float(farm.cash))
+	var owned: Variant = farm.get("development", {}).get("owned")
+	if shown(care):
+		_refresh_care(st, d, farm, b, sp, L, list, def, win)
+	if shown(animals):
+		_refresh_animals(st, d, farm, b, list)
+	part("shop", shop, [b.level, Livestock.occupancy(farm, b.id), cash, farm.level, owned], _render_shop.bind(d, farm, b, sp, def))
+	part("upgrade", upgrade, [b.level, cash, farm.level, owned], _render_upgrade.bind(d, farm, b))
+
+
+func _render_upgrade(d: Dictionary, farm: Dictionary, b: Dictionary) -> void:
 	UIKit.clear(upgrade)
 	C.upgrade_row(self, upgrade, d, farm, b)
 	var bid: String = b.id
 	buttons(upgrade).add_child(button("👀 Pokaż budynek", func() -> void: C.focus(ui, bid, 26.0), "small"))
 
 
-func _render_care(st: Dictionary, d: Dictionary, farm: Dictionary, b: Dictionary, sp: String, L: Dictionary, list: Array, def: Dictionary, win: Variant) -> void:
-	UIKit.clear(care)
+## Żłób, woda i czystość – zmieniają się co chwilę, więc raz zbudowane tylko dostają nowe liczby.
+func _build_bars(bid: String) -> void:
+	head = note(care, "")
+	var box := UIKit.boxed(care, "Inset")
+	var cl := VBoxContainer.new()
+	cl.add_theme_constant_override("separation", 6)
+	box.add_child(cl)
+	water_btn = button("💧 Nalej wody", func() -> void: dispatch({"type": "waterBuilding", "buildingId": bid}), "small")
+	clean_btn = button("🧹 Posprzątaj", func() -> void: dispatch({"type": "cleanBuilding", "buildingId": bid}), "small")
+	bars["trough"] = C.care_row(cl, "🍽️", "", 0.0)
+	bars["water"] = C.care_row(cl, "💧", "", 0.0, "water", water_btn)
+	bars["dirt"] = C.care_row(cl, "🧹", "", 0.0, "clean", clean_btn)
+
+
+func _set_bar(id: String, text: String, value: float, cls: String) -> void:
+	var mid: Node = (bars[id] as Node).get_child(1)
+	UIKit.set_text(mid.get_child(0), text)
+	UIKit.set_meter(mid.get_child(1), value, C.meter_variant(cls))
+
+
+func _refresh_care(st: Dictionary, d: Dictionary, farm: Dictionary, b: Dictionary, sp: String, L: Dictionary, list: Array, def: Dictionary, win: Variant) -> void:
 	var need := Livestock.daily_need(d, farm, b)
 	var cap := Livestock.trough_capacity(d, b)
 	var trough := float(b.get("trough", 0.0))
 	var water_v := float(b.get("water", 0.0))
 	var dirt := float(b.get("dirt", 0.0))
 	var manure := float(b.get("manure", 0.0))
-	var bid: String = b.id
 	var occ := Livestock.occupancy(farm, b.id)
 	var capacity := float(def.capacity)
-	var free := Capacity.free_places(d, farm, b)
-	var reserved := capacity - occ - free
+	var reserved := capacity - occ - Capacity.free_places(d, farm, b)
 	var crowded := Capacity.is_nearly_full(d, farm, b)
-	note(care, "%s zwierząt · miejsca: %s/%s%s%s" % [J.str(float(list.size())), J.str(occ), J.str(capacity),
+	UIKit.set_text(head, "%s zwierząt · miejsca: %s/%s%s%s" % [J.str(float(list.size())), J.str(occ), J.str(capacity),
 		(" (+%s zarezerwowane dla młodych w drodze)" % J.str(reserved)) if reserved > 0.0 else "",
-		" – CIASNO: zwierzęta częściej chorują, a młode mogą się nie zmieścić. Sprzedaj część albo rozbuduj." if crowded else ""],
-		"NoteWarn" if crowded else "Note")
-	var box := UIKit.boxed(care, "Inset")
-	var cl := VBoxContainer.new()
-	cl.add_theme_constant_override("separation", 6)
-	box.add_child(cl)
-	C.care_row(cl, "🍽️", "Żłób: %s / %s porcji (dzienne potrzeby ok. %s)%s" % [J.str(J.round(trough * 10.0) / 10.0), J.str(cap), J.str(J.round(need * 10.0) / 10.0),
+		" – CIASNO: zwierzęta częściej chorują, a młode mogą się nie zmieścić. Sprzedaj część albo rozbuduj." if crowded else ""])
+	head.theme_type_variation = "NoteWarn" if crowded else "Note"
+	_set_bar("trough", "Żłób: %s / %s porcji (dzienne potrzeby ok. %s)%s" % [J.str(J.round(trough * 10.0) / 10.0), J.str(cap), J.str(J.round(need * 10.0) / 10.0),
 		(" · jakość %s%%" % J.str(J.round(float(J.nz(b.get("troughQ"), 1.0)) * 100.0))) if trough > 0.0 else ""], trough / maxf(1.0, cap), "low" if trough < need else "")
-	var water := button("💧 Nalej wody", func() -> void: dispatch({"type": "waterBuilding", "buildingId": bid}), "small")
-	water.disabled = water_v >= 0.999
-	C.care_row(cl, "💧", "Woda: %s%%" % J.str(J.round(water_v * 100.0)), water_v, "low" if water_v < 0.3 else "water", water)
-	var clean := button("🧹 Posprzątaj%s" % ((" (+%s obornika)" % J.str(floorf(manure))) if manure >= 1.0 else ""), func() -> void: dispatch({"type": "cleanBuilding", "buildingId": bid}), "small")
-	C.care_row(cl, "🧹", "Czystość: %s%%%s" % [J.str(J.round((1.0 - dirt) * 100.0)), (" · obornik do wywiezienia: %s" % J.str(floorf(manure))) if manure >= 1.0 else ""],
-		1.0 - dirt, "bad" if dirt > 0.5 else "clean", clean)
+	_set_bar("water", "Woda: %s%%" % J.str(J.round(water_v * 100.0)), water_v, "low" if water_v < 0.3 else "water")
+	water_btn.disabled = water_v >= 0.999
+	_set_bar("dirt", "Czystość: %s%%%s" % [J.str(J.round((1.0 - dirt) * 100.0)), (" · obornik do wywiezienia: %s" % J.str(floorf(manure))) if manure >= 1.0 else ""],
+		1.0 - dirt, "bad" if dirt > 0.5 else "clean")
+	UIKit.set_text(clean_btn, "🧹 Posprzątaj%s" % ((" (+%s obornika)" % J.str(floorf(manure))) if manure >= 1.0 else ""))
 
-	# nasyp do żłobu (resztki od sąsiadów nie leżą w magazynie – odbiera się je osobnym przyciskiem)
-	var fs := section("Nasyp do żłobu", care)
-	var frow := buttons(fs)
+	var feeds: Array = [] # [towar, ile mam, ile nasypać, czy jest miejsce]
 	for e in J.entries(L.feeds):
-		var item: String = e[0]
-		if item == "scraps":
-			continue
-		var f: Dictionary = e[1]
-		var have := floorf(float(farm.inventory.get(item, 0.0)))
+		if e[0] == "scraps":
+			continue # resztki od sąsiadów nie leżą w magazynie – odbiera się je osobnym przyciskiem
+		var value := float(e[1].value)
+		var have := floorf(float(farm.inventory.get(e[0], 0.0)))
 		var room := maxf(0.0, cap - trough)
-		var want := maxf(need * 1.5 - trough, float(f.value))
-		var qty := maxf(1.0, minf(have, ceilf(minf(room, want) / float(f.value))))
-		var bt := button("%s ×%s (masz %s)" % [UITexts.item_label(d, item), J.str(qty), J.str(have)],
+		var want := maxf(need * 1.5 - trough, value)
+		feeds.append([e[0], have, maxf(1.0, minf(have, ceilf(minf(room, want) / value))), room >= value * 0.5])
+	part("feed", care_boxes.feed, feeds, _render_feed.bind(d, b, sp, L, feeds))
+	if sp == "pig":
+		care_boxes.scraps.visible = Progression.is_unlocked(d, farm, "scraps")
+		part("scraps", care_boxes.scraps, [farm.get("scraps"), (farm.get("beds", []) as Array).size(), farm.get("development", {}).get("owned")], _scraps_section.bind(st, d, farm, b))
+	if sp == "cow":
+		var bull := list.any(func(a: Dictionary) -> bool: return a.role == "bull")
+		care_boxes.bull.visible = bull
+		part("bull", care_boxes.bull, [bull, b.get("breeding"), Capacity.free_places(d, farm, b) < 1.0], _bull_section.bind(d, farm, b, bull))
+		var n := 0.0
+		if win != null:
+			n = float(list.filter(func(a: Dictionary) -> bool: return Livestock.is_lactating(a) and not J.truthy((a.get("milked", {}) as Dictionary).get(win.id))).size())
+		care_boxes.milk.visible = true
+		part("milk", care_boxes.milk, [win != null, n, J.round(float(farm.inventory.get("milk", 0.0)) * 10.0), Machines.has_tool(farm, "milker")], _render_milk.bind(d, farm, b, win != null, n))
+
+
+func _render_feed(d: Dictionary, b: Dictionary, sp: String, L: Dictionary, feeds: Array) -> void:
+	UIKit.clear(care_boxes.feed)
+	var bid: String = b.id
+	var fs := section("Nasyp do żłobu", care_boxes.feed)
+	var frow := buttons(fs)
+	for x in feeds:
+		var item: String = x[0]
+		var qty: float = x[2]
+		var f: Dictionary = L.feeds[item]
+		var bt := button("%s ×%s (masz %s)" % [UITexts.item_label(d, item), J.str(qty), J.str(x[1])],
 			func() -> void: dispatch({"type": "feedTrough", "buildingId": bid, "item": item, "qty": qty}), "tiny",
 			"1 %s = %s porcji, jakość %s%%" % ["worek" if item == "feed" else "jednostka", J.str(f.value), J.str(J.round(float(f.quality) * 100.0))])
-		bt.disabled = have < 1.0 or room < float(f.value) * 0.5
+		bt.disabled = float(x[1]) < 1.0 or not x[3]
 		frow.add_child(bt)
 	note(fs, "Krowy jedzą siano i kiszonkę (wiosną–jesienią pasą się też na łące). Lepsza pasza = więcej mleka." if sp == "cow"
 		else "Świnie jedzą zboże, ziemniaki, kiszonkę i paszę. Im lepsza pasza, tym szybciej przybierają.")
 
-	if sp == "pig":
-		_scraps_section(st, d, farm, b)
-	if sp == "cow" and list.any(func(a: Dictionary) -> bool: return a.role == "bull"):
-		_bull_section(d, farm, b)
-	if sp == "cow":
-		var lact: Array = list.filter(func(a: Dictionary) -> bool: return Livestock.is_lactating(a))
-		var to_milk: Array = []
-		if win != null:
-			to_milk = lact.filter(func(a: Dictionary) -> bool: return not J.truthy((a.get("milked", {}) as Dictionary).get(win.id)))
-		var n := float(to_milk.size())
-		var milk_btn := button(("🥛 Wydój (%s %s)" % [J.str(n), "krowa" if n == 1.0 else "krów"]) if win != null else "🥛 Dojenie: 5–10 i 16–21", func() -> void:
-			var r := dispatch({"type": "milk", "buildingId": bid})
-			if r.get("ok", false) and not (r.get("events", []) as Array).is_empty():
-				var ev: Dictionary = r.events[0]
-				toast("🥛 Udój: %s l od %s krów." % [J.str(ev.get("liters", 0.0)), J.str(ev.get("cows", 0.0))], "good", 2500), "primary small")
-		milk_btn.disabled = win == null or n == 0.0
-		var ms := section("Dojenie", care)
-		buttons(ms).add_child(milk_btn)
-		note(ms, "%sMleko: %s l w bańkach – wóz ze zlewni zabiera je codziennie o %s. Mleko psuje się po dobie." % [
-			"🤖 Dojarka doi sama pół godziny po rozpoczęciu dojenia. " if Machines.has_tool(farm, "milker") else "",
-			J.str(J.round(float(farm.inventory.get("milk", 0.0)) * 10.0) / 10.0), UITexts.clock_text(float(d.town.dairy.truckHour))])
+
+func _render_milk(d: Dictionary, farm: Dictionary, b: Dictionary, open: bool, n: float) -> void:
+	UIKit.clear(care_boxes.milk)
+	var bid: String = b.id
+	var milk_btn := button(("🥛 Wydój (%s %s)" % [J.str(n), "krowa" if n == 1.0 else "krów"]) if open else "🥛 Dojenie: 5–10 i 16–21", func() -> void:
+		var r := dispatch({"type": "milk", "buildingId": bid})
+		if r.get("ok", false) and not (r.get("events", []) as Array).is_empty():
+			var ev: Dictionary = r.events[0]
+			toast("🥛 Udój: %s l od %s krów." % [J.str(ev.get("liters", 0.0)), J.str(ev.get("cows", 0.0))], "good", 2500), "primary small")
+	milk_btn.disabled = not open or n == 0.0
+	var ms := section("Dojenie", care_boxes.milk)
+	buttons(ms).add_child(milk_btn)
+	note(ms, "%sMleko: %s l w bańkach – wóz ze zlewni zabiera je codziennie o %s. Mleko psuje się po dobie." % [
+		"🤖 Dojarka doi sama pół godziny po rozpoczęciu dojenia. " if Machines.has_tool(farm, "milker") else "",
+		J.str(J.round(float(farm.inventory.get("milk", 0.0)) * 10.0) / 10.0), UITexts.clock_text(float(d.town.dairy.truckHour))])
 
 
 ## Etap 5: resztki kuchenne od sąsiadów dla świnki – wiadra przy domach, odbiór jednym przyciskiem.
 func _scraps_section(st: Dictionary, d: Dictionary, farm: Dictionary, b: Dictionary) -> void:
+	UIKit.clear(care_boxes.scraps)
 	if not Progression.is_unlocked(d, farm, "scraps"):
 		return
 	var S: Dictionary = d.livestock.scraps
@@ -254,7 +293,7 @@ func _scraps_section(st: Dictionary, d: Dictionary, farm: Dictionary, b: Diction
 	for h in order:
 		var k: int = per[J.str(h)]
 		who.append("%s%s" % [C.house_name(st, h), (" ×%d" % k) if k > 1 else ""])
-	var s := section("🪣 Resztki od sąsiadów", care)
+	var s := section("🪣 Resztki od sąsiadów", care_boxes.scraps)
 	if n > 0.0:
 		note(s, "Czeka %s %s: %s. Darmowa pasza i lepsza reputacja! (Możesz też stuknąć wiadro przy domu na mapie.)" % [J.str(n), "wiadro" if n == 1.0 else ("wiadra" if n < 5.0 else "wiader"), ", ".join(who)])
 	else:
@@ -266,13 +305,16 @@ func _scraps_section(st: Dictionary, d: Dictionary, farm: Dictionary, b: Diction
 
 
 ## Etap 5.1: byk w oborze – „Oddziel byka” / „Wpuść byka do krów” (b.breeding), informacja o wstrzymanym rozrodzie.
-func _bull_section(d: Dictionary, farm: Dictionary, b: Dictionary) -> void:
+func _bull_section(d: Dictionary, farm: Dictionary, b: Dictionary, bull: bool) -> void:
+	UIKit.clear(care_boxes.bull)
+	if not bull:
+		return
 	var paired: bool = b.get("breeding") != false
 	var bid: String = b.id
 	var toggle := button("🚧 Oddziel byka" if paired else "💕 Wpuść byka do krów", func() -> void: dispatch({"type": "setBreeding", "buildingId": bid, "on": not paired}),
 		"small" if paired else "primary small")
 	var full := Capacity.free_places(d, farm, b) < 1.0
-	var s := section("Rozród", care)
+	var s := section("Rozród", care_boxes.bull)
 	var txt := "💕 Byk chodzi z krowami – krowy cielą się same, gdy jest miejsce na cielę."
 	if not paired:
 		txt = "🚧 Byk oddzielony – krowy nie zacielą się same (inseminacja dalej działa)."
@@ -282,19 +324,22 @@ func _bull_section(d: Dictionary, farm: Dictionary, b: Dictionary) -> void:
 	buttons(s).add_child(toggle)
 
 
-func _render_animals(st: Dictionary, d: Dictionary, farm: Dictionary, b: Dictionary, list: Array) -> void:
-	UIKit.clear(animals)
+func _refresh_animals(st: Dictionary, d: Dictionary, farm: Dictionary, b: Dictionary, list: Array) -> void:
 	var others: Array = (farm.buildings as Array).filter(func(x: Dictionary) -> bool: return x.type == b.type and x.id != b.id)
 	var town_open := Town.is_town_open(st, d)
+	var ids: Array = others.map(func(x: Dictionary) -> String: return x.id)
+	var items: Array = []
 	if list.is_empty():
-		note(animals, "Pusto. Kup zwierzęta w zakładce „Zakup”.")
+		items.append(["none", "", func() -> Control: return UIKit.para("Pusto. Kup zwierzęta w zakładce „Zakup”.", "Note")])
 	for a in list:
-		_beast_row(st, d, farm, a, others, town_open)
-	note(animals, ("Skup żywca w miasteczku czynny. Cena tucznika: %s/kg." % UITexts.zl(st.town.get("pigPrice", 0.0))) if town_open
-		else "Skup żywca w miasteczku jest teraz zamknięty (7:00–17:00, bez niedziel).")
+		items.append([a.id, [a.role, a.get("name"), J.round(float(J.nz(a.get("weight"), 0.0))), Livestock.is_beast_sick(st, a), a.get("pregnantDays"), a.get("hungry"), a.get("nurseDays"),
+			Livestock.is_lactating(a), J.round(float(J.nz(a.get("yieldToday"), 0.0)) * 10.0), J.round(Livestock.beast_sale_price(st, d, a)), town_open, ids], _beast_row.bind(st, d, farm, a, others, town_open)])
+	var foot := ("Skup żywca w miasteczku czynny. Cena tucznika: %s/kg." % UITexts.zl(st.town.get("pigPrice", 0.0))) if town_open else "Skup żywca w miasteczku jest teraz zamknięty (7:00–17:00, bez niedziel)."
+	items.append(["foot", foot, func() -> Control: return UIKit.para(foot, "Note")])
+	row_list("animals", animals, items)
 
 
-func _beast_row(st: Dictionary, d: Dictionary, farm: Dictionary, a: Dictionary, others: Array, town_open: bool) -> void:
+func _beast_row(st: Dictionary, d: Dictionary, farm: Dictionary, a: Dictionary, others: Array, town_open: bool) -> Control:
 	var br: Dictionary = J.nz(Livestock.beast_breed(d, a.breed), {})
 	var sick := Livestock.is_beast_sick(st, a)
 	var bits: Array = []
@@ -345,7 +390,7 @@ func _beast_row(st: Dictionary, d: Dictionary, farm: Dictionary, a: Dictionary, 
 			func() -> void: dispatch({"type": "moveLivestock", "animalId": aid, "buildingId": oid}), "tiny"))
 
 	# wiersz: kropka w kolorze rasy, imię, stan, przyciski; 🔎 = karta zwierzęcia
-	var card := UIKit.boxed(animals, "Inset")
+	var card := UIKit.boxed(null, "Inset")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	card.add_child(row)
@@ -375,6 +420,7 @@ func _beast_row(st: Dictionary, d: Dictionary, farm: Dictionary, a: Dictionary, 
 	var card_btn := UIKit.button("🔎", func() -> void: ui.open_panel("beast", {"id": aid}), "ghost tiny", "Karta zwierzęcia")
 	card_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(card_btn)
+	return card
 
 
 func _render_shop(d: Dictionary, farm: Dictionary, b: Dictionary, sp: String, def: Dictionary) -> void:

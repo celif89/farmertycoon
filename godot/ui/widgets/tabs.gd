@@ -73,6 +73,9 @@ func select(id: String) -> void:
 	changed.emit(id)
 	if _on_change.is_valid():
 		_on_change.call(id)
+	# okno odświeża tylko widoczną zakładkę – nowa ma się zapełnić od razu
+	if is_inside_tree() and UIRoot.instance != null:
+		UIRoot.instance.windows.refresh.call_deferred(true)
 
 
 func body_of(id: String) -> Control:

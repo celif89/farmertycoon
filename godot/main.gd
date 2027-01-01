@@ -30,6 +30,7 @@ func _ready() -> void:
 		root.name = "UIRoot"
 		root.set("view", view)
 		ui.add_child(root)
+		root.call("preload_panels")
 	else:
 		_fallback_bar()
 		if Game.sim == null:

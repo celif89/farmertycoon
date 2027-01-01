@@ -12,8 +12,10 @@ static func find(id: Variant) -> Variant:
 	return Relocate.find_object(Game.sim.player(), str(id))
 
 
-## Nazwa i ikona obiektu: ["🐇", "Klatki dla królików"].
-static func label_of(found: Dictionary) -> Array:
+## Nazwa i ikona obiektu: ["🐇", "Klatki dla królików"]. null = obiekt właśnie zniknął (rozebrany, inna gra).
+static func label_of(found: Variant) -> Array:
+	if found == null:
+		return ["📦", "Rzecz"]
 	var d: Dictionary = Game.data
 	var o: Dictionary = found.obj
 	match found.group:
@@ -75,7 +77,11 @@ static func remove(ui: Node, id: String, back: Callable = Callable()) -> void:
 ## Dwa przyciski (icons_only – same ikony, do ciasnych wierszy; do paska w oknie i do listy w Budowie). id_source – id albo Callable zwracające id.
 static func buttons(ui: Node, id_source: Variant, style: String = "small", icons_only: bool = false) -> Array:
 	var get_id := func() -> String: return str(id_source.call()) if id_source is Callable else str(id_source)
-	return [
+	var out := [
 		UIKit.button("📍" if icons_only else "📍 Przestaw", func() -> void: move(ui, get_id.call()), style, "Przenieś w inne miejsce – za darmo"),
 		UIKit.button("🗑️" if icons_only else "🗑️ Usuń", func() -> void: remove(ui, get_id.call()), style, "Rozbierz – najpierw zobaczysz, co się stanie"),
 	]
+	if icons_only: # sam znaczek jest wąski – trudno trafić palcem
+		for b: Control in out:
+			b.custom_minimum_size.x = 38.0
+	return out

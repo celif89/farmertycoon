@@ -5,6 +5,7 @@ extends RefCounted
 
 const Processing := preload("res://sim/processing.gd")
 const Agromax := preload("res://sim/agromax.gd")
+const Glory := preload("res://sim/glory.gd")
 const NEW_KINDS := ["hutch", "pigPen", "hive", "beePavilion", "greenhouse", "roadStand"]
 
 
@@ -199,6 +200,11 @@ static func tip_for(ui: Node, info: Dictionary) -> String:
 				var own := "" if A == null else "\nWsie po naszej stronie: %d z %d." % [Agromax.own_villages(data, Game.sim.player()), data.region.order.size()]
 				return "%s\nDrzwi otwierają się same, nawet gdy nikt nie prosi.%s%s" % [_b("🏬 AGROMAX"), own, _tip("Kliknij – kto gdzie kupuje") if A != null else ""]
 			return "%s\nWidać ją z każdego okna w Kokoszkowie. O to chodziło." % _b("🪧 Tablica AGROMAX-u")
+		"monument":
+			var G: Variant = Glory.of(Game.sim.player())
+			var won: int = G.roads.size() if G != null else 0
+			return "%s\n%s%s" % [_b("🗿 Pomnik Gospodarza"), ["Na razie sam cokół. Gołębie już zaklepały miejsca.", "Kura z brązu. Artysta twierdzi, że to orzeł.", "Kura z brązu w kwiatach. Nawet gołębie chodzą na palcach.", "Kura, kwiaty i latarnie. Brakuje tylko złota.",
+				"Złota Kura Kokoszkowa. W nocy świeci i budzi koguta."][won], _tip("Kliknij – drogi do potęgi")]
 		"milkCans":
 			if farm == null:
 				return ""

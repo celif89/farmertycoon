@@ -38,6 +38,10 @@ func _run() -> void:
 		DebugTools.all_branches(g)
 	if a.has("agromax"): # etap 7.2: sklep, gazetka z promocją od dziś
 		DebugTools.agromax(g)
+	if a.has("potega"): # etap 7.3: plebiscyt, zarządca i pomnik (potega=N – tyle wygranych dróg)
+		DebugTools.potega(g)
+		for i in int(a.potega):
+			g.sim.player().glory.roads[g.data.potega.glory.roads[i].id] = 1.0
 	if a.has("tractor"):
 		DebugTools.give_tractor(g)
 	if a.has("grow"):

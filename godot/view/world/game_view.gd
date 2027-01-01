@@ -24,7 +24,7 @@ const SYNC_EVENTS := [
 	"incubatorHatched", "animalSold", "buildingBuilt", "buildingUpgraded", "livestockBought", "livestockSold",
 	"livestockMoved", "calfGrown", "pigletsWeaned", "bedBuilt", "bedRemoved", "calfBorn", "pigletsBorn",
 	"machineBought", "tripStarted", "tripReturned", "objectMoved", "objectRemoved", "storyTalk", "fieldLaidOut", "meadowSet", "rareHatched", "fieldWorkDone", "weatherDamage", "cropLost",
-	"agroOpen", "agroPromo", "agroPromoEnd", "agroBusGone", "agroBusEmpty",
+	"agroOpen", "agroPromo", "agroPromoEnd", "agroBusGone", "agroBusEmpty", "leagueOpen", "gloryWon",
 ]
 
 ## Warstwy w kolejności aktualizacji. Brakujący plik (jeszcze nieprzeniesiony) jest pomijany.

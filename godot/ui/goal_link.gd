@@ -12,6 +12,10 @@ static func of(data: Dictionary, farm: Dictionary, goal: Dictionary) -> Dictiona
 		return {"text": "🍲 Idź do warsztatu", "panel": "workshop", "args": {}}
 	if ["agroOwn", "agroTasting", "agroFest"].has(goal.type):
 		return {"text": "🏬 Zobacz AGROMAX", "panel": "agromax", "args": {}}
+	if goal.type == "managerDays":
+		return {"text": "🗝️ Idź do zarządcy", "panel": "manager", "args": {}}
+	if ["leagueJoin", "leaguePoints", "leagueWin", "glorySteps"].has(goal.type):
+		return {"text": "🏆 Zobacz plebiscyt", "panel": "league", "args": {"tab": "roads"} if goal.type == "glorySteps" else {}}
 	var v := Story.goal_village(data, farm, goal)
 	if v == "" and goal.type == "agroStop":
 		return {"text": "🏬 Zobacz AGROMAX", "panel": "agromax", "args": {}}

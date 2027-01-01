@@ -17,6 +17,8 @@ const Contracts := preload("res://sim/contracts.gd")
 const Bank := preload("res://sim/bank.gd")
 const Processing := preload("res://sim/processing.gd")
 const Agromax := preload("res://sim/agromax.gd")
+const League := preload("res://sim/league.gd")
+const Manager := preload("res://sim/manager.gd")
 
 ## Wszystkie handlery (commandHandlers po Object.assign z modułami etapów 4–5.1) – budowane raz.
 static var _all: Dictionary = {}
@@ -750,7 +752,7 @@ static func _handlers_all() -> Dictionary:
 	}
 	# etap 5.1: handel (skup, stragan każdego towaru, automatyczna sprzedaż) – trade.js
 	# (JS: Object.assign(commandHandlers, farmingHandlers, branchHandlers, holdingHandlers, tradeHandlers, automationHandlers))
-	for mod in [FarmCommands.handlers(), BranchCommands.handlers(), Holding.handlers(), Trade.handlers(), Automation.handlers(), Relocate.handlers(), Region.handlers(), Story.handlers(), Contracts.handlers(), Bank.handlers(), Processing.handlers(), Agromax.handlers()]:
+	for mod in [FarmCommands.handlers(), BranchCommands.handlers(), Holding.handlers(), Trade.handlers(), Automation.handlers(), Relocate.handlers(), Region.handlers(), Story.handlers(), Contracts.handlers(), Bank.handlers(), Processing.handlers(), Agromax.handlers(), League.handlers(), Manager.handlers()]:
 		J.assign(h, mod)
 	h["farmRound"] = _cmd_farm_round
 	_all = h
@@ -774,6 +776,9 @@ static func apply_command(state: Dictionary, data: Dictionary, command) -> Varia
 	if ok and J.truthy(command.get("byHelper")):
 		for e in result.events:
 			e["byHelper"] = true
+	if ok and J.truthy(command.get("byManager")):
+		for e in result.events:
+			e["byManager"] = true # etap 7.3: o pracy zarządcy mówi jego raport, nie osobne dymki
 	if ok:
 		Automation.count_action(state, data, farm, command) # pomiar: rutyna vs decyzje (automation.js)
 		var helpers: Variant = farm.get("helpers")

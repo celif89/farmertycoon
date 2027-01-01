@@ -271,18 +271,26 @@ static func cmd_watch(_state: Dictionary, _data: Dictionary, farm: Dictionary, c
 	return {"ok": true, "events": [{"type": "agroWatch", "farmId": farm.id, "on": A.watch.on}]}
 
 
-## „Krysia pilnuje”: raz dziennie degustacja tam, gdzie AGROMAX ma najwięcej klientów (z Automation.device_commands).
+## Wieś na degustację z automatu: tam, gdzie AGROMAX ma najwięcej klientów („” = dziś nie warto albo za mało wyrobów ponad zapas).
+static func tasting_target(state: Dictionary, data: Dictionary, farm: Dictionary, keep: float) -> String:
+	var best := ""
+	if of(farm) == null or made_count(data, farm) < float(data.agromax.tasting.pieces) + keep:
+		return best
+	for v in data.region.order:
+		if tasting_wait(state, data, farm, v) <= 0.0 and share(data, farm, v) >= float(data.agromax.watch.from) and (best == "" or share(data, farm, v) > share(data, farm, best)):
+			best = v
+	return best
+
+
+## „Krysia pilnuje”: raz dziennie degustacja (z Automation.device_commands).
 static func watch_commands(state: Dictionary, data: Dictionary, farm: Dictionary, mod: float, by: Dictionary) -> Array:
 	var W: Dictionary = data.agromax.watch if data.has("agromax") else {}
 	if W.is_empty() or mod != float(W.hour) * 60.0:
 		return []
 	var A: Variant = of(farm)
-	if A == null or not J.truthy(A.watch.on) or made_count(data, farm) < float(data.agromax.tasting.pieces) + float(A.watch.keep):
+	if A == null or not J.truthy(A.watch.on):
 		return []
-	var best := ""
-	for v in data.region.order:
-		if tasting_wait(state, data, farm, v) <= 0.0 and share(data, farm, v) >= float(W.from) and (best == "" or share(data, farm, v) > share(data, farm, best)):
-			best = v
+	var best := tasting_target(state, data, farm, float(A.watch.keep))
 	return [] if best == "" else [J.merged({"type": "agroTasting", "farmId": farm.id, "village": best}, by)]
 
 

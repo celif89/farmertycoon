@@ -1,5 +1,5 @@
 {
-  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats; etap 6.2: contract – dotrzymaj umowy z wsią, propozycja czeka na pewno; trust – zaufanie wsi min; trustAll – zaufanie min we wszystkich wsiach; etap 6.3: account – konto w banku; bill – wpłać w banku na wspólny cel, kwota z opcji bill albo amount; contractAny – dotrzymaj tylu umów, z kim chcesz; tour – kurs do każdej wsi; etap 7.1: workshop – postaw warsztat; make – zrób tyle sztuk własnych wyrobów; makeKinds – zrób tyle różnych wyrobów; sellMade – sprzedaj wsiom własne wyroby za kwotę, w dowolnych wsiach; etap 7.2: agroOwn – tyle wsi naraz kupuje u swoich; agroStop – zatrzymaj tyle autobusów AGROMAX-u; agroTasting – zrób tyle degustacji; agroFest – urządź festyn). opens: agromax – po rozmowie na początku rozdziału AGROMAX zaczyna działać (agromax.json). Opcja wyboru może mieć też bill (kwota), score (zaufanie banku), trust (zaufanie wszystkich wsi) i later (mods dopiero po ukończeniu rozdziału), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
+  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats; etap 6.2: contract – dotrzymaj umowy z wsią, propozycja czeka na pewno; trust – zaufanie wsi min; trustAll – zaufanie min we wszystkich wsiach; etap 6.3: account – konto w banku; bill – wpłać w banku na wspólny cel, kwota z opcji bill albo amount; contractAny – dotrzymaj tylu umów, z kim chcesz; tour – kurs do każdej wsi; etap 7.1: workshop – postaw warsztat; make – zrób tyle sztuk własnych wyrobów; makeKinds – zrób tyle różnych wyrobów; sellMade – sprzedaj wsiom własne wyroby za kwotę, w dowolnych wsiach; etap 7.2: agroOwn – tyle wsi naraz kupuje u swoich; agroStop – zatrzymaj tyle autobusów AGROMAX-u; agroTasting – zrób tyle degustacji; agroFest – urządź festyn; etap 7.3: leagueJoin – zgłoś się do plebiscytu; leaguePoints – tyle punktów w tabeli; leagueWin – wygraj tyle przeglądów; managerDays – tyle dni przepracował zarządca; glorySteps – tyle zaliczonych kroków na drogach do potęgi). opens: agromax – po rozmowie na początku rozdziału AGROMAX zaczyna działać (agromax.json); league – plebiscyt i drogi do potęgi, manager – zarządca, smile – Farma Uśmiech w plebiscycie (potega.json). Opcja wyboru może mieć też bill (kwota), score (zaufanie banku), trust (zaufanie wszystkich wsi) i later (mods dopiero po ukończeniu rozdziału), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
   "title": "Zeszyt dziadka",
   "people": {
     "krysia": { "name": "Krysia", "icon": "👵", "role": "sklep w Kokoszkowie" },
@@ -12,6 +12,10 @@
     "sylwia": { "name": "Pani Sylwia", "icon": "👩‍💼", "role": "kierowniczka AGROMAX-u" },
     "norbert": {"name": "Dyrektor Norbert", "icon": "🤵", "role": "centrala AGROMAX-u"},
     "ignacy": { "name": "Pan Ignacy", "icon": "🏦", "role": "bank w miasteczku" },
+    "waclaw": {"name": "Sołtys Wacław", "icon": "🧓", "role": "sołtys Kokoszkowa"},
+    "leopold": {"name": "Pan Leopold", "icon": "🎩", "role": "mistrz gminy z Brzozówki"},
+    "zenon": {"name": "Pan Zenon", "icon": "🧑‍✈️", "role": "emerytowany kolejarz"},
+    "kalina": {"name": "Kalina", "icon": "👩‍🎓", "role": "po studiach rolniczych"},
     "jozef": { "name": "Dziadek Józef", "icon": "📖", "role": "z zeszytu" }
   },
   "chapters": [
@@ -574,7 +578,121 @@
       ],
       "page": "Protokół nr 19. Wojnę cenową uznaje się za zakończoną. Straty: obrus, kalosz, dziewięć groszy. Zyski: wszyscy.",
       "reward": {"xp": 320, "cash": 200, "rep": 5, "mods": [{"param": "agroGrowth", "op": "mul", "value": 0.7}], "text": "200 zł, reputacja +5, a AGROMAX wyraźnie zwalnia"}
+    },
+    {
+      "id": "zgloszenie", "title": "Zgłoszenie u sołtysa", "icon": "📝", "when": {"level": 7, "afterDays": 1}, "opens": "league",
+      "intro": [
+        {"who": "waclaw", "text": "Gmina ogłosiła plebiscyt na Gospodarza Roku. Komisja przyjeżdża na koniec każdej pory roku, ogląda, notuje i zjada ciasto."},
+        {"who": "heniek", "text": "Startuję! Mam największy bałagan w gminie. Jak to nie ma takiej kategorii?"},
+        {"who": "leopold", "text": "Leopold, Brzozówka-Zdrój. Wygrałem sześć razy z rzędu. Siódmy puchar już nie mieści się na kominku, więc dobudowałem kominek."},
+        {"who": "krysia", "text": "Kokoszkowo nigdy nie wygrało. Raz dostaliśmy dyplom za dojazd."}
+      ],
+      "goal": {"type": "leagueJoin", "amount": 1, "text": "Zgłoś gospodarstwo do plebiscytu", "hint": "Okno plebiscytu (🏆), przycisk „Zgłaszam gospodarstwo”. Udział nic nie kosztuje i niczym nie grozi."},
+      "outro": [
+        {"who": "waclaw", "text": "Zapisane. Numer startowy siedem. Poprzednie sześć wylało mi się razem z kawą."},
+        {"who": "leopold", "text": "Och, konkurencja! Jak miło. Zawsze lubiłem patrzeć, jak ktoś zajmuje drugie miejsce."}
+      ],
+      "page": "Protokół nr 20. Kokoszkowo staje do plebiscytu. Uchwalono wygrać albo przynajmniej zjeść ciasto przed komisją.",
+      "reward": {"xp": 200, "cash": 100, "text": "100 zł na wpisowe, którego nie było"}
+    },
+    {
+      "id": "zarzadca", "title": "Ktoś, kto wstanie", "icon": "🗝️", "when": {"afterDays": 1}, "opens": "manager",
+      "intro": [
+        {"who": "krysia", "text": "Wczoraj sprzedałam ci drożdże, a dziś zasypiasz mi na ladzie. Masz czoło w cukrze."},
+        {"who": "waclaw", "text": "Gospodarz nie musi wszystkiego robić. Musi wszystko wiedzieć. Ja na przykład nic nie robię i jestem sołtysem."},
+        {"who": "zenon", "text": "Zenon, emerytowany kolejarz. Szukam zajęcia. W domu mówię żonie, że obiad ma cztery minuty opóźnienia, i robi się nerwowo."},
+        {"who": "kalina", "text": "Kalina, po studiach rolniczych. Umiem wszystko oprócz dostania pierwszej pracy, bo wszędzie chcą kogoś po drugiej."},
+        {"who": "sylwia", "if": "sylwiaJoins", "text": "Ja też się zgłaszam. Mam doświadczenie, tabelkę i nikt tu na mnie nie krzyczy przez megafon."}
+      ],
+      "goal": {"type": "managerDays", "amount": 2, "text": "Zatrudnij zarządcę i daj mu przepracować dwa dni", "hint": "Okno zarządcy (🗝️). Wybierz osobę, włącz obowiązki i ustal, ile może wydać. Wieczorem przyjdzie raport, a ty zajmij się tym, co lubisz."},
+      "outro": [
+        {"who": "heniek", "text": "Widzę, że kury nakarmione, pole obsiane, a ty siedzisz na ławce. Jak to się robi? Mam ławkę, brakuje mi reszty."},
+        {"who": "krysia", "text": "Wreszcie wyglądasz jak człowiek. Cukier z czoła też zszedł."}
+      ],
+      "page": "Protokół nr 21. Gospodarstwo ma zarządcę. Gospodarz ma ławkę. Ławka ma nareszcie gospodarza.",
+      "reward": {"xp": 220, "cash": 150, "text": "150 zł na pierwsze dniówki"}
+    },
+    {
+      "id": "komisja", "title": "Próba generalna", "icon": "📋", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "waclaw", "text": "Komisja to trzy osoby: pani od punktów, pan od wąsów i jamnik. Jamnika nie da się przekupić, próbowałem."},
+        {"who": "stefania", "text": "Zrobimy próbę. Ja będę komisją, Walenty będzie jamnikiem."},
+        {"who": "walenty", "text": "Dlaczego ja? Dobrze. Ale wpiszcie, że pod przymusem."}
+      ],
+      "choice": {
+        "text": "Na co stawiamy przed komisją?",
+        "options": [
+          {"id": "shine", "label": "Na porządek", "desc": "Wszystko lśni. Nawet kury wycierają nogi.", "flag": "leagueShine", "rep": 4, "reply": {"who": "stefania", "text": "Przejechałam palcem po grzędzie i palec zrobił się czystszy."}, "effect": "Reputacja +4"},
+          {"id": "taste", "label": "Na poczęstunek", "desc": "Kto je, ten nie zadaje pytań.", "flag": "leagueTaste", "cash": -60, "trust": 4, "reply": {"who": "walenty", "text": "Jako jamnik daję dziesięć punktów. Jako gajowy proszę o dokładkę."}, "effect": "Kosztuje 60 zł, zaufanie każdej z czterech wsi +4"}
+        ]
+      },
+      "goal": {"type": "leaguePoints", "amount": 50, "text": "Zdobądź 50 punktów w tabeli plebiscytu", "hint": "W oknie plebiscytu (🏆) widać, w czym brakuje punktów najwięcej. Najszybciej rosną wyroby, porządek i zaufanie wsi."},
+      "outro": [
+        {"who": "stefania", "text": "Próba wypadła świetnie. Walenty zakopał ołówek w ogródku i nie chce powiedzieć gdzie."},
+        {"who": "waclaw", "text": "Pięćdziesiąt punktów! Tyle Kokoszkowo uzbierało przez ostatnie dwanaście lat. Razem."}
+      ],
+      "page": "Protokół nr 22. Próba udana. Ołówka szukano do zmroku. Jamnik odmówił zeznań i merdał.",
+      "reward": {"xp": 240, "cash": 120, "rep": 2, "text": "120 zł i reputacja +2"}
+    },
+    {
+      "id": "usmiech", "title": "Farma Uśmiech", "icon": "🙂", "when": {"afterDays": 2}, "opens": "smile",
+      "intro": [
+        {"who": "norbert", "text": "Dzień dobry państwu. Centrala też wystawia gospodarstwo. Farma Uśmiech. Otwieramy jutro, trawa już jedzie w rolkach."},
+        {"who": "bolek", "text": "Byłem, widziałem. Krowa z plastiku. Wrzuciłem złotówkę, zamuczała i wydała dwadzieścia groszy reszty."},
+        {"who": "leopold", "text": "To oburzające. Moje kury nie mogą spać. To znaczy śpią, ale z niesmakiem."},
+        {"who": "lucja", "text": "Trawę z rolki proszę omijać. Jeden kuracjusz się położył i zwinęli go razem z trawnikiem."}
+      ],
+      "goal": {"type": "sellMade", "village": "zdroj", "amount": 400, "text": "Pokaż, jak smakuje prawdziwa wieś: sprzedaj wyroby za 400 zł", "hint": "Wieź własne wyroby do wsi sam albo zostaw to zarządcy, obowiązek „Kursy do wsi”. Farma Uśmiech wyrobów nie umie zrobić, umie tylko nakleić etykietę."},
+      "outro": [
+        {"who": "norbert", "text": "Komisja pogłaskała krowę. Krowie odpadło ucho. Jamnik je zakopał. Mam to w raporcie jako „incydent z uchem”."},
+        {"who": "sylwia", "text": "Zadzwonili do mnie z centrali, czy wiem, gdzie kupić prawdziwe ucho. Odłożyłam słuchawkę na półkę. Promocyjną."},
+        {"who": "bolek", "text": "Trawnik zwiędł w sobotę. W niedzielę go odkurzyli i udawali, że to ściernisko."}
+      ],
+      "page": "Protokół nr 23. Ucho krowy odnaleziono obok ołówka Walentego. Obie rzeczy zwrócono właścicielom. Krowa nie dziękowała.",
+      "reward": {"xp": 260, "cash": 150, "mods": [{"param": "homemadePrice", "op": "mul", "value": 1.03}], "text": "150 zł, a wsie płacą za wyroby o 3% więcej"}
+    },
+    {
+      "id": "leopold", "title": "Kury pana Leopolda", "icon": "🎩", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "leopold", "text": "Nie powinienem tego mówić. Zegarek mi stanął i kury od wczoraj nie wiedzą, kiedy jeść. Siedzą i patrzą na mnie. Wszystkie naraz."},
+        {"who": "krysia", "text": "Sześć pucharów, a nikt mu nie powiedział, że kura zegarka nie potrzebuje. Biedny człowiek. I biedne kury."},
+        {"who": "heniek", "text": "To nasz rywal! Nic nie mówmy. Niech kury patrzą dalej."}
+      ],
+      "choice": {
+        "text": "Co robimy z panem Leopoldem?",
+        "options": [
+          {"id": "help", "label": "Pomóż mu", "desc": "Pokaż, że kura je, kiedy widzi człowieka z wiadrem.", "flag": "leopoldFriend", "trust": 5, "reply": {"who": "leopold", "text": "Z wiadrem? Bez zegarka? To działa! Jestem wzruszony. Zapisałbym godzinę, ale nie wiem która."}, "effect": "Zaufanie każdej z czterech wsi +5"},
+          {"id": "trade", "label": "Sprzedaj mu budzik", "desc": "Dziadkowy. Dzwoni, kiedy chce, ale głośno.", "flag": "leopoldClock", "cash": 220, "reply": {"who": "leopold", "text": "Dwieście dwadzieścia? Biorę! Zadzwonił o trzeciej w nocy. Kury zjadły śniadanie i mnie pochwaliły."}, "effect": "220 zł od razu"}
+        ]
+      },
+      "goal": {"type": "glorySteps", "amount": 6, "text": "Zalicz sześć kroków na drogach do potęgi", "hint": "W oknie plebiscytu (🏆) jest zakładka „Drogi do potęgi”. Kroki zaliczają się same, w dowolnej kolejności, a te zrobione wcześniej już się liczą."},
+      "outro": [
+        {"who": "leopold", "text": "Patrzę na państwa gospodarstwo i po raz pierwszy od lat się boję. Cudowne uczucie. Jakbym miał znowu sześćdziesiąt lat."},
+        {"who": "leopold", "if": "leopoldFriend", "text": "Kury pozdrawiają. Zrobiły się serdeczne, odkąd nie pytam ich o godzinę."},
+        {"who": "krysia", "if": "leopoldClock", "text": "Budzik słychać aż u nas. Ale dzięki niemu cała gmina wstaje punktualnie."}
+      ],
+      "page": "Protokół nr 24. Ustalono, że kury nie znają się na zegarku, a pan Leopold na kurach. Jedno i drugie da się polubić.",
+      "reward": {"xp": 280, "cash": 150, "rep": 3, "text": "150 zł i reputacja +3"}
+    },
+    {
+      "id": "gospodarz", "title": "Gospodarz", "icon": "🏆", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "waclaw", "text": "Komisja jedzie. Pani od punktów naostrzyła ołówek, pan od wąsów naostrzył wąsy. Jamnik śpi, ale to taktyka."},
+        {"who": "jozef", "text": "„Kiedyś i Kokoszkowo wygra. Nie dlatego, że będzie największe. Dlatego, że ktoś będzie w nim chciał zostać”."},
+        {"who": "krysia", "text": "To jego ostatnie zdanie z okładki. Trzymałam je dla ciebie. Trochę dlatego, że leży pod nim plama po kawie."},
+        {"who": "heniek", "text": "Ja się wycofuję. To znaczy zostaję na starcie, ale będę kibicował w przeciwną stronę niż zwykle."}
+      ],
+      "goal": {"type": "leagueWin", "amount": 1, "text": "Wygraj przegląd komisji", "hint": "Przegląd jest w ostatni dzień każdej pory roku o 17:00. Liczy się tabela z tej chwili. Nie wyszło? Następna komisja przyjedzie za dziesięć dni, z tym samym jamnikiem."},
+      "outro": [
+        {"who": "waclaw", "text": "Pierwsze miejsce: Kokoszkowo! Przepraszam, przeczytam jeszcze raz, bo lubię. Pierwsze miejsce: Kokoszkowo!"},
+        {"who": "leopold", "text": "Gratuluję. Oddaję miejsce na kominku. Proszę tylko czasem odkurzać."},
+        {"who": "norbert", "text": "Centrala pyta, za ile można kupić to uczucie. Odpisałem, że brak na stanie."},
+        {"who": "heniek", "text": "Jestem gospodarzem z sąsiedztwa zwycięzcy! Drukuję to sobie na czapce."},
+        {"who": "krysia", "text": "Dziadek by nic nie powiedział. Postawiłby czajnik. No to stawiam czajnik."}
+      ],
+      "page": "Ostatnia kartka zeszytu była pusta. Teraz jest na niej jedno zdanie, innym charakterem pisma: „Zostajemy”. Plama po kawie nowa.",
+      "reward": {"xp": 400, "cash": 300, "rep": 5, "mods": [{"param": "regionPrice", "op": "mul", "value": 1.03}], "text": "300 zł, reputacja +5, a wsie płacą za wszystko o 3% więcej"}
     }
   ],
-  "end": "AGROMAX stoi, gdzie stał, ale ludzie znowu kupują u swoich. A na płocie przy gminie ktoś przybił kartkę: „Gmina szuka Gospodarza Roku. Zgłoszenia u sołtysa, bałagan u wszystkich”. O tym opowie następna część gry."
+  "end": "Zeszyt dziadka jest pełny, ale drogi do potęgi stoją otworem i komisja zawsze chętnie wróci na ciasto. A sołtys mówi, że w sąsiedniej gminie też ktoś prowadzi zeszyt. Może kiedyś się spotkacie."
 }

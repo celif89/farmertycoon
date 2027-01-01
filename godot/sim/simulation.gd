@@ -14,6 +14,7 @@ const Bank := preload("res://sim/bank.gd")
 const Region := preload("res://sim/region.gd")
 const Story := preload("res://sim/story.gd")
 const Processing := preload("res://sim/processing.gd")
+const Manager := preload("res://sim/manager.gd")
 
 var state: Dictionary
 var data: Dictionary
@@ -166,6 +167,19 @@ func run_machines() -> void:
 			dispatch(cmd)
 
 
+## Zarządca (etap 7.3): te same polecenia co gracz, przez dispatch. Wynik trafia do raportu dnia.
+func run_manager() -> void:
+	if not state.get("region") is Dictionary:
+		return
+	var mod := GameTime.minute_of_day(state.time.minute, data)
+	for f in state.farms:
+		if J.truthy(f.get("bankrupt")):
+			continue
+		for cmd in Manager.commands(state, data, f, mod):
+			var cash: float = f.cash
+			Manager.after(state, data, f, cmd, dispatch(cmd), cash)
+
+
 # ---- czas ----
 ## Jeden stały krok = 1 minuta gry.
 func step() -> Array:
@@ -175,6 +189,7 @@ func step() -> Array:
 	emit(events)
 	run_helpers()
 	run_machines()
+	run_manager()
 	run_bots()
 	return events
 

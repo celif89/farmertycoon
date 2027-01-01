@@ -19,6 +19,7 @@ const Plants := preload("res://view/models/plants.gd")
 const FarmModels := preload("res://view/models/farm.gd")
 const Processing := preload("res://sim/processing.gd")
 const Agromax := preload("res://sim/agromax.gd")
+const Glory := preload("res://sim/glory.gd")
 
 ## Sklep AGROMAX-u stoi na wolnej łące przy rozstaju dróg (miejsce trzyma też world_layer.gd → _spots).
 const STORE := Vector2(47.0, -20.0)
@@ -66,6 +67,8 @@ var _bale_sig := ""
 var _town_sign: Node3D
 var _billboard: Node3D # tablica AGROMAX-u (fabuła 7.1)
 var _billboard_kind := ""
+var _monument: Node3D = null
+var _monument_kind := -1
 var _store: Node3D # sklep AGROMAX-u (etap 7.2) – od rozdziału „otwarcie” albo gdy konkurent już działa
 var _store_kind := ""
 var _weather: Node3D
@@ -197,6 +200,8 @@ func world_pos(what: String) -> Variant:
 		return _billboard.position + Vector3(0, 4.0, 0)
 	if w == "agromaxStore" and _store != null:
 		return _store.position + Vector3(0, 5.0, 0)
+	if w == "monument" and _monument != null:
+		return _monument.position + Vector3(0, 3.5, 0)
 	if w == "town":
 		return Vector3(_town_sign.position.x, 3.0, _town_sign.position.z)
 	return null
@@ -1269,6 +1274,7 @@ func _sync_billboard(state: Dictionary) -> void:
 		if farm.get("ownerType") == "player" and Agromax.of(farm) != null:
 			want = "open" # sklep działa także bez fabuły
 	_sync_store(state, want == "open")
+	_sync_monument(state)
 	if want == _billboard_kind:
 		return
 	_billboard_kind = want
@@ -1282,6 +1288,26 @@ func _sync_billboard(state: Dictionary) -> void:
 		_billboard.rotation.y = -0.25
 		add_child(_billboard)
 		view.add_pick(_billboard, {"type": "agromax"}, AABB(Vector3(-3.1, 0, -0.5), Vector3(6.2, 5.0, 1.0)))
+
+
+## Pomnik Gospodarza na placu przy targu (etap 7.3): cokół od początku plebiscytu, a każda wygrana droga coś dodaje.
+func _sync_monument(state: Dictionary) -> void:
+	var want := -1
+	for farm in state.farms:
+		if farm.get("ownerType") == "player" and Glory.of(farm) != null:
+			want = farm.glory.roads.size()
+	if want == _monument_kind:
+		return
+	_monument_kind = want
+	if _monument != null:
+		_monument.queue_free()
+		_monument = null
+	if want >= 0:
+		_monument = Models.create("monument", {"level": want})
+		MeshKit.merge_static(_monument)
+		_monument.position = ViewLayout.ground(ViewLayout.MONUMENT.x, ViewLayout.MONUMENT.y)
+		add_child(_monument)
+		view.add_pick(_monument, {"type": "monument"}, AABB(Vector3(-1.5, 0, -1.5), Vector3(3.0, 4.2 if want > 0 else 1.6, 3.0)))
 
 
 ## Wielki sklep przy rozstaju dróg. Baner pokazuje promocję z gazetki, a autobus znika z parkingu w dniu, w którym jedzie po klientów.

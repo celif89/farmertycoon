@@ -101,6 +101,9 @@ Etap 6.3: `bank` (konto, kredyt, wpłaty na cel; HUD 🏦, klawisz X, przycisk w
 Etap 7.1: `workshop {id?}` (stanowiska, przepisy, zapas, automatyka, rozbudowa; HUD 🍲, gdy gracz ma warsztat – świeci, gdy coś gotowe), zakładka `build {tab: "workshops"}`. Wyroby mają jeden wspólny licznik 🏺 w „Dobytku”.
 
 Etap 7.2: `agromax` (bez argumentów; HUD 🏬, gdy AGROMAX działa – świeci, gdy jedzie autobus): gazetka i autobus, karty czterech wsi z degustacją i plakatami, festyn, „Krysia pilnuje”.
+
+Etap 7.3: `league` (`{tab: "table" | "roads"}`; HUD 🏆, klawisz V): tabela plebiscytu, punkty z podpowiedziami, drogi do potęgi; `manager` (HUD 🗝️): kandydaci,
+obowiązki, granice, raport; `league_review` (`{e}` – zdarzenie `leagueReview`/`leagueYear`) i `glory_won` (`{road, all}`) – wyniki, otwierane z kolejki.
 (Zagroda świnki = `building {id}` – jak `barn.js` w JS.)
 
 ## UIRoot – API dla okien i widoku

@@ -42,6 +42,10 @@ Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-program
 - **AGROMAX** (7.2, tylko Godot, opis w `docs/GODOT.md`): `sim/agromax.gd` + `agromax.json` (`agroTasting`, `agroPosters`, `agroFest`, `setAgroWatch`), stan `farm.region.agro`,
   okno `agromax`, sklep `view/models/agromax.gd`. Klienci wsi 0–100 zmieniają tylko ceny zwykłych towarów we wsiach – nigdy wyrobów, umów, targu i skupu.
   Każdy ruch AGROMAX-u jest zapowiedziany i da się na niego odpowiedzieć; „Krysia pilnuje” = automatyzacja. Cele fabuły `agroOwn`, `agroStop`, `agroTasting`, `agroFest`.
+- **Potęga** (7.3, tylko Godot, opis w `docs/GODOT.md`): `potega.json` + `sim/league.gd` (plebiscyt „Gospodarz Roku”, `joinLeague`, `farm.league`), `sim/manager.gd`
+  (zarządca: `hireManager`, `fireManager`, `setManager`, działa tylko przez `dispatch` z `byManager`, nigdy nie robi długu), `sim/glory.gd` (cztery drogi = warunki zwycięstwa,
+  gra toczy się dalej). Okna `league`, `manager`, `league_review`, `glory_won`, pomnik `view/models/monument.gd`. Nowa powtarzalna czynność = także obowiązek zarządcy.
+  Cele fabuły `leagueJoin`, `leaguePoints`, `leagueWin`, `managerDays`, `glorySteps`.
 - **Płynność** (opis w `docs/GODOT.md`): przewijanie w oknach tylko `SCROLL_MODE_RESERVE` (AUTO zawieszało grę), nic ciężkiego co klatkę, autozapis po kawałku;
   po zmianach okien `tests/tools/ui_fuzz.gd`, po zmianach widoku `tests/tools/perf.gd -- big=1`.
 - **Powierzchnie**: rodzaj w alfie koloru – `Pal.tiles/planks/boards/plaster/brick`, wzór w `toy.gdshader`; łąka, drogi, trawa: osobne shadery w `view/world_parts`
@@ -293,7 +297,7 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
 7. Potęga (tylko Godot, publikowane po kawałku):
    **7.1 warsztaty i własne wyroby** ✅ – kuchnia przetworów, piekarnia i serowarnia, 18 wyrobów, „Powtarzaj” i budzik z wózkiem, 6 rozdziałów o otwarciu AGROMAX-u.
    **7.2 AGROMAX** ✅ – wielki sklep przy rozstaju dróg podbiera klientów wsiom (gazetka, darmowy autobus), degustacje, plakaty, festyn, Krysia pilnuje, 6 rozdziałów z dyrektorem Norbertem.
-   **7.3 potęga** – ranking gospodarzy, zarządca, warunki zwycięstwa.
+   **7.3 potęga** ✅ – plebiscyt „Gospodarz Roku” z komisją co porę roku, zarządca z obowiązkami i raportem, cztery drogi do potęgi (zwycięstwa), pomnik, 6 rozdziałów finału.
 8. Multiplayer i wydanie.
 
 Nie implementuj rzeczy z przyszłych etapów „przy okazji” – ale projektuj tak, by łatwo je dodać.

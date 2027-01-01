@@ -7,6 +7,9 @@ extends RefCounted
 const BranchActions := preload("res://ui/branch_actions.gd")
 const Story := preload("res://sim/story.gd")
 const Agromax := preload("res://sim/agromax.gd")
+const League := preload("res://sim/league.gd")
+const Glory := preload("res://sim/glory.gd")
+const Manager := preload("res://sim/manager.gd")
 
 ## Ważne zdarzenia gracza: przerywają „Przewiń do…” i zwalniają grę do ×1 (main.js → IMPORTANT).
 const IMPORTANT := {
@@ -15,6 +18,7 @@ const IMPORTANT := {
 	"tractorBroken": "ciągnik się zepsuł", "calfBorn": "urodziło się cielę", "pigletsBorn": "urodziły się prosięta",
 	"helperQuit": "pomocnik odchodzi", "weatherDamage": "szkody w uprawach", "cropLost": "uprawa zmarzła",
 	"scenarioEnded": "koniec scenariusza", "storyTalk": "ktoś chce z tobą porozmawiać",
+	"leagueReview": "była komisja", "leagueYear": "koniec plebiscytu", "gloryWon": "zwycięstwo!",
 }
 
 ## Zdarzenia z decyzją gracza – czekają w „Na dziś” (🔔 Sprawy do załatwienia).
@@ -23,6 +27,7 @@ const PENDING_DEFS := ["disease", "wholesaler", "festival", "roofHen", "collecto
 
 var ui: Node
 var _rng := RandomNumberGenerator.new()
+var _mute := false # drobna robota zarządcy (etap 7.3) – mówi o niej raport, nie dymki
 
 
 func _init(root: Node) -> void:
@@ -48,7 +53,8 @@ func _owner(fid: Variant) -> String:
 
 
 func _toast(text: String, kind: String = "info", ms: int = 3600, quiet: bool = false) -> void:
-	ui.toast(text, kind, ms, quiet)
+	if not _mute:
+		ui.toast(text, kind, ms, quiet)
 
 
 func _center(dy: float = 0.0) -> Vector2:
@@ -192,8 +198,8 @@ func open_branch(kind: String) -> void:
 			ui.open_panel("stand")
 		"workshop":
 			ui.toggle_panel("workshop")
-		"agromax":
-			ui.toggle_panel("agromax")
+		"agromax", "league", "manager":
+			ui.toggle_panel(kind)
 		"holding":
 			ui.open_panel("holding")
 
@@ -300,6 +306,8 @@ func world_click(info: Dictionary) -> void:
 				ui.open_panel("agromax")
 			else:
 				_toast("🪧 AGROMAX. Wielkie litery, a kury i tak nie umieją czytać.")
+		"monument":
+			ui.open_panel("league", {"tab": "roads"})
 		"regionTrip":
 			ui.open_panel("region", {"village": info.get("village", "")})
 		"milkCans":
@@ -316,6 +324,7 @@ func handle(e: Dictionary) -> void:
 	var fid: Variant = e.get("farmId")
 	var mine: bool = fid == null or fid == pid
 	var t: String = e.get("type", "")
+	_mute = J.truthy(e.get("byManager")) and not IMPORTANT.has(t)
 	branch_event(e)
 	if mine and IMPORTANT.has(t):
 		ui.attention(IMPORTANT[t])
@@ -326,6 +335,11 @@ func handle(e: Dictionary) -> void:
 	if not Game.skip.is_empty() and t == "broodHatched" and mine and Game.skip.get("kind") != "hatch":
 		Game.stop_skip("pisklęta się wykluły")
 	_handle_main(e, t, mine, pid)
+	_mute = false
+
+
+func has_league() -> bool:
+	return Game.sim != null and League.of(_player()) != null
 
 
 func _fly_cash(total: float, from: Vector2, coins: int, burst: float = 40.0) -> void:
@@ -762,6 +776,38 @@ func _handle_main(e: Dictionary, t: String, mine: bool, pid: String) -> void:
 				var tool: Variant = d.machines.tools.get(item)
 				var nm: String = tool.name if tool is Dictionary else (d.machines.tractors.old.name if item == "tractor" else d.machines.tractors.new.name)
 				_toast("🚜 Kupiono: %s!" % nm, "good", 4000)
+		"leagueOpen":
+			if mine:
+				_toast("🏆 Gmina szuka Gospodarza Roku! Tabela i zgłoszenia pod przyciskiem 🏆.", "good", 6000)
+		"leagueJoined":
+			if mine:
+				_fx().call("confetti", 40)
+				_toast("📝 Zgłoszenie przyjęte. Na razie %d. miejsce. Komisja przyjeżdża w ostatni dzień każdej pory roku." % int(e.place), "good", 6000)
+		"leagueReview", "leagueYear":
+			if mine:
+				ui.enqueue_panel("league_review", {"e": e}, "", func() -> bool: return true)
+		"gloryStep":
+			if mine:
+				var st: Dictionary = J.find(Glory.road_def(d, e.road).steps, func(x: Dictionary) -> bool: return x.id == e.step)
+				_toast("🛤️ Krok do potęgi: %s!" % st.text, "good", 5000)
+		"gloryWon":
+			if mine:
+				ui.enqueue_panel("glory_won", {"road": e.road, "all": e.all}, "", func() -> bool: return Glory.of(_player()) != null)
+		"managerOpen":
+			if mine:
+				_toast("🗝️ Możesz zatrudnić zarządcę, który przejmie codzienną robotę. Szukaj przycisku 🗝️.", "good", 6000)
+		"managerHired":
+			if mine:
+				_toast("🗝️ %s zaczyna od zaraz. Kury już stoją na baczność." % Manager.person(d, _player()).name, "good", 4500)
+		"managerFired":
+			if mine:
+				_toast("👋 Zarządca oddał klucze i zjadł pożegnalny rosół. Codzienna robota wraca do ciebie.", "info", 4500)
+		"managerUnpaid":
+			if mine:
+				_toast("🗝️ Zabrakło %s na dniówkę. Zarządca poczeka, aż w kasie coś będzie." % UITexts.zl(e.wage), "warn", 6000)
+		"managerReport":
+			if mine:
+				_toast("🗝️ Raport zarządcy: zarobione %s, wydane %s." % [UITexts.zl(e.report.earned), UITexts.zl(e.report.spent)], "info", 4000, true)
 		"agroOpen":
 			if mine:
 				_toast("🏬 AGROMAX rusza po klientów! Kto gdzie kupuje, zobaczysz pod przyciskiem 🏬.", "warn", 6000)

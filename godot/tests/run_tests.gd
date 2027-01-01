@@ -7,6 +7,15 @@ extends SceneTree
 var exit_code := 1
 
 
+## Błąd skryptu przerywa test po cichu, więc bez tego taki test „przechodził”. Teraz każdy błąd to nieudany test.
+class ErrCatcher extends Logger:
+	var errors: Array[String] = []
+
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_SCRIPT:
+			errors.append("%s @ %s:%d" % [rationale if rationale != "" else code, file.get_file(), line])
+
+
 func _initialize() -> void:
 	# Cała praca w osobnej funkcji: błąd skryptu przerywa tylko ją, a quit() i tak się wykona
 	# (inaczej Godot bez okna „wisi” po błędzie). _initialize (nie _init): autoload Game już jest – testy interfejsu go używają.
@@ -31,6 +40,8 @@ func _run() -> void:
 	var total := 0
 	var failed := 0
 	var t0 := Time.get_ticks_msec()
+	var catcher := ErrCatcher.new()
+	OS.add_logger(catcher)
 	for f in files:
 		var script: GDScript = load("res://tests/" + f)
 		if script == null or not script.can_instantiate():
@@ -46,7 +57,10 @@ func _run() -> void:
 			inst.current = f.get_file().get_basename() + "." + name
 			var before := inst.failures.size()
 			var t := Time.get_ticks_msec()
+			catcher.errors.clear()
 			inst.call(name)
+			for e in catcher.errors:
+				inst.failures.append("%s: błąd skryptu: %s" % [inst.current, e])
 			var ms := Time.get_ticks_msec() - t
 			if inst.failures.size() > before:
 				failed += 1

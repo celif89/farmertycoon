@@ -81,6 +81,13 @@ func build(b: VBoxContainer) -> void:
 		["🏬 AGROMAX: promocja i autobus", func() -> void: DH.agromax_ready(ui)],
 		["🏬 Klienci AGROMAX-u +20", func() -> void: DH.agromax_share(ui, 20.0)],
 		["🏬 Klienci AGROMAX-u −20", func() -> void: DH.agromax_share(ui, -20.0)],
+		["🏆 Plebiscyt i zarządca", func() -> void: DH.potega_ready(ui)],
+		["📋 Przewiń do komisji", func() -> void:
+			close()
+			DH.potega_review(ui)],
+		["🛤️ Wygraj drogę do potęgi", func() -> void:
+			close()
+			DH.potega_win(ui)],
 		["🚐 Wszystkie pojazdy, kursy wracają", func() -> void: DH.region_ready(ui)],
 	])
 	var s4 := section("🎲 Zdarzenia")

@@ -10,6 +10,8 @@ extends RefCounted
 ## Zdarzenia: storyTalk { chapter, phase }, storyGoal, storyChapterDone { chapter, … }.
 
 const Region := preload("res://sim/region.gd")
+const Deals := preload("res://sim/deals.gd")
+const Contracts := preload("res://sim/contracts.gd")
 const TICK_MIN := 10.0
 
 
@@ -74,10 +76,17 @@ static func line(data: Dictionary, l: Dictionary) -> Dictionary:
 # ---------- cel ----------
 
 ## Licznik celu od początku gry (postęp = licznik − base).
-static func _counter(farm: Dictionary, goal: Dictionary) -> float:
+static func _counter(data: Dictionary, farm: Dictionary, goal: Dictionary) -> float:
 	var R: Dictionary = farm.region
-	if goal.type == "trip":
-		return J.nz(R.visits.get(goal.village), 0.0)
+	match goal.type:
+		"trip":
+			return J.nz(R.visits.get(goal.village), 0.0)
+		"contract":
+			return J.nz(R.done.get(goal.village), 0.0)
+		"trust":
+			return Deals.trust(farm, goal.village)
+		"trustAll":
+			return float(data.region.order.filter(func(v): return Deals.trust(farm, v) + 1e-6 >= float(goal.min)).size())
 	if goal.has("cats"):
 		var s := 0.0
 		for c in goal.cats:
@@ -86,14 +95,39 @@ static func _counter(farm: Dictionary, goal: Dictionary) -> float:
 	return J.nz(R.sold.get(goal.village), 0.0)
 
 
-## Postęp bieżącego celu: { text, hint, value, target } albo null (nie ma teraz celu).
+## Cele o zaufaniu liczą stan, a nie przyrost od początku rozdziału.
+static func _absolute(goal: Dictionary) -> bool:
+	return goal.type == "trust" or goal.type == "trustAll"
+
+
+static func _target(data: Dictionary, goal: Dictionary) -> float:
+	match goal.type:
+		"trust":
+			return float(goal.min)
+		"trustAll":
+			return float(data.region.order.size())
+	return float(J.nz(goal.get("amount"), 1.0))
+
+
+## Wieś, którą warto pokazać na mapie: z celu, a przy celu „wszystkie wsie” – pierwsza, której jeszcze brakuje zaufania.
+static func goal_village(data: Dictionary, farm: Dictionary, goal: Dictionary) -> String:
+	if goal.has("village"):
+		return goal.village
+	for v in data.region.order:
+		if Deals.trust(farm, v) + 1e-6 < float(goal.min):
+			return v
+	return data.region.order[0]
+
+
+## Postęp bieżącego celu: { type, text, hint, village, money, value, target } albo null (nie ma teraz celu).
 static func goal_progress(data: Dictionary, farm: Dictionary) -> Variant:
 	var S: Variant = running(farm)
 	if S == null or S.phase != "goal":
 		return null
 	var g: Dictionary = chapter_def(data, S.chapter).goal
-	var target: float = J.nz(g.get("amount"), 1.0)
-	return {"text": g.text, "hint": g.get("hint", ""), "village": g.village, "money": g.type == "sell", "value": clampf(_counter(farm, g) - S.base, 0.0, target), "target": target}
+	var target := _target(data, g)
+	return {"type": g.type, "text": g.text, "hint": g.get("hint", ""), "village": goal_village(data, farm, g), "money": g.type == "sell",
+		"value": clampf(_counter(data, farm, g) - float(S.base), 0.0, target), "target": target}
 
 
 # ---------- czas ----------
@@ -113,6 +147,8 @@ static func story_minute(state: Dictionary, data: Dictionary, events: Array) -> 
 			if p.value + 1e-6 >= p.target:
 				S.phase = "outro"
 				events.append({"type": "storyTalk", "farmId": farm.id, "chapter": S.chapter, "phase": "outro"})
+			elif p.type == "contract":
+				Contracts.ensure_offer(state, data, farm, p.village, events)
 
 
 static func _ready(state: Dictionary, data: Dictionary, farm: Dictionary, S: Dictionary) -> bool:
@@ -161,7 +197,9 @@ static func cmd_next(state: Dictionary, data: Dictionary, farm: Dictionary, cmd:
 			S.flags[o.flag] = true
 			S.choices[ch.id] = o.id
 		S.phase = "goal"
-		S.base = _counter(farm, ch.goal)
+		S.base = 0.0 if _absolute(ch.goal) else _counter(data, farm, ch.goal)
+		if ch.goal.type == "contract":
+			Contracts.ensure_offer(state, data, farm, ch.goal.village, events)
 		events.append({"type": "storyGoal", "farmId": farm.id, "chapter": ch.id, "text": ch.goal.text})
 		return {"ok": true, "events": events}
 	var gift := _reward(state, data, farm, ch.reward, events)

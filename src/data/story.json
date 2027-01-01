@@ -1,5 +1,5 @@
 {
-  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
+  "_opis": "Etap 6.1 (tylko Godot): fabuła „Zeszyt dziadka”. Rozdział: when (level – od którego poziomu, afterDays – ile dni po poprzednim), intro (rozmowa), choice (wybór na końcu rozmowy: flag, cash, rep, mods), goal (type: trip – kurs do wsi; sell – sprzedaj we wsi za kwotę, opcjonalnie tylko kategorie cats; etap 6.2: contract – dotrzymaj umowy z wsią, propozycja czeka na pewno; trust – zaufanie wsi min; trustAll – zaufanie min we wszystkich wsiach), outro (rozmowa po celu), reward (cash, xp, rep, mods, item, hen), page (kartka z zeszytu). Kwestie z if / ifNot pokazują się tylko przy danej decyzji (flag). mods: { param, op, value } jak w umiejętnościach. Teksty nie zakładają płci gracza.",
   "title": "Zeszyt dziadka",
   "people": {
     "krysia": { "name": "Krysia", "icon": "👵", "role": "sklep w Kokoszkowie" },
@@ -8,6 +8,7 @@
     "stefania": { "name": "Stefania", "icon": "👒", "role": "Koło Gospodyń w Malowankach" },
     "walenty": { "name": "Walenty", "icon": "🎩", "role": "gajowy z Dębiny" },
     "lucja": { "name": "Doktor Łucja", "icon": "👩‍⚕️", "role": "uzdrowisko w Brzozówce" },
+    "dariusz": { "name": "Pan Dariusz", "icon": "💼", "role": "AGROMAX" },
     "jozef": { "name": "Dziadek Józef", "icon": "📖", "role": "z zeszytu" }
   },
   "chapters": [
@@ -122,7 +123,111 @@
       ],
       "page": "Umowa Spółki Pięciu Wsi. Podpisali: Bolesław, Stefania, Walenty, Łucja. Na dole puste miejsce i dopisek: „Podpiszę, jak będę pewien, że ktoś to po mnie pociągnie”.",
       "reward": { "xp": 120, "cash": 100, "rep": 5, "mods": [{ "param": "regionPrice", "op": "mul", "value": 1.04 }], "text": "Wszystkie sąsiednie wsie płacą ci o 4% więcej, 100 zł i reputacja +5" }
+    },
+    {
+      "id": "podpis", "title": "Puste miejsce", "icon": "📜", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "krysia", "text": "Umowa Spółki leży u mnie na ladzie, między serem a gazetą. Cztery podpisy i dziura. Wszyscy pytają, kiedy ją zapełnisz."},
+        {"who": "bolek", "text": "Nie poganiaj, Krysiu. Józef raz podpisał coś bez czytania i przez rok mieliśmy w młynie akordeonistę."},
+        {"who": "bolek", "text": "Zróbmy próbę. Zwykła umowa na dostawy: ty wozisz, my płacimy stałą cenę. Jak wyjdzie, pogadamy o tej dużej."}
+      ],
+      "goal": {"type": "contract", "village": "mlynary", "text": "Podpisz i dotrzymaj umowy z Młynarami", "hint": "W oknie okolicy (🗺️) wybierz Młynary i zajrzyj do propozycji umowy. Towar wysyłasz zwykłym kursem. Możesz też dowieźć wszystko wcześniej."},
+      "outro": [
+        {"who": "bolek", "text": "Dostawa na czas, sztuki się zgadzają, a ja nie mam na co narzekać. Nie wiem, co zrobić z wieczorem."},
+        {"who": "krysia", "text": "To ja zapisuję: próba udana. Ktoś musi prowadzić protokół, a ja mam ładne pismo."}
+      ],
+      "page": "Protokół nr 1. Obecni: Bolesław, Krysia, kot. Umowa próbna dotrzymana. Bolesław złożył wniosek o placek. Przyjęto jednogłośnie, kot wstrzymał się od głosu.",
+      "reward": {"xp": 80, "mods": [{"param": "contractPrice", "op": "mul", "value": 1.03}], "text": "Stałe ceny w nowych umowach wyższe o 3%"}
+    },
+    {
+      "id": "garnitur", "title": "Za czyste buty", "icon": "💼", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "dariusz", "text": "Dzień dobry! Dariusz, AGROMAX. Piękna wieś. Taka… nietknięta logistyką."},
+        {"who": "dariusz", "text": "Kupimy wszystko, co tu rośnie i gdacze. Dziś zaliczka do ręki, jutro nasze warunki. Drobnym drukiem, żeby nie zajmowały miejsca."},
+        {"who": "krysia", "text": "Powiedziałam mu, że za stodołą jest ładny widok. Jest tam błoto. Masz minutę, żeby się zastanowić."}
+      ],
+      "choice": {
+        "text": "Co z zaliczką?",
+        "options": [
+          {"id": "take", "label": "Weź zaliczkę", "desc": "Pieniądze nie śmierdzą. Najwyżej trochę.", "cash": 150, "rep": -3, "flag": "agroDeal", "reply": {"who": "dariusz", "text": "Wspaniale! Nasz dział uśmiechów będzie zachwycony. Mamy taki dział."}, "mods": [{"param": "trustGain", "op": "mul", "value": 0.85}], "effect": "150 zł od razu, reputacja −3, zaufanie wsi rośnie o 15% wolniej"},
+          {"id": "refuse", "label": "Odpraw gościa", "desc": "Spółka Pięciu Wsi ma już dość wspólników.", "rep": 3, "flag": "agroNo", "reply": {"who": "dariusz", "text": "Rozumiem. Zostawię wizytówkę. I lewy but, bo nie chce wyjść z błota."}, "mods": [{"param": "trustGain", "op": "mul", "value": 1.15}], "effect": "Reputacja +3, zaufanie wsi rośnie o 15% szybciej"}
+        ]
+      },
+      "goal": {"type": "trust", "village": "malowanki", "min": 40, "text": "Zdobądź zaufanie Malowanek", "hint": "Chodzi o próg „Mile widziany gość”. Zaufanie rośnie od kursów z towarem, od umów i wtedy, gdy przywieziesz coś, czego wsi brakuje."},
+      "outro": [
+        {"who": "stefania", "if": "agroDeal", "text": "Słyszałam o zaliczce. Józef też raz wziął pieniądze od obcego. Oddał z nawiązką i przez tydzień nie dostał placka."},
+        {"who": "stefania", "if": "agroNo", "text": "But wisi u nas w świetlicy, na honorowym miejscu. Dzieci robią sobie przy nim zdjęcia."},
+        {"who": "stefania", "text": "Ten Dariusz był i u nas. Obiecywał festyn z dmuchanym kombajnem. Zrobiliśmy głosowanie: kombajn czy placek. No i wiadomo."}
+      ],
+      "page": "Protokół nr 2. Pan z AGROMAX-u poprosił o głos. Głosu udzielono kurze Stefanii. Mówiła krócej i bardziej na temat.",
+      "reward": {"xp": 90, "mods": [{"param": "regionBuy:malowanki", "op": "mul", "value": 0.85}], "text": "Zakupy w Malowankach tańsze o 15%"}
+    },
+    {
+      "id": "brytfanna", "title": "Sprawa brytfanny", "icon": "🥘", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "bolek", "text": "Ja ze Stefanią w jednej Spółce? Najpierw brytfanna. Pożyczyła ją na chrzciny. Dziecko ma już prawo jazdy."},
+        {"who": "stefania", "text": "Jaka brytfanna? A, ta. Ona jest teraz zasłużona. Upiekła sto czterdzieści pasztetów i jeden tort, przez pomyłkę."}
+      ],
+      "choice": {
+        "text": "Jak ich pogodzisz?",
+        "options": [
+          {"id": "new", "label": "Kup nową brytfannę", "desc": "35 zł i Bolesław nie ma już argumentu.", "cash": -35, "rep": 2, "flag": "panNew", "reply": {"who": "bolek", "text": "Nowa. Błyszczy się. Żona kazała ją powiesić, a nie używać. No dobrze, zgoda."}, "mods": [{"param": "regionPrice:mlynary", "op": "mul", "value": 1.05}], "effect": "Reputacja +2, Młynary płacą ci o 5% więcej"},
+          {"id": "dinner", "label": "Zaproś oboje na kolację", "desc": "Przy jednym stole trudniej się gniewać.", "flag": "panDinner", "reply": {"who": "stefania", "text": "Może być. Ale on siedzi na jednym końcu stołu, ja na drugim, a brytfanna pośrodku. Jako świadek."}, "mods": [{"param": "regionPrice:malowanki", "op": "mul", "value": 1.05}], "effect": "Malowanki płacą ci o 5% więcej"}
+        ]
+      },
+      "goal": {"type": "contract", "village": "malowanki", "text": "Podpisz i dotrzymaj umowy z Malowankami", "hint": "Propozycja czeka w oknie okolicy (🗺️). Przy podpisie wybierasz wielkość dostaw, mniejsza też się liczy."},
+      "outro": [
+        {"who": "stefania", "if": "panNew", "text": "Bolek przyszedł i powiedział, żebym tę starą sobie zatrzymała. Na piśmie! Oprawię i powieszę nad kuchnią."},
+        {"who": "stefania", "if": "panDinner", "text": "Siedzieliśmy do północy. Stół ma trzy metry, a pod koniec wystarczył nam jeden róg."},
+        {"who": "bolek", "text": "Jestem za Spółką. Tylko niech ktoś zapisze wyraźnie: pasztet po połowie."}
+      ],
+      "page": "Protokół nr 3. Pod dnem brytfanny, za papierem do pieczenia, znaleziono kartkę Józefa: „Stefka, oddaj to Bolkowi, zanim przeżyje was oboje”.",
+      "reward": {"xp": 90, "cash": 60, "text": "Pasztet i 60 zł na drogę"}
+    },
+    {
+      "id": "szlaban", "title": "Szlaban w lesie", "icon": "🌲", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "walenty", "text": "Ktoś postawił mi szlaban na leśnej drodze. Z tabliczką: „Teren inwestycji AGROMAX”. W lesie! Łosie są oburzone."},
+        {"who": "walenty", "text": "Szlaban zdjąłem, służy za ławkę. Ale ludzie się martwią, że jak nie podpiszą z tamtymi, to nikt tu więcej nie przyjedzie. Pokaż im, że przyjedziesz."}
+      ],
+      "goal": {"type": "sell", "village": "debina", "amount": 350, "text": "Sprzedaj w Dębinie towar za 350 zł", "hint": "Może być na wiele razy. Warzywa, ziemniaki i mleko idą tu najlepiej, a umowa z Dębiną też się liczy."},
+      "outro": [
+        {"who": "walenty", "text": "Ruch jak na odpuście. Dwa auta w jednym tygodniu, a jedno to nie byłem ja."},
+        {"who": "walenty", "text": "Spotkałem ich geodetę, mierzył mrowisko. Przy herbacie powiedział, że AGROMAX wypytuje w banku o stare długi w okolicy. Jakie długi, pytam. A on, że na papierze wszystko jest."}
+      ],
+      "page": "Protokół nr 4. Walenty zgłosił łosia na członka wspierającego. Łucja zapytała o składki. Ustalono, że łoś płaci obecnością.",
+      "reward": {"xp": 100, "mods": [{"param": "regionPrice:debina", "op": "mul", "value": 1.05}], "text": "Dębina płaci ci o 5% więcej"}
+    },
+    {
+      "id": "przetarg", "title": "Przetarg na śniadanie", "icon": "🥚", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "lucja", "text": "Uzdrowisko szuka stałego dostawcy do kuchni. Zgłosił się AGROMAX i jeden pan, który pomylił drzwi."},
+        {"who": "lucja", "text": "AGROMAX proponuje jajka w proszku, dżem w wiadrach i pokaz na osiemdziesiąt slajdów. Pan spod siódemki zasnął przy trzecim. Bardzo proszę o ofertę z prawdziwym jedzeniem."}
+      ],
+      "goal": {"type": "contract", "village": "zdroj", "text": "Podpisz i dotrzymaj umowy z Brzozówką-Zdrojem", "hint": "Propozycja czeka w oknie okolicy (🗺️). To dwadzieścia kilometrów, więc ruszaj rano albo ustaw stały kurs."},
+      "outro": [
+        {"who": "lucja", "text": "Kuracjusze głosowali łyżeczkami. Prawdziwe śniadanie wygrało czterdzieści jeden do zera."},
+        {"who": "dariusz", "text": "Gratuluję. Naprawdę. A czy… zostało jeszcze trochę? Od poniedziałku jestem tylko na proszku."}
+      ],
+      "page": "Protokół nr 5. Pan Dariusz zjadł trzy dokładki i poprosił, żeby tego nie zapisywać. Prośbę odrzucono.",
+      "reward": {"xp": 120, "cash": 120, "rep": 4, "text": "120 zł i reputacja +4"}
+    },
+    {
+      "id": "most", "title": "Pięcioro na moście", "icon": "🤝", "when": {"afterDays": 1},
+      "intro": [
+        {"who": "krysia", "text": "Łucja mówi, że jest pewna, że to pociągniesz. A ona nie jest pewna nawet pogody."},
+        {"who": "bolek", "text": "Spotkajmy się na moście, tam gdzie za pierwszym razem. Tylko niech każda wieś przyjdzie z własnej woli. Jak zaufają ci wszystkie cztery, to znaczy, że Spółka już działa. Papier po prostu nie nadąża."}
+      ],
+      "goal": {"type": "trustAll", "min": 40, "text": "Zdobądź zaufanie wszystkich czterech wsi", "hint": "W każdej potrzebny jest próg „Mile widziany gość”. Na mapie przy każdej wsi widać, ile już masz."},
+      "outro": [
+        {"who": "walenty", "text": "Przyszedłem pierwszy. Nie żeby mi zależało. Łoś chciał."},
+        {"who": "stefania", "text": "Długopis jest, placek jest, most stoi. Podpisuj, zanim Bolek zacznie przemawiać."},
+        {"who": "lucja", "text": "Gotowe, pięć podpisów. Józef byłby wzruszony i mówiłby, że to od cebuli."},
+        {"who": "krysia", "text": "A tu masz list. Z banku, na nazwisko Józefa. Listonosz przynosi go co roku i co roku nikt nie otwiera."}
+      ],
+      "page": "Umowa Spółki Pięciu Wsi, na odwrocie, ręką Józefa: „Jeśli to czytasz, to podpis już jest. Wiedziałem. Tylko im nie mów, bo będzie im głupio, że tyle to trwało”.",
+      "reward": {"xp": 180, "cash": 200, "mods": [{"param": "regionPrice", "op": "mul", "value": 1.04}, {"param": "contractPrice", "op": "mul", "value": 1.05}], "text": "Spółka działa: wsie płacą o 4% więcej, nowe umowy o 5% więcej, do tego 200 zł"}
     }
   ],
-  "end": "Zeszyt jest cały. Zostało puste miejsce na podpis pod umową Spółki Pięciu Wsi i wizytówka AGROMAX-u. Ciąg dalszy nastąpi w następnej części gry."
+  "end": "Spółka Pięciu Wsi ma pięć podpisów. Na stole leży nieotwarty list z banku na nazwisko dziadka. Ciąg dalszy nastąpi w następnej części gry."
 }

@@ -12,6 +12,9 @@ const ERRORS := {
 	"noStorageRoom": "Tyle nie zmieści się w twoich magazynach.",
 	"tripEmpty": "Pojazd jest pusty – zapakuj coś na sprzedaż albo wybierz zakupy.",
 	"tripTooHeavy": "Za ciężko! Zdejmij trochę towaru albo weź większy pojazd.",
+	"noOffer": "Tej propozycji już nie ma.",
+	"noContract": "Nie masz umowy z tą wsią.",
+	"contractActive": "Z tą wsią masz już umowę. Najpierw dokończ tamtą.",
 	"routeEmpty": "Wybierz dni i co najmniej jeden towar na stały kurs.",
 	"noTalk": "Teraz nikt nie czeka na rozmowę.",
 	"needChoice": "Najpierw wybierz odpowiedź.",
@@ -215,6 +218,23 @@ static func n_hens(n: float) -> String:
 
 static func n_days(n: float) -> String:
 	return "%s %s" % [J.str(n), plural(n, "dzień", "dni", "dni")]
+
+
+## Termin: „dziś”, „jutro”, „za 3 dni” (left – ile dni zostało).
+static func due_text(left: float) -> String:
+	return "dziś" if left <= 0.0 else ("jutro" if left <= 1.0 else "za %s" % n_days(left))
+
+
+## Postęp celu z zeszytu (Story.goal_progress).
+static func goal_text(g: Dictionary) -> String:
+	match g.type:
+		"sell":
+			return "%s z %s" % [zl(g.value), zl(g.target)]
+		"trust":
+			return "Zaufanie: %d z %d" % [floori(g.value), int(g.target)]
+		"trustAll":
+			return "Ufają ci wsie: %d z %d" % [int(g.value), int(g.target)]
+	return "Jeszcze nie" if g.value < g.target else "Zrobione"
 
 
 static func n_portions(n: float) -> String:

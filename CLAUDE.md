@@ -32,6 +32,8 @@ Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-program
   `sim/story.gd` + `story.json` („Zeszyt dziadka”: rozdziały, wybory, nagrody przez `farm.mods`; `storyNext`, `setStory`). Działa tylko po
   `Simulation.enable_region()` (robi to `Game`) – parity, raport balansu i scenariusze bez niej. Okna `region`, `story`, `story_talk`, widok `trips_layer.gd`.
   Zasady fabuły: krótkie rozmowy z humorem, bez presji czasu, płeć gracza nieznana (formy neutralne), każdy rozdział pokazuje coś z rozgrywki, da się wyłączyć.
+- **Zaufanie i umowy** (6.2, tylko Godot, opis w `docs/GODOT.md`): `sim/deals.gd` (zaufanie wsi 0–100, progi, rozliczanie dostaw), `sim/contracts.gd`
+  (`signContract`, `declineOffer`, `cancelContract`), liczby w `region.json → trust, contract`; stały kurs sam wozi dostawy z umowy. Cele fabuły `contract`, `trust`, `trustAll`.
 - **Płynność** (opis w `docs/GODOT.md`): przewijanie w oknach tylko `SCROLL_MODE_RESERVE` (AUTO zawieszało grę), nic ciężkiego co klatkę, autozapis po kawałku;
   po zmianach okien `tests/tools/ui_fuzz.gd`, po zmianach widoku `tests/tools/perf.gd -- big=1`.
 - **Powierzchnie**: rodzaj w alfie koloru – `Pal.tiles/planks/boards/plaster/brick`, wzór w `toy.gdshader`; łąka, drogi, trawa: osobne shadery w `view/world_parts`
@@ -278,7 +280,8 @@ Menu: jakość grafiki (`setQuality`), wielkość interfejsu (`--ui-scale`, CSS 
    **6b.2 wygoda i płynność** ✅ – naprawione zawieszanie po zmianie rozmiaru okna, obrót kółkiem myszy, dobytek na pasku, przestawianie i usuwanie budowli.
 6. Region i fabuła „Spadek po dziadku” (tylko Godot, publikowane po kawałku):
    **6.1 okolica i zeszyt dziadka** ✅ – mapa 4 wsi z własnymi cenami, rower/wóz/busik, zakupy w drodze powrotnej, stały kurs z woźnicą, 6 rozdziałów fabuły.
-   **6.2** kontrakty i reputacja w regionie + dalszy ciąg fabuły. **6.3** bank i kredyt + dalszy ciąg fabuły.
+   **6.2 umowy i zaufanie** ✅ – zaufanie czterech wsi z progami i premiami, umowy na dostawy, 6 rozdziałów o Spółce Pięciu Wsi (AGROMAX, list z banku).
+   **6.3** bank i kredyt + dalszy ciąg fabuły.
 7. Potęga – pracownicy, maszyny, przetwórstwo, ranking gospodarzy, warunki zwycięstwa.
 8. Multiplayer i wydanie.
 

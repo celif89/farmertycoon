@@ -95,7 +95,7 @@ Do zrobienia (nazwa pliku i argumenty, których już używa reszta interfejsu):
 `building {id}`, `beast {id}`, `rabbits {id, animalId}`, `orchard {treeId}`, `feature {id}`, `town`, `farm {tab}`, `hen {id}`,
 `stats {tab}`, `orders {id}`, `skills`, `development {branch}`, `build`, `book {tab}`, `apiary {hiveId, buildingId}`, `stand`,
 `holding`, `scenario`, `scenario_intro {on_done}`, `scenario_end {newBest, nextId}`.
-Etap 6.1: `region {village}` (mapa okolicy `ui/widgets/region_map.gd`, pakowanie, zakupy, stały kurs), `story` (zeszyt dziadka),
+Etap 6: `region {village}` (mapa okolicy `ui/widgets/region_map.gd`, zaufanie, propozycja i umowa, pakowanie, zakupy, stały kurs; umowy są też w „Na dziś”), `story` (zeszyt dziadka),
 `story_talk` (rozmowa – otwieraj przez `ui.events.open_story()`, które samo wybiera rozmowę albo zeszyt). HUD: 🗺️ (N), 📓 (Z).
 (Zagroda świnki = `building {id}` – jak `barn.js` w JS.)
 

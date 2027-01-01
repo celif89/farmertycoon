@@ -199,6 +199,39 @@ func test_region_panel_sends_goods() -> void:
 	_stop()
 
 
+## Etap 6.2: propozycja → wybór wielkości → podpis → pakowanie na umowę → zerwanie.
+func test_contract_by_buttons() -> void:
+	_start()
+	var farm: Dictionary = Game.sim.player()
+	farm.region.trust["mlynary"] = 45.0
+	farm.region.offers["mlynary"] = {"item": "egg", "qty": 20.0, "times": 3.0, "every": 5.0, "price": 0.9, "until": 5.0, "story": false}
+	var p := _open("region", {"village": "mlynary"})
+	if p != null:
+		check_eq(p.size_cards.size(), 3)
+		check(str(p.trust_name.text).contains("45"))
+		p.size_cards.small.pressed.emit()
+		check_eq(p.size, "small")
+		_press(p, "Podpisz umowę", true)
+		check_eq(farm.region.contracts.mlynary.qty, 12.0, "ostrożnie = 60%")
+		check(str(p.deal_text.text).contains("12 szt."))
+		_press(p, "Zapakuj na umowę", true)
+		check_eq(p.cargo, {"egg": 12.0})
+		check(str(p.summary.text).contains("umowa"), p.summary.text)
+		p.cargo.clear()
+		p.call("_set_route")
+		check(farm.region.routes.has("bike"), "stały kurs tylko na umowę: %s" % str(ui.errors))
+		p.refresh()
+		check(_find(p.body, "Zerwij umowę") != null)
+		check(ui.errors.is_empty(), str(ui.errors))
+		# bez towaru i kur fabuła mówi, na co czeka
+		farm.region.contracts.clear()
+		farm.story.chapter = "podpis"
+		farm.story.phase = "goal"
+		p.refresh()
+		check(p.deal_box.get_child_count() == 1, "wyjaśnienie, kiedy będzie propozycja")
+	_stop()
+
+
 func test_region_panel_warns() -> void:
 	_start()
 	var p := _open("region")
@@ -218,6 +251,8 @@ func test_whole_story_by_buttons() -> void:
 	for ch in Game.data.story.chapters:
 		farm.story.since = -1e6
 		farm.cash = 3000.0
+		if GameTime.hour_of(Game.sim.state.time.minute, Game.data) >= 15.0:
+			Game.sim.advance(1440 - 7 * 60) # rozmowy zaczynają się w dzień
 		Game.sim.advance(60)
 		if not check_eq([farm.story.chapter, farm.story.phase], [ch.id, "intro"], "rozdział %s się zaczyna" % ch.id):
 			break

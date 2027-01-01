@@ -15,6 +15,9 @@ extends RefCounted
 ##   setRoute { vehicle, route: { village, days: [0..6], keep: {towar: ile zostawić} } | null } – stały kurs z woźnicą.
 
 
+const Deals := preload("res://sim/deals.gd") # etap 6.2: zaufanie i umowy
+
+
 static func handlers() -> Dictionary:
 	return {"sendTrip": cmd_send_trip, "buyVehicle": cmd_buy_vehicle, "setRoute": cmd_set_route}
 
@@ -39,6 +42,8 @@ static func ensure(state: Dictionary, data: Dictionary) -> void:
 	for farm in state.farms:
 		if J.eq(farm.get("ownerType"), "player") and not farm.get("region") is Dictionary:
 			farm["region"] = {"vehicles": ["bike"], "trips": [], "routes": {}, "visits": {}, "sold": {}, "soldCats": {}, "nextTrip": 1.0}
+		if farm.get("region") is Dictionary:
+			Deals.ensure(farm, data)
 
 
 static func active(state: Dictionary, farm: Variant) -> bool:
@@ -106,9 +111,14 @@ static func _base_price(state: Dictionary, data: Dictionary, farm: Dictionary, v
 	return Trade.reference_price(state, data, farm, item) * liking(data, village, item) * need_factor(state, data, village, item)
 
 
-## Premie gospodarstwa (fabuła, później reputacja): regionPrice – wszędzie, regionPrice:<wieś> – w jednej wsi.
+## Premie gospodarstwa: zaufanie wsi i fabuła (regionPrice – wszędzie, regionPrice:<wieś> – w jednej wsi).
 static func _bonus(data: Dictionary, farm: Dictionary, village: String) -> float:
-	return Params.param(data, farm, "regionPrice:" + village, Params.param(data, farm, "regionPrice", 1.0))
+	return Params.param(data, farm, "regionPrice:" + village, Params.param(data, farm, "regionPrice", float(Deals.tier(data, farm, village).price)))
+
+
+## Cena bez nasycenia i bez chwilowego „brakuje” – podstawa stałej ceny w umowie.
+static func fresh_price(state: Dictionary, data: Dictionary, farm: Dictionary, village: String, item: Variant) -> float:
+	return Trade.reference_price(state, data, farm, item) * liking(data, village, item) * _bonus(data, farm, village)
 
 
 ## Cena pierwszej sztuki dziś we wsi.
@@ -116,7 +126,8 @@ static func price(state: Dictionary, data: Dictionary, farm: Dictionary, village
 	return Economy.round_money(_base_price(state, data, farm, village, item) * _factor(state, village, _cat(data, item)) * _bonus(data, farm, village))
 
 
-## Wycena całego ładunku: { total, lines: { towar: zł }, factor: { kategoria: po sprzedaży } }. Nic nie zmienia.
+## Wycena całego ładunku: { total, lines: { towar: zł }, factor: { kategoria: po sprzedaży }, deal }. Nic nie zmienia.
+## deal – część ładunku na umowę (Deals.split): stała cena, nie zbija cen we wsi.
 static func quote(state: Dictionary, data: Dictionary, farm: Dictionary, village: String, cargo: Dictionary, milk_quality: float = 1.0) -> Dictionary:
 	var purse := float(data.region.villages[village].purse)
 	var lo := float(data.region.minFactor)
@@ -124,8 +135,12 @@ static func quote(state: Dictionary, data: Dictionary, farm: Dictionary, village
 	var factor := {}
 	var lines := {}
 	var total := 0.0
+	var deal: Variant = Deals.split(farm, village, cargo, milk_quality)
+	if deal != null:
+		lines[deal.item] = deal.value
+		total += deal.value
 	for item in cargo:
-		var qty := float(cargo[item])
+		var qty := float(cargo[item]) - (float(deal.n) if deal != null and J.eq(deal.item, item) else 0.0)
 		if qty <= 0.0:
 			continue
 		var cat := _cat(data, item)
@@ -136,14 +151,15 @@ static func quote(state: Dictionary, data: Dictionary, farm: Dictionary, village
 		var a := minf(x, to_min)
 		var got := purse * f * (1.0 - exp(-a / purse)) + (x - a) * minf(f, lo)
 		factor[cat] = maxf(minf(f, lo), f * exp(-a / purse))
-		lines[item] = Economy.round_money(got * bonus)
-		total += lines[item]
-	return {"total": Economy.round_money(total), "lines": lines, "factor": factor}
+		got = Economy.round_money(got * bonus)
+		lines[item] = Economy.round_money(J.nz(lines.get(item), 0.0) + got)
+		total += got
+	return {"total": Economy.round_money(total), "lines": lines, "factor": factor, "deal": deal}
 
 
 ## Cena zakupu towaru we wsi (powrotny ładunek).
 static func buy_price(data: Dictionary, farm: Dictionary, village: String, item: Variant) -> float:
-	return Economy.round_money(Params.param(data, farm, "regionBuy:" + village, float(data.region.villages[village].sells[item])))
+	return Economy.round_money(Params.param(data, farm, "regionBuy:" + village, float(data.region.villages[village].sells[item]) * float(Deals.tier(data, farm, village).buy)))
 
 
 # ---------- pojazdy i czas ----------
@@ -306,27 +322,34 @@ static func cmd_set_route(state: Dictionary, data: Dictionary, farm: Dictionary,
 	for item in J.nz(r.get("keep"), {}):
 		if allowed.has(item) and _is_count(r.keep[item]):
 			keep[item] = float(r.keep[item])
-	if days.is_empty() or keep.is_empty():
+	if days.is_empty() or (keep.is_empty() and Deals.contract_of(farm, r.village) == null):
 		return _fail("routeEmpty")
 	days.sort()
 	farm.region.routes[vehicle] = {"village": r.village, "days": days, "keep": keep}
 	return {"ok": true, "events": [{"type": "routeSet", "farmId": farm.id, "vehicle": vehicle, "village": r.village}]}
 
 
-## Ładunek stałego kursu: nadwyżki od najcenniejszych (zł za kg), aż pojazd będzie pełny.
+## Ładunek stałego kursu: najpierw najbliższa dostawa z umowy (nawet poniżej zapasu „w domu”), potem nadwyżki
+## od najcenniejszych (zł za kg), aż pojazd będzie pełny.
 static func route_cargo(state: Dictionary, data: Dictionary, farm: Dictionary, vehicle: String, route: Dictionary) -> Dictionary:
 	var list: Array = []
+	var left := float(data.region.vehicles[vehicle].capacity)
+	var out := {}
+	var c: Variant = Deals.contract_of(farm, route.village)
+	if c != null:
+		var k := minf(minf(floorf(J.nz(farm.inventory.get(c.item), 0.0)), Deals.left_now(c)), floorf(left / weight(data, c.item) + 1e-6))
+		if k > 0.0:
+			out[c.item] = k
+			left -= k * weight(data, c.item)
 	for item in route.keep:
-		var n := floorf(J.nz(farm.inventory.get(item), 0.0) - float(route.keep[item]))
+		var n := floorf(J.nz(farm.inventory.get(item), 0.0) - float(J.nz(out.get(item), 0.0)) - float(route.keep[item]))
 		if n > 0.0:
 			list.append({"item": item, "n": n, "v": price(state, data, farm, route.village, item) / weight(data, item)})
 	J.sort(list, func(a, b): return b.v - a.v)
-	var left := float(data.region.vehicles[vehicle].capacity)
-	var out := {}
 	for e in list:
 		var n := minf(e.n, floorf(left / weight(data, e.item) + 1e-6))
 		if n > 0.0:
-			out[e.item] = n
+			out[e.item] = J.nz(out.get(e.item), 0.0) + n
 			left -= n * weight(data, e.item)
 	return out
 
@@ -338,6 +361,20 @@ static func _arrive(state: Dictionary, data: Dictionary, farm: Dictionary, trip:
 	if trip.cargo.is_empty():
 		return
 	var q := quote(state, data, farm, trip.village, trip.cargo, trip.milkQ)
+	# zaufanie: za sam przyjazd z towarem, za wartość i za trafienie w to, czego brakuje
+	var T: Dictionary = data.region.trust
+	var gain := minf(float(T.maxPerTrip), float(T.perTrip) + float(q.total) / float(T.zlPerPoint))
+	for item in trip.cargo:
+		if need_factor(state, data, trip.village, item) > 1.0:
+			gain += float(T.need)
+	Deals.add_trust(data, farm, trip.village, gain, events)
+	if q.deal != null:
+		var bonus := Deals.deliver(data, farm, trip.village, q.deal.n, events)
+		trip["deal"] = q.deal
+		if bonus > 0.0:
+			trip["bonus"] = bonus
+			q.lines[q.deal.item] = Economy.round_money(q.lines[q.deal.item] + bonus)
+			q.total = Economy.round_money(q.total + bonus)
 	J.assign(state.region.villages[trip.village].factor, q.factor)
 	trip.total = q.total
 	trip.lines = q.lines
@@ -433,7 +470,8 @@ static func _run_routes(state: Dictionary, data: Dictionary, farm: Dictionary, e
 			continue
 		var cargo := route_cargo(state, data, farm, vehicle, r)
 		var gain: float = quote(state, data, farm, r.village, cargo).total - trip_cost(data, r.village, vehicle) - float(data.region.route.driverFee)
-		if cargo.is_empty() or gain < float(data.region.route.minValue):
+		# dostawa z umowy jedzie zawsze, zwykły kurs tylko wtedy, gdy się opłaca
+		if cargo.is_empty() or (gain < float(data.region.route.minValue) and Deals.split(farm, r.village, cargo) == null):
 			events.append({"type": "routeSkipped", "farmId": farm.id, "vehicle": vehicle, "village": r.village})
 			continue
 		var res := _depart(state, data, farm, r.village, vehicle, cargo, {}, true)

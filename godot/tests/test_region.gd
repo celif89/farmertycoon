@@ -198,17 +198,27 @@ func test_story_from_start_to_end() -> void:
 				cmd["choice"] = ch.choice.options[pick].id
 			var r := sim.dispatch(cmd)
 			check(r.ok, str(r.get("error")))
-			check_eq(Story.goal_progress(sim.data, farm).value, 0.0, "postęp od zera")
+			if ["trip", "sell", "contract"].has(ch.goal.type):
+				check_eq(Story.goal_progress(sim.data, farm).value, 0.0, "postęp od zera")
 			# wóz jajek aż do skutku
 			var tries := 0
 			while farm.story.phase == "goal" and tries < 30:
 				tries += 1
 				TestUtil.advance_to(sim, 7.0)
 				farm.inventory.egg = 150.0
-				check(_send(sim, ch.goal.village, {"egg": 150.0}).ok)
+				var v: String = Story.goal_progress(sim.data, farm).village
+				sim.advance(10) # czas na propozycję umowy
+				if ch.goal.type == "contract" and farm.region.offers.has(v):
+					check(sim.dispatch({"type": "signContract", "farmId": P, "village": v, "size": "small"}).ok)
+				var load := {"egg": 100.0}
+				var c: Variant = farm.region.contracts.get(v)
+				if c != null and c.item != "egg":
+					farm.inventory[c.item] = 200.0
+					load = {c.item: minf(c.qty * c.times, floorf(15.0 / Region.weight(sim.data, c.item)))}
+				check(_send(sim, v, load).ok)
 				_finish_trip(sim)
 				sim.advance(10)
-			check(tries <= 3, "rozdział %s: %d kursów" % [ch.id, tries])
+			check(tries <= (3 if ch.goal.type != "trust" and ch.goal.type != "trustAll" else 20), "rozdział %s: %d kursów" % [ch.id, tries])
 			check_eq(farm.story.phase, "outro")
 			check(Story.lines(sim.data, farm.story, ch.outro).size() >= 2)
 			check(sim.dispatch({"type": "storyNext", "farmId": P}).ok)
@@ -251,5 +261,5 @@ func test_story_data_is_consistent() -> void:
 			check(d.story.people.has(l.who), "osoba " + str(l.who))
 			check(not l.has("if") or flags.has(l["if"]), "nieznana decyzja")
 			check(str(l.text).length() < 260, "za długa kwestia: " + str(l.text))
-		check(d.region.villages.has(ch.goal.village), ch.id)
+		check(ch.goal.type == "trustAll" or d.region.villages.has(ch.goal.village), ch.id)
 		check(ch.has("page") and ch.reward.has("text"), ch.id)

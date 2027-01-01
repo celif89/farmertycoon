@@ -3,6 +3,7 @@ extends RefCounted
 ## Zmieniają stan gry poza zasadami – tylko do testów (panel F9 w wersji deweloperskiej).
 
 
+const Contracts := preload("res://sim/contracts.gd")
 static func _sync(ui: Node) -> void:
 	if ui.view != null and ui.view.has_method("sync_all"):
 		ui.view.call("sync_all")
@@ -206,6 +207,24 @@ static func story_step(ui: Node) -> void:
 		farm.level = maxf(farm.level, 2.0)
 		S.phase = "intro"
 	ui.open_panel("story_talk")
+
+
+## Etap 6.2: każda wieś proponuje umowę i trochę ci ufa.
+static func deals_ready(ui: Node) -> void:
+	var farm: Dictionary = Game.sim.player()
+	if not farm.get("region") is Dictionary:
+		return
+	farm.level = maxf(farm.level, 2.0)
+	var got := 0
+	for id in Game.data.region.order:
+		farm.region.trust[id] = minf(100.0, float(farm.region.trust.get(id, 0.0)) + 20.0)
+		if not farm.region.contracts.has(id) and not farm.region.offers.has(id):
+			var o: Variant = Contracts.make_offer(Game.sim.state, Game.data, farm, id)
+			if o != null:
+				farm.region.offers[id] = o
+				got += 1
+	_sync(ui)
+	ui.toast("✍️ Zaufanie +20 w każdej wsi, nowe propozycje umów: %d." % got, "good")
 
 
 ## Etap 6.1: wszystkie pojazdy i kursy z powrotem w domu.

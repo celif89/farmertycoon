@@ -214,10 +214,23 @@ Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_tea
   (`need`), pojazdami i wagami. Cena wsi = cena odniesienia u nas (`Trade.reference_price`) × gust × nasycenie × umowy z fabuły.
   Polecenia `sendTrip`, `buyVehicle`, `setRoute`; zdarzenia `tripStarted/Arrived/Returned`, `regionNeed`, `routeSkipped`. Pieniądze przychodzą po powrocie.
 - Nowa wieś = wpis w `region.json` (+ `order`) i osoba w `story.json → people`. Nowy pojazd = wpis + model w `view/models/transport.gd` + `trips_layer.gd`.
-- `sim/story.gd` + `data/story.json`: rozdział = `when` (kiedy), `intro` (kwestie), opcjonalny `choice` (koszt, reputacja, `flag`, `mods`), `goal` (`trip`/`sell`),
+- `sim/story.gd` + `data/story.json`: rozdział = `when` (kiedy), `intro` (kwestie), opcjonalny `choice` (koszt, reputacja, `flag`, `mods`), `goal` (`trip`/`sell`/`contract`/`trust`/`trustAll`),
   `outro` (`if`/`ifNot` = flaga z wyboru), `page` (kartka), `reward`. **Nowe rozdziały dopisuj na końcu listy** – kto skończył fabułę, dostanie je sam.
   Stałe nagrody i skutki wyborów to `farm.mods` (`regionPrice:<wieś>`, `regionBuy:<wieś>`, `vehiclePrice:<pojazd>`, zwykłe parametry), nie `if`-y.
 - Testy: `tests/test_region.gd`, `tests/ui/test_region_panels.gd` (cała fabuła klikana przyciskami). F9 → „Okolica i fabuła”.
+
+## Etap 6.2 – zaufanie wsi i umowy na dostawy (tylko Godot)
+- `sim/deals.gd` – zaufanie `farm.region.trust[wieś]` (0–100, progi i premie w `region.json → trust.tiers`: cena sprzedaży, cena zakupów, wielkość umów)
+  i rozliczanie dostaw. Rośnie po dojechaniu do wsi w `Region._arrive` (kurs, wartość, trafiony brak), od dostaw i od końca umowy; spada tylko po spóźnieniu i zerwaniu.
+  Parametr `trustGain` (fabuła) mnoży przyrost. Ten plik nie importuje `region.gd` (to `region.gd` korzysta z niego).
+- `sim/contracts.gd` – propozycje `farm.region.offers[wieś]`, umowy `farm.region.contracts[wieś]` (jedna na wieś), polecenia `signContract {village, size}`,
+  `declineOffer`, `cancelContract`. Ilość w propozycji wynika z tego, co gospodarstwo realnie ma (kury, udój, magazyn), warianty `contract.sizes`.
+  Cena stała (parametr `contractPrice`), towar z umowy nie zbija cen we wsi, nadwyżka sprzedaje się zwyczajnie. Wolno dowieźć na zapas.
+  Pierwsze spóźnienie: −3 zaufania i `graceDays` dni więcej, drugie: umowa przepada (−10). Pieniędzy nikt nie zabiera.
+- Automatyzacja: stały kurs (`Region.route_cargo`) najpierw pakuje najbliższą dostawę z umowy, także z zapasu „w domu”.
+- Zdarzenia: `trustTier`, `contractOffer/Signed/Part/Done/Remind/Late/Broken`. Losowość z `state.region.rng`.
+- Fabuła: cel `contract` sam pilnuje propozycji (`Contracts.ensure_offer`, `story: true` – krótsza, bez progu zaufania, po terminie przychodzi nowa).
+- Zapisy z 6.1: `Deals.ensure` przelicza dotychczasowe kursy na zaufanie. Testy: `tests/test_contracts.gd`. F9 → „Umowy i zaufanie +20”.
 
 ## Płynność w przeglądarce (co ją psuło i czego pilnować)
 - **Pytania do karty graficznej**: Godot co klatkę woła `getParameter(SCISSOR_TEST)`, co zatrzymuje grę do końca pracy karty (ok. 5 ms).

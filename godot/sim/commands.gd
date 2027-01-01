@@ -13,6 +13,7 @@ const Relocate := preload("res://sim/relocate.gd")
 ## Etap 6.1 (tylko Godot): region i fabuła – działają dopiero po Simulation.enable_region().
 const Region := preload("res://sim/region.gd")
 const Story := preload("res://sim/story.gd")
+const Contracts := preload("res://sim/contracts.gd")
 
 ## Wszystkie handlery (commandHandlers po Object.assign z modułami etapów 4–5.1) – budowane raz.
 static var _all: Dictionary = {}
@@ -746,7 +747,7 @@ static func _handlers_all() -> Dictionary:
 	}
 	# etap 5.1: handel (skup, stragan każdego towaru, automatyczna sprzedaż) – trade.js
 	# (JS: Object.assign(commandHandlers, farmingHandlers, branchHandlers, holdingHandlers, tradeHandlers, automationHandlers))
-	for mod in [FarmCommands.handlers(), BranchCommands.handlers(), Holding.handlers(), Trade.handlers(), Automation.handlers(), Relocate.handlers(), Region.handlers(), Story.handlers()]:
+	for mod in [FarmCommands.handlers(), BranchCommands.handlers(), Holding.handlers(), Trade.handlers(), Automation.handlers(), Relocate.handlers(), Region.handlers(), Story.handlers(), Contracts.handlers()]:
 		J.assign(h, mod)
 	h["farmRound"] = _cmd_farm_round
 	_all = h

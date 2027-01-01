@@ -551,7 +551,7 @@ func _handle_main(e: Dictionary, t: String, mine: bool, pid: String) -> void:
 				if total > 0.0:
 					_fx().call("float_text", "+" + UITexts.zl(total), _center(-120), "good")
 					_fly_cash(total, _center(-80), clampi(int(total / 10.0), 3, 12), 90.0)
-				_toast("%s Kurs wrócił%s%s%s." % [d.region.vehicles[e.trip.vehicle].icon, ": %s %s" % [UITexts.zl(total), where] if total > 0.0 else "", (" · przywiózł: " + ", ".join(got)) if got.size() > 0 else "",
+				_toast("%s Kurs wrócił%s%s%s%s." % [d.region.vehicles[e.trip.vehicle].icon, ": %s %s" % [UITexts.zl(total), where] if total > 0.0 else "", " (w tym premia %s)" % UITexts.zl(e.trip.bonus) if e.trip.has("bonus") else "", (" · przywiózł: " + ", ".join(got)) if got.size() > 0 else "",
 					" · nie wszystko się zmieściło, oddano %s" % UITexts.zl(e.refund) if float(e.refund) > 0.0 else ""], "good", 5000)
 		"routeSkipped":
 			if mine:
@@ -561,6 +561,33 @@ func _handle_main(e: Dictionary, t: String, mine: bool, pid: String) -> void:
 				var v: Dictionary = d.region.villages[e.village]
 				var have: bool = float(J.nz(_player().inventory.get(e.item), 0.0)) >= 1.0
 				_toast("🗺️ %s brakuje towaru: %s %s. Płacą o %d%% więcej!" % [str(v.where).left(1).to_upper() + str(v.where).substr(1), _item_icon(e.item), _item_name(e.item).to_lower(), int(round((float(d.region.need.factor) - 1.0) * 100.0))], "good" if have else "info", 5000, not have)
+		"trustTier":
+			if mine:
+				_fx().call("confetti", 30)
+				var tr: Dictionary = d.region.trust.tiers[int(e.tier)]
+				_toast("%s %s: %s! %s" % [tr.icon, d.region.villages[e.village].name, tr.name, "Wieś będzie ci proponować umowy." if int(e.tier) == 1 else "Lepsze ceny i większe umowy."], "good", 5000)
+		"contractOffer":
+			if mine:
+				_toast("✍️ %s: propozycja umowy na %s %s. Zajrzyj do okolicy (🗺️)." % [d.region.villages[e.village].name, _item_icon(e.item), _item_name(e.item).to_lower()], "good", 5000)
+		"contractSigned":
+			if mine:
+				_toast("📜 Umowa podpisana: %s. Pierwsza dostawa %s." % [d.region.villages[e.village].name, UITexts.due_text(e.contract.every)], "good", 4000)
+		"contractPart":
+			if mine:
+				_toast("📜 %s: dostawa %s z %s odhaczona." % [d.region.villages[e.village].name, J.str(e.k), J.str(e.times)], "good", 4000)
+		"contractDone":
+			if mine:
+				_fx().call("confetti", 50)
+				_toast("🎉 %s: umowa dotrzymana! Premia %s jedzie do domu." % [d.region.villages[e.village].name, UITexts.zl(e.bonus)], "good", 5000)
+		"contractRemind":
+			if mine:
+				_toast("📜 %s czeka na dostawę: %s %s, termin: %s." % [d.region.villages[e.village].name, _item_icon(e.item), UITexts.qty_text(e.item, e.left), "dziś" if e.today else "jutro"], "warn" if e.today else "info", 5000)
+		"contractLate":
+			if mine:
+				_toast("⏳ %s: dostawa się spóźnia. Poczekają jeszcze %s, potem umowa przepadnie." % [d.region.villages[e.village].name, UITexts.n_days(d.region.contract.graceDays)], "warn", 6000)
+		"contractBroken":
+			if mine:
+				_toast("📜 %s: umowa zerwana. Zaufanie spadło, ale da się je odbudować." % d.region.villages[e.village].name, "warn", 5000)
 		"vehicleBought":
 			if mine:
 				_toast("%s Masz nowy pojazd: %s!" % [d.region.vehicles[e.vehicle].icon, e.name], "good", 4000)

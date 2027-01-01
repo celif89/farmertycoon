@@ -9,6 +9,7 @@ const UISettings := preload("res://ui/settings.gd")
 const Estate := preload("res://ui/estate.gd")
 const Region := preload("res://sim/region.gd")
 const Story := preload("res://sim/story.gd")
+const Deals := preload("res://sim/deals.gd")
 
 var ui: Node
 var bar: PanelContainer
@@ -38,6 +39,8 @@ var goal_bar: ProgressBar
 var goal_block: VBoxContainer
 var story_block: VBoxContainer
 var story_line: Label
+var deals_block: VBoxContainer
+var deals_list: VBoxContainer
 var events_line: VBoxContainer
 var market_line: Label
 var orders_list: VBoxContainer
@@ -258,6 +261,10 @@ func _build_side() -> void:
 	goal_block.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and ui.mode() == "scenario":
 			ui.open_scenario())
+	deals_block = _side_block(side_body, "Umowy z wsiami")
+	deals_list = VBoxContainer.new()
+	deals_list.add_theme_constant_override("separation", 3)
+	deals_block.add_child(deals_list)
 	story_block = _side_block(side_body, "Zeszyt dziadka")
 	story_line = UIKit.para("", "")
 	story_line.add_theme_font_size_override("font_size", 13)
@@ -626,6 +633,7 @@ func _update() -> void:
 	_show(btns.helper, farm.get("helpers", []).size() > 0 or Progression.is_unlocked(d, farm, "helper"))
 	_update_branches(st, d, farm)
 	_update_story(st, d, farm)
+	_update_deals(st, d, farm)
 	# tryb gry (etap 5): scenariusz / piaskownica
 	var m: String = ui.mode()
 	_update_mode(st, d, m)
@@ -738,7 +746,38 @@ func _update_story(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	if talk:
 		UIKit.set_text(story_line, "💬 Ktoś chce z tobą porozmawiać")
 	elif g is Dictionary:
-		UIKit.set_text(story_line, "%s%s" % [g.text, " – %s" % UITexts.zl(g.value) if g.money else ""])
+		UIKit.set_text(story_line, "%s%s" % [g.text, " (%s)" % UITexts.goal_text(g) if g.type != "trip" and g.type != "contract" else ""])
+
+
+## Etap 6.2: umowy i propozycje sąsiednich wsi – stuknięcie otwiera kartę wsi.
+func _update_deals(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
+	var lines: Array = []
+	if Region.is_open(st, d, farm):
+		var day := GameTime.day_of(st.time.minute, d)
+		for id in d.region.order:
+			var c: Variant = Deals.contract_of(farm, id)
+			var v: String = d.region.villages[id].name
+			if c is Dictionary:
+				lines.append([id, "📜 %s: %s %s, %s%s" % [v, UITexts.item_icon(d, c.item), UITexts.qty_text(c.item, Deals.left_now(c)), UITexts.due_text(c.due - day), " ❗" if c.late or c.due - day <= 0.0 else ""]])
+			elif farm.region.offers.has(id):
+				lines.append([id, "✍️ %s: propozycja umowy" % v])
+	if _sig.get("deals") == str(lines):
+		return
+	_sig["deals"] = str(lines)
+	UIKit.clear(deals_list)
+	_show(deals_block, lines.size() > 0)
+	for l in lines:
+		var vid: String = l[0]
+		var b := Button.new()
+		b.theme_type_variation = "BtnGhostTiny"
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.focus_mode = Control.FOCUS_NONE
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.text = l[1]
+		b.add_theme_font_size_override("font_size", 13)
+		b.add_theme_color_override("font_color", UITheme.INK)
+		b.pressed.connect(func() -> void: ui.open_panel("region", {"village": vid}))
+		deals_list.add_child(b)
 
 
 func _update_mode(st: Dictionary, d: Dictionary, m: String) -> void:

@@ -33,6 +33,10 @@ func _run() -> void:
 	g.new_game({"start": "kurnik", "seed": 7.0})
 	g.set_speed(0.0)
 	DebugTools.big_farm(g)
+	# etap 6.2: w Młynarach propozycja umowy, w Malowankach umowa w toku
+	var R: Dictionary = g.sim.player().region
+	R.offers["mlynary"] = {"item": "egg", "qty": 20.0, "times": 3.0, "every": 5.0, "price": 1.1, "until": 999.0, "story": false}
+	R.contracts["malowanki"] = {"item": "egg", "qty": 30.0, "times": 3.0, "every": 5.0, "price": 1.1, "bonus": 11.9, "start": 1.0, "k": 1.0, "delivered": 38.0, "due": 999.0, "late": false}
 	DebugTools.all_branches(g)
 	DebugTools.skip_time(g, 4 * 60)
 	var ui: Node = load("res://ui/ui_root.gd").new()

@@ -63,7 +63,8 @@ func show_toast(text: String, kind: String = "info", ms: int = 3600, quiet: bool
 	t.modulate.a = 0.0
 	var tw := t.create_tween()
 	tw.tween_property(t, "modulate:a", 1.0, 0.25)
-	get_tree().create_timer(ms / 1000.0).timeout.connect(func() -> void: _dismiss(t))
+	var id := t.get_instance_id() # dymek mógł już zniknąć (wypchnęły go nowsze)
+	get_tree().create_timer(ms / 1000.0).timeout.connect(func() -> void: _dismiss(instance_from_id(id)))
 
 
 func _dismiss(v: Variant) -> void:

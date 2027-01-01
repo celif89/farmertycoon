@@ -12,7 +12,14 @@ var opts: Dictionary = {}
 var rows: Array = []
 var sort_col := ""
 var sort_desc := false
+## Właśnie usuwamy wiersze (znikające pole tekstowe traci fokus – to nie gracz).
+var dropping := false
 var _cell: Callable
+var _sig: Callable
+var _headers: Array[Button] = []
+var _rows := {} # id → {row, sig, cells}
+var _order: Array = []
+var _todo: Array = [] # wiersze czekające na zbudowanie (po kilka w klatce)
 var _left: GridContainer
 var _right: GridContainer
 var _scroll: ScrollContainer
@@ -50,9 +57,12 @@ func _row_h() -> float:
 
 
 ## Wiersze i funkcja komórki: cell.call(row, col_id) → String albo Control.
-func set_rows(p_rows: Array, cell: Callable) -> void:
+## sig.call(row) – „podpis” wiersza (wszystko, co w nim widać): wtedy przebudowują się tylko zmienione wiersze, po kilka w klatce.
+## Nazwa wiersza to pole opts.key (domyślnie "id").
+func set_rows(p_rows: Array, cell: Callable, sig: Callable = Callable()) -> void:
 	rows = p_rows
 	_cell = cell
+	_sig = sig
 	_render()
 
 
@@ -77,12 +87,13 @@ func _sorted() -> Array:
 	return out
 
 
-func _header(c: Dictionary, idx: int) -> Control:
+func _header_text(c: Dictionary) -> String:
+	return str(c.get("title", "")) + ((" ▾" if sort_desc else " ▴") if sort_col == c.id else "")
+
+
+func _header(c: Dictionary) -> Button:
 	var b := Button.new()
-	var arrow := ""
-	if sort_col == c.id:
-		arrow = " ▾" if sort_desc else " ▴"
-	b.text = str(c.get("title", "")) + arrow
+	b.text = _header_text(c)
 	b.theme_type_variation = "Tab"
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT if c.get("align", "") == "right" else HORIZONTAL_ALIGNMENT_LEFT
@@ -104,11 +115,8 @@ func _on_header(c: Dictionary) -> void:
 	_render()
 
 
-func _wrap(content: Variant, c: Dictionary, alt: bool, first: bool) -> Control:
+func _wrap(content: Variant, c: Dictionary, first: bool) -> Control:
 	var p := PanelContainer.new()
-	p.theme_type_variation = "TableRowAlt" if alt else ("Sticky" if first else "TableRow")
-	if first and alt:
-		p.theme_type_variation = "TableRowAlt"
 	p.custom_minimum_size = Vector2(float(c.get("width", 80.0)), _row_h())
 	p.clip_contents = true
 	var node: Control
@@ -130,23 +138,109 @@ func _wrap(content: Variant, c: Dictionary, alt: bool, first: bool) -> Control:
 	return p
 
 
+## Nagłówki zostają, zmienia się tylko strzałka sortowania. Wiersze: bez `sig` – wszystkie od nowa; z `sig` – tylko zmienione.
 func _render() -> void:
-	UIKit.clear(_left)
-	UIKit.clear(_right)
 	if columns.is_empty():
 		return
-	_left.add_child(_header(columns[0], 0))
-	for i in range(1, columns.size()):
-		_right.add_child(_header(columns[i], i))
+	if _headers.is_empty():
+		for i in columns.size():
+			var b := _header(columns[i])
+			_headers.append(b)
+			(_left if i == 0 else _right).add_child(b)
+	else:
+		for i in columns.size():
+			UIKit.set_text(_headers[i], _header_text(columns[i]))
+	_order = []
+	_todo = []
+	var seen := {}
 	var list := _sorted()
 	for ri in list.size():
 		var r: Variant = list[ri]
-		var alt: bool = ri % 2 == 1 and opts.get("zebra", true)
-		for ci in columns.size():
-			var c: Dictionary = columns[ci]
-			var content: Variant = _cell.call(r, c.id) if _cell.is_valid() else ""
-			var w := _wrap(content, c, alt, ci == 0)
-			if ci == 0:
-				_left.add_child(w)
-			else:
-				_right.add_child(w)
+		var id: String = str(r[opts.get("key", "id")]) if _sig.is_valid() else str(ri)
+		var s: String = var_to_str(_sig.call(r)) if _sig.is_valid() else ""
+		seen[id] = true
+		_order.append(id)
+		if _sig.is_valid() and _rows.has(id) and _rows[id].sig == s and not _rows[id].cells.is_empty():
+			_rows[id].row = r
+			continue
+		if not _rows.has(id):
+			_rows[id] = {"cells": []}
+		_rows[id].sig = s
+		_rows[id].row = r
+		_todo.append(id)
+	for id in _rows.keys():
+		if not seen.has(id):
+			_drop(_rows[id].cells)
+			_rows.erase(id)
+	# miejsce na wszystkie wiersze od razu – okno nie skacze, gdy się dobudowują
+	_left.custom_minimum_size.y = _row_h() * (list.size() + 1)
+	if _sig.is_valid():
+		_work()
+	else:
+		while not _todo.is_empty():
+			_build_row(_todo.pop_front())
+		_arrange()
+
+
+func _work() -> void:
+	while not _todo.is_empty() and UIKit.may_work():
+		UIKit.work(_build_row.bind(_todo.pop_front()))
+	_arrange()
+	set_process(not _todo.is_empty())
+
+
+func _process(_dt: float) -> void:
+	_work()
+
+
+func _build_row(id: String) -> void:
+	var e: Dictionary = _rows[id]
+	_drop(e.cells)
+	e.cells = []
+	for ci in columns.size():
+		var c: Dictionary = columns[ci]
+		var w := _wrap(_cell.call(e.row, c.id) if _cell.is_valid() else "", c, ci == 0)
+		e.cells.append(w)
+		(_left if ci == 0 else _right).add_child(w)
+	e.even = false
+
+
+func _drop(cells: Array) -> void:
+	dropping = true
+	for c in cells:
+		(c as Node).get_parent().remove_child(c)
+		(c as Node).queue_free()
+	dropping = false
+
+
+## Kolejność wierszy i paski co drugi wiersz.
+func _arrange() -> void:
+	var at := 0
+	var n := columns.size() - 1
+	for i in _order.size():
+		var cells: Array = _rows[_order[i]].cells
+		if cells.is_empty():
+			continue # jeszcze niezbudowany
+		at += 1
+		var style := "TableRowAlt" if i % 2 == 1 and opts.get("zebra", true) else ""
+		for ci in cells.size():
+			var c: Control = cells[ci]
+			var idx := at if ci == 0 else at * n + ci - 1
+			if c.get_index() != idx:
+				c.get_parent().move_child(c, idx)
+			var v := style if style != "" else ("Sticky" if ci == 0 else "TableRow")
+			if c.theme_type_variation != v:
+				c.theme_type_variation = v
+		if not _rows[_order[i]].even:
+			_rows[_order[i]].even = true
+			_even(cells)
+
+
+## Nazwa i reszta wiersza są w osobnych siatkach – muszą mieć tę samą wysokość, inaczej się rozjeżdżają
+## (liczone po nadaniu stylu, bo styl dodaje marginesy).
+func _even(cells: Array) -> void:
+	var h := 0.0
+	for c: Control in cells:
+		h = maxf(h, c.get_combined_minimum_size().y)
+	for c: Control in cells:
+		c.custom_minimum_size.y = h

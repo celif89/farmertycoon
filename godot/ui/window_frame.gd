@@ -125,6 +125,7 @@ func rebuild() -> void:
 	scroll.remove_child(old)
 	old.queue_free()
 	_make_body()
+	panel._jobs.clear()
 	panel.build(body)
 	title_label.text = panel.title()
 	await get_tree().process_frame

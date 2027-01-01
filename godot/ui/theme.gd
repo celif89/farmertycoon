@@ -38,11 +38,11 @@ const FONT_DIR := "res://ui/fonts/"
 
 static var _fonts := {}
 ## Czcionki zapasowe z emoji i symbolami. W przeglądarce gra nie widzi czcionek systemu – bez nich byłyby kwadraciki.
-## Na komputerze i tablecie emoji daje system (na Macu ładniejsze, te same co w innych aplikacjach).
+## Znaku, którego w nich nie ma, szuka jeszcze system (na komputerze).
 const WEB_FALLBACKS := ["SymbolsWeb.ttf", "EmojiWeb.ttf"]
 
 
-## Czcionka Nunito: "regular" | "italic" | "bold" | "extrabold" | "black". Emoji – z czcionek systemu, w przeglądarce z WEB_FALLBACKS.
+## Czcionka Nunito: "regular" | "italic" | "bold" | "extrabold" | "black". Emoji – z WEB_FALLBACKS.
 static func font(weight: String = "regular") -> Font:
 	if _fonts.has(weight):
 		return _fonts[weight]
@@ -60,8 +60,8 @@ static func font(weight: String = "regular") -> Font:
 		_fonts[weight] = ThemeDB.fallback_font
 		return ThemeDB.fallback_font
 	f.allow_system_fallback = true
-	if OS.has_feature("web"):
-		f.fallbacks = web_fallbacks()
+	# własne czcionki z emoji wszędzie, nie tylko w przeglądarce: szukanie znaku w systemie trwało ok. 1,5 ms na każdy napis
+	f.fallbacks = web_fallbacks()
 	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 	f.hinting = TextServer.HINTING_LIGHT
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
@@ -151,6 +151,13 @@ static func build(opts: Dictionary = {}) -> Theme:
 	var t := Theme.new()
 	var fs := 13 if dense else 15 # tekst okien
 	t.default_font = font("regular")
+	# napis, zanim trafi do okna, liczy się czcionką domyślną silnika – niech też zna nasze emoji (inaczej szuka ich w systemie: 0,5 ms na napis)
+	ThemeDB.fallback_font = font("regular")
+	var base := ThemeDB.get_default_theme()
+	base.default_font = font("regular")
+	# tak samo pogrubienia w RichTextLabel: pierwsze [b] rysowało domyślne litery silnika (w przeglądarce prawie sekunda w menu)
+	for pair in [["normal_font", "regular"], ["bold_font", "bold"], ["italics_font", "italic"], ["bold_italics_font", "bold"], ["mono_font", "regular"]]:
+		base.set_font(pair[0], "RichTextLabel", font(pair[1]))
 	t.default_font_size = fs
 	t.set_meta("dense", dense)
 	t.set_meta("touch", touch)

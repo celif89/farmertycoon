@@ -13,7 +13,6 @@ const FARM_KINDS := ["cowshed", "pigsty", "barn", "granary", "cellar"]
 ## Etap 5: małe budynki gałęzi (króliki, świnka, pasieka, szklarnia, stoisko).
 const BRANCH_KINDS := ["hutch", "pigPen", "hive", "beePavilion", "greenhouse", "roadStand"]
 
-var sig := ""
 var coop_list: VBoxContainer
 var new_info: VBoxContainer
 var new_btn: Button
@@ -23,7 +22,6 @@ var workshop_list: VBoxContainer
 var plots_list: VBoxContainer
 var sale_list: VBoxContainer
 var edit_list: VBoxContainer
-var edit_sig := ""
 
 
 func title() -> String:
@@ -84,48 +82,41 @@ func refresh() -> void:
 	for c in farm.coops:
 		cs.append([c.level, c.get("insulated"), SimState.coop_occupancy(farm, c.id)])
 	var auction: Variant = st.land.get("auction")
-	var s := JSON.stringify([cs, floorf(float(farm.cash)), farm.level, st.land.owners, auction.get("plotId") if auction is Dictionary else "",
+	var s := var_to_str([cs, floorf(float(farm.cash)), farm.level, st.land.owners, auction.get("plotId") if auction is Dictionary else "",
 		# tylko to, co widać w oknie – pasza i woda zmieniają się co minutę i przebudowywały całe okno
 		farm.buildings.map(func(b: Dictionary) -> Array: return [b.id, b.type, b.level, b.x, b.z, Capacity.used_places(farm, b)]),
 		farm.get("development", {}).get("owned"), (farm.get("beds", []) as Array).size(), (farm.get("trees", []) as Array).size()])
-	_render_edit(farm)
-	if s == sig:
-		return
-	sig = s
-	_render_coops(d, farm)
-	_render_farm(d, farm)
-	_render_branches(st, d, farm)
+	if shown(edit_list):
+		_render_edit(farm)
+	part("coops", coop_list, s, _render_coops.bind(d, farm))
+	part("farm", farm_list, s, _render_farm.bind(d, farm))
+	part("branches", branch_list, s, _render_branches.bind(st, d, farm))
 	if Processing.active(farm):
-		_render_workshops(d, farm)
-	_render_plots(st, d, farm)
+		part("workshops", workshop_list, s, _render_workshops.bind(d, farm))
+	part("plots", plots_list, s, _render_plots.bind(st, d, farm))
 
 
 ## Wszystko, co stoi w gospodarstwie: pokaż, przestaw (za darmo), usuń (zwrot części wartości).
 func _render_edit(farm: Dictionary) -> void:
-	if not edit_list.is_visible_in_tree():
-		return # lista bywa długa – budujemy ją dopiero po wejściu w zakładkę
 	var all: Array = farm.coops + farm.buildings + farm.get("beds", []) + farm.get("trees", [])
-	var s := JSON.stringify(all.map(func(o: Dictionary) -> Array: return [o.id, o.get("level"), o.get("crop")]))
-	if s == edit_sig:
-		return
-	edit_sig = s
-	UIKit.clear(edit_list)
-	note(edit_list, "Coś stoi w złym miejscu albo już tego nie chcesz? Przestawienie jest za darmo. Przed usunięciem zobaczysz, co stanie się ze zwierzętami i ile dostaniesz za materiał.")
-	var any := false
+	var items: Array = [["top", "", func() -> Control: return UIKit.para("Coś stoi w złym miejscu albo już tego nie chcesz? Przestawienie jest za darmo. Przed usunięciem zobaczysz, co stanie się ze zwierzętami i ile dostaniesz za materiał.", "Note")]]
 	for o in all:
 		if J.truthy(o.get("cover")):
 			continue # grządki szklarni – razem ze szklarnią
-		var oid: String = o.id
-		var lab := ObjectTools.label_of(ObjectTools.find(oid))
-		var right := UIKit.row(null, 4)
-		right.add_child(button("👀", func() -> void: C.focus(ui, oid, 22.0), "small", "Pokaż na mapie"))
-		for bt in ObjectTools.buttons(ui, oid):
-			right.add_child(bt)
-		right.size_flags_horizontal = Control.SIZE_SHRINK_END
-		C.row_card(edit_list, lab[1], "", [right], [], lab[0])
-		any = true
-	if not any:
-		note(edit_list, "Na razie nic tu nie stoi.")
+		items.append([o.id, [o.get("level"), o.get("crop")], _edit_row.bind(str(o.id))])
+	if items.size() == 1:
+		items.append(["none", "", func() -> Control: return UIKit.para("Na razie nic tu nie stoi.", "Note")])
+	row_list("edit", edit_list, items)
+
+
+func _edit_row(oid: String) -> Control:
+	var lab := ObjectTools.label_of(ObjectTools.find(oid))
+	var right := UIKit.row(null, 4)
+	right.add_child(button("👀", func() -> void: C.focus(ui, oid, 22.0), "small", "Pokaż na mapie"))
+	for bt in ObjectTools.buttons(ui, oid):
+		right.add_child(bt)
+	right.size_flags_horizontal = Control.SIZE_SHRINK_END
+	return C.row_card(null, lab[1], "", [right], [], lab[0])
 
 
 func _render_coops(d: Dictionary, farm: Dictionary) -> void:

@@ -40,6 +40,9 @@ class FakeUI extends Control:
 	func toast(text: String, _kind: String = "info", _ms: int = 3600, _quiet: bool = false) -> void:
 		toasts.append(text)
 
+	func confirm(_title: String, _text: String, _on_yes: Callable, _yes: String = "Tak", _no: String = "Nie", _back: Callable = Callable()) -> void:
+		pass
+
 	func open_panel(name: String, args: Dictionary = {}) -> UIPanel:
 		opened.append([name, args])
 		return null

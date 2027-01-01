@@ -347,11 +347,12 @@ func refresh() -> void:
 	t.call("set_label", "care", "🧺 Opieka%s%s" % [(" (%d🥚)" % n) if n > 0 else "", " ⚠️" if w < 0.25 or feeder < 0.5 or dirty else ""])
 
 
-## Lista zwierząt – przebudowa tylko, gdy coś się zmieniło (status, wiek, cena…).
+## Lista zwierząt – przebudowa tylko tych wierszy, w których coś się zmieniło (status, wiek, cena…).
 func _refresh_animals(farm: Dictionary, coop: Dictionary, animals: Array, minute: float) -> void:
+	if not shown(list):
+		return
 	var coops: Array = farm.coops
-	var rows: Array = []
-	var sig := str(coops.size())
+	var found: Array = []
 	for a in animals:
 		var st := UITexts.animal_status(a, data, coop, minute)
 		var item := "chick" if a.get("stage") == "chick" else ("rooster" if a.get("sex") == "rooster" else "oldHen")
@@ -361,18 +362,17 @@ func _refresh_animals(farm: Dictionary, coop: Dictionary, animals: Array, minute
 			(", nieśność %s%%" % J.str(J.round(Animals.age_lay_factor(data, a) * 100.0))) if old else ""]
 		var busy: bool = a.get("brood") != null or a.get("activity") == "roof"
 		var r := {"a": a, "st": st, "item": item, "price": price, "variant": variant, "busy": busy}
-		rows.append(r)
-		sig += "|%s:%s:%s:%s:%s:%s" % [a.id, a.name, st.text, str(price), variant, str(busy)]
-	if not changed("animals", sig):
-		return
-	UIKit.clear(list)
-	if animals.is_empty():
-		note(list, "W tym kurniku nie ma jeszcze zwierząt.")
-		return
+		found.append(r)
 	var next_idx := (coops.find(coop) + 1) % coops.size()
 	var dest: Dictionary = coops[next_idx]
-	for i in rows.size():
-		list.add_child(_animal_row(rows[i], i % 2 == 1, coops.size() > 1, dest, next_idx))
+	var items: Array = []
+	if animals.is_empty():
+		items.append(["none", "", func() -> Control: return UIKit.para("W tym kurniku nie ma jeszcze zwierząt.", "Note")])
+	for i in found.size():
+		var r: Dictionary = found[i]
+		items.append([r.a.id, "%d:%d:%s:%s:%s:%s:%s:%s" % [i % 2, coops.size(), dest.id, r.a.name, r.st.text, str(r.price), r.variant, str(r.busy)],
+			_animal_row.bind(r, i % 2 == 1, coops.size() > 1, dest, next_idx)])
+	row_list("animals", list, items)
 
 
 func _animal_row(r: Dictionary, alt: bool, many: bool, dest: Dictionary, next_idx: int) -> Control:

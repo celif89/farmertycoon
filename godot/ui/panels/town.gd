@@ -7,7 +7,6 @@ const C := preload("res://ui/panels/p2_common.gd")
 ## Wspólna tabela handlu (targ i skup) – pisze ją autor okna targu.
 const TRADE := "res://ui/panels/p1_trade.gd"
 
-var sig := ""
 var status: Label
 var skup: Control
 var buy_box: VBoxContainer
@@ -66,17 +65,14 @@ func refresh() -> void:
 	if skup != null and skup.has_method("refresh"):
 		skup.call("refresh")
 	var open := Town.is_town_open(st, d)
-	var s := JSON.stringify([farm.inventory, floorf(float(farm.cash)), farm.level, open, farm.machines, st.town.get("grain"), st.town.get("pigPrice"),
-		floorf(float(st.time.minute) / 60.0), farm.get("development", {}).get("owned")])
-	if s == sig:
-		return
-	sig = s
 	var hours: Array = d.town.openHours
 	UIKit.set_text(status, "💰 Skup czynny zawsze. %s Zlewnia płaci %s/l – wóz sam zabiera mleko rano." % [
 		("✅ Sklepy i mechanik otwarte do %s:00." % J.str(hours[1])) if open else ("🔒 Sklepy i mechanik zamknięte (czynne %s:00–%s:00, w niedzielę nieczynne)." % [J.str(hours[0]), J.str(hours[1])]),
 		UITexts.zl(Town.dairy_price(st, d))])
-	_render_buy(d, farm, open)
-	_render_machines(st, d, farm, open)
+	var cash := floorf(float(farm.cash))
+	part("buy", buy_box, [farm.inventory, cash, open], _render_buy.bind(d, farm, open))
+	part("machines", mach_box, [farm.machines, farm.inventory.get("fuel"), cash, farm.level, open, floorf(float(st.time.minute) / 60.0), farm.get("development", {}).get("owned")],
+		_render_machines.bind(st, d, farm, open))
 
 
 # ---------- zaopatrzenie ----------

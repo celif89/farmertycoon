@@ -10,7 +10,7 @@ var method := "hand"
 var crop: Variant = null
 var fert := "manure"
 var focus_plot: Variant = null
-var sig := ""
+var tiles := {} # id zagonu → kafelek
 
 var weather_line: Label
 var lock_box: VBoxContainer
@@ -156,7 +156,6 @@ func _select_by(pred: Callable) -> void:
 
 ## Zmiana wyboru w oknie – odśwież od razu (zwykłe odświeżenie czeka, gdy palec jest na oknie).
 func _changed() -> void:
-	sig = ""
 	refresh()
 
 
@@ -185,33 +184,37 @@ func refresh() -> void:
 		if not found:
 			selected.erase(id)
 
-	var parts: Array = []
-	for x in beds:
-		parts.append([x.id, x.soil, x.get("crop"), Fields.bed_phase(d, x), J.round(float(x.get("weeds", 0.0)) * 10.0), J.round(float(x.get("moisture", 0.0)) * 10.0),
-			J.round(float(x.get("fertility", 0.0)) * 10.0), x.get("readyDay"), J.round(float(x.get("growth", 0.0)) * 20.0)])
+	part("lock", lock_box, unlocked, _render_lock.bind(d, unlocked))
+	if shown(grid):
+		_refresh_beds(st, d, farm, beds, unlocked, cal)
 	var qsig: Array = []
 	for q in farm.work.queue:
 		qsig.append("%s%s%s%s" % [q.id, q.status, J.str(J.round(float(q.left) / 10.0)), str(q.get("blocked"))])
-	var s := JSON.stringify([parts, selected.keys(), method, crop, qsig, floorf(float(farm.cash)), farm.get("meadows"), farm.inventory, cal.seasonIndex,
-		farm.level, farm.get("insurance"), farm.machines.get("combineRental"), st.land.owners, str(farm.machines.get("tractor")), unlocked])
-	if s == sig:
-		return
-	sig = s
+	var owned: Array = Land.farm_plots(st, farm)
+	if shown(meadows_box):
+		part("meadows", meadows_box, [farm.get("meadows", []).map(func(m: Dictionary) -> Array: return [m.plotId, m.get("cuts"), m.get("year"), snappedf(float(m.get("grass", 0.0)), 0.02)]), owned, qsig.size(), cal.day,
+			farm.get("development", {}).get("owned"), farm.machines.get("tractor") != null, Machines.has_tool(farm, "mower"), beds.size(), farm.buildings.size(), farm.coops.size()], _render_meadows.bind(st, d, farm, owned, cal))
+	part("queue", queue_box, qsig, _render_queue.bind(st, d, farm))
 
+
+func _render_lock(d: Dictionary, unlocked: bool) -> void:
 	UIKit.clear(lock_box)
-	if not unlocked:
-		var lb := UIKit.boxed(lock_box, "Inset")
-		var lr := HBoxContainer.new()
-		lr.add_theme_constant_override("separation", 8)
-		lb.add_child(lr)
-		var lt := UIKit.para("🔒 Zagony na polu odblokujesz %s." % Progression.unlock_hint(d, "field"), "NoteWarn")
-		lr.add_child(lt)
-		lr.add_child(button("🌳 Rozwój gospodarstwa", func() -> void: ui.open_panel("development"), "small"))
+	if unlocked:
+		return
+	var lb := UIKit.boxed(lock_box, "Inset")
+	var lr := HBoxContainer.new()
+	lr.add_theme_constant_override("separation", 8)
+	lb.add_child(lr)
+	lr.add_child(UIKit.para("🔒 Zagony na polu odblokujesz %s." % Progression.unlock_hint(d, "field"), "NoteWarn"))
+	lr.add_child(button("🌳 Rozwój gospodarstwa", func() -> void: ui.open_panel("development"), "small"))
 
-	_render_grid(st, d, farm, beds, unlocked)
+
+## Zakładka „Zagony”: kafelki, zaznaczony zagon, wybór pracy, kombajn, nowe zagony.
+func _refresh_beds(st: Dictionary, d: Dictionary, farm: Dictionary, beds: Array, unlocked: bool, cal: Dictionary) -> void:
+	part("grid", grid, [beds.map(func(x: Dictionary) -> Array: return [x.id, x.plotId, x.x, x.z]), unlocked], _render_grid.bind(d, beds, unlocked))
+	_refresh_tiles(d, farm, beds)
 	var n := float(selected.size())
 	UIKit.set_text(sel_info, ("Zaznaczono: %s (klik – zaznacz/odznacz)." % C.n_beds(n)) if n > 0.0 else "Kliknij kafelki zagonów, żeby je zaznaczyć.")
-	UIKit.clear(details)
 	var first: Variant = null
 	for x in beds:
 		if selected.has(x.id):
@@ -219,7 +222,8 @@ func refresh() -> void:
 			break
 	details.get_parent().visible = first != null
 	if first != null:
-		_bed_details(st, d, farm, first)
+		part("details", details, [first.id, first.soil, first.get("crop"), first.get("lastCrop"), first.get("readyDay"), first.get("damage"), first.get("overripe"), snappedf(float(first.get("growth", 0.0)), 0.01),
+			snappedf(float(first.get("moisture", 0.0)), 0.05), snappedf(float(first.get("fertility", 0.0)), 0.05), snappedf(float(first.get("weeds", 0.0)), 0.05), cal.day], _bed_details.bind(st, d, farm, first))
 
 	# tryb pracy
 	var tractor: Variant = farm.machines.get("tractor")
@@ -229,7 +233,24 @@ func refresh() -> void:
 	method_machine.theme_type_variation = UIKit.btn_variation("primary small" if method == "machine" else "small")
 	method_machine.disabled = tractor == null
 	method_machine.tooltip_text = ("%sPaliwo: %s l" % ["Zepsuty! " if J.truthy(tractor.get("broken")) else "", J.str(J.round(float(farm.inventory.get("fuel", 0.0)) * 10.0) / 10.0)]) if tractor != null else "Nie masz ciągnika"
-	# rośliny do wyboru – tylko te, które można teraz siać
+	for bt in action_buttons:
+		bt.disabled = not unlocked
+	crop_select.disabled = not unlocked
+	fert_select.disabled = not unlocked
+	if changed("crops", [cal.day, crop, fert, floorf(float(farm.inventory.get("manure", 0.0))), floorf(float(farm.inventory.get("fertilizer", 0.0)))]):
+		_fill_selects(st, d, farm)
+	var rental: Variant = farm.machines.get("combineRental")
+	var insured := FarmTick.is_insured(st, d, farm)
+	var ready_grain := 0.0
+	for x in beds:
+		if Fields.is_ready(x) and J.truthy(Fields.crop_def(d, x.crop).get("grain")) and Work.bed_task(farm, x.id) == null:
+			ready_grain += 1.0
+	part("extras", extras, [ready_grain, rental, insured, unlocked, Machines.has_tool(farm, "combine")], _render_extras.bind(d, farm, ready_grain, rental, insured, unlocked))
+	part("layout", layout_box, [Land.farm_plots(st, farm), farm.get("meadows", []).size(), unlocked], _render_layout.bind(d, farm, Land.farm_plots(st, farm), unlocked))
+
+
+## Rośliny do wyboru (tylko te, które można teraz siać) i nawozy.
+func _fill_selects(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	var opts: Array = []
 	for e in J.entries(d.crops.crops):
 		if not Fields.can_sow(st, d, e[0]):
@@ -245,34 +266,27 @@ func refresh() -> void:
 	fert = C.set_options(fert_select, [
 		["manure", "💩 Obornik (%s)" % J.str(floorf(float(farm.inventory.get("manure", 0.0))))],
 		["fertilizer", "🧪 Nawóz (%s)" % J.str(floorf(float(farm.inventory.get("fertilizer", 0.0))))]], fert)
-	for bt in action_buttons:
-		bt.disabled = not unlocked
-	crop_select.disabled = not unlocked
-	fert_select.disabled = not unlocked
 
-	# kombajn i ubezpieczenie
+
+## Kombajn i ubezpieczenie.
+func _render_extras(d: Dictionary, farm: Dictionary, ready_grain: float, rental: Variant, insured: bool, unlocked: bool) -> void:
 	UIKit.clear(extras)
-	var ready_grain := 0.0
-	for x in beds:
-		if Fields.is_ready(x) and J.truthy(Fields.crop_def(d, x.crop).get("grain")) and Work.bed_task(farm, x.id) == null:
-			ready_grain += 1.0
-	var rental: Variant = farm.machines.get("combineRental")
 	if not Machines.has_tool(farm, "combine"):
 		var cb := button(("🚜 Kombajn zamówiony na dzień %s" % J.str(rental.day)) if rental != null else
 			"🚜 Wynajmij kombajn na jutro (%s zag. × %s)" % [J.str(ready_grain), UITexts.zl(d.machines.combineRental.pricePerBed)],
 			func() -> void: dispatch({"type": "rentCombine"}), "small")
 		cb.disabled = rental != null or ready_grain == 0.0
 		extras.add_child(cb)
-	var insured := FarmTick.is_insured(st, d, farm)
 	var ins := button("🛡️ Uprawy ubezpieczone do końca pory roku" if insured else "🛡️ Ubezpiecz uprawy na tę porę roku (%s)" % UITexts.zl(d.weather.insurance.pricePerSeason),
 		func() -> void: dispatch({"type": "buyInsurance"}), "small",
 		"Wypłaca %s%% strat po gradzie, przymrozku i suszy." % J.str(J.round(float(d.weather.insurance.payout) * 100.0)))
 	ins.disabled = insured or not unlocked
 	extras.add_child(ins)
 
-	# wytyczanie pola na działkach
+
+## Wytyczanie pola na działkach.
+func _render_layout(d: Dictionary, farm: Dictionary, owned: Array, unlocked: bool) -> void:
 	UIKit.clear(layout_box)
-	var owned: Array = Land.farm_plots(st, farm)
 	var ls := section("Nowe zagony", layout_box)
 	note(ls, "Zagon ma %s×%s m i kosztuje %s (wytyczenie miedzy). Pole wypełni wolne miejsce na działce." % [J.str(d.crops.bed.size), J.str(d.crops.bed.size), UITexts.zl(d.crops.bed.markCost)])
 	var lrow := buttons(ls)
@@ -284,12 +298,10 @@ func refresh() -> void:
 		lb2.disabled = not unlocked
 		lrow.add_child(lb2)
 
-	_render_meadows(st, d, farm, owned, cal)
-	_render_queue(st, d, farm)
 
-
-func _render_grid(st: Dictionary, d: Dictionary, farm: Dictionary, beds: Array, unlocked: bool) -> void:
+func _render_grid(d: Dictionary, beds: Array, unlocked: bool) -> void:
 	UIKit.clear(grid)
+	tiles = {}
 	if beds.is_empty():
 		var em := UIKit.para("Nie masz jeszcze zagonów. Wytycz pole na swojej działce (niżej)." if unlocked else "Zagony pojawią się po odblokowaniu pola.", "Note")
 		grid.add_child(em)
@@ -325,10 +337,26 @@ func _render_grid(st: Dictionary, d: Dictionary, farm: Dictionary, beds: Array, 
 		g.add_theme_constant_override("v_separation", 5)
 		v.add_child(g)
 		for x in list:
-			g.add_child(_tile(d, farm, x, tile))
+			var id: String = x.id
+			var t := C.bed_tile(tile, func() -> void:
+				if selected.has(id):
+					selected.erase(id)
+				else:
+					selected[id] = true
+				_changed())
+			g.add_child(t)
+			tiles[id] = t
+	_refresh_tiles(d, player, beds)
 
 
-func _tile(d: Dictionary, farm: Dictionary, bed: Dictionary, sz: float) -> Button:
+## Kafelki zostają na miejscu – zmienia się tylko to, co na nich narysowane.
+func _refresh_tiles(d: Dictionary, farm: Dictionary, beds: Array) -> void:
+	for bed in beds:
+		if tiles.has(bed.id):
+			_set_tile(tiles[bed.id], d, farm, bed)
+
+
+func _set_tile(t: Button, d: Dictionary, farm: Dictionary, bed: Dictionary) -> void:
 	var task: Variant = Work.bed_task(farm, bed.id)
 	var phase := Fields.bed_phase(d, bed)
 	var c: Variant = Fields.crop_def(d, bed.crop) if bed.get("crop") != null else null
@@ -341,21 +369,19 @@ func _tile(d: Dictionary, farm: Dictionary, bed: Dictionary, sz: float) -> Butto
 		label = "≡"
 	elif bed.soil == "stubble":
 		label = "⋰"
-	var id: String = bed.id
-	var t := C.bed_tile(sz, func() -> void:
-		if selected.has(id):
-			selected.erase(id)
-		else:
-			selected[id] = true
-		_changed())
-	t.call("set_bed", {"soil": bed.soil, "crop_color": Color(str(c.color)) if c != null and c.get("color") != null else null,
-		"grow": float(bed.get("growth", 0.0)), "ready": Fields.is_ready(bed), "selected": selected.has(id), "weedy": float(bed.get("weeds", 0.0)) > 0.3,
-		"label": label})
-	t.tooltip_text = ("%s: %s (%s%%)" % [c.name, UITexts.PHASE_NAMES[int(phase)], J.str(J.round(minf(1.0, float(bed.growth)) * 100.0))]) if c != null else str(UITexts.SOIL_NAMES.get(bed.soil, bed.soil))
-	return t
+	var look := {"soil": bed.soil, "crop_color": Color(str(c.color)) if c != null and c.get("color") != null else null,
+		"grow": snappedf(float(bed.get("growth", 0.0)), 0.01), "ready": Fields.is_ready(bed), "selected": selected.has(bed.id), "weedy": float(bed.get("weeds", 0.0)) > 0.3,
+		"label": label}
+	if t.get_meta("look", {}) != look:
+		t.set_meta("look", look)
+		t.call("set_bed", look)
+	var tip: String = ("%s: %s (%s%%)" % [c.name, UITexts.PHASE_NAMES[int(phase)], J.str(J.round(minf(1.0, float(bed.growth)) * 100.0))]) if c != null else str(UITexts.SOIL_NAMES.get(bed.soil, bed.soil))
+	if t.tooltip_text != tip:
+		t.tooltip_text = tip
 
 
 func _bed_details(st: Dictionary, d: Dictionary, farm: Dictionary, bed: Dictionary) -> void:
+	UIKit.clear(details)
 	var c: Variant = Fields.crop_def(d, bed.crop) if bed.get("crop") != null else null
 	if c != null:
 		var full := bed.duplicate()

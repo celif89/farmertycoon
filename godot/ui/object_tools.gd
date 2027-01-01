@@ -75,7 +75,11 @@ static func remove(ui: Node, id: String, back: Callable = Callable()) -> void:
 ## Dwa przyciski (icons_only – same ikony, do ciasnych wierszy; do paska w oknie i do listy w Budowie). id_source – id albo Callable zwracające id.
 static func buttons(ui: Node, id_source: Variant, style: String = "small", icons_only: bool = false) -> Array:
 	var get_id := func() -> String: return str(id_source.call()) if id_source is Callable else str(id_source)
-	return [
+	var out := [
 		UIKit.button("📍" if icons_only else "📍 Przestaw", func() -> void: move(ui, get_id.call()), style, "Przenieś w inne miejsce – za darmo"),
 		UIKit.button("🗑️" if icons_only else "🗑️ Usuń", func() -> void: remove(ui, get_id.call()), style, "Rozbierz – najpierw zobaczysz, co się stanie"),
 	]
+	if icons_only: # sam znaczek jest wąski – trudno trafić palcem
+		for b: Control in out:
+			b.custom_minimum_size.x = 38.0
+	return out

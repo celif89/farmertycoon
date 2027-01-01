@@ -105,43 +105,56 @@ func refresh() -> void:
 	var prune_season: bool = O.pruneSeasons.has(season)
 
 	# ---- lista drzew ----
-	P3.wipe(list)
 	var focus_id: Variant = args.get("treeId")
 	var sorted := trees.duplicate()
 	var rank := func(t: Dictionary) -> int: return (2 if t.id == focus_id else 0) + (1 if J.truthy(Orchard.is_ripe(t)) else 0)
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return rank.call(a) > rank.call(b))
+	var items: Array = []
 	if sorted.is_empty():
-		note(list, "Nie masz jeszcze drzew. Posadź pierwsze niżej (wiosną albo jesienią).")
+		items.append(["none", "", func() -> Control: return UIKit.para("Nie masz jeszcze drzew. Posadź pierwsze niżej (wiosną albo jesienią).", "Note")])
 	for t in sorted:
-		var K: Variant = Orchard.tree_kind(d, t.kind)
-		var yields: bool = K != null and J.truthy(K.get("yieldKg"))
-		var ripe := J.truthy(Orchard.is_ripe(t))
-		var parts := P3.upgrade_row(list, "focus" if t.id == focus_id else ("gold" if ripe else ""))
-		var text: VBoxContainer = parts[0]
-		var right: VBoxContainer = parts[1]
-		var nm := UIKit.label("%s %s%s" % [K.icon if K != null else "🌳", K.name if K != null else t.kind, " (stare drzewo)" if J.truthy(t.get("old")) else ""], "Bold")
-		text.add_child(nm)
 		var status := _tree_status(d, farm, t, season, year)
-		if status != "":
-			text.add_child(UIKit.para(status, "Note"))
-		if yields and float(J.nz(t.get("fruit"), 0.0)) > 0.0 and not ripe:
-			P3.bar(text, "dojrzewanie", float(J.nz(t.get("ripe"), 0.0)), "", 90.0)
-		var tid: String = t.id
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
-		right.add_child(row)
-		if yields:
-			var pk := button("🧺 Zbierz", func() -> void: _pick([tid]), "primary small")
-			pk.disabled = not ripe
-			row.add_child(pk)
-			var pr := UIKit.action("✂️ Przytnij", {"type": "pruneTrees", "treeIds": [tid]}, "small")
-			pr.disabled = J.eq(t.get("pruned"), year) or not prune_season
-			row.add_child(pr)
-		row.add_child(P3.look_button(ui, tid, 16.0))
-		for bt in ObjectTools.buttons(ui, tid, "tiny", true):
-			row.add_child(bt)
+		items.append([t.id, [status, J.eq(t.get("pruned"), year), prune_season], _tree_row.bind(d, t, status, year, prune_season, t.id == focus_id)])
+	row_list("trees", list, items)
+	part("actions", actions, [trees.map(func(t: Dictionary) -> Array: return [J.truthy(Orchard.is_ripe(t)), t.get("pruned")]), year, prune_season], _render_actions.bind(d, trees, year, prune_season))
+	var prices: Array = []
+	for k in O.kinds:
+		prices.append([float(farm.cash) >= float(O.kinds[k].sapling), Progression.is_unlocked(d, farm, O.kinds[k].get("unlock"))])
+	part("plant", plant, [season, prices], _render_plant.bind(d, farm, season))
 
-	# ---- prace ----
+
+func _tree_row(d: Dictionary, t: Dictionary, status: String, year: float, prune_season: bool, focus: bool) -> Control:
+	var K: Variant = Orchard.tree_kind(d, t.kind)
+	var yields: bool = K != null and J.truthy(K.get("yieldKg"))
+	var ripe := J.truthy(Orchard.is_ripe(t))
+	var parts := P3.upgrade_row(null, "focus" if focus else ("gold" if ripe else ""))
+	var text: VBoxContainer = parts[0]
+	var right: VBoxContainer = parts[1]
+	var nm := UIKit.label("%s %s%s" % [K.icon if K != null else "🌳", K.name if K != null else t.kind, " (stare drzewo)" if J.truthy(t.get("old")) else ""], "Bold")
+	text.add_child(nm)
+	if status != "":
+		text.add_child(UIKit.para(status, "Note"))
+	if yields and float(J.nz(t.get("fruit"), 0.0)) > 0.0 and not ripe:
+		P3.bar(text, "dojrzewanie", float(J.nz(t.get("ripe"), 0.0)), "", 90.0)
+	var tid: String = t.id
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	right.add_child(row)
+	if yields:
+		var pk := button("🧺 Zbierz", func() -> void: _pick([tid]), "primary small")
+		pk.disabled = not ripe
+		row.add_child(pk)
+		var pr := UIKit.action("✂️ Przytnij", {"type": "pruneTrees", "treeIds": [tid]}, "small")
+		pr.disabled = J.eq(t.get("pruned"), year) or not prune_season
+		row.add_child(pr)
+	row.add_child(P3.look_button(ui, tid, 16.0))
+	for bt in ObjectTools.buttons(ui, tid, "tiny", true):
+		row.add_child(bt)
+	return parts[2]
+
+
+func _render_actions(d: Dictionary, trees: Array, year: float, prune_season: bool) -> void:
+	var O: Dictionary = d.orchard
 	P3.wipe(actions)
 	var ripe_n := trees.filter(func(t: Dictionary) -> bool: return J.truthy(Orchard.is_ripe(t))).size()
 	var prunable := trees.filter(func(t: Dictionary) -> bool:
@@ -159,7 +172,9 @@ func refresh() -> void:
 	ar.add_child(pall)
 	note(actions, "Przycinanie: zimą i wiosną (+%s%% plonu). Przejrzałe owoce spadają po ok. %s dniach." % [J.str(J.round(float(O.pruneBonus) * 100.0)), J.str(O.overripeDays)])
 
-	# ---- sadzenie ----
+
+func _render_plant(d: Dictionary, farm: Dictionary, season: String) -> void:
+	var O: Dictionary = d.orchard
 	P3.wipe(plant)
 	var can_season := season == "spring" or season == "autumn"
 	note(plant, "Drzewko stanie obok twojego sadu (albo w wolnym miejscu na działce)." if can_season else "Drzewa sadzi się wiosną albo jesienią.", "Note" if can_season else "NoteWarn")

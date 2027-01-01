@@ -36,6 +36,8 @@ func _run() -> void:
 		DebugTools.big_farm(g)
 	if a.has("branches"):
 		DebugTools.all_branches(g)
+	if a.has("agromax"): # etap 7.2: sklep, gazetka z promocją od dziś
+		DebugTools.agromax(g)
 	if a.has("tractor"):
 		DebugTools.give_tractor(g)
 	if a.has("grow"):

@@ -264,6 +264,25 @@ Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_tea
 - Nowy wyrób = wpis w `items` (z `trade`) i `recipes` w `processing.json`; test pilnuje, że wyrób jest wart więcej niż składniki (1,15–2,9×).
 - Zdarzenia: `batchStarted/Ready/Collected/Cancelled`, `batchPlanSet`. Testy: `tests/test_processing.gd`. F9 → „Warsztaty i składniki”.
 
+## Etap 7.2 – AGROMAX jako konkurent (tylko Godot)
+- **Dane** `agromax.json`, **logika** `sim/agromax.gd`, stan `farm.region.agro` (`open, share, promo, bus, posters, tasted, watch…`; brak = AGROMAX jeszcze nie działa).
+- **`share`** – ilu klientów wsi (0–100) jeździ do AGROMAX-u. Progi `tiers` dają mnożnik ceny (`price_factor` w `Region.price` i `Region.quote`).
+  Nie dotyczy wyrobów (`immune`), cen z umów, targu ani skupu – każdy towar dalej ma pewny zbyt. Co północ rośnie (`growth`; zaufanie i plakaty spowalniają),
+  spada po kursie z towarem (`visited`), dostawie z umowy, degustacji i festynie.
+- **Gazetka**: promocja na jedną kategorię, zapowiedź dzień wcześniej, niższa cena we wsiach poza „Kupuje u swoich”. **Autobus**: zapowiedź 4 dni wcześniej;
+  kurs z towarem za co najmniej `minValue` zł do tej wsi = odjeżdża pusty.
+- **Polecenia**: `agroTasting {village}`, `agroPosters {village}`, `agroFest`, `setAgroWatch {on, keep}`. **Automatyzacja**: „Krysia pilnuje” (`watch_commands`,
+  raz dziennie o 9:00, `byMachine`), stały kurs z woźnicą i powtarzające się warsztaty – razem trzymają wsie bez gracza.
+- **Otwarcie**: rozdział z `"opens": "agromax"` (`grosze`), a bez fabuły – poziom `openLevel`. Losowość z `state.region.rng`.
+- **Fabuła**: 6 rozdziałów (grosze, autobus, stol, dyrektor, festyn, identyfikator), dyrektor Norbert. Cele `agroOwn`, `agroStop`, `agroTasting`, `agroFest`;
+  wybory przez parametry `agroCut`, `agroGrowth`, `homemadePrice`, `contractPrice`.
+- **Widok**: sklep `view/models/agromax.gd` (`farm_layer._sync_store`): stoi od „Wielkiego otwarcia” albo od chwili, gdy AGROMAX działa; baner = promocja z gazetki,
+  autobus znika z parkingu w dniu kursu. Miejsce na łące trzyma `world_layer._spots`.
+- **Okna**: `agromax` (HUD 🏬), wiersze w oknie okolicy i znaczki na mapie, „Na dziś” pokazuje autobus i promocję.
+- Zdarzenia: `agroOpen, agroTier, agroPromo, agroPromoEnd, agroBus, agroBusGone, agroBusEmpty, agroTasted, agroPosted, agroFest`. Testy: `tests/test_agromax.gd`,
+  `tests/ui/test_region_panels.gd`. F9 → „AGROMAX: promocja i autobus”, „Klienci ±20”.
+- Tempo (40 dni, zaufanie 35): bez działania wsie dochodzą do 85; kurs za ok. 150 zł dziennie daje 3 wsie w ok. 17 dni, sama Krysia w ok. 13, Krysia z kursami w ok. 9.
+
 ## Płynność w przeglądarce (co ją psuło i czego pilnować)
 - **Pytania do karty graficznej**: Godot co klatkę woła `getParameter(SCISSOR_TEST)`, co zatrzymuje grę do końca pracy karty (ok. 5 ms).
   `web/shell.html` odpowiada z pamięci (nakładka na `enable/disable/getParameter`).

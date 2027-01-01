@@ -4,6 +4,7 @@ extends RefCounted
 ## info – to, co widok podał w sygnale (jak userData.pick w JS): {"type", "id", "farmId", …}.
 
 const Processing := preload("res://sim/processing.gd")
+const Agromax := preload("res://sim/agromax.gd")
 const NEW_KINDS := ["hutch", "pigPen", "hive", "beePavilion", "greenhouse", "roadStand"]
 
 
@@ -193,6 +194,10 @@ static func tip_for(ui: Node, info: Dictionary) -> String:
 		"town":
 			return "%s\nSkup zboża i żywca, paliwo, nawóz, maszyny, mechanik.\n%s%s" % [_b("🏘️ Do miasteczka"), "Teraz otwarte." if Town.is_town_open(state, data) else "Teraz zamknięte.", _tip("Kliknij, aby pojechać")]
 		"agromax":
+			if info.get("part") == "store":
+				var A: Variant = Agromax.of(Game.sim.player())
+				var own := "" if A == null else "\nWsie po naszej stronie: %d z %d." % [Agromax.own_villages(data, Game.sim.player()), data.region.order.size()]
+				return "%s\nDrzwi otwierają się same, nawet gdy nikt nie prosi.%s%s" % [_b("🏬 AGROMAX"), own, _tip("Kliknij – kto gdzie kupuje") if A != null else ""]
 			return "%s\nWidać ją z każdego okna w Kokoszkowie. O to chodziło." % _b("🪧 Tablica AGROMAX-u")
 		"milkCans":
 			if farm == null:

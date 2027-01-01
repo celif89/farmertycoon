@@ -198,7 +198,7 @@ func test_story_from_start_to_end() -> void:
 				cmd["choice"] = ch.choice.options[pick].id
 			var r := sim.dispatch(cmd)
 			check(r.ok, str(r.get("error")))
-			if ["trip", "sell", "contract", "contractAny", "bill", "tour", "make", "sellMade"].has(ch.goal.type):
+			if ["trip", "sell", "contract", "contractAny", "bill", "tour", "make", "sellMade", "agroStop", "agroTasting", "agroFest"].has(ch.goal.type):
 				check_eq(Story.goal_progress(sim.data, farm).value, 0.0, "postęp od zera")
 			# wóz jajek aż do skutku
 			var tries := 0
@@ -225,6 +225,23 @@ func test_story_from_start_to_end() -> void:
 					farm.workshop.made["mayo"] = J.nz(farm.workshop.made.get("mayo"), 0.0) + ch.goal.amount
 				elif ch.goal.type == "makeKinds":
 					farm.workshop.made.merge({"bread": 1.0, "pasta": 1.0})
+				elif ch.goal.type == "agroTasting":
+					farm.inventory["bread"] = 20.0
+					for w in sim.data.region.order:
+						sim.dispatch({"type": "agroTasting", "farmId": P, "village": w})
+				elif ch.goal.type == "agroFest":
+					farm.inventory["bread"] = 20.0
+					farm.cash = maxf(farm.cash, 1000.0)
+					check(sim.dispatch({"type": "agroFest", "farmId": P}).ok)
+				elif ch.goal.type == "agroOwn":
+					# po kursie do każdej wsi, a w środku tygodnia degustacje
+					farm.inventory["bread"] = 20.0
+					for w in sim.data.region.order:
+						sim.dispatch({"type": "agroTasting", "farmId": P, "village": w})
+					farm.region.vehicles = ["bike", "cart", "van"]
+					var w1: String = sim.data.region.order[tries % 4]
+					check(_send(sim, w1, {"egg": 120.0}, "van").ok)
+					_finish_trip(sim)
 				if Story.goal_village(sim.data, farm, ch.goal) == "":
 					sim.advance(10)
 					continue
@@ -243,7 +260,7 @@ func test_story_from_start_to_end() -> void:
 				check(_send(sim, v, load).ok)
 				_finish_trip(sim)
 				sim.advance(10)
-			check(tries <= (3 if ["trip", "sell", "contract", "account", "bill", "workshop", "make", "makeKinds", "sellMade"].has(ch.goal.type) else 20), "rozdział %s: %d kursów" % [ch.id, tries])
+			check(tries <= (3 if ["trip", "sell", "contract", "account", "bill", "workshop", "make", "makeKinds", "sellMade", "agroStop", "agroTasting", "agroFest"].has(ch.goal.type) else 20), "rozdział %s: %d kursów" % [ch.id, tries])
 			check_eq(farm.story.phase, "outro")
 			check(Story.lines(sim.data, farm.story, ch.outro).size() >= 2)
 			check(sim.dispatch({"type": "storyNext", "farmId": P}).ok)
@@ -286,5 +303,5 @@ func test_story_data_is_consistent() -> void:
 			check(d.story.people.has(l.who), "osoba " + str(l.who))
 			check(not l.has("if") or flags.has(l["if"]), "nieznana decyzja")
 			check(str(l.text).length() < 260, "za długa kwestia: " + str(l.text))
-		check(["trustAll", "account", "bill", "contractAny", "tour", "workshop", "make", "makeKinds"].has(ch.goal.type) or d.region.villages.has(ch.goal.village), ch.id)
+		check(["trustAll", "account", "bill", "contractAny", "tour", "workshop", "make", "makeKinds", "agroOwn", "agroStop", "agroTasting", "agroFest"].has(ch.goal.type) or d.region.villages.has(ch.goal.village), ch.id)
 		check(ch.has("page") and ch.reward.has("text"), ch.id)

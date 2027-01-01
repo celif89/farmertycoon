@@ -99,6 +99,8 @@ Etap 6: `region {village}` (mapa okolicy `ui/widgets/region_map.gd`, zaufanie, p
 `story_talk` (rozmowa – otwieraj przez `ui.events.open_story()`, które samo wybiera rozmowę albo zeszyt). HUD: 🗺️ (N), 📓 (Z).
 Etap 6.3: `bank` (konto, kredyt, wpłaty na cel; HUD 🏦, klawisz X, przycisk w oknie `town`; przycisk świeci na zielono, gdy trwa kredyt). Najbliższa rata jest w „Na dziś”.
 Etap 7.1: `workshop {id?}` (stanowiska, przepisy, zapas, automatyka, rozbudowa; HUD 🍲, gdy gracz ma warsztat – świeci, gdy coś gotowe), zakładka `build {tab: "workshops"}`. Wyroby mają jeden wspólny licznik 🏺 w „Dobytku”.
+
+Etap 7.2: `agromax` (bez argumentów; HUD 🏬, gdy AGROMAX działa – świeci, gdy jedzie autobus): gazetka i autobus, karty czterech wsi z degustacją i plakatami, festyn, „Krysia pilnuje”.
 (Zagroda świnki = `building {id}` – jak `barn.js` w JS.)
 
 ## UIRoot – API dla okien i widoku

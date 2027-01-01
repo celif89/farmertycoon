@@ -9,7 +9,7 @@ const FILES: Array[String] = [
 	"ai", "breeds", "orders", "stats", "crops", "weather", "livestock", "machines", "town", "development",
 	"rabbits", "bees", "orchard", "starts", "worldgen", "scenarios", "automation",
 	"region", "story", "bank", # etap 6 (tylko Godot)
-	"processing", # etap 7.1 (tylko Godot)
+	"processing", "agromax", # etap 7 (tylko Godot)
 ]
 
 static var _game_data: Dictionary = {}
@@ -55,7 +55,7 @@ static func extend(data: Dictionary) -> Dictionary:
 	var auto: Dictionary = data.automation.duplicate()
 	auto["devices"] = J.merged(auto.devices, P.devices)
 	auto["places"] = J.merged(auto.places, {"workshop": P.place})
-	auto["routine"] = J.merged(auto.routine, {"commands": auto.routine.commands + P.routineCommands})
+	auto["routine"] = J.merged(auto.routine, {"commands": auto.routine.commands + P.routineCommands + data.agromax.routineCommands})
 	d["automation"] = auto
 	var prog: Dictionary = data.progression.duplicate()
 	var unlocks: Dictionary = prog.unlocks.duplicate()

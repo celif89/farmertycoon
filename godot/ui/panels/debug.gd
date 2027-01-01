@@ -78,6 +78,9 @@ func build(b: VBoxContainer) -> void:
 		["🍲 Warsztaty i składniki", func() -> void:
 			close()
 			DH.workshops_ready(ui)],
+		["🏬 AGROMAX: promocja i autobus", func() -> void: DH.agromax_ready(ui)],
+		["🏬 Klienci AGROMAX-u +20", func() -> void: DH.agromax_share(ui, 20.0)],
+		["🏬 Klienci AGROMAX-u −20", func() -> void: DH.agromax_share(ui, -20.0)],
 		["🚐 Wszystkie pojazdy, kursy wracają", func() -> void: DH.region_ready(ui)],
 	])
 	var s4 := section("🎲 Zdarzenia")

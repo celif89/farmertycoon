@@ -142,7 +142,7 @@ static func make_dairy_house(o: Dictionary = {}) -> Node3D:
 
 
 ## Wielka tablica AGROMAX-u (fabuła 7.1): stalowe nogi, zimne kolory – ma nie pasować do wsi.
-## open: true – sklep już działa („2 km →”), inaczej „Otwarcie wkrótce”.
+## open: true – sklep już działa („czynne całą dobę”), inaczej „Otwarcie wkrótce”.
 static func make_agromax_board(o: Dictionary = {}) -> Node3D:
 	var g := Node3D.new()
 	for s in [-2.2, 2.2]:
@@ -156,7 +156,7 @@ static func make_agromax_board(o: Dictionary = {}) -> Node3D:
 	for back in [false, true]:
 		var z := -0.1 if back else 0.1
 		var l1 := Parts.sign_label(g, "AGROMAX", 0, 3.95, z, 190, Color("#ffffff"))
-		var l2 := Parts.sign_label(g, "czynne całą dobę · 2 km" if opened else "Otwarcie wkrótce", 0, 2.73, z, 84, Color("#22435c"))
+		var l2 := Parts.sign_label(g, "czynne całą dobę" if opened else "Otwarcie wkrótce", 0, 2.73, z, 84, Color("#22435c"))
 		for l in [l1, l2]:
 			l.outline_size = 0
 			if back:

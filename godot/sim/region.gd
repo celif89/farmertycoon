@@ -16,6 +16,7 @@ extends RefCounted
 
 
 const Deals := preload("res://sim/deals.gd") # etap 6.2: zaufanie i umowy
+const Agromax := preload("res://sim/agromax.gd") # etap 7.2: konkurent we wsiach
 
 
 static func handlers() -> Dictionary:
@@ -44,6 +45,7 @@ static func ensure(state: Dictionary, data: Dictionary) -> void:
 			farm["region"] = {"vehicles": ["bike"], "trips": [], "routes": {}, "visits": {}, "sold": {}, "soldCats": {}, "nextTrip": 1.0}
 		if farm.get("region") is Dictionary:
 			Deals.ensure(farm, data)
+			Agromax.ensure(farm, data)
 
 
 static func active(state: Dictionary, farm: Variant) -> bool:
@@ -122,9 +124,9 @@ static func fresh_price(state: Dictionary, data: Dictionary, farm: Dictionary, v
 	return Trade.reference_price(state, data, farm, item) * liking(data, village, item) * _bonus(data, farm, village, item)
 
 
-## Cena pierwszej sztuki dziś we wsi.
+## Cena pierwszej sztuki dziś we wsi (z AGROMAX-em: klienci i promocja z gazetki; umów to nie dotyczy).
 static func price(state: Dictionary, data: Dictionary, farm: Dictionary, village: String, item: Variant) -> float:
-	return Economy.round_money(_base_price(state, data, farm, village, item) * _factor(state, village, _cat(data, item)) * _bonus(data, farm, village, item))
+	return Economy.round_money(_base_price(state, data, farm, village, item) * _factor(state, village, _cat(data, item)) * _bonus(data, farm, village, item) * Agromax.price_factor(state, data, farm, village, _cat(data, item)))
 
 
 ## Wycena całego ładunku: { total, lines: { towar: zł }, factor: { kategoria: po sprzedaży }, deal }. Nic nie zmienia.
@@ -151,7 +153,7 @@ static func quote(state: Dictionary, data: Dictionary, farm: Dictionary, village
 		var a := minf(x, to_min)
 		var got := purse * f * (1.0 - exp(-a / purse)) + (x - a) * minf(f, lo)
 		factor[cat] = maxf(minf(f, lo), f * exp(-a / purse))
-		got = Economy.round_money(got * _bonus(data, farm, village, item))
+		got = Economy.round_money(got * _bonus(data, farm, village, item) * Agromax.price_factor(state, data, farm, village, cat))
 		lines[item] = Economy.round_money(J.nz(lines.get(item), 0.0) + got)
 		total += got
 	return {"total": Economy.round_money(total), "lines": lines, "factor": factor, "deal": deal}
@@ -376,6 +378,7 @@ static func _arrive(state: Dictionary, data: Dictionary, farm: Dictionary, trip:
 			q.lines[q.deal.item] = Economy.round_money(q.lines[q.deal.item] + bonus)
 			q.total = Economy.round_money(q.total + bonus)
 	J.assign(state.region.villages[trip.village].factor, q.factor)
+	Agromax.visited(data, farm, trip.village, q.lines, q.total, q.deal != null, events)
 	trip.total = q.total
 	trip.lines = q.lines
 	events.append({"type": "tripArrived", "farmId": farm.id, "trip": trip.duplicate(true)})

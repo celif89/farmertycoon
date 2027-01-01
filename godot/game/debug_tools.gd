@@ -4,6 +4,8 @@ extends RefCounted
 ## więc tylko do testów i zrzutów ekranu (panel F9 w trybie deweloperskim).
 ## Wszystkie funkcje biorą autoload Game (g) – po zmianie stanu emitują zdarzenia przez g.sim.emit.
 
+const Agromax := preload("res://sim/agromax.gd")
+
 
 ## Przewija czas o `minutes` minut gry (krok po kroku, jak w grze).
 static func skip_time(g: Node, minutes: int) -> void:
@@ -202,6 +204,24 @@ static func workshops(g: Node) -> void:
 			if item == "milk":
 				p.milk.append({"l": 30.0, "q": 1.0, "at": g.sim.state.time.minute})
 			p.inventory[item] = float(J.nz(p.inventory.get(item), 0.0)) + 30.0
+
+
+## Etap 7.2: AGROMAX działa (z promocją od dziś i autobusem w drodze), a w spiżarni są wyroby na degustacje.
+static func agromax(g: Node) -> void:
+	var farm: Dictionary = g.sim.player()
+	if not farm.get("region") is Dictionary:
+		return
+	var events := []
+	Agromax.open_store(g.sim.state, g.data, farm, events)
+	var A: Dictionary = farm.region.agro
+	if A.promo == null:
+		Agromax.start_promo(g.sim.state, g.data, farm, events)
+		A.promo.from -= 1.0
+	if A.bus == null:
+		Agromax.start_bus(g.sim.state, g.data, farm, events)
+	for item in ["jamStrawberry", "bread", "mayo"]:
+		farm.inventory[item] = float(J.nz(farm.inventory.get(item), 0.0)) + 20.0
+	g.sim.emit(events)
 
 
 ## Gospodarstwo z każdą gałęzią etapu 5 – do zrzutów widoku gałęzi: ogródek (grządki z warzywami), króliczarnia z wybiegiem

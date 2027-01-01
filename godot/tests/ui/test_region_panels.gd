@@ -4,6 +4,7 @@ extends TestCase
 
 const Region := preload("res://sim/region.gd")
 const Story := preload("res://sim/story.gd")
+const Agromax := preload("res://sim/agromax.gd")
 
 
 ## Zbiera błędy skryptów zgłaszane w trakcie testu.
@@ -266,6 +267,15 @@ func test_whole_story_by_buttons() -> void:
 		# etap 7.1: bez warsztatu cel prowadzi do budowy, z warsztatem – do jego okna
 		var shop: bool = ["workshop", "make", "makeKinds"].has(ch.goal.type)
 		var built: bool = farm.buildings.any(func(x: Dictionary) -> bool: return x.type == "kitchen")
+		# etap 7.2: cele o AGROMAX-ie prowadzą do jego okna (pusty autobus – na mapę wsi, do której jedzie)
+		var agro: bool = ["agroOwn", "agroTasting", "agroFest"].has(ch.goal.type) or (ch.goal.type == "agroStop" and farm.region.agro.bus == null)
+		if agro:
+			_press(talk, "Zobacz AGROMAX", true)
+			check_eq(ui.opened.back()[0], "agromax", ch.id)
+			farm.story.phase = "outro"
+			_press(_open("story_talk"), "Schowaj kartkę", true) if Story.lines(Game.data, farm.story, ch.outro).size() <= 1 else _finish_talk()
+			check(farm.story.done.has(ch.id), "%s: kartka w zeszycie" % ch.id)
+			continue
 		_press(talk, "Idź do banku" if bank else (("Idź do warsztatu" if built else "Postaw warsztat") if shop else "Pokaż na mapie"), true)
 		check_eq(ui.opened.back()[0], "bank" if bank else (("workshop" if built else "build") if shop else "region"), ch.id)
 		if ch.goal.type == "workshop":
@@ -278,6 +288,55 @@ func test_whole_story_by_buttons() -> void:
 		check(farm.story.done.has(ch.id), "%s: kartka w zeszycie" % ch.id)
 	check_eq(farm.story.phase, "end")
 	_open("story")
+	check(ui.errors.is_empty(), str(ui.errors))
+	_stop()
+
+
+func _finish_talk() -> void:
+	var end := _open("story_talk")
+	_press(end, "Pokaż całość", true)
+	_press(end, "Schowaj kartkę", true)
+
+
+## Etap 7.2: okno AGROMAX-u – degustacja, plakaty, festyn, Krysia, przejście do mapy; w oknie okolicy znaczek promocji.
+func test_agromax_by_buttons() -> void:
+	_start()
+	var farm: Dictionary = Game.sim.player()
+	check(_open("agromax").village_rows.is_empty(), "przed otwarciem tylko wyjaśnienie")
+	var ev := []
+	Agromax.open_store(Game.sim.state, Game.data, farm, ev)
+	Agromax.start_promo(Game.sim.state, Game.data, farm, ev)
+	Agromax.start_bus(Game.sim.state, Game.data, farm, ev)
+	var A: Dictionary = farm.region.agro
+	var p := _open("agromax")
+	check_eq(p.village_rows.size(), Game.data.region.order.size())
+	check(p.news_box.get_child_count() == 2, "gazetka i autobus")
+	var v: String = Game.data.region.order[0]
+	var r: Dictionary = p.village_rows[v]
+	check(r.taste.disabled and p.fest_btn.disabled, "bez wyrobów nie ma czym częstować")
+	farm.inventory["mayo"] = 40.0
+	p.refresh()
+	check(not r.taste.disabled and not p.fest_btn.disabled)
+	var was: float = A.share[v]
+	r.taste.pressed.emit()
+	check(A.share[v] < was, "degustacja odciąga klientów")
+	check(r.taste.disabled, "następna dopiero za kilka dni")
+	r.post.pressed.emit()
+	check(r.post.disabled and str(r.text.text).contains("Plakaty"), str(r.text.text))
+	p.fest_btn.pressed.emit()
+	check(p.fest_btn.disabled and str(p.fest_text.text).contains("odespać"), str(p.fest_text.text))
+	p.watch_box.button_pressed = true
+	check(A.watch.on, "Krysia pilnuje")
+	p.watch_keep.get_line_edit().text = "7"
+	_press(p, "Ustaw", true)
+	check_eq(A.watch.keep, 7.0)
+	_press(p, "Wyślij towar", true)
+	check_eq(ui.opened.back()[0], "region")
+	A.promo = {"i": 0.0, "cat": Goods.trade_def(Game.data, "egg").cat, "from": 1.0, "until": 99.0}
+	A.share[v] = 70.0
+	var reg := _open("region", {"village": v})
+	check(str(reg.rows.egg.price.text).contains("promocja"), str(reg.rows.egg.price.text))
+	check(str(reg.agro_text.text).contains("70 na 100"), str(reg.agro_text.text))
 	check(ui.errors.is_empty(), str(ui.errors))
 	_stop()
 

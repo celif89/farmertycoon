@@ -5,6 +5,7 @@ extends Control
 signal village_picked(id: String)
 
 const Deals := preload("res://sim/deals.gd")
+const Agromax := preload("res://sim/agromax.gd")
 
 const PAPER := Color("#f3e6c4")
 const PAPER_SPOT := Color("#ead9ae")
@@ -158,10 +159,16 @@ func _draw() -> void:
 		_label(p, "%s %s" % [v.icon, v.name], "%s km%s" % [J.str(v.km), " · zaufanie %d" % floori(Deals.trust(farm, id)) if near else ""], id == selected, false)
 		if near and (farm.region.contracts.has(id) or farm.region.offers.has(id)):
 			_badge(p + Vector2(0, -36), "📜" if farm.region.contracts.has(id) else "✍️")
+		# etap 7.2: kto tu wygrywa – my czy AGROMAX (i autobus, gdy jedzie)
+		if near and Agromax.of(farm) != null:
+			var bus: Variant = farm.region.agro.bus
+			_badge(p + Vector2(46, 2), "🚌" if bus != null and bus.village == id else str(Game.data.agromax.tiers[Agromax.tier_index(Game.data, farm, id)].icon))
 		if need is Dictionary:
 			_badge(p + Vector2(30, -26), str(Game.data.items[need.item].icon))
 		if id == story_village:
 			_badge(p + Vector2(-30, -26), "📖")
+	if Agromax.of(Game.sim.player()) != null:
+		_store(_at(rd.home.pos) + Vector2(64, -30))
 	_trips(rd)
 	draw_rect(Rect2(Vector2(1.5, 1.5), size - Vector2(3, 3)), UITheme.WOOD_LIGHT, false, 3.0)
 
@@ -201,6 +208,13 @@ func _label(p: Vector2, text: String, sub: String, sel: bool, _x: bool) -> void:
 	draw_string(f, Vector2(x + (w - tw) / 2.0, r.position.y + 15.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UITheme.INK)
 	if sub != "":
 		draw_string(UITheme.font("bold"), Vector2(r.position.x, r.position.y + 27.0), sub, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 10, UITheme.INK_SOFT)
+
+
+## Sklep AGROMAX-u na mapie: niebieskie pudełko z żółtym paskiem.
+func _store(p: Vector2) -> void:
+	draw_rect(Rect2(p + Vector2(-19, -9), Vector2(38, 18)), Color("#2a76b4"))
+	draw_rect(Rect2(p + Vector2(-19, 5), Vector2(38, 4)), Color("#f2c230"))
+	draw_string(UITheme.font("black"), p + Vector2(-19, 2), "AGROMAX", HORIZONTAL_ALIGNMENT_CENTER, 38.0, 7, Color.WHITE)
 
 
 func _badge(p: Vector2, icon: String) -> void:

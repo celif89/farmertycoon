@@ -137,3 +137,8 @@ func test_table_name_and_cells_have_equal_height() -> void:
 		check_eq(l.custom_minimum_size.y, r.custom_minimum_size.y, "wiersz %d" % i)
 		check(r.custom_minimum_size.y >= r.get_child(0).custom_minimum_size.y, "treść się mieści")
 	t.free()
+
+
+func test_vanished_object_has_a_name() -> void:
+	var tools: GDScript = load("res://ui/object_tools.gd")
+	check_eq(tools.label_of(tools.find("nie-ma-takiego")).size(), 2, "przestawiana rzecz zniknęła – okno dalej działa")

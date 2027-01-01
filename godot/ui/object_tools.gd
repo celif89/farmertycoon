@@ -12,8 +12,10 @@ static func find(id: Variant) -> Variant:
 	return Relocate.find_object(Game.sim.player(), str(id))
 
 
-## Nazwa i ikona obiektu: ["🐇", "Klatki dla królików"].
-static func label_of(found: Dictionary) -> Array:
+## Nazwa i ikona obiektu: ["🐇", "Klatki dla królików"]. null = obiekt właśnie zniknął (rozebrany, inna gra).
+static func label_of(found: Variant) -> Array:
+	if found == null:
+		return ["📦", "Rzecz"]
 	var d: Dictionary = Game.data
 	var o: Dictionary = found.obj
 	match found.group:

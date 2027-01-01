@@ -278,7 +278,10 @@ static func cmd_send_trip(state: Dictionary, data: Dictionary, farm: Dictionary,
 	var buy: Variant = J.nz(cmd.get("buy"), {})
 	if not cargo is Dictionary or not buy is Dictionary:
 		return _fail("badQty")
-	return _depart(state, data, farm, str(cmd.get("village")), str(cmd.get("vehicle")), cargo, buy, false)
+	var res := _depart(state, data, farm, str(cmd.get("village")), str(cmd.get("vehicle")), cargo, buy, false)
+	if res.ok and J.truthy(cmd.get("byManager")):
+		farm.region.trips[-1]["mgr"] = true # etap 7.3: utarg z kursu zarządcy trafi do jego raportu
+	return res
 
 
 static func cmd_buy_vehicle(state: Dictionary, data: Dictionary, farm: Dictionary, cmd: Dictionary) -> Dictionary:
@@ -397,6 +400,8 @@ static func _return(state: Dictionary, data: Dictionary, farm: Dictionary, trip:
 		Stats.record_stat(state, data, farm, "eggRevenue" if J.eq(item, "egg") else "cropRevenue", trip.lines[item])
 	for c in cats:
 		Economy.earn(farm, Economy.round_money(cats[c]), c)
+	if trip.has("mgr") and farm.get("manager") is Dictionary and farm.manager.report != null:
+		farm.manager.report.earned = Economy.round_money(farm.manager.report.earned + trip.total)
 	# zakupy: co się nie zmieści w magazynie, wieś bierze z powrotem (zwrot pieniędzy)
 	var refund := 0.0
 	var got := {}

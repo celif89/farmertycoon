@@ -8,6 +8,8 @@ const ARGS := {
 	"levelup": {"e": {"type": "levelUp", "level": 3.0, "devPoints": 1.0, "unlocks": [{"name": "Targ w środy i soboty"}, {"name": "Kogut i wylęg"}]}},
 	"event": {"e": {"type": "eventHappened", "defId": "fox", "eventId": "x1", "title": "Lis w kurniku!", "icon": "🦊", "text": "W nocy lis podkopał się pod płotem i porwał kurę. Trzeba wzmocnić ogrodzenie."}},
 	"message": {"title": "🎉 Cel osiągnięty!", "text": "Masz 6 kur! Odblokowano targ – w środy i soboty sprzedasz jajka drożej.", "button": "Hura!"},
+	"league_review": {"e": {"type": "leagueReview", "place": 2.0, "prize": {"cash": 150.0, "rep": 2.0}, "rows": [{"id": "a", "name": "Pan Leopold", "icon": "🎩", "me": false, "total": 68.4, "place": 1.0}, {"id": "farm1", "name": "Ty", "icon": "🏡", "me": true, "total": 61.0, "place": 2.0}, {"id": "b", "name": "Farma Uśmiech", "icon": "🙂", "me": false, "total": 59.2, "place": 3.0}, {"id": "c", "name": "Jadwiga", "icon": "👵", "me": false, "total": 58.0, "place": 4.0}]}},
+	"glory_won": {"road": "friends", "all": false},
 	"confirm": {"title": "🍲 Na rosół?", "text": "Halinka jest jeszcze młoda i dobrze się niesie. Na pewno sprzedać ją za grosze na rosół?"},
 }
 const SKIP := ["automation_section", "p1_kit", "p1_trade", "p2_bed_tile", "p2_build_mode", "p2_common", "p3_common", "p4_widgets", "scenario", "scenario_intro", "scenario_end"]
@@ -50,6 +52,8 @@ func _run() -> void:
 	DebugTools.skip_time(g, 4 * 60)
 	# etap 7.2: AGROMAX z promocją i autobusem
 	DebugTools.agromax(g)
+	# etap 7.3: plebiscyt, zarządca, drogi
+	DebugTools.potega(g)
 	var ui: Node = load("res://ui/ui_root.gd").new()
 	root.add_child(ui)
 	await process_frame

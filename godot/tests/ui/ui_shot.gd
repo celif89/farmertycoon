@@ -14,6 +14,8 @@ const PANEL_ARGS := {
 	"levelup": {"e": {"type": "levelUp", "level": 3.0, "devPoints": 1.0, "unlocks": [{"name": "Targ w środy i soboty"}, {"name": "Kogut i wylęg"}]}},
 	"event": {"e": {"type": "eventHappened", "defId": "fox", "eventId": "x1", "title": "Lis w kurniku!", "icon": "🦊", "text": "W nocy lis podkopał się pod płotem i porwał kurę. Trzeba wzmocnić ogrodzenie."}},
 	"message": {"title": "🎉 Cel osiągnięty!", "text": "Masz 6 kur! Odblokowano targ – w środy i soboty sprzedasz jajka drożej.", "button": "Hura!"},
+	"league_review": {"e": {"type": "leagueReview", "place": 2.0, "prize": {"cash": 150.0, "rep": 2.0}, "rows": [{"id": "a", "name": "Pan Leopold", "icon": "🎩", "me": false, "total": 68.4, "place": 1.0}, {"id": "farm1", "name": "Ty", "icon": "🏡", "me": true, "total": 61.0, "place": 2.0}, {"id": "b", "name": "Farma Uśmiech", "icon": "🙂", "me": false, "total": 59.2, "place": 3.0}, {"id": "c", "name": "Jadwiga", "icon": "👵", "me": false, "total": 58.0, "place": 4.0}]}},
+	"glory_won": {"road": "friends", "all": false},
 	"confirm": {"title": "🍲 Na rosół?", "text": "Halinka jest jeszcze młoda i dobrze się niesie. Na pewno sprzedać ją za grosze na rosół?"},
 }
 
@@ -42,6 +44,9 @@ func _run() -> void:
 		if a.has("branches"):
 			DebugTools.all_branches(g)
 		DebugTools.skip_time(g, 4 * 60)
+	if a.has("potega"): # etap 7.3
+		DebugTools.potega(g)
+		DebugTools.skip_time(g, int(a.potega) * 60)
 	var main: Node = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
@@ -92,7 +97,7 @@ func _run() -> void:
 				ui.attention_layer.set_filter(true)
 			else:
 				ui.windows.close(true)
-				ui.open_panel(shot, PANEL_ARGS.get(shot, {}))
+				ui.open_panel(shot, {"tab": a.tab} if a.has("tab") else PANEL_ARGS.get(shot, {}))
 			for i in frames:
 				await process_frame
 			await RenderingServer.frame_post_draw

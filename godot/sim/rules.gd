@@ -10,6 +10,8 @@ const Agromax := preload("res://sim/agromax.gd")
 const Bank := preload("res://sim/bank.gd")
 const Processing := preload("res://sim/processing.gd")
 const Story := preload("res://sim/story.gd")
+const Glory := preload("res://sim/glory.gd")
+const Manager := preload("res://sim/manager.gd")
 
 
 ## Sprzedaż na targu (każdy towar) – rozliczenie w trade.gd.
@@ -104,6 +106,8 @@ static func step_minute(state: Dictionary, data: Dictionary, ai_decide) -> Array
 	Agromax.agro_minute(state, data, events, mod) # etap 7.2: AGROMAX
 	Bank.bank_minute(state, data, events, mod) # etap 6.3: raty kredytu
 	Processing.processing_minute(state, data, events) # etap 7.1: warsztaty
+	Manager.manager_minute(state, data, events, mod) # etap 7.3: zarządca (dniówka, raport)
+	Glory.glory_minute(state, data, events, mod) # etap 7.3: plebiscyt i drogi do potęgi
 	Story.story_minute(state, data, events)
 	Land.land_minute(state, data, events, func(farm, amount): Economy.spend(farm, amount, "land"))
 

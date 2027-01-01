@@ -224,6 +224,20 @@ static func agromax(g: Node) -> void:
 	g.sim.emit(events)
 
 
+## Etap 7.3: plebiscyt, zarządca i drogi do potęgi otwarte (bez fabuły).
+static func potega(g: Node) -> void:
+	var farm: Dictionary = g.sim.player()
+	if not farm.get("region") is Dictionary:
+		return
+	var events := []
+	preload("res://sim/manager.gd").open(g.data, farm, events)
+	preload("res://sim/glory.gd").open(g.sim.state, g.data, farm, events)
+	g.sim.emit(events)
+	g.dispatch({"type": "joinLeague"})
+	if farm.manager.person == null:
+		g.dispatch({"type": "hireManager", "person": "zenon"})
+
+
 ## Gospodarstwo z każdą gałęzią etapu 5 – do zrzutów widoku gałęzi: ogródek (grządki z warzywami), króliczarnia z wybiegiem
 ## i królikami (dorosłe różnych ras i młode), ule z rodzinami, zagroda dla świnki, tunel foliowy, stragan, a na dokupionej
 ## działce obok: stary sad, młode drzewa (jabłoń, grusza, śliwa, wiśnia, lipa, akacja), staw, łąka kwietna, ruina stodoły

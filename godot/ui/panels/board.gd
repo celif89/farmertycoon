@@ -32,6 +32,8 @@ func build(b: VBoxContainer) -> void:
 		{"id": "share", "title": "Targ (tydz.)", "width": 96.0, "align": "right", "sortable": false},
 	], {"row_height": 42.0 if touch else 32.0})
 	rk.add_child(table)
+	if preload("res://sim/league.gd").of(player) != null:
+		buttons(rk).add_child(button("🏆 Plebiscyt gminy", func() -> void: ui.open_panel("league"), "small primary"))
 	note(rk, "Majątek = gotówka + zwierzęta + budynki + zapasy. Udział w targu liczony od poniedziałku.")
 	# piaskownica (etap 5): bez rankingu – tylko plotki i wieści
 	if state.get("mode") is Dictionary and state.mode.get("type") == "sandbox":

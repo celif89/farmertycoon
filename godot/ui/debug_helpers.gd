@@ -270,6 +270,36 @@ static func agromax_ready(ui: Node) -> void:
 	ui.toast("🏬 AGROMAX działa: promocja, autobus i 60 wyrobów na degustacje.", "good")
 
 
+## Etap 7.3: plebiscyt i zarządca od razu.
+static func potega_ready(ui: Node) -> void:
+	DebugTools.potega(Game)
+	_sync(ui)
+	ui.toast("🏆 Plebiscyt ogłoszony, pan Zenon pracuje.", "good")
+
+
+## Etap 7.3: przewija do przeglądu komisji (ostatni dzień pory roku, 17:00).
+static func potega_review(ui: Node) -> void:
+	DebugTools.potega(Game)
+	var left: float = preload("res://sim/league.gd").days_left(Game.sim.state, Game.data)
+	DebugTools.skip_time(Game, int(left * 1440.0 + 17.0 * 60.0 + 1.0 - fmod(Game.sim.state.time.minute, 1440.0)))
+	_sync(ui)
+
+
+## Etap 7.3: następna droga do potęgi wygrana.
+static func potega_win(ui: Node) -> void:
+	DebugTools.potega(Game)
+	var farm: Dictionary = Game.sim.player()
+	for r in Game.data.potega.glory.roads:
+		if not farm.glory.roads.has(r.id):
+			for s in r.steps:
+				farm.glory.steps[s.id] = Game.sim.day()
+			break
+	var ev := []
+	preload("res://sim/glory.gd")._check(Game.sim.state, Game.data, farm, ev)
+	Game.sim.emit(ev)
+	_sync(ui)
+
+
 ## Etap 7.2: klienci AGROMAX-u we wszystkich wsiach ±20.
 static func agromax_share(ui: Node, by: float) -> void:
 	var A: Variant = Agromax.of(Game.sim.player())

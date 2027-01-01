@@ -5,6 +5,9 @@ extends TestCase
 const Region := preload("res://sim/region.gd")
 const Story := preload("res://sim/story.gd")
 const Agromax := preload("res://sim/agromax.gd")
+const League := preload("res://sim/league.gd")
+const Glory := preload("res://sim/glory.gd")
+const Manager := preload("res://sim/manager.gd")
 
 
 ## Zbiera błędy skryptów zgłaszane w trakcie testu.
@@ -276,6 +279,15 @@ func test_whole_story_by_buttons() -> void:
 			_press(_open("story_talk"), "Schowaj kartkę", true) if Story.lines(Game.data, farm.story, ch.outro).size() <= 1 else _finish_talk()
 			check(farm.story.done.has(ch.id), "%s: kartka w zeszycie" % ch.id)
 			continue
+		# etap 7.3: plebiscyt i zarządca
+		if ["leagueJoin", "leaguePoints", "leagueWin", "glorySteps", "managerDays"].has(ch.goal.type):
+			_press(talk, "Idź do zarządcy" if ch.goal.type == "managerDays" else "Zobacz plebiscyt", true)
+			check_eq(ui.opened.back()[0], "manager" if ch.goal.type == "managerDays" else "league", ch.id)
+			check(_open("story").now_box.get_child_count() > 0)
+			farm.story.phase = "outro"
+			_finish_talk()
+			check(farm.story.done.has(ch.id), "%s: kartka w zeszycie" % ch.id)
+			continue
 		_press(talk, "Idź do banku" if bank else (("Idź do warsztatu" if built else "Postaw warsztat") if shop else "Pokaż na mapie"), true)
 		check_eq(ui.opened.back()[0], "bank" if bank else (("workshop" if built else "build") if shop else "region"), ch.id)
 		if ch.goal.type == "workshop":
@@ -337,6 +349,54 @@ func test_agromax_by_buttons() -> void:
 	var reg := _open("region", {"village": v})
 	check(str(reg.rows.egg.price.text).contains("promocja"), str(reg.rows.egg.price.text))
 	check(str(reg.agro_text.text).contains("70 na 100"), str(reg.agro_text.text))
+	check(ui.errors.is_empty(), str(ui.errors))
+	_stop()
+
+
+## Etap 7.3: zgłoszenie do plebiscytu, tabela, drogi; zatrudnienie zarządcy, obowiązki, granice, zwolnienie; okna wyników.
+func test_potega_by_buttons() -> void:
+	_start()
+	var farm: Dictionary = Game.sim.player()
+	check(_open("league").tabs == null and _open("manager").status == null, "przed otwarciem tylko wyjaśnienie")
+	var ev := []
+	Manager.open(Game.data, farm, ev)
+	Glory.open(Game.sim.state, Game.data, farm, ev)
+	var p := _open("league")
+	check(p.join_row.visible)
+	_press(p, "Zgłaszam gospodarstwo", true)
+	check(farm.league.joined and not p.join_row.visible, str(ui.errors))
+	check(str(p.head.text).contains("Komisja przyjedzie"), p.head.text)
+	check_eq(p.cats.size(), 6)
+	check(str(p.cats.trust.text.text).contains("Średnio 0"), p.cats.trust.text.text)
+	farm.glory.steps["wealth1"] = 1.0
+	p.refresh()
+	check_eq([p.road_rows.wealth1.icon.text, p.road_rows.wealth2.icon.text], ["✅", "⬜"])
+	var m := _open("manager")
+	_press(m, "Zatrudnij", true)
+	check_eq(farm.manager.person, "zenon", str(ui.errors))
+	m = _open("manager") # okno przebudowuje się po zatrudnieniu
+	check_eq(m.duty_boxes.size(), 7)
+	check(m.duty_boxes.round.button_pressed and not m.duty_boxes.sell.button_pressed)
+	m.duty_boxes.sell.button_pressed = true
+	check(farm.manager.duties.sell, str(ui.errors))
+	m.limit_box.item_selected.emit(3)
+	check_eq(farm.manager.limit, 250.0, str(ui.errors))
+	m.keep_box.item_selected.emit(0)
+	check_eq(farm.manager.keep, 0.0)
+	m.reserve_box.item_selected.emit(4)
+	check_eq(farm.manager.reserve, 500.0)
+	farm.manager.report = {"day": GameTime.day_of(Game.sim.state.time.minute, Game.data), "done": {"round": 3.0}, "bought": 12.0, "spent": 12.0, "earned": 40.0, "notes": ["limit"]}
+	m.refresh()
+	check(str(m.today.text).contains("Obchód: 3 sprawy") and str(m.today.text).contains("limit"), m.today.text)
+	_press(m, "Zwolnij", true)
+	check_eq(farm.manager.person, null)
+	var rows := League.table(Game.sim.state, Game.data, farm)
+	for e in [{"type": "leagueReview", "place": 1.0, "prize": Game.data.potega.league.prizes[0], "rows": rows}, {"type": "leagueReview", "place": 6.0, "prize": null, "rows": rows},
+			{"type": "leagueYear", "place": 1.0, "first": true, "rows": rows}, {"type": "leagueYear", "place": 2.0, "first": false, "rows": rows}]:
+		_press(_open("league_review", {"e": e}), "Zobacz tabelę", true)
+		check_eq(ui.opened.back()[0], "league")
+	for r in Game.data.potega.glory.roads:
+		_press(_open("glory_won", {"road": r.id, "all": r.id == "brand"}), "Zobacz drogi" if r.id == "brand" else "Pozostałe drogi", true)
 	check(ui.errors.is_empty(), str(ui.errors))
 	_stop()
 

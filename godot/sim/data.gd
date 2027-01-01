@@ -9,7 +9,7 @@ const FILES: Array[String] = [
 	"ai", "breeds", "orders", "stats", "crops", "weather", "livestock", "machines", "town", "development",
 	"rabbits", "bees", "orchard", "starts", "worldgen", "scenarios", "automation",
 	"region", "story", "bank", # etap 6 (tylko Godot)
-	"processing", "agromax", # etap 7 (tylko Godot)
+	"processing", "agromax", "potega", # etap 7 (tylko Godot)
 ]
 
 static var _game_data: Dictionary = {}

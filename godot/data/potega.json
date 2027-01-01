@@ -1,0 +1,107 @@
+{
+  "_opis": "Etap 7.3 (tylko Godot): potęga – plebiscyt „Gospodarz Roku” (league), zarządca (manager) i drogi do potęgi, czyli warunki zwycięstwa (glory). openLevel – gdy fabuła jest wyłączona, wszystko otwiera się od tego poziomu gospodarza; z fabułą otwiera to rozdział (story.json → opens: league, manager). Wygrać można na cztery sposoby, przegrać się nie da, a po wygranej gra toczy się dalej.",
+  "openLevel": 8,
+  "league": {
+    "_opis": "Komisja przyjeżdża w ostatni dzień każdej pory roku o hour. Kategorie (cats): max – ile punktów można dostać, goal – przy jakiej wartości jest komplet (punkty rosną równo). wealth – majątek w zł, trust – średnie zaufanie czterech wsi, made – wyroby z ostatnich madeDays dni, variety – ile rodzajów hodowli i upraw, order – czystość i woda w budynkach (0–1), rep – reputacja. champions – gospodarze z okolicy: pts – punkty na starcie, grow – o tyle rosną z każdym przeglądem (najwyżej do growMax), swing – wahania. Sąsiedzi z Kokoszkowa (boty) są oceniani naprawdę, tylko zaufanie i wyroby mają z neighbours. prizes – nagroda za miejsce w przeglądzie, year – nagroda za tytuł Gospodarza Roku (najwięcej punktów z przeglądów w roku, co najmniej minReviews).",
+    "hour": 17,
+    "madeDays": 10,
+    "cats": [
+      { "id": "wealth", "name": "Majątek", "icon": "💰", "max": 20, "goal": 12000, "hint": "Liczy się wszystko: gotówka, budynki, zwierzęta, maszyny i zapasy. Dług w banku się odejmuje." },
+      { "id": "trust", "name": "Zaufanie", "icon": "🤝", "max": 20, "goal": 80, "hint": "Średnie zaufanie czterech wsi. Rośnie od kursów z towarem, umów i degustacji." },
+      { "id": "made", "name": "Własne wyroby", "icon": "🥧", "max": 20, "goal": 120, "hint": "Ile sztuk zrobiły twoje warsztaty przez ostatnie 10 dni." },
+      { "id": "variety", "name": "Różnorodność", "icon": "🌈", "max": 15, "goal": 7, "hint": "Kury, króliki, świnie, krowy, pszczoły, sad, ogródek, pole, warsztat. Wystarczy siedem z dziewięciu." },
+      { "id": "order", "name": "Porządek", "icon": "🧹", "max": 15, "goal": 0.9, "hint": "Komisja zagląda do budynków: czysta podłoga i pełne poidła." },
+      { "id": "rep", "name": "Reputacja", "icon": "⭐", "max": 10, "goal": 90, "hint": "Dobre słowo we wsi: zamówienia na czas, zdrowe zwierzęta, pomoc sąsiadom." }
+    ],
+    "neighbours": { "trust": 7, "made": 5 },
+    "growMax": 1.25,
+    "swing": 0.08,
+    "champions": [
+      { "id": "bronia", "name": "Bronisława", "where": "Młynary", "icon": "👩‍🌾", "desc": "Hoduje ziemniaki większe niż głowa. Porównuje je z głową sołtysa.", "grow": 0.04, "pts": { "wealth": 8, "trust": 9, "made": 5, "variety": 7, "order": 9, "rep": 7 } },
+      { "id": "kazik", "name": "Kazimierz", "where": "Dębina", "icon": "🧑‍🌾", "desc": "Mieszka w lesie i twierdzi, że dziki to jego świnie, tylko wolą pracę zdalną.", "grow": 0.05, "pts": { "wealth": 6, "trust": 10, "made": 7, "variety": 9, "order": 3, "rep": 7 } },
+      { "id": "jadwiga", "name": "Jadwiga", "where": "Malowanki", "icon": "👵", "desc": "Maluje kwiaty na wszystkim. Krowy też się zgodziły.", "grow": 0.05, "pts": { "wealth": 8, "trust": 13, "made": 14, "variety": 8, "order": 11, "rep": 8 } },
+      { "id": "leopold", "name": "Pan Leopold", "where": "Brzozówka-Zdrój", "icon": "🎩", "desc": "Kury karmi według zegarka, a zegarek karmi według kur. Wygrał sześć razy z rzędu.", "grow": 0.04, "pts": { "wealth": 15, "trust": 13, "made": 12, "variety": 10, "order": 14, "rep": 7 } }
+    ],
+    "guests": {
+      "smile": { "id": "smile", "name": "Farma Uśmiech", "where": "AGROMAX", "icon": "🙂", "desc": "Trawa z rolki, krowa z plastiku. Muczy po wrzuceniu monety.", "grow": 0.06, "pts": { "wealth": 20, "trust": 2, "made": 9, "variety": 9, "order": 15, "rep": 3 } }
+    },
+    "prizes": [
+      { "cash": 250, "rep": 3, "text": "Złota wstęga" },
+      { "cash": 150, "rep": 2, "text": "Srebrna wstęga" },
+      { "cash": 80, "rep": 1, "text": "Brązowa wstęga" }
+    ],
+    "year": { "minReviews": 2, "cash": 800, "rep": 5, "mods": [{ "param": "regionPrice", "op": "mul", "value": 1.03 }] }
+  },
+  "manager": {
+    "_opis": "Zarządca prowadzi gospodarstwo za gracza, przez te same polecenia i reguły. wage – dniówka, płatna o północy (gdy brakuje pieniędzy, zarządca nie pracuje i niczego nie pożycza). mods – zaleta osoby, działa, dopóki pracuje. needFlag / hideFlag – wybór z fabuły. duties – obowiązki do włączenia. limit – ile może wydać dziennie na zakupy, reserve – poniżej tej gotówki nic nie kupuje, keep – ile sztuk towaru zawsze zostaje w spiżarni.",
+    "people": [
+      { "id": "zenon", "name": "Pan Zenon", "icon": "🧑‍✈️", "wage": 28, "desc": "Czterdzieści lat na kolei. Wstaje o czwartej, bo inaczej nie umie.", "perk": "Jeździ punktualnie: wsie płacą o 3% więcej", "mods": [{ "param": "regionPrice", "op": "mul", "value": 1.03 }] },
+      { "id": "kalina", "name": "Kalina", "icon": "👩‍🎓", "wage": 32, "desc": "Świeżo po studiach rolniczych. Z marchwią rozmawia po łacinie.", "perk": "Zna się na roślinach: plony o 8% większe", "mods": [{ "param": "cropYield", "op": "mul", "value": 1.08 }] },
+      { "id": "sylwia", "name": "Pani Sylwia", "icon": "👩‍💼", "wage": 34, "desc": "Po AGROMAX-ie nic jej nie przestraszy. Ma tabelkę na wszystko, nawet na tabelki.", "perk": "Umie pokazać towar: wyroby o 5% droższe we wsiach", "hideFlag": "sylwiaStays", "mods": [{ "param": "homemadePrice", "op": "mul", "value": 1.05 }] }
+    ],
+    "duties": [
+      { "id": "round", "name": "Obchód", "icon": "🚶", "on": true, "desc": "Trzy razy dziennie karmi, poi, zbiera i sprząta tam, gdzie nie ma pomocnika." },
+      { "id": "supply", "name": "Zakupy", "icon": "🛒", "on": true, "desc": "Dokupuje paszę, słoiki i paliwo, zanim się skończą." },
+      { "id": "field", "name": "Pole i ogródek", "icon": "🌾", "on": true, "desc": "Zbiera to, co dojrzało, orze i sieje to samo co ostatnio. Kosi łąkę." },
+      { "id": "workshop", "name": "Warsztaty", "icon": "🏭", "on": true, "desc": "Wyjmuje gotowe wyroby i nastawia to, na czym najwięcej zarobisz." },
+      { "id": "trips", "name": "Kursy do wsi", "icon": "🚚", "on": true, "desc": "Wozi nadwyżki tam, gdzie dziś płacą najlepiej. Pilnuje też umów." },
+      { "id": "sell", "name": "Skup", "icon": "⚖️", "on": false, "desc": "Gdy czegoś jest trzy razy więcej niż zapas, nadwyżkę sprzedaje w skupie." },
+      { "id": "agro", "name": "Degustacje", "icon": "🥄", "on": false, "desc": "Częstuje wyrobami tam, gdzie AGROMAX podbiera klientów." }
+    ],
+    "limit": 60,
+    "limits": [30, 60, 120, 250],
+    "reserve": 100,
+    "reserves": [0, 50, 100, 200, 500], "keep": 20,
+    "keeps": [0, 10, 20, 40, 80],
+    "roundHours": [7, 13, 18],
+    "supplyHour": 6.5,
+    "fieldHours": [6, 10, 14],
+    "workshopFrom": 7,
+    "workshopTo": 20,
+    "tripHours": [8, 10, 13],
+    "tripMin": 25,
+    "sellHour": 15,
+    "sellTimes": 3,
+    "agroHour": 9,
+    "reportHour": 20,
+    "feedDays": 3,
+    "jars": [12, 24],
+    "fuel": [15, 40],
+    "weedAbove": 0.35,
+    "tripCats": ["eggs", "honey", "homemade", "fruit", "veg"]
+  },
+  "glory": {
+    "_opis": "Drogi do potęgi (warunki zwycięstwa). Każda ma 4 kroki; krok zalicza się sam i na zawsze, w dowolnej kolejności. Cztery kroki = zwycięstwo (uroczystość, pomnik na placu, nagroda), a gra toczy się dalej. metric: reviews – przeglądy, podium – miejsca 1–3, wins – wygrane przeglądy, titles – tytuły roku, wealth – majątek, trustAll – wsie z zaufaniem min, contracts – wykonane umowy, own – wsie kupujące u swoich mimo AGROMAX-u, made – sztuki wyrobów, kinds – rodzaje wyrobów, sold – zł za wyroby we wsiach.",
+    "roads": [
+      { "id": "host", "name": "Gospodarz Roku", "icon": "🏆", "desc": "Zdobądź tytuł w plebiscycie całej gminy.", "title": "Gospodarz Roku", "text": "Sołtys odczytał wynik, orkiestra kuracjuszy zagrała, a pan Leopold zdjął kapelusz. Ponoć pierwszy raz od ślubu.", "cash": 500,
+        "steps": [
+          { "id": "host1", "metric": "reviews", "goal": 1, "text": "Weź udział w przeglądzie komisji" },
+          { "id": "host2", "metric": "podium", "goal": 1, "text": "Stań na podium" },
+          { "id": "host3", "metric": "wins", "goal": 1, "text": "Wygraj przegląd pory roku" },
+          { "id": "host4", "metric": "titles", "goal": 1, "text": "Zdobądź tytuł Gospodarza Roku" }
+        ] },
+      { "id": "wealth", "name": "Majątek", "icon": "💰", "desc": "Z jednego kurnika zbuduj największe gospodarstwo w gminie.", "title": "Największe gospodarstwo w gminie", "text": "Pan Ignacy z banku policzył twój majątek dwa razy, bo za pierwszym zabrakło mu miejsca na kartce.", "cash": 0, "rep": 10,
+        "steps": [
+          { "id": "wealth1", "metric": "wealth", "goal": 6000, "text": "Majątek 6 000 zł" },
+          { "id": "wealth2", "metric": "wealth", "goal": 12000, "text": "Majątek 12 000 zł" },
+          { "id": "wealth3", "metric": "wealth", "goal": 20000, "text": "Majątek 20 000 zł" },
+          { "id": "wealth4", "metric": "wealth", "goal": 30000, "text": "Majątek 30 000 zł" }
+        ] },
+      { "id": "friends", "name": "Serce okolicy", "icon": "💛", "desc": "Niech cztery wsie mówią o tobie „nasz człowiek”.", "title": "Serce okolicy", "text": "Cztery wsie uszyły jeden wspólny obrus. Przez pomyłkę jest tak długi, że stół trzeba dobudować.", "cash": 500,
+        "steps": [
+          { "id": "friends1", "metric": "trustAll", "min": 40, "goal": 4, "text": "Zaufanie 40 w czterech wsiach" },
+          { "id": "friends2", "metric": "contracts", "goal": 8, "text": "Wykonaj 8 umów" },
+          { "id": "friends3", "metric": "own", "goal": 4, "text": "Niech cztery wsie naraz kupują u swoich, mimo AGROMAX-u" },
+          { "id": "friends4", "metric": "trustAll", "min": 75, "goal": 4, "text": "Zaufanie 75 w czterech wsiach" }
+        ] },
+      { "id": "brand", "name": "Własna marka", "icon": "🥧", "desc": "Niech każdy w okolicy pozna twoje słoiki, chleby i sery.", "title": "Najsłynniejsza spiżarnia w gminie", "text": "W uzdrowisku sprzedają pocztówki z twoim słoikiem. Kuracjusze przysyłają je tobie, z pozdrowieniami od słoika.", "cash": 500,
+        "steps": [
+          { "id": "brand1", "metric": "kinds", "goal": 5, "text": "Zrób 5 różnych wyrobów" },
+          { "id": "brand2", "metric": "made", "goal": 400, "text": "Zrób 400 sztuk wyrobów" },
+          { "id": "brand3", "metric": "kinds", "goal": 12, "text": "Zrób 12 różnych wyrobów" },
+          { "id": "brand4", "metric": "sold", "goal": 5000, "text": "Sprzedaj wsiom wyroby za 5000 zł" }
+        ] }
+    ],
+    "all": { "title": "Potęga Kokoszkowa", "text": "Wszystkie cztery drogi za tobą. Dziadek Józef napisałby w zeszycie: „No, teraz można usiąść”. A potem by nie usiadł." }
+  }
+}

@@ -15,6 +15,9 @@ const Contracts := preload("res://sim/contracts.gd")
 const Bank := preload("res://sim/bank.gd")
 const Processing := preload("res://sim/processing.gd")
 const Agromax := preload("res://sim/agromax.gd")
+const Glory := preload("res://sim/glory.gd")
+const League := preload("res://sim/league.gd")
+const Manager := preload("res://sim/manager.gd")
 const TICK_MIN := 10.0
 
 
@@ -111,6 +114,16 @@ static func _counter(data: Dictionary, farm: Dictionary, goal: Dictionary) -> fl
 			return float(R.agro.tastings)
 		"agroFest":
 			return float(R.agro.fests)
+		"leagueJoin":
+			return 1.0 if League.of(farm) != null and J.truthy(farm.league.joined) else 0.0
+		"leaguePoints":
+			return float(farm.league.points) if League.of(farm) != null else 0.0
+		"leagueWin":
+			return float(farm.league.medals["1"]) if League.of(farm) != null else 0.0
+		"managerDays":
+			return float(farm.manager.days) if Manager.of(farm) != null else 0.0
+		"glorySteps":
+			return float(farm.glory.steps.size()) if Glory.of(farm) != null else 0.0
 		"contractAny":
 			var n := 0.0
 			for v in R.done:
@@ -131,7 +144,7 @@ static func _counter(data: Dictionary, farm: Dictionary, goal: Dictionary) -> fl
 
 ## Te cele liczą stan, a nie przyrost od początku rozdziału.
 static func _absolute(goal: Dictionary) -> bool:
-	return ["trust", "trustAll", "account", "bill", "tour", "workshop", "makeKinds", "agroOwn"].has(goal.type)
+	return ["trust", "trustAll", "account", "bill", "tour", "workshop", "makeKinds", "agroOwn", "leagueJoin", "leaguePoints", "glorySteps"].has(goal.type)
 
 
 static func _target(data: Dictionary, farm: Dictionary, goal: Dictionary) -> float:
@@ -149,7 +162,7 @@ static func _target(data: Dictionary, farm: Dictionary, goal: Dictionary) -> flo
 static func goal_village(data: Dictionary, farm: Dictionary, goal: Dictionary) -> String:
 	if goal.has("village"):
 		return goal.village
-	if ["account", "bill", "workshop", "make", "makeKinds", "agroOwn", "agroTasting", "agroFest"].has(goal.type):
+	if ["account", "bill", "workshop", "make", "makeKinds", "agroOwn", "agroTasting", "agroFest", "leagueJoin", "leaguePoints", "leagueWin", "managerDays", "glorySteps"].has(goal.type):
 		return ""
 	if goal.type == "agroStop":
 		return farm.region.agro.bus.village if farm.region.agro.bus != null else ""
@@ -255,8 +268,16 @@ static func cmd_next(state: Dictionary, data: Dictionary, farm: Dictionary, cmd:
 			S.flags[o.flag] = true
 			S.choices[ch.id] = o.id
 		S.phase = "goal"
-		if ch.get("opens") == "agromax":
-			Agromax.open_store(state, data, farm, events)
+		match ch.get("opens"):
+			"agromax":
+				Agromax.open_store(state, data, farm, events)
+			"league":
+				Glory.open(state, data, farm, events)
+			"manager":
+				Manager.open(data, farm, events)
+			"smile":
+				if League.of(farm) != null:
+					farm.league.smile = true
 		if ch.goal.type == "bill":
 			Bank.set_bill(farm, ch.goal.bill, bill)
 		elif ch.goal.type == "tour":

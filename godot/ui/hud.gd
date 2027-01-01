@@ -13,6 +13,8 @@ const Bank := preload("res://sim/bank.gd")
 const Deals := preload("res://sim/deals.gd")
 const Processing := preload("res://sim/processing.gd")
 const Agromax := preload("res://sim/agromax.gd")
+const League := preload("res://sim/league.gd")
+const Manager := preload("res://sim/manager.gd")
 
 var ui: Node
 var bar: PanelContainer
@@ -201,7 +203,7 @@ func _build_bar() -> void:
 	_btn("story", "📓", "Zeszyt dziadka – fabuła (Z)", func() -> void: ui.events.call("open_story"))
 	_btn("helper", "👨‍🌾", "Pomocnicy", func() -> void: ui.toggle_panel("helper"))
 	# króliki, świnka, pasieka, sad i kojec otwierają się z rzędu „dobytek” (te same znaki – bez podwójnych przycisków)
-	for bb in [["garden", "🥕", "Ogródek – grządki, podlewanie, zbiór"], ["workshop", "🍲", "Warsztaty – własne wyroby"], ["agromax", "🏬", "AGROMAX – kto gdzie kupuje, gazetka, degustacje"], ["stand", "🧺", "Stoisko przy drodze"]]:
+	for bb in [["garden", "🥕", "Ogródek – grządki, podlewanie, zbiór"], ["workshop", "🍲", "Warsztaty – własne wyroby"], ["agromax", "🏬", "AGROMAX – kto gdzie kupuje, gazetka, degustacje"], ["league", "🏆", "Gospodarz Roku – plebiscyt i drogi do potęgi (V)"], ["manager", "🗝️", "Zarządca – obowiązki, granice, raport"], ["stand", "🧺", "Stoisko przy drodze"]]:
 		var kind: String = bb[0]
 		var b := _btn("branch_" + kind, bb[1], bb[2], func() -> void: ui.events.call("open_branch", kind))
 		b.visible = false
@@ -724,6 +726,8 @@ func _update_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 		"stand": types.has("roadStand"),
 		"workshop": Processing.active(farm) and not Processing.workshops(d, farm).is_empty(),
 		"agromax": Agromax.of(farm) != null,
+		"league": League.of(farm) != null,
+		"manager": Manager.of(farm) != null,
 	}
 	_alert = {
 		"rabbits": farm.get("livestock", []).any(func(a: Dictionary) -> bool: return a.species == "rabbit" and (J.truthy(a.get("escaped")) or float(J.nz(a.get("sickUntil"), 0.0)) > now)),
@@ -737,7 +741,7 @@ func _update_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	for k in branch_btns:
 		var b: Button = branch_btns[k]
 		_show(b, show[k])
-		_variation(b, "HudButtonGlow" if (k == "garden" and ready) or (k == "workshop" and made) or (k == "agromax" and show.agromax and farm.region.agro.bus != null) else "HudButton")
+		_variation(b, "HudButtonGlow" if (k == "garden" and ready) or (k == "workshop" and made) or (k == "agromax" and show.agromax and farm.region.agro.bus != null) or (k == "league" and show.league and not J.truthy(farm.league.joined)) else ("HudButtonActive" if k == "manager" and Manager.working(farm) else "HudButton"))
 
 
 ## Etap 6.1: okolica (🗺️) i fabuła (📓 świeci, gdy ktoś czeka na rozmowę; w „Na dziś” – cel z zeszytu).
@@ -755,7 +759,7 @@ func _update_story(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	if talk:
 		UIKit.set_text(story_line, "💬 Ktoś chce z tobą porozmawiać")
 	elif g is Dictionary:
-		UIKit.set_text(story_line, "%s%s" % [g.text, " (%s)" % UITexts.goal_text(g) if not ["trip", "contract", "account", "workshop", "agroFest"].has(g.type) else ""])
+		UIKit.set_text(story_line, "%s%s" % [g.text, " (%s)" % UITexts.goal_text(g) if not ["trip", "contract", "account", "workshop", "agroFest", "leagueJoin"].has(g.type) else ""])
 
 
 ## Etap 6.2–6.3: rata kredytu, umowy i propozycje sąsiednich wsi – stuknięcie otwiera bank albo kartę wsi.
@@ -778,6 +782,12 @@ func _update_deals(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 			lines.append([A.bus.village, "🚌 Autobus AGROMAX-u: %s, %s" % [d.region.villages[A.bus.village].name, UITexts.due_text(float(A.bus.until) - day)]])
 		if A != null and A.promo != null:
 			lines.append(["agromax", "📰 Promocja AGROMAX-u: %s%s" % [UITexts.category_name(d, A.promo.cat), ", od jutra" if day < float(A.promo.from) else ""]])
+		# etap 7.3: przegląd komisji w ciągu trzech dni
+		var L2: Variant = League.of(farm)
+		if L2 != null and J.truthy(L2.joined) and League.days_left(st, d) <= 3.0:
+			lines.append(["league", "🏆 Komisja %s: %d. miejsce, %s pkt" % [UITexts.due_text(League.days_left(st, d)), int(L2.place), UITexts.dec(L2.points)]])
+		if Manager.of(farm) != null and J.truthy(farm.manager.idle):
+			lines.append(["manager", "🗝️ Zarządca czeka na dniówkę ❗"])
 	if _sig.get("deals") == str(lines):
 		return
 	_sig["deals"] = str(lines)
@@ -796,8 +806,8 @@ func _update_deals(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 		b.pressed.connect(func() -> void:
 			if vid == "":
 				ui.open_panel("bank")
-			elif vid == "agromax":
-				ui.open_panel("agromax")
+			elif ["agromax", "league", "manager"].has(vid):
+				ui.open_panel(vid)
 			else:
 				ui.open_panel("region", {"village": vid}))
 		deals_list.add_child(b)

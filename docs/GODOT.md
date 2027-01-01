@@ -283,6 +283,31 @@ Android wymaga Android SDK i klucza, iOS – Xcode i konta Apple (`app_store_tea
   `tests/ui/test_region_panels.gd`. F9 → „AGROMAX: promocja i autobus”, „Klienci ±20”.
 - Tempo (40 dni, zaufanie 35): bez działania wsie dochodzą do 85; kurs za ok. 150 zł dziennie daje 3 wsie w ok. 17 dni, sama Krysia w ok. 13, Krysia z kursami w ok. 9.
 
+## Etap 7.3 – potęga: Gospodarz Roku, zarządca, drogi (tylko Godot)
+
+Liczby i teksty: `src/data/potega.json` (trzy części: `league`, `manager`, `glory`). Z fabułą otwierają to rozdziały (`opens: league | manager | smile`),
+bez fabuły otwiera się samo na poziomie `openLevel` o 8:00. W piaskownicy działa tylko zarządca, w scenariuszach nic.
+
+**Plebiscyt** – `sim/league.gd`, stan `farm.league`, polecenie `joinLeague`.
+- Sześć kategorii, razem 100 punktów. Gracz, Heniek i Grażyna dostają punkty z prawdziwego stanu gospodarstwa (`values`), gospodarze z innych wsi z danych
+  (`champions`, z każdym przeglądem lepsi o `grow`, najwyżej `growMax`, w każdej porze roku wahanie `swing`).
+- Przegląd w ostatni dzień pory roku o 17:00 (`leagueReview`), po zimie tytuł roku (`leagueYear`, potrzeba `year.minReviews` przeglądów). Nie ma żadnych kar.
+- `league.points/place` liczą się co godzinę (fabuła i pasek czytają je bez dostępu do `state`).
+
+**Zarządca** – `sim/manager.gd`, stan `farm.manager`, polecenia `hireManager {person}`, `fireManager`, `setManager {duties, limit, reserve, keep}`.
+- Nie ma skrótów: `Simulation.run_manager()` wysyła zwykłe polecenia z `byMachine` i `byManager` (najwyżej jeden obowiązek na minutę), więc obowiązują go ceny,
+  pojemność i godziny otwarcia. Zdarzenia dostają `byManager: true`, a interfejs nie robi z nich dymków (`_mute` w `game_events.gd`).
+- Obowiązki: obchód, zakupy, pole (sieje to samo co ostatnio; pusty zagon zostawia graczowi), warsztaty (szanuje „Powtarzaj”), kursy, skup, degustacje.
+- Dniówka o północy; bez pieniędzy nie pracuje (`idle`) i nigdy nie robi długu. Zaleta osoby to wpis w `farm.mods` z `src: "manager"`, znika po zwolnieniu.
+- Raport o 20:00 (`managerReport`), a `Manager.advice` to lista spraw, które zostają graczowi.
+
+**Drogi do potęgi** – `sim/glory.gd`, stan `farm.glory`. Cztery drogi po cztery kroki, czyli warunki zwycięstwa. Kroki zaliczają się same co godzinę i zostają na zawsze,
+a po zwycięstwie gra toczy się dalej. Zdarzenia `gloryStep`, `gloryWon {road, count, all}`. Nowa miara kroku = gałąź w `Glory.metric`.
+
+**Fabuła**: 6 rozdziałów (`zgloszenie` … `gospodarz`), cele `leagueJoin`, `leaguePoints`, `leagueWin`, `managerDays`, `glorySteps`.
+**Widok**: pomnik `view/models/monument.gd` na placu (`ViewLayout.MONUMENT`), rośnie z każdą wygraną drogą. **F9**: „Plebiscyt i zarządca”, „Przewiń do komisji”,
+„Wygraj drogę do potęgi”. Zrzuty: `potega=1` w `shot.gd` (liczba = wygrane drogi) i `ui_shot.gd`. Test: `tests/test_potega.gd`.
+
 ## Płynność w przeglądarce (co ją psuło i czego pilnować)
 - **Pytania do karty graficznej**: Godot co klatkę woła `getParameter(SCISSOR_TEST)`, co zatrzymuje grę do końca pracy karty (ok. 5 ms).
   `web/shell.html` odpowiada z pamięci (nakładka na `enable/disable/getParameter`).

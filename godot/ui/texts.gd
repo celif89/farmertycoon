@@ -9,6 +9,12 @@ const ERRORS := {
 	"slotBusy": "Wszystkie stanowiska są zajęte. Poczekaj, aż coś będzie gotowe.",
 	"noIngredients": "Brakuje składników na tę robotę.",
 	"nothingReady": "Jeszcze nic nie jest gotowe.",
+	"leagueClosed": "Gmina jeszcze nie ogłosiła plebiscytu.",
+	"alreadyJoined": "Gospodarstwo jest już zgłoszone.",
+	"managerClosed": "Na zarządcę jeszcze za wcześnie.",
+	"unknownManager": "Ta osoba nie szuka teraz pracy.",
+	"alreadyManager": "Ta osoba już u ciebie pracuje.",
+	"noManager": "Nie masz jeszcze zarządcy.",
 	"agroClosed": "AGROMAX jeszcze nie walczy o klientów.",
 	"agroWait": "Na to jeszcze za wcześnie. Niech ludzie zdążą zgłodnieć.",
 	"agroPosted": "Plakaty już tu wiszą.",
@@ -221,6 +227,11 @@ static func num(n: float) -> String:
 	return J.str(n)
 
 
+## Liczba z najwyżej jednym miejscem po przecinku, po polsku: 12,5.
+static func dec(n: Variant) -> String:
+	return J.str(J.round(float(n) * 10.0) / 10.0).replace(".", ",")
+
+
 static func n_eggs(n: float) -> String:
 	return "%s %s" % [J.str(n), plural(n, "jajko", "jajka", "jajek")]
 
@@ -255,6 +266,14 @@ static func goal_text(g: Dictionary) -> String:
 			return "%s: %d z %d" % ["Sztuk" if g.type == "make" else "Różnych wyrobów", int(g.value), int(g.target)]
 		"contractAny":
 			return "Umowy: %d z %d" % [int(g.value), int(g.target)]
+		"leaguePoints":
+			return "%s z %s pkt" % [dec(g.value), num(g.target)]
+		"leagueWin":
+			return "Wygrane przeglądy: %d z %d" % [int(g.value), int(g.target)]
+		"managerDays":
+			return "Dni pracy: %d z %d" % [int(g.value), int(g.target)]
+		"glorySteps":
+			return "Kroki: %d z %d" % [int(g.value), int(g.target)]
 		"agroOwn":
 			return "Wsie po naszej stronie: %d z %d" % [int(g.value), int(g.target)]
 		"agroStop":

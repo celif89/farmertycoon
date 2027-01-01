@@ -233,6 +233,19 @@ Szybkie sprawdzanie z F9 (adres z `?debug=1`): „Nowa gra: …” dla każdego 
 | 5.33 | Zaznacz „Niech Krysia sama robi degustacje” | Codziennie o 9:00 Krysia częstuje sama, w spiżarni zostaje tyle wyrobów, ile ustawisz | | |
 | 5.34 | Urządź festyn | We wszystkich wsiach ubywa klientów AGROMAX-u, rośnie zaufanie | | |
 
+### Gospodarz Roku, zarządca i drogi do potęgi (etap 7.3)
+
+| # | Co sprawdzić | Czego się spodziewać | Ocena | Uwagi |
+|---|---|---|---|---|
+| 5.35 | Przejdź w zeszycie do rozdziału „Zgłoszenie u sołtysa” | Na pasku jest przycisk 🏆, na placu przy studni stoi pusty cokół | | |
+| 5.36 | Kliknij 🏆 i „Zgłaszam gospodarstwo” | Tabela z punktami, a przy twoich kategoriach podpowiedź, gdzie brakuje najwięcej | | |
+| 5.37 | W następnym rozdziale zatrudnij zarządcę (🗝️) | Zwierzęta nakarmione, warsztaty pracują, towar jedzie do wsi, a dymków nie przybywa | | |
+| 5.38 | Zajrzyj do okna zarządcy po 20:00 | Raport: ile spraw, zarobku i wydatków | | |
+| 5.39 | Wyłącz zarządcy jeden obowiązek i zmień limit zakupów | Od razu przestaje to robić i nie wydaje więcej, niż pozwolisz | | |
+| 5.40 | Poczekaj do ostatniego dnia pory roku, 17:00 | Okno z wynikami komisji; za słabe miejsce nic się nie traci | | |
+| 5.41 | Zakładka „Drogi do potęgi” | Zaliczone kroki mają zielony znaczek, przy reszcie widać postęp | | |
+| 5.42 | Przejdź całą drogę | Okno zwycięstwa, konfetti, pomnik na placu rośnie, można grać dalej | | |
+
 ---
 
 **Na koniec:** trzy rzeczy, które najbardziej przeszkadzały, i trzy, które najbardziej się podobały.

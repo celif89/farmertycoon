@@ -9,6 +9,8 @@ const POND := {"x": -30.0, "z": 27.0, "r": 7.5}
 const CHURCH := {"x": -20.0, "z": -14.0, "rot": 0.0}
 const WELL := {"x": -9.0, "z": -4.0}
 const SHRINE := {"x": 8.5, "z": -1.5}
+## Pomnik Gospodarza (etap 7.3): plac między targiem a drogą.
+const MONUMENT := Vector2(-13.6, -3.0)
 const WATER_LEVEL := -0.4
 
 ## Domy sąsiadów: x, z, obrót (front w stronę drogi), wymiary, styl.

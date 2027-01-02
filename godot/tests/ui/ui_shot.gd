@@ -28,6 +28,8 @@ func _initialize() -> void:
 func _args(g: Node, shot: String) -> Dictionary:
 	var farm: Dictionary = g.sim.player()
 	var list: Array = farm.coops if shot == "coop" else (farm.buildings if shot == "building" else [])
+	if shot == "rabbits":
+		list = farm.buildings.filter(func(b: Dictionary) -> bool: return b.type == "hutch" or b.type == "rabbitPen")
 	return {"id": list[0].id} if not list.is_empty() else PANEL_ARGS.get(shot, {})
 
 

@@ -36,6 +36,7 @@ func _run() -> void:
 	var g: Node = root.get_node("Game")
 	g.new_game({"start": "kurnik", "seed": 7.0})
 	g.set_speed(0.0)
+	DebugTools.all_branches(g) # najpierw gałęzie: po rozbudowie gospodarstwa nie ma już miejsca na klatki
 	DebugTools.big_farm(g)
 	# etap 6.2: w Młynarach propozycja umowy, w Malowankach umowa w toku
 	var R: Dictionary = g.sim.player().region
@@ -46,7 +47,6 @@ func _run() -> void:
 	bank.account = true
 	bank.loan = {"amount": 300.0, "left": 262.5, "part": 37.5, "rate": 0.03, "n": 8.0, "k": 1.0, "ok": 1.0, "due": 999.0, "late": false}
 	bank.bill = {"title": "Wspólna spiżarnia", "total": 600.0, "paid": 150.0}
-	DebugTools.all_branches(g)
 	# etap 7.1: warsztaty – jeden pracuje, jeden gotowy
 	DebugTools.workshops(g)
 	g.dispatch({"type": "startBatch", "buildingId": _workshop(g, "kitchen"), "recipe": "mayo", "n": 2.0, "repeat": true})
@@ -56,6 +56,9 @@ func _run() -> void:
 	DebugTools.agromax(g)
 	# etap 7.3: plebiscyt, zarządca, drogi
 	DebugTools.potega(g)
+	for kind in ["hutch", "cowshed", "pigsty", "hive", "kitchen", "bakery"]:
+		if not g.sim.player().buildings.any(func(b: Dictionary) -> bool: return b.type == kind):
+			print("UWAGA: brak budynku „%s” – jego okno nie będzie sprawdzone" % kind)
 	var ui: Node = load("res://ui/ui_root.gd").new()
 	root.add_child(ui)
 	await process_frame
@@ -104,8 +107,14 @@ func _args(n: String) -> Dictionary:
 	match n:
 		"coop": return {"id": first.call("coops")}
 		"hen": return {"id": first.call("animals")}
-		"beast": return {"id": first.call("livestock")}
-		"building": return {"id": first.call("buildings")}
+		"beast":
+			for x in p.livestock:
+				if x.species == "cow":
+					return {"id": x.id}
+		"building":
+			for b in p.buildings: # obora; klatki mają własne okno (rabbits)
+				if b.type == "cowshed":
+					return {"id": b.id}
 		"plot": return {"id": "p_n1"}
 		"feature": return {"id": first.call("features")} if p.get("features", []).size() > 0 else {}
 		"rabbits":

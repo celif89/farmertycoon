@@ -3,6 +3,7 @@ extends UIPanel
 ## Góra: przełącznik warsztatów i stanowiska (co się robi, ile zostało, „Powtarzaj”, odbiór), niżej przepisy ze składnikami
 ## (mam / trzeba), zapas składników, automatyka i rozbudowa. args: {id} – bez id otwiera warsztat, w którym coś czeka.
 
+const Why := preload("res://ui/why.gd")
 const C := preload("res://ui/panels/p2_common.gd")
 const Processing := preload("res://sim/processing.gd")
 
@@ -161,8 +162,12 @@ func _refresh_recipes(w: Dictionary) -> void:
 		UIKit.set_text(row.info, "%s szt. za %s · składniki %s → wyrób %s" % [J.str(r.out[item_out]), UITexts.minutes_text(Processing.minutes(data, w, id)), UITexts.zl(worth.cost), UITexts.zl(worth.value)])
 		if row.qty != null:
 			var bt: Button = row.qty.get_meta("button")
-			bt.disabled = busy or Processing.max_batches(data, player, w, id) < 1.0
-			bt.tooltip_text = "Wszystkie stanowiska są zajęte" if busy else ("Brakuje składników" if bt.disabled else "")
+			var miss: Array = [] # czego brakuje na jedną porcję
+			for item in r["in"]:
+				if inp[item] < float(r["in"][item]):
+					miss.append("%s (potrzeba %s, masz %s)" % [str(data.items[item].name).to_lower(), J.str(r["in"][item]), J.str(inp[item])])
+			UIKit.gate(bt, ["Wszystkie stanowiska są zajęte. Poczekaj, aż coś będzie gotowe."] if busy else [Why.when(not miss.is_empty(), "📦 Brakuje: %s." % ", ".join(miss)),
+				Why.when(miss.is_empty() and Processing.max_batches(data, player, w, id) < 1.0, "Brakuje składników.")])
 
 
 # ---------- stanowiska ----------

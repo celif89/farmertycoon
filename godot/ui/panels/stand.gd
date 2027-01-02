@@ -2,6 +2,7 @@ extends UIPanel
 ## Okno stoiska przy drodze (src/ui/panels/stand.js, etap 5): co leży na ladzie, po ile, co można dołożyć z magazynu
 ## i ile już zarobiło. Przechodnie kupują sami co godzinę (8–19) – szansa rośnie z reputacją. Akcje: stockStand / unstockStand.
 
+const Why := preload("res://ui/why.gd")
 const P3 := preload("res://ui/panels/p3_common.gd")
 
 var head_card: PanelContainer
@@ -104,8 +105,9 @@ func refresh() -> void:
 		(parts[1] as Control).add_child(row)
 		var b5 := button("+5", func() -> void: put.call(5.0), "small")
 		var ball := button("+%s" % J.str(maxf(1.0, minf(n, room))), func() -> void: put.call(n), "primary small")
-		b5.disabled = blocked
-		ball.disabled = blocked
+		var why := [Why.when(room <= 0.0, "Więcej tego towaru nie zmieści się na ladzie."), Why.when(room > 0.0 and blocked, "Cała lada jest zajęta. Zdejmij coś, żeby zrobić miejsce.")]
+		UIKit.gate(b5, why)
+		UIKit.gate(ball, why)
 		row.add_child(b5)
 		row.add_child(ball)
 

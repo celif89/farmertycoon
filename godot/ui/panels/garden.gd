@@ -4,6 +4,7 @@ extends UIPanel
 ## trafiają do tej samej kolejki prac co na polu – robisz je ty albo pomocnik w godzinach pracy.
 ## args: {bedId?, coverId?} – grządka do zaznaczenia albo szklarnia (wszystkie jej grządki).
 
+const Why := preload("res://ui/why.gd")
 const C := preload("res://ui/panels/p2_common.gd")
 const BuildMode := preload("res://ui/panels/p2_build_mode.gd")
 
@@ -303,7 +304,7 @@ func refresh() -> void:
 		fitems.append([f, "%s (%s)" % [UITexts.item_label(d, f), J.str(floorf(float(inv.get(f, 0.0))))]])
 	fert = C.set_options(fert_select, fitems, fert)
 	for bt in action_buttons:
-		bt.disabled = not unlocked or selected.is_empty()
+		UIKit.gate(bt, [Why.unlock(d, farm, "garden"), Why.when(unlocked and selected.is_empty(), "Najpierw zaznacz grządki (stuknij kafelek).")])
 	crop_select.disabled = not unlocked
 	fert_select.disabled = not unlocked
 
@@ -311,11 +312,11 @@ func refresh() -> void:
 	var thirsty := float(_free(func(x: Dictionary) -> bool: return x.get("crop") != null and float(x.get("moisture", 0.0)) < 0.9).size())
 	var ready_n := float(_free(func(x: Dictionary) -> bool: return Fields.is_ready(x)).size())
 	var weedy := float(_free(func(x: Dictionary) -> bool: return float(x.get("weeds", 0.0)) >= 0.15).size())
-	water_all.disabled = thirsty == 0.0
+	UIKit.gate(water_all, [Why.when(thirsty == 0.0, "Żadna grządka nie potrzebuje teraz wody.")])
 	UIKit.set_text(water_all, "🚿 Podlej wszystko%s" % ((" (%s)" % J.str(thirsty)) if thirsty > 0.0 else ""))
-	harvest_all.disabled = ready_n == 0.0
+	UIKit.gate(harvest_all, [Why.when(ready_n == 0.0, "Nic jeszcze nie dojrzało.")])
 	UIKit.set_text(harvest_all, "🧺 Zbierz gotowe%s" % ((" (%s)" % J.str(ready_n)) if ready_n > 0.0 else ""))
-	weed_all.disabled = weedy == 0.0
+	UIKit.gate(weed_all, [Why.when(weedy == 0.0, "Grządki są czyste, nie ma chwastów.")])
 	UIKit.set_text(weed_all, "🌿 Odchwaść%s" % ((" (%s)" % J.str(weedy)) if weedy > 0.0 else ""))
 	var dry_now := float(beds.filter(func(x: Dictionary) -> bool: return x.get("crop") != null and float(x.get("moisture", 0.0)) < DRY).size())
 	var hours: Array = d.machines.workHours
@@ -406,10 +407,10 @@ func _render_slugs(_st: Dictionary, d: Dictionary, farm: Dictionary, beds: Array
 		var r := dispatch({"type": "useSlugPellets"})
 		if r.get("ok", false):
 			toast("🛡️ Granulat rozsypany – grządki bezpieczne przez %s dni." % days, "good"), "primary")
-	use.disabled = pellets < 1.0 or guard
+	UIKit.gate(use, ["Grządki są już zabezpieczone."] if guard else [Why.when(pellets < 1.0, "Nie masz granulatu. Kup go obok.")])
 	row.add_child(use)
 	var buy := action("🛒 Kup granulat (%s)" % UITexts.zl(p_price), {"type": "buy", "item": "slugPellets", "qty": 1.0})
-	buy.disabled = float(farm.cash) < p_price
+	UIKit.gate(buy, [Why.cash(farm, p_price)])
 	row.add_child(buy)
 
 
@@ -422,7 +423,7 @@ func _render_new(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 	note(new_box, "Grządki: %s/%s. Grządka ma %s×%s m – szybkie warzywa: rzodkiewka, sałata, marchew, pietruszka, truskawki (wieloletnie)." % [J.str(count), J.str(limit), J.str(G.size), J.str(G.size)])
 	var row := buttons(new_box)
 	var add := button("➕ Nowa grządka (%s)" % UITexts.zl(G.markCost), func() -> void: _add_bed(), "primary")
-	add.disabled = not garden_ok or count >= limit or float(farm.cash) < float(G.markCost)
+	UIKit.gate(add, [Why.unlock(d, farm, "garden"), Why.when(garden_ok and count >= limit, "Masz już tyle grządek, ile się zmieści. Więcej daje szczebel „Szklarnia foliowa” w Rozwoju (🌳)."), Why.cash(farm, G.markCost)])
 	row.add_child(add)
 	var gh: Array = (farm.buildings as Array).filter(func(x: Dictionary) -> bool: return x.type == "greenhouse")
 	if gh.size() > 0:
@@ -439,10 +440,10 @@ func _render_new(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 		var gr := buttons(new_box)
 		var gh_ok := Progression.is_unlocked(d, farm, gh_def.get("unlock"))
 		var gb := button("🫧 Postaw szklarnię (%s)" % UITexts.zl(gh_cost), func() -> void: BuildMode.place_building(ui, "greenhouse"))
-		gb.disabled = not gh_ok or float(farm.cash) < gh_cost
+		UIKit.gate(gb, [Why.unlock(d, farm, gh_def.get("unlock")), Why.cash(farm, gh_cost)])
 		gr.add_child(gb)
 		if not gh_ok:
-			gr.add_child(UIKit.lock_note(Progression.unlock_hint(d, gh_def.get("unlock"))))
+			gr.add_child(UIKit.lock_for(d, gh_def.get("unlock")))
 
 
 func _add_bed() -> void:

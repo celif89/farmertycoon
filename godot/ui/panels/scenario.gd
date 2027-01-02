@@ -3,6 +3,7 @@ extends UIPanel
 ## kłosy, raty długu (Spadek po dziadku: spłata raty, całości albo innej kwoty – payDebt), zaufanie wsi (Z miasta na wieś),
 ## zasady (konkursy, dozwolone gałęzie), opis. Stan czyta Scenarios.scenario_status().
 
+const Why := preload("res://ui/why.gd")
 const P3 := preload("res://ui/panels/p3_common.gd")
 const WorldText := preload("res://ui/world_text.gd")
 
@@ -189,9 +190,9 @@ func refresh() -> void:
 		else:
 			debt_info.add_child(UIKit.para("🎉 Wszystkie raty spłacone."))
 		UIKit.set_text(pay_next, ("Spłać ratę (%s)" % UITexts.zl(next.amount)) if next != null else "Rata spłacona")
-		pay_next.disabled = next == null
+		UIKit.gate(pay_next, [Why.when(next == null, "Wszystkie raty są spłacone.")])
 		UIKit.set_text(pay_all, ("Spłać wszystko (%s)" % UITexts.zl(debt_left)) if debt_left > 0.0 else "Nic do spłaty")
-		pay_all.disabled = debt_left <= 0.0
+		UIKit.gate(pay_all, [Why.when(debt_left <= 0.0, "Cały dług jest spłacony.")])
 
 	if trust_box != null:
 		var trust: Dictionary = def.rules.trust

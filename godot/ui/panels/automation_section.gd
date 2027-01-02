@@ -11,6 +11,8 @@ extends RefCounted
 ##   dev.refresh()                                        # w refresh() okna (przebudowa tylko po zmianie „podpisu”)
 ## Sekcja sama się chowa, gdy miejsce nie istnieje albo nie ma dla niego sprzętu.
 
+const Why := preload("res://ui/why.gd")
+
 
 ## Sekcja z listą urządzeń (VBox: nagłówek, wiersze, przerywana linia).
 class DeviceSection extends VBoxContainer:
@@ -67,7 +69,7 @@ class DeviceSection extends VBoxContainer:
 		if owned:
 			right = UIKit.label("✓ działa" + fee, "NoteGood")
 		elif not unlocked:
-			right = UIKit.lock_note(Progression.unlock_hint(data, d.get("unlock")))
+			right = UIKit.lock_for(data, d.get("unlock"))
 		else:
 			var cost := float(d.get("cost", 0.0))
 			var pid: String = place.id
@@ -75,6 +77,7 @@ class DeviceSection extends VBoxContainer:
 			var p := panel
 			right = UIKit.button(UITexts.zl(cost) + fee, func() -> void: p.dispatch(cmd), "primary small" if float(farm.cash) >= cost else "small",
 				"Kup: %s (%s)" % [d.get("name", id), UITexts.zl(cost)])
+			right.set_meta("why", [Why.cash(farm, cost)])
 		right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(right)
 		return card

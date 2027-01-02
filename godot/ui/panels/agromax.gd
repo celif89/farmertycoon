@@ -2,6 +2,7 @@ extends UIPanel
 ## Okno 🏬 AGROMAX (etap 7.2, tylko Godot): gazetka i darmowy autobus, klienci czterech wsi, degustacje, plakaty, festyn
 ## i „Krysia pilnuje”. Logika: sim/agromax.gd, liczby: agromax.json.
 
+const Why := preload("res://ui/why.gd")
 const C := preload("res://ui/panels/p2_common.gd")
 const Agromax := preload("res://sim/agromax.gd")
 const Region := preload("res://sim/region.gd")
@@ -150,6 +151,7 @@ func refresh() -> void:
 	_refresh_news(A, day)
 	var made := Agromax.made_count(data, farm)
 	var P: Dictionary = data.agromax
+	var no_made := "📦 Potrzeba %s własnych wyrobów (masz %s). Zrobisz je w warsztacie (🍲)."
 	UIKit.set_text(stock_text, "🏺 Wyroby w spiżarni: %s. Jedna degustacja to %s sztuk." % [J.str(made), J.str(P.tasting.pieces)])
 	for v in village_rows:
 		var r: Dictionary = village_rows[v]
@@ -166,12 +168,11 @@ func refresh() -> void:
 		UIKit.set_text(r.text, "Do AGROMAX-u jeździ %d na 100 osób, co dzień o ok. %s więcej.%s%s" % [roundi(s), J.str(J.round(g * 10.0) / 10.0).replace(".", ","), next,
 			" 📌 Plakaty jeszcze %s." % UITexts.n_days(left) if left > 0.0 else ""])
 		var wait := Agromax.tasting_wait(state, data, farm, v)
-		UIKit.set_enabled(r.taste, wait <= 0.0 and made >= float(P.tasting.pieces), "Następna degustacja w tej wsi za %s." % UITexts.n_days(wait) if wait > 0.0 else UITexts.error_text("needMade"))
-		UIKit.set_enabled(r.post, left <= 0.0 and float(farm.cash) >= float(P.posters.cost), UITexts.error_text("agroPosted" if left > 0.0 else "notEnoughCash"))
+		UIKit.gate(r.taste, [Why.when(wait > 0.0, "Następna degustacja w tej wsi za %s." % UITexts.n_days(wait)), Why.when(made < float(P.tasting.pieces), no_made % [J.str(P.tasting.pieces), J.str(made)])])
+		UIKit.gate(r.post, [Why.when(left > 0.0, UITexts.error_text("agroPosted")), Why.cash(farm, P.posters.cost)])
 	var fw := Agromax.fest_wait(state, data, farm)
 	UIKit.set_text(fest_text, "Następny festyn za %s. Orkiestra musi odespać." % UITexts.n_days(fw) if fw > 0.0 else "Na stoły potrzeba %s własnych wyrobów (masz %s)." % [J.str(P.fest.pieces), J.str(made)])
-	UIKit.set_enabled(fest_btn, fw <= 0.0 and made >= float(P.fest.pieces) and float(farm.cash) >= float(P.fest.cost),
-		UITexts.error_text("agroWait" if fw > 0.0 else ("needMade" if made < float(P.fest.pieces) else "notEnoughCash")))
+	UIKit.gate(fest_btn, [Why.when(fw > 0.0, UITexts.error_text("agroWait")), Why.when(made < float(P.fest.pieces), no_made % [J.str(P.fest.pieces), J.str(made)]), Why.cash(farm, P.fest.cost)])
 	if watch_box.button_pressed != J.truthy(A.watch.on):
 		_quiet = true
 		watch_box.button_pressed = J.truthy(A.watch.on)

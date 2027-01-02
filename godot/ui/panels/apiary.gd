@@ -4,6 +4,9 @@ extends UIPanel
 ## całej pasieki: rój do złapania, poidło dla pszczół, co kwitnie w okolicy, strój, słoiki, syrop, zakup rodziny.
 ## args: {hiveId: ul do pokazania na górze, buildingId: budynek (ul / pawilon), z którego otwarto okno}
 
+const Why := preload("res://ui/why.gd")
+const NO_SUIT := "Potrzebny jest kombinezon pszczelarski (🧰 Sprzęt i zapasy)."
+const NO_JARS := "Nie masz pustych słoików. Kupisz je w sekcji 🧰 Sprzęt i zapasy."
 const P3 := preload("res://ui/panels/p3_common.gd")
 const ObjectTools := preload("res://ui/object_tools.gd")
 const BranchActions := preload("res://ui/branch_actions.gd")
@@ -125,7 +128,7 @@ func _build_alert(d: Dictionary, farm: Dictionary, hives: Array, now: float) -> 
 		v.add_child(UIKit.para("Wolny ul czeka – złapany rój to darmowa nowa rodzina." if slot else "Nie masz wolnego ula! Postaw ul (Budowa) albo rój odleci.", "Note" if slot else "NoteWarn"))
 		var row := buttons(v)
 		var cb := button("🐝 Łap rój do ula!", func() -> void: BranchActions.catch_swarm(ui), "primary")
-		cb.disabled = not slot
+		UIKit.gate(cb, [Why.when(not slot, "Nie masz wolnego ula. Postaw nowy, a rój będzie miał gdzie zamieszkać.")])
 		row.add_child(cb)
 		if not slot:
 			row.add_child(button("🔨 Postaw ul", func() -> void: P3.place_building(ui, "hive"), "small"))
@@ -283,17 +286,17 @@ func _hive_card(st: Dictionary, d: Dictionary, farm: Dictionary, h: Dictionary, 
 			toast("🔍 %s: siła %s, miodu ok. %s, zapasy %s%s%s" % [label, UITexts.pct(float(e.strength)), UITexts.kg(float(e.honeyKg)), UITexts.kg(float(e.stores)),
 				" – CHOROBA!" if J.truthy(e.get("sick")) else "", " – nastrój rojowy, uważaj!" if J.truthy(e.get("swarmRisk")) else ""], "warn" if J.truthy(e.get("sick")) else "good", 4500), "small")
 	var insp_season: bool = B.inspect.seasons.has(season)
-	inspect.disabled = not suit or inspected or not insp_season
-	inspect.tooltip_text = "Dziś już przeglądany" if inspected else ("Zimą nie otwieramy uli" if not insp_season else "Przegląd zmniejsza ryzyko rójki na kilka dni")
+	UIKit.gate(inspect, [Why.when(not suit, NO_SUIT), Why.when(inspected, "Ten ul był już dziś przeglądany."), Why.when(not insp_season, "Zimą nie otwieramy uli.")], "Przegląd zmniejsza ryzyko rójki na kilka dni.")
 	row.add_child(inspect)
 	var jars_hand := J.round((maxf(0.0, total - float(B.harvest.leaveKg)) * float(B.harvest.handFactor)) / float(B.harvest.jarKg))
 	var jars_machine := J.round((maxf(0.0, total - float(B.harvest.leaveKg)) * float(B.harvest.extractorFactor)) / float(B.harvest.jarKg))
 	var harvest := button("🍯 Miodobranie (%s sł.)" % J.str(jars_machine if extractor else jars_hand), func() -> void: BranchActions.harvest_honey(ui, hid), "primary small")
-	harvest.disabled = not suit or not B.harvest.seasons.has(season) or total < float(B.harvest.minKg) or jars < 1.0
+	UIKit.gate(harvest, [Why.when(not suit, NO_SUIT), Why.when(not B.harvest.seasons.has(season), "Zimą miodu się nie odbiera."),
+		Why.when(total < float(B.harvest.minKg), "Miodu jest jeszcze za mało: %s, potrzeba %s." % [UITexts.kg(total), UITexts.kg(float(B.harvest.minKg))]), Why.when(jars < 1.0, NO_JARS)])
 	harvest.tooltip_text = "Ręcznie: %s słoików · miodarką: %s" % [J.str(jars_hand), J.str(jars_machine)]
 	row.add_child(harvest)
 	var feed := UIKit.action("🧴 Dokarm", {"type": "feedBees", "hiveId": hid}, "small")
-	feed.disabled = not B.feeding.seasons.has(season) or stores >= float(B.colony.maxStores)
+	UIKit.gate(feed, [Why.when(not B.feeding.seasons.has(season), "O tej porze roku pszczół się nie dokarmia."), Why.when(stores >= float(B.colony.maxStores), "Ta rodzina ma pełno zapasów.")])
 	row.add_child(feed)
 	var reduced := J.truthy(h.get("entranceReduced"))
 	var ent := UIKit.action("🚪 Otwórz wylotek" if reduced else "🚪 Zwęź wylotek", {"type": "setEntrance", "hiveId": hid, "reduced": not reduced}, "small")
@@ -353,7 +356,7 @@ func _build_water(box: Control, d: Dictionary, farm: Dictionary, hives: Array, s
 		var r := dispatch({"type": "waterBees"})
 		if r.get("ok", false):
 			toast("💧 Poidło pełne – pszczoły piją z kamyków.", "good", 2000), "primary")
-	wb.disabled = hives.is_empty() or water >= 0.95
+	UIKit.gate(wb, ["Nie masz jeszcze pszczół."] if hives.is_empty() else [Why.when(water >= 0.95, "Poidło jest pełne.")])
 	buttons(ws).add_child(wb)
 
 
@@ -400,17 +403,16 @@ func _build_gear(box: Control, d: Dictionary, farm: Dictionary, extractor: bool,
 		var price := float(d.balance.shop.sells[item])
 		var owned := J.truthy(upgrades.get(item))
 		var b2 := UIKit.action("✔ %s %s" % [it.icon, it.name] if owned else "%s %s (%s)" % [it.icon, it.name, UITexts.zl(price)], {"type": "buyUpgrade", "item": item}, "small" if owned else "primary small")
-		b2.disabled = owned or cash < price or not Progression.is_unlocked(d, farm, it.get("unlock"))
-		b2.tooltip_text = str(it.get("desc", ""))
+		UIKit.gate(b2, ["Już to masz."] if owned else [Why.unlock(d, farm, it.get("unlock")), Why.cash(farm, price)], str(it.get("desc", "")))
 		er.add_child(b2)
 	var jar_price := float(d.balance.shop.sells.jar)
 	for n in [10.0, 24.0]:
 		var bj := UIKit.action("🫙 +%s słoików (%s)" % [J.str(n), UITexts.zl(jar_price * n)], {"type": "buy", "item": "jar", "qty": n}, "small")
-		bj.disabled = cash < jar_price * n
+		UIKit.gate(bj, [Why.cash(farm, jar_price * n)])
 		er.add_child(bj)
 	var syrup_price := float(d.balance.shop.sells.syrup)
 	var bs := UIKit.action("🧴 Syrop (%s)" % UITexts.zl(syrup_price), {"type": "buy", "item": "syrup", "qty": 1.0}, "small")
-	bs.disabled = cash < syrup_price
+	UIKit.gate(bs, [Why.cash(farm, syrup_price)])
 	er.add_child(bs)
 	if not extractor:
 		note(es, "Bez miodarki wyciskasz ręcznie: %s%% miodu. Miodarka: %s" % [J.str(J.round(float(B.harvest.handFactor) * 100.0)), Progression.unlock_hint(d, "extractor")])
@@ -422,13 +424,13 @@ func _build_whole(box: Control, d: Dictionary, season: String, suit: bool, extra
 	var cs := section("🍯 Cała pasieka", box)
 	var cr := buttons(cs)
 	var ha := button("🍯 Miodobranie ze wszystkich (%s)" % ("miodarka" if extractor else "ręcznie"), func() -> void: BranchActions.harvest_honey(ui, null), "primary")
-	ha.disabled = not suit or not B.harvest.seasons.has(season) or all_jars <= 0.0 or jars < 1.0
+	UIKit.gate(ha, [Why.when(not suit, NO_SUIT), Why.when(not B.harvest.seasons.has(season), "Zimą miodu się nie odbiera."), Why.when(all_jars <= 0.0, "W ulach jest jeszcze za mało miodu."), Why.when(jars < 1.0, NO_JARS)])
 	cr.add_child(ha)
 	var fa := button("🧴 Dokarm słabe rodziny (%s/porcję albo syrop z zapasu)" % UITexts.zl(B.feeding.syrupCost), func() -> void:
 		var r := dispatch({"type": "feedBees"})
 		if r.get("ok", false):
 			toast("🧴 Dokarmiono: %s porcji syropu." % J.str(r.events[0].get("portions", 0.0)), "good"))
-	fa.disabled = not B.feeding.seasons.has(season) or not hungry
+	UIKit.gate(fa, ["O tej porze roku pszczół się nie dokarmia."] if not B.feeding.seasons.has(season) else [Why.when(not hungry, "Wszystkie rodziny mają dość zapasów.")])
 	cr.add_child(fa)
 	note(cs, ("Miodobranie: ok. %s słoików (masz %s pustych słoików)." % [J.str(all_jars), J.str(jars)]) if B.harvest.seasons.has(season) else "Zimą miodu się nie odbiera.")
 
@@ -455,12 +457,12 @@ func _build_new(box: Control, d: Dictionary, farm: Dictionary, hives: Array) -> 
 		var r := dispatch({"type": "buyColony", "queen": cq})
 		if r.get("ok", false):
 			toast("🐝 Nowa rodzina zamieszkała w ulu! Bzzz…", "good"), "primary")
-	bc.disabled = not Progression.is_unlocked(d, farm, "bees") or slot == null or float(hives.size()) >= mx or cash < colony_price
+	UIKit.gate(bc, [Why.unlock(d, farm, "bees"), Why.when(float(hives.size()) >= mx, "Masz już tyle rodzin, na ile pozwala pasieka. Więcej daje Rozwój (🌳)."), Why.when(slot == null, "Nie masz wolnego ula. Najpierw go postaw."), Why.cash(farm, colony_price)])
 	nr.add_child(bc)
 	var hive_def: Dictionary = d.buildings.hive
 	var hive_cost := float(hive_def.levels[0].cost)
 	var bh := button("🔨 Postaw ul (%s)" % UITexts.zl(hive_cost), func() -> void: P3.place_building(ui, "hive"), "small")
-	bh.disabled = not Progression.is_unlocked(d, farm, hive_def.get("unlock")) or cash < hive_cost
+	UIKit.gate(bh, [Why.unlock(d, farm, hive_def.get("unlock")), Why.cash(farm, hive_cost)])
 	nr.add_child(bh)
 	if not Progression.is_unlocked(d, farm, "queens"):
 		note(ns, "Rasowe matki (środkowoeuropejska, Buckfast): %s" % Progression.unlock_hint(d, "queens"))

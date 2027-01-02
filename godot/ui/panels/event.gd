@@ -2,6 +2,8 @@ extends UIPanel
 ## Okno zdarzenia losowego (src/ui/panels/events.js): duża ikona, tekst z humorem i przyciski decyzji.
 ## args: {e: zdarzenie eventHappened / eventForewarned / contestResult / eventExpired}
 
+const Why := preload("res://ui/why.gd")
+
 var _icon: Label
 
 
@@ -74,7 +76,7 @@ func build(b: VBoxContainer) -> void:
 				var qty := float(J.nz(e.get("qty"), act.get("qty", 0)))
 				var enough := have >= qty
 				var sell: Button = add.call("🚚 Sprzedaj %s jajek (%s)" % [J.str(qty), UITexts.zl(qty * float(J.nz(e.get("price"), act.get("price", 0))))], ch.call("accept"), "primary")
-				sell.disabled = not enough
+				UIKit.gate(sell, [Why.item(player, "egg", qty)])
 				add.call("Zastanowię się", close)
 				add.call("Nie, dziękuję", ch.call("reject"))
 				if not enough:
@@ -122,7 +124,7 @@ func build(b: VBoxContainer) -> void:
 					if float(player.inventory.get(i, 0.0)) > 0.0:
 						has = true
 				var enter: Button = add.call("🍯 Zgłaszam miód do konkursu!", ch.call("enter"), "primary")
-				enter.disabled = not has
+				UIKit.gate(enter, [Why.when(not has, "Do konkursu potrzebny jest choć jeden słoik miodu, wosk albo pyłek.")])
 				add.call("Tylko popatrzę", ch.call("skip"))
 				if not has:
 					note(notes, "Do konkursu potrzebny jest choć jeden słoik miodu (albo wosk, pyłek) w magazynie.", "NoteWarn")

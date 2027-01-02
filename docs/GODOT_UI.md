@@ -189,3 +189,29 @@ Ustawienia okien interfejsu (`ui` w zapisie) podaje `Game.ui_save_provider`.
 - Okna gry z listy „do zrobienia” (kurnik, sklep, targ, pole, obora, handel, statystyki, budowa, pomocnicy…) i okna scenariusza.
 - Podpowiedź trybu budowy (Obróć / Postaw / Anuluj) – na razie tylko flaga `build_mode`.
 - Animacje prześwietlania jajek i miotły z `feedback.js`.
+
+## Dymki „czego brakuje” i „?”
+
+Wszystkie podpowiedzi przycisków rysuje `UIRoot` we własnej ramce (`ui/tooltip.gd`), a podpowiedzi Godota są wyłączone
+(`project.godot → gui/timers/tooltip_delay_sec`). Dzięki temu tekst się zawija, dymek płynnie jedzie za kursorem i działa na tablecie:
+
+- mysz: najechanie (wyszarzony przycisk i „?” po ok. 0,1 s, reszta po 0,4 s);
+- palec: stuknięcie w wyszarzony przycisk albo „?”, a przytrzymanie dowolnego przycisku pokazuje jego opis i go nie naciska.
+
+**Przycisk z powodami** – zamiast `b.disabled = …`:
+
+```gdscript
+const Why := preload("res://ui/why.gd")
+UIKit.gate(b, [Why.unlock(data, farm, "rabbitPen"), Why.cash(farm, price), Why.when(full, "Klatki są pełne.")], "zwykły opis")
+```
+
+Przycisk działa, gdy lista jest pusta (`""` = nie przeszkadza). `Why.cash` i `Why.unlock` liczą tekst dopiero przy pokazaniu dymka,
+więc kwoty są zawsze aktualne, także w częściach okna budowanych przez `part`. `Why.unlock` wymienia brakujące szczeble Rozwoju po kolei,
+sumę punktów i złotówek, warunki oraz ile PD zostało do następnego poziomu (albo potrzebny poziom gospodarza).
+Kłódka w treści okna: `UIKit.lock_for(data, funkcja)` – ten sam dymek, a stuknięcie otwiera Rozwój na właściwej gałęzi.
+
+**Wyjaśnienie „?”** – teksty w `ui/help_texts.gd` (2–4 krótkie zdania, bez liczb z balansu, formy neutralne). Hasłem jest nazwa okna
+(`UIPanel.help_key()`), w oknach budynków rodzaj budynku. „?” w nagłówku pojawia się samo; w treści: `UIKit.titled("Ul", "hive")`
+albo `UIKit.help_dot("hive")`, a w kartach `row_card(…, help)`. Okna bez wyjaśnienia wpisz na listę `WITHOUT`.
+
+Testy: `tests/ui/test_help_tips.gd`, `tests/tools/tips_e2e.gd`; zrzut z dymkiem: `tests/ui/ui_shot.gd -- shots=build tip=?`.

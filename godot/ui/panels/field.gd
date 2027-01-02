@@ -3,6 +3,7 @@ extends UIPanel
 ## Prace trafiają do kolejki – wykonuje je gospodarz albo pomocnik z rewirem „pole”, ręcznie albo ciągnikiem.
 ## args: {plotId?, bedId?} – działka i zagon do zaznaczenia (klik w zagon na mapie).
 
+const Why := preload("res://ui/why.gd")
 const C := preload("res://ui/panels/p2_common.gd")
 
 var selected := {} # id zagonu → true
@@ -231,10 +232,10 @@ func _refresh_beds(st: Dictionary, d: Dictionary, farm: Dictionary, beds: Array,
 		method = "hand"
 	method_hand.theme_type_variation = UIKit.btn_variation("primary small" if method == "hand" else "small")
 	method_machine.theme_type_variation = UIKit.btn_variation("primary small" if method == "machine" else "small")
-	method_machine.disabled = tractor == null
-	method_machine.tooltip_text = ("%sPaliwo: %s l" % ["Zepsuty! " if J.truthy(tractor.get("broken")) else "", J.str(J.round(float(farm.inventory.get("fuel", 0.0)) * 10.0) / 10.0)]) if tractor != null else "Nie masz ciągnika"
+	UIKit.gate(method_machine, [Why.when(tractor == null, "Nie masz ciągnika. Kupisz go w miasteczku (🏘️)."), "" if tractor != null else Why.unlock(d, farm, "tractor")])
+	method_machine.tooltip_text = ("%sPaliwo: %s l" % ["Zepsuty! " if J.truthy(tractor.get("broken")) else "", J.str(J.round(float(farm.inventory.get("fuel", 0.0)) * 10.0) / 10.0)]) if tractor != null else ""
 	for bt in action_buttons:
-		bt.disabled = not unlocked
+		UIKit.gate(bt, [Why.unlock(d, farm, "field"), Why.when(unlocked and selected.is_empty(), "Najpierw zaznacz zagony na planie pola.")])
 	crop_select.disabled = not unlocked
 	fert_select.disabled = not unlocked
 	if changed("crops", [cal.day, crop, fert, floorf(float(farm.inventory.get("manure", 0.0))), floorf(float(farm.inventory.get("fertilizer", 0.0)))]):
@@ -275,12 +276,12 @@ func _render_extras(d: Dictionary, farm: Dictionary, ready_grain: float, rental:
 		var cb := button(("🚜 Kombajn zamówiony na dzień %s" % J.str(rental.day)) if rental != null else
 			"🚜 Wynajmij kombajn na jutro (%s zag. × %s)" % [J.str(ready_grain), UITexts.zl(d.machines.combineRental.pricePerBed)],
 			func() -> void: dispatch({"type": "rentCombine"}), "small")
-		cb.disabled = rental != null or ready_grain == 0.0
+		UIKit.gate(cb, ["Kombajn jest już zamówiony."] if rental != null else [Why.when(ready_grain == 0.0, "Nie ma teraz dojrzałego zboża do skoszenia.")])
 		extras.add_child(cb)
 	var ins := button("🛡️ Uprawy ubezpieczone do końca pory roku" if insured else "🛡️ Ubezpiecz uprawy na tę porę roku (%s)" % UITexts.zl(d.weather.insurance.pricePerSeason),
 		func() -> void: dispatch({"type": "buyInsurance"}), "small",
 		"Wypłaca %s%% strat po gradzie, przymrozku i suszy." % J.str(J.round(float(d.weather.insurance.payout) * 100.0)))
-	ins.disabled = insured or not unlocked
+	UIKit.gate(ins, ["Uprawy są już ubezpieczone."] if insured else [Why.unlock(d, farm, "field")])
 	extras.add_child(ins)
 
 
@@ -295,7 +296,7 @@ func _render_layout(d: Dictionary, farm: Dictionary, owned: Array, unlocked: boo
 			continue
 		var p: String = pid
 		var lb2 := button("📐 Wytycz pole: %s" % Land.plot_def(d, pid).name, func() -> void: dispatch({"type": "layoutField", "plotId": p}), "small")
-		lb2.disabled = not unlocked
+		UIKit.gate(lb2, [Why.unlock(d, farm, "field")])
 		lrow.add_child(lb2)
 
 
@@ -421,7 +422,7 @@ func _render_meadows(st: Dictionary, d: Dictionary, farm: Dictionary, owned: Arr
 	note(meadows_box, "Łąka to cała działka pod trawę. Krowy pasą się na niej od wiosny do jesieni (mniej siana w żłobie), a latem kosisz siano (do 2 razy w roku). Siano trzymasz w stodole.")
 	var meadow_ok := Progression.is_unlocked(d, farm, "meadow")
 	if not meadow_ok:
-		meadows_box.add_child(UIKit.lock_note(Progression.unlock_hint(d, "meadow")))
+		meadows_box.add_child(UIKit.lock_for(d, "meadow"))
 	var non_home: Array = owned.filter(func(pid: Variant) -> bool: return not J.truthy(Land.plot_def(d, pid).get("home")))
 	if non_home.is_empty():
 		note(meadows_box, "Na łąkę potrzebna jest osobna działka (nie siedlisko). Kupisz ją w oknie Budowa → Działki.")
@@ -440,7 +441,7 @@ func _render_meadows(st: Dictionary, d: Dictionary, farm: Dictionary, owned: Arr
 			for x in farm.get("coops", []):
 				has_stuff = has_stuff or x.get("plotId") == pid
 			var mb := button("🌿 Zrób tu łąkę", func() -> void: dispatch({"type": "setMeadow", "plotId": plot_id}), "small")
-			mb.disabled = not meadow_ok or has_stuff
+			UIKit.gate(mb, [Why.unlock(d, farm, "meadow"), Why.when(has_stuff, "Na tej działce stoją budynki albo zagony. Łąka zajmuje całą działkę.")])
 			C.row_card(meadows_box, p.name, "%s m²%s" % [J.str(J.round(Land.plot_area(d, pid))), " · zajęta (zagony lub budynki)" if has_stuff else ""], [mb], [], "🟩")
 			continue
 		var can: Dictionary = Fields.can_mow(st, d, farm, m)
@@ -449,8 +450,9 @@ func _render_meadows(st: Dictionary, d: Dictionary, farm: Dictionary, owned: Arr
 			busy = busy or q.get("plotId") == pid
 		var mow_hand := button("🌾 Koś ręcznie", func() -> void: dispatch({"type": "mow", "plotId": plot_id, "method": "hand"}), "small")
 		var mow_machine := button("🚜 Koś kosiarką", func() -> void: dispatch({"type": "mow", "plotId": plot_id, "method": "machine"}), "small")
-		mow_hand.disabled = not can.ok or busy
-		mow_machine.disabled = not can.ok or busy or farm.machines.get("tractor") == null or not Machines.has_tool(farm, "mower")
+		var no_mow := ["Koszenie jest już w kolejce prac." if busy else ("" if can.ok else str({"notMowSeason": "Łąkę kosi się latem.", "mownEnough": "Ta łąka jest już w tym roku skoszona dwa razy.", "grassTooShort": "Trawa jest jeszcze za niska."}.get(str(can.get("reason")), "Teraz nie można kosić.")))]
+		UIKit.gate(mow_hand, no_mow)
+		UIKit.gate(mow_machine, no_mow + [Why.when(farm.machines.get("tractor") == null, "Nie masz ciągnika. Kupisz go w miasteczku (🏘️)."), Why.when(not Machines.has_tool(farm, "mower"), "Nie masz kosiarki. Kupisz ją w miasteczku (🏘️).")])
 		var close_m := button("✖ Zlikwiduj łąkę", func() -> void: dispatch({"type": "setMeadow", "plotId": plot_id, "on": false}), "tiny")
 		var cuts: float = float(m.cuts) if J.eq(m.get("year"), cal.year) else 0.0
 		var txt := "%s m² trawy · koszenia w tym roku: %s/%s · teraz ok. %s bel siana%s%s" % [J.str(J.round(Fields.meadow_area(st, d, farm, pid))), J.str(cuts),

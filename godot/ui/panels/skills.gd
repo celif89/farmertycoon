@@ -2,6 +2,7 @@ extends UIPanel
 ## Drzewko umiejętności gospodarza (klawisz K; skills.js): gałęzie z skills.json, węzły na siatce 3 kolumn
 ## połączone liniami (zielone od wykupionego węzła), wymagania i koszt w punktach. Kliknięcie = learnSkill.
 
+const Why := preload("res://ui/why.gd")
 const W := preload("res://ui/panels/p4_widgets.gd")
 
 var points: Label
@@ -215,7 +216,7 @@ class SkillTree extends Control:
 					req_ok = false
 			var st := "owned" if own else "available" if can.get("ok", false) else "waiting" if req_ok else "locked"
 			var b: Button = buttons[id]
-			b.disabled = not can.get("ok", false)
+			UIKit.gate(b, [] if can.get("ok", false) else ["✔ Ta umiejętność już działa." if own else Why.skill_text.bind(id)])
 			if states.get(id, "") != st:
 				states[id] = st
 				_style(b, st)

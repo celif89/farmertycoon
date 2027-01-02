@@ -3,6 +3,7 @@ extends UIPanel
 ## Ruina: koszt remontu i przycisk (repairRuin). Stary sad: przejście do okna sadu. Łąka i las: przejście do pasieki.
 ## args: {id: id cechy działki (farm.features)}
 
+const Why := preload("res://ui/why.gd")
 const P3 := preload("res://ui/panels/p3_common.gd")
 const BranchActions := preload("res://ui/branch_actions.gd")
 
@@ -76,7 +77,7 @@ func refresh() -> void:
 			var b := button("🔨 Wyremontuj (%s)" % UITexts.zl(price), func() -> void:
 				if BranchActions.repair_ruin(ui, fid).get("ok", false):
 					close(), "primary")
-			b.disabled = float(farm.cash) < price
+			UIKit.gate(b, [Why.cash(farm, price)])
 			buttons(s).add_child(b)
 		"oldOrchard":
 			buttons(box).add_child(button("🍎 Otwórz sad", func() -> void: ui.open_panel("orchard"), "primary"))

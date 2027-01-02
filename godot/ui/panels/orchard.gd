@@ -4,6 +4,7 @@ extends UIPanel
 ## albo w wolnym kącie działki).
 ## args: {treeId: drzewo do pokazania na górze listy}
 
+const Why := preload("res://ui/why.gd")
 const P3 := preload("res://ui/panels/p3_common.gd")
 const ObjectTools := preload("res://ui/object_tools.gd")
 
@@ -142,10 +143,10 @@ func _tree_row(d: Dictionary, t: Dictionary, status: String, year: float, prune_
 	right.add_child(row)
 	if yields:
 		var pk := button("🧺 Zbierz", func() -> void: _pick([tid]), "primary small")
-		pk.disabled = not ripe
+		UIKit.gate(pk, [Why.when(not ripe, "Owoce jeszcze nie dojrzały.")])
 		row.add_child(pk)
 		var pr := UIKit.action("✂️ Przytnij", {"type": "pruneTrees", "treeIds": [tid]}, "small")
-		pr.disabled = J.eq(t.get("pruned"), year) or not prune_season
+		UIKit.gate(pr, ["To drzewo jest już w tym roku przycięte."] if J.eq(t.get("pruned"), year) else [Why.when(not prune_season, "Drzewa przycina się zimą i wiosną.")])
 		row.add_child(pr)
 	row.add_child(P3.look_button(ui, tid, 16.0))
 	for bt in ObjectTools.buttons(ui, tid, "tiny", true):
@@ -162,13 +163,13 @@ func _render_actions(d: Dictionary, trees: Array, year: float, prune_season: boo
 		return K2 != null and J.truthy(K2.get("yieldKg")) and not J.eq(t.get("pruned"), year)).size()
 	var ar := buttons(actions)
 	var pa := button("🧺 Zbierz wszystkie dojrzałe (%d)" % ripe_n, func() -> void: _pick(null), "primary")
-	pa.disabled = ripe_n == 0
+	UIKit.gate(pa, [Why.when(ripe_n == 0, "Nie ma teraz dojrzałych owoców.")])
 	ar.add_child(pa)
 	var pall := button("✂️ Przytnij wszystkie (%d)" % prunable, func() -> void:
 		var r := dispatch({"type": "pruneTrees"})
 		if r.get("ok", false):
 			toast("✂️ Przycięto %s drzew – w tym roku będzie więcej owoców." % J.str(r.events[0].get("count", 0.0)), "good"))
-	pall.disabled = prunable == 0 or not prune_season
+	UIKit.gate(pall, ["Drzewa przycina się zimą i wiosną."] if not prune_season else [Why.when(prunable == 0, "Wszystkie drzewa są już w tym roku przycięte.")])
 	ar.add_child(pall)
 	note(actions, "Przycinanie: zimą i wiosną (+%s%% plonu). Przejrzałe owoce spadają po ok. %s dniach." % [J.str(J.round(float(O.pruneBonus) * 100.0)), J.str(O.overripeDays)])
 
@@ -191,7 +192,7 @@ func _render_plant(d: Dictionary, farm: Dictionary, season: String) -> void:
 			what = "kwitnie %s – miód %s dla pszczół" % [str(UITexts.season_of(d, K.bloom).name).to_lower(), "lipowy" if K.bloom == "summer" else "akacjowy"]
 		text.add_child(UIKit.para(what, "Note"))
 		if not ok:
-			text.add_child(UIKit.lock_note(Progression.unlock_hint(d, K.get("unlock"))))
+			text.add_child(UIKit.lock_for(d, K.get("unlock")))
 		var kd: String = k
 		var bt := button("🌱 Posadź (%s)" % UITexts.zl(K.sapling), func() -> void:
 			var spot: Variant = find_tree_spot(Game.sim.state, data, player)
@@ -203,5 +204,5 @@ func _render_plant(d: Dictionary, farm: Dictionary, season: String) -> void:
 			var r := dispatch(cmd)
 			if r.get("ok", false):
 				toast("🌱 Posadzono: %s. Owocuje za ok. %s dni." % [K.name, J.str(K.matureDays)], "good"), "primary small")
-		bt.disabled = not ok or not can_season or float(farm.cash) < float(K.sapling)
+		UIKit.gate(bt, [Why.unlock(d, farm, K.get("unlock")), Why.when(not can_season, "Drzewka sadzi się wiosną albo jesienią."), Why.cash(farm, K.sapling)])
 		(parts[1] as Control).add_child(bt)

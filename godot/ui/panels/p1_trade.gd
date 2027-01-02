@@ -11,6 +11,7 @@ extends UIPanel
 ##   var tt: Control = TradeKit.create(self, "skup")   # w build(): body.add_child(tt)
 ##   tt.refresh()                                      # w refresh() okna (przebudowa tylko po zmianie „podpisu”)
 
+const Why := preload("res://ui/why.gd")
 const K := preload("res://ui/panels/p1_kit.gd")
 
 
@@ -395,11 +396,10 @@ class TradeTable extends VBoxContainer:
 				if have > 0.0:
 					panel.dispatch({"type": "marketList", "item": item, "qty": floorf(have)}), "tiny")
 			var back := UIKit.button("↩", func() -> void: panel.dispatch({"type": "marketWithdraw", "item": item}), "tiny", "Zabierz ze straganu")
-			lst.disabled = not can or have < 1.0
-			all.disabled = not can or have < 1.0
-			back.disabled = float(r.onStall) <= 0.0
-			if not can:
-				lst.tooltip_text = "Targ zamknięty"
+			var why := [Why.when(not can, UITexts.error_text("marketClosed")), Why.when(have < 1.0, "Nie masz tego towaru w magazynie.")]
+			UIKit.gate(lst, why)
+			UIKit.gate(all, why)
+			UIKit.gate(back, [Why.when(float(r.onStall) <= 0.0, "Nic z tego nie leży na straganie.")])
 			h.add_child(lst)
 			h.add_child(all)
 			h.add_child(back)
@@ -412,8 +412,9 @@ class TradeTable extends VBoxContainer:
 			var all := UIKit.button("Wszystko", func() -> void:
 				if have > 0.0:
 					panel.dispatch({"type": "skupSell", "item": item, "qty": have if item == "milk" else floorf(have)}), "tiny")
-			sell.disabled = have <= 0.0 or not (price > 0.0)
-			all.disabled = sell.disabled
+			var why := [Why.when(have <= 0.0, "Nie masz tego towaru w magazynie."), Why.when(have > 0.0 and not (price > 0.0), "Skup tego teraz nie przyjmuje.")]
+			UIKit.gate(sell, why)
+			UIKit.gate(all, why)
 			h.add_child(sell)
 			h.add_child(all)
 		return h

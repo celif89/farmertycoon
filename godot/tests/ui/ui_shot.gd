@@ -7,7 +7,7 @@ extends SceneTree
 ##
 ## Parametry: out=folder (pliki <out>/<shot>-<WxH>.png), shots=lista (hud | <nazwa okna> | newgame | first – ekran pierwszego
 ## uruchomienia), sizes=lista WxH, start=kurnik…, touch=1 (tryb dotykowy), frames=12 (klatki przed zrzutem), big=1, branches=1,
-## toast=1 (kilka komunikatów), quality=fast (szybciej na programowym Vulkanie).
+## tip=tekst (dymek przycisku z tym napisem, np. tip=?), toast=1 (kilka komunikatów), quality=fast (szybciej na programowym Vulkanie).
 
 const PANEL_ARGS := {
 	"newgame": {"first": false},
@@ -28,7 +28,20 @@ func _initialize() -> void:
 func _args(g: Node, shot: String) -> Dictionary:
 	var farm: Dictionary = g.sim.player()
 	var list: Array = farm.coops if shot == "coop" else (farm.buildings if shot == "building" else [])
+	if shot == "rabbits":
+		list = farm.buildings.filter(func(b: Dictionary) -> bool: return b.type == "hutch" or b.type == "rabbitPen")
 	return {"id": list[0].id} if not list.is_empty() else PANEL_ARGS.get(shot, {})
+
+
+func _find_tip(n: Node, text: String) -> Control:
+	var c := n as Control
+	if c != null and c.is_visible_in_tree() and load("res://ui/why.gd").tip_of(c) != "" and ((c is Button and str(c.text).contains(text)) or (c is PanelContainer and c.get_child(0) is Label and c.get_child(0).text.contains(text))):
+		return c
+	for x in n.get_children():
+		var f := _find_tip(x, text)
+		if f != null:
+			return f
+	return null
 
 
 func _run() -> void:
@@ -107,6 +120,13 @@ func _run() -> void:
 				ui.open_panel(shot, {"tab": a.tab} if a.has("tab") else _args(g, shot))
 			for i in frames:
 				await process_frame
+			if a.has("tip"): # tip=? albo fragment napisu na przycisku: dymek „?” / „czego brakuje” tej kontrolki
+				ui.touch = true
+				var c := _find_tip(ui.windows, str(a.tip))
+				if c != null:
+					ui.show_tip_of(c)
+				for i in 4:
+					await process_frame
 			await RenderingServer.frame_post_draw
 			var img := root.get_viewport().get_texture().get_image()
 			var path := "%s/%s-%dx%d.png" % [out, shot, sz.x, sz.y]

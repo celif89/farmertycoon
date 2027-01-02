@@ -3,6 +3,7 @@ extends UIPanel
 ## Zwierzęta (lista kur z przeniesieniem i sprzedażą), Hodowla (koguty, prześwietlanie, wylęg), Rozbudowa (poziom, ocieplenie).
 ## args: {id: id kurnika, tab?: "care" | "animals" | "breed" | "build"}
 
+const Why := preload("res://ui/why.gd")
 const K := preload("res://ui/panels/p1_kit.gd")
 const AutomationSection := preload("res://ui/panels/automation_section.gd")
 
@@ -207,7 +208,7 @@ func refresh() -> void:
 
 	# ---------- gniazdo ----------
 	UIKit.set_text(nest_count, UITexts.n_eggs(n))
-	UIKit.set_enabled(collect_btn, n > 0)
+	UIKit.gate(collect_btn, [Why.when(n == 0, "W gnieździe nie ma teraz jajek. Kury znoszą je głównie rano.")])
 	var esig := ""
 	for e in nest:
 		esig += ("F" if J.truthy(e.get("fertile")) else "x") if J.truthy(e.get("candled")) else "?"
@@ -252,19 +253,19 @@ func refresh() -> void:
 	var per_bag: float = data.balance.feed.portionsPerBag
 	var fits := floorf((cap - feeder) / per_bag + 1e-9)
 	var bags: float = farm.inventory.get("feed", 0.0)
-	UIKit.set_enabled(fill_one, fits > 0.0 and bags > 0.0, "Karmnik pełny albo brak paszy")
-	UIKit.set_enabled(fill_all, fits > 1.0 and bags > 1.0, "Zmieści się najwyżej 1 worek albo brak paszy")
+	UIKit.gate(fill_one, [Why.when(bags <= 0.0, "Nie masz worków paszy. Kup je u Krysi (🏪)."), Why.when(fits <= 0.0, "Cały worek nie zmieści się teraz w karmniku.")])
+	UIKit.gate(fill_all, [Why.when(bags <= 1.0, "Nie masz więcej worków paszy. Kup je u Krysi (🏪)."), Why.when(fits <= 1.0, "W karmniku nie zmieści się więcej niż jeden worek.")])
 	# ---------- woda ----------
 	var w: float = coop.water
 	UIKit.set_text(water.text, "Poidło puste – kury niosą się gorzej!" if w <= 0.01 else "Woda: %s%%" % J.str(J.round(w * 100.0)))
 	UIKit.set_meter(water.bar, w, "MeterLow" if w < 0.25 else "MeterBlue")
-	UIKit.set_enabled(water_btn, w < 0.95, "Poidło jest pełne")
+	UIKit.gate(water_btn, [Why.when(w >= 0.95, "Poidło jest pełne.")])
 	# ---------- czystość ----------
 	var dirty := Animals.is_coop_dirty(data, coop)
 	var tidy := Animals.is_coop_clean(data, coop)
 	UIKit.set_text(clean.text, "Brudno – rośnie ryzyko chorób!" if dirty else ("Czysto – kury niosą się trochę lepiej" if tidy else "Trochę nabałaganione"))
 	UIKit.set_meter(clean.bar, 1.0 - float(coop.dirt), "MeterLow" if dirty else "MeterGreen")
-	UIKit.set_enabled(clean_btn, float(coop.dirt) >= 0.15, "Jest czysto")
+	UIKit.gate(clean_btn, [Why.when(float(coop.dirt) < 0.15, "W kurniku jest czysto.")])
 	UIKit.set_text(care_note, ("Masz %s paszy (worek = %s porcji)." % [UITexts.n_bags(bags), J.str(per_bag)]) if bags > 0.0 else "⚠️ Nie masz paszy – kup worki u Krysi.")
 	care_note.theme_type_variation = "NoteWarn" if bags == 0.0 else "Note"
 
@@ -287,16 +288,16 @@ func refresh() -> void:
 		UIKit.set_text(rooster_info, "Brak koguta – żadne jajko się nie wykluje.")
 	UIKit.set_visible(rooster_btn, float(roosters.size()) < max_r)
 	var r_ok := Progression.is_unlocked(data, farm, "rooster")
-	UIKit.set_enabled(rooster_btn, r_ok and float(farm.cash) >= r_price, "Za mało pieniędzy" if r_ok else "")
+	UIKit.gate(rooster_btn, [Why.unlock(data, farm, "rooster"), Why.cash(farm, r_price)])
 	UIKit.set_text(rooster_btn, ("🐓 Kup koguta (%s)" % UITexts.zl(r_price)) if r_ok else "🐓 Kogut – %s" % Progression.unlock_hint(data, "rooster"))
 	var has_candler := J.truthy(farm.upgrades.get("candler"))
-	UIKit.set_enabled(candle_btn, has_candler and n > 0)
-	candle_btn.tooltip_text = "Pokaże, które jajka są zapłodnione" if has_candler else ("Kup owoskop w sklepie" if Progression.is_unlocked(data, farm, "candler") else "Owoskop – %s" % Progression.unlock_hint(data, "candler"))
+	UIKit.gate(candle_btn, [Why.unlock(data, farm, "candler") if not has_candler else "", Why.when(not has_candler and Progression.is_unlocked(data, farm, "candler"), "Kup owoskop u Krysi (🏪)."),
+		Why.when(n == 0, "W gnieździe nie ma jajek.")], "Owoskop pokaże, które jajka są zapłodnione.")
 	var candled: Array = nest.filter(func(e: Dictionary) -> bool: return J.truthy(e.get("candled")))
 	var fertile_known := candled.filter(func(e: Dictionary) -> bool: return J.truthy(e.get("fertile"))).size()
-	UIKit.set_enabled(brood_btn, n > 0 and not (candled.size() > 0 and fertile_known == 0), "Brak jajek do wysiadywania")
+	UIKit.gate(brood_btn, ["W gnieździe nie ma jajek."] if n == 0 else [Why.when(candled.size() > 0 and fertile_known == 0, "Żadne z prześwietlonych jajek nie jest zapłodnione. Potrzebny jest kogut.")])
 	UIKit.set_visible(inc_btn, J.truthy(farm.upgrades.get("incubator")))
-	UIKit.set_enabled(inc_btn, n > 0 and float(farm.incubator.eggs.size()) < float(data.balance.hatching.incubatorCapacity), "Inkubator pełny albo brak jajek")
+	UIKit.gate(inc_btn, [Why.when(n == 0, "W gnieździe nie ma jajek."), Why.when(float(farm.incubator.eggs.size()) >= float(data.balance.hatching.incubatorCapacity), "Inkubator jest pełny.")])
 	var mothers := animals.filter(func(a: Dictionary) -> bool: return a.get("sex") == "hen" and a.get("stage") == "adult" and Breeds.rarity_rank(data, a.get("breed")) > 0.0).size()
 	var rare_r := roosters.filter(func(r: Dictionary) -> bool: return Breeds.rarity_rank(data, r.get("breed")) > 0.0).size()
 	UIKit.set_text(breed_info, "Pisklę dziedziczy rasę po rodzicach. Dwoje rodziców tej samej rasy rasowej = większa szansa na lepsze pisklę. Tu: %d rasowych kur, %d rasowych kogutów. Kwoka wysiaduje do %s jajek." % [mothers, rare_r, J.str(Animals.max_brood_eggs(data, farm))])
@@ -328,11 +329,11 @@ func refresh() -> void:
 			upgrade_info.add_child(UIKit.para("Teraz: %s miejsc, karmnik %s porcji." % [J.str(lvl.capacity), J.str(lvl.feederCapacityPortions)]))
 			upgrade_info.add_child(UIKit.para("Następny: %s – %s miejsc, karmnik %s porcji. Koszt: %s." % [next.name, J.str(next.capacity), J.str(next.feederCapacityPortions), UITexts.zl(price)], "Bold"))
 			if not unlocked:
-				upgrade_info.add_child(UIKit.lock_note(Progression.unlock_hint(data, next.get("unlock"))))
+				upgrade_info.add_child(UIKit.lock_for(data, next.get("unlock")))
 			if not room:
 				note(upgrade_info, "Większy kurnik się tu nie zmieści – coś stoi obok.", "NoteWarn")
 		UIKit.set_visible(upgrade_btn, true)
-		UIKit.set_enabled(upgrade_btn, unlocked and room and float(farm.cash) >= price, "Za mało pieniędzy" if unlocked and room else "")
+		UIKit.gate(upgrade_btn, [Why.unlock(data, farm, next.get("unlock")), Why.when(not room, "Większy kurnik się tu nie zmieści. Przestaw go albo to, co stoi obok."), Why.cash(farm, price)])
 		UIKit.set_text(upgrade_btn, "🔨 Rozbuduj (%s)" % UITexts.zl(price))
 	else:
 		if changed("upgrade", "max"):
@@ -342,7 +343,7 @@ func refresh() -> void:
 	var ins_ok := Progression.is_unlocked(data, farm, "insulation")
 	var ins_price := Economy.get_price(state, data, "shop", "insulation", farm.id, "buy")
 	UIKit.set_visible(insulate_btn, not J.truthy(coop.get("insulated")))
-	UIKit.set_enabled(insulate_btn, ins_ok and float(farm.cash) >= ins_price, "Za mało pieniędzy" if ins_ok else "")
+	UIKit.gate(insulate_btn, [Why.unlock(data, farm, "insulation"), Why.cash(farm, ins_price)])
 	UIKit.set_text(insulate_btn, ("🧶 Ociepl (%s)" % UITexts.zl(ins_price)) if ins_ok else "🧶 Ocieplenie – %s" % Progression.unlock_hint(data, "insulation"))
 	t.call("set_label", "care", "🧺 Opieka%s%s" % [(" (%d🥚)" % n) if n > 0 else "", " ⚠️" if w < 0.25 or feeder < 0.5 or dirty else ""])
 
@@ -407,13 +408,13 @@ func _animal_row(r: Dictionary, alt: bool, many: bool, dest: Dictionary, next_id
 	mid.add_child(UIKit.label(r.st.text, K.status_variant(r.st.cls)))
 	if many and a.get("stage") == "adult":
 		var mv := K.act(self, "➡️", {"type": "moveAnimal", "animalId": aid, "coopId": dest.id}, "tiny", "Przenieś do kurnika %d" % (next_idx + 1))
-		mv.disabled = r.busy
+		UIKit.gate(mv, [Why.when(r.busy, "To zwierzę jest teraz zajęte, spróbuj za chwilę.")])
 		mv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(mv)
 	var price: Variant = r.price
 	var sell_text := "dla kolekcjonera" if price == null else "%s %s" % ["🍲" if r.item == "oldHen" else "sprzedaj", UITexts.zl(price)]
 	var sell := UIKit.button(sell_text, _sell.bind(aid), "tiny")
-	sell.disabled = price == null or r.busy
+	UIKit.gate(sell, ["Rzadką rasę kupi tylko kolekcjoner. O jego wizycie mówią plotki."] if price == null else [Why.when(r.busy, "To zwierzę jest teraz zajęte, spróbuj za chwilę.")])
 	sell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(sell)
 	return p

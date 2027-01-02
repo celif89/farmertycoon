@@ -82,6 +82,11 @@ func object_id() -> String:
 	return ""
 
 
+## Hasło wyjaśnienia pod „?” w nagłówku (ui/help_texts.gd). Domyślnie nazwa okna; okna budynków – rodzaj budynku.
+func help_key() -> String:
+	return panel_name
+
+
 ## Okno się otworzyło (po build) / zamknęło.
 func on_open() -> void:
 	pass

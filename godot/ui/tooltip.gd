@@ -1,5 +1,5 @@
 extends Control
-## Dymek podpowiedzi nad światem (src/ui/feedback.js → Tooltip): treść BBCode (z world_tips.gd), pozycja przy kursorze,
+## Dymek podpowiedzi nad światem (src/ui/feedback.js → Tooltip) i nad przyciskami (UIRoot): treść BBCode, pozycja przy kursorze,
 ## ta sama treść = nic się nie dzieje (bez migania), krótkie opóźnienie chowania. Nie łapie myszy.
 
 var panel: PanelContainer
@@ -9,6 +9,7 @@ var _text := ""
 var _hide_at := 0
 var _pos := Vector2.ZERO
 var _follow := false
+var _tags := RegEx.create_from_string("\\[[^\\]]*\\]")
 
 
 func _ready() -> void:
@@ -33,14 +34,14 @@ func _ready() -> void:
 
 ## Pokazuje dymek z treścią BBCode przy punkcie. follow = dymek jedzie za kursorem w KAŻDEJ klatce
 ## (treść odświeża się rzadziej, ale położenie nie może skakać).
-func show_tip(text: String, at: Vector2, follow: bool = false) -> void:
+func show_tip(text: String, at: Vector2, follow: bool = false, max_width: float = 280.0) -> void:
 	_hide_at = 0
 	_follow = follow
 	_pos = at
 	if text != _text:
 		_text = text
 		label.text = text
-		label.custom_minimum_size.x = minf(280.0, size.x - 40.0)
+		label.custom_minimum_size.x = minf(_text_width(text, max_width), size.x - 40.0)
 		panel.reset_size()
 	if not shown:
 		shown = true
@@ -49,6 +50,17 @@ func show_tip(text: String, at: Vector2, follow: bool = false) -> void:
 		var tw := panel.create_tween()
 		tw.tween_property(panel, "modulate:a", 1.0, 0.12)
 	_place()
+
+
+## Krótki tekst = wąski dymek, długi zawija się na szerokości `most`.
+func _text_width(bb: String, most: float) -> float:
+	var f := UITheme.font("bold")
+	var w := 0.0
+	for line in _tags.sub(bb, "", true).split("\n"):
+		w = maxf(w, f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 14).x)
+		if w >= most:
+			return most
+	return ceilf(w) + 6.0
 
 
 func hide_tip(immediate: bool = false) -> void:

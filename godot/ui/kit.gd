@@ -12,6 +12,8 @@ const Sparkline := preload("res://ui/widgets/sparkline.gd")
 const PriceChart := preload("res://ui/widgets/price_chart.gd")
 const SortableList := preload("res://ui/widgets/sortable_list.gd")
 const DataTable := preload("res://ui/widgets/table.gd")
+const Why := preload("res://ui/why.gd")
+const HelpTexts := preload("res://ui/help_texts.gd")
 
 
 # ---------- praca po kawałku (płynność okien) ----------
@@ -271,6 +273,71 @@ static func set_enabled(b: BaseButton, on: bool, why_not: String = "") -> void:
 		b.disabled = not on
 	if why_not != "":
 		b.tooltip_text = "" if on else why_not
+
+
+## Przycisk z powodami „dlaczego nie”: działa, gdy lista nie ma żadnego powodu. Powody dają funkcje z ui/why.gd
+## (Why.cash, Why.unlock, Why.item, Why.when albo zwykły tekst; "" = nie przeszkadza). Dymek pokazuje je po najechaniu,
+## a na tablecie po stuknięciu w wyszarzony przycisk. tip – zwykły opis, widoczny zawsze.
+static func gate(b: BaseButton, reasons: Array, tip: String = "") -> void:
+	var left := reasons.filter(func(r: Variant) -> bool: return r is Callable or str(r) != "")
+	if b.disabled == left.is_empty():
+		b.disabled = not left.is_empty()
+	b.set_meta("why", left)
+	if b.tooltip_text != tip and tip != "":
+		b.tooltip_text = tip
+
+
+## Kłódka zamkniętej funkcji: „🔒 w Rozwoju: 🐇 Króliki → Klatki”. Dymek mówi, czego brakuje, a stuknięcie otwiera Rozwój na tej gałęzi.
+static func lock_for(data: Dictionary, feature: Variant) -> PanelContainer:
+	var c := lock_note(Progression.unlock_hint(data, feature))
+	c.set_meta("why", [Why.unlock_text.bind(feature)])
+	c.mouse_filter = Control.MOUSE_FILTER_PASS
+	var rungs := Progression.rungs_for(data, feature)
+	if rungs.is_empty():
+		return c
+	var branch: String = Progression.rung_def(data, rungs[0]).branch.id
+	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var from := [Vector2.INF]
+	c.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+			if ev.pressed:
+				from[0] = ev.global_position
+			elif from[0].distance_to(ev.global_position) < 12.0 and UIRoot.instance != null: # przewijanie palcem to nie stuknięcie
+				UIRoot.instance.open_panel("development", {"branch": branch}))
+	return c
+
+
+## Nazwa z „?” obok (gdy hasło istnieje) – tytuły kart w Budowie i Rozwoju.
+static func titled(text: String, help: String = "") -> Control:
+	var dot := help_dot(help) if help != "" else null
+	if dot == null:
+		return para(text, "Bold")
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 6)
+	r.add_child(label(text, "Bold"))
+	r.add_child(dot)
+	return r
+
+
+## Mały „?” z wyjaśnieniem w 2–3 zdaniach (ui/help_texts.gd): dymek po najechaniu, na tablecie po stuknięciu.
+## key – hasło z HelpTexts. Nieznane hasło = null (nic do pokazania).
+static func help_dot(key: String) -> Button:
+	var text := HelpTexts.of(key)
+	if text == "":
+		return null
+	var b := Button.new()
+	b.text = "?"
+	b.theme_type_variation = "HelpDot"
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_HELP
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.tooltip_text = text
+	b.set_meta("help", true)
+	b.pressed.connect(func() -> void:
+		if UIRoot.instance != null:
+			UIRoot.instance.show_tip_of(b))
+	return b
 
 
 ## Kłódka „🔒 od poziomu N” / „🔒 w Rozwoju: …”.

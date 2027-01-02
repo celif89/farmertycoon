@@ -3,6 +3,7 @@ extends UIPanel
 ## Każdy poziom gospodarza daje punkt rozwoju; szczebel kosztuje punkt + złotówki i odblokowuje funkcje.
 ## args: {branch} – gałąź do wyróżnienia (np. z okna awansu albo kłódki „🔒 w Rozwoju: …”).
 
+const Why := preload("res://ui/why.gd")
 const W := preload("res://ui/panels/p4_widgets.gd")
 
 var points: Label
@@ -20,25 +21,6 @@ func kind() -> String:
 
 func wide() -> bool:
 	return true
-
-
-## Opis warunku szczebla po polsku (np. „łąka albo 10 kostek siana”).
-static func requirement_text(d: Dictionary, req: Dictionary) -> String:
-	if req.get("rung") != null:
-		for br in d.development.branches:
-			for r in br.rungs:
-				if r.id == req.rung:
-					return "%s %s: %s" % [br.icon, br.name, r.name]
-		return str(req.rung)
-	if req.get("anyOf") != null:
-		var parts: Array = []
-		for q in req.anyOf:
-			parts.append(requirement_text(d, q))
-		return " albo ".join(parts)
-	if req.get("item") != null:
-		var it: Variant = d.items.get(req.item)
-		return "%s × %s w magazynie" % [J.str(J.nz(req.get("qty"), 1.0)), it.name if it != null else str(req.item)]
-	return ""
 
 
 func build(b: VBoxContainer) -> void:
@@ -80,6 +62,10 @@ func build(b: VBoxContainer) -> void:
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		h.add_theme_color_override("font_color", color.darkened(0.3))
 		v.add_child(h)
+		var dot := UIKit.help_dot("branch:" + str(br.id)) # „?” – na czym polega ta hodowla albo uprawa
+		if dot != null:
+			dot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			v.add_child(dot)
 		v.add_child(UIKit.spacer(4))
 		var rungs: Array = br.rungs
 		for i in rungs.size():
@@ -135,7 +121,7 @@ func _rung_card(parent: VBoxContainer, br: Dictionary, r: Dictionary, i: int, co
 	v.add_child(desc)
 	var reqs: Array = []
 	for q in J.nz(r.get("requires"), []):
-		reqs.append(requirement_text(data, q))
+		reqs.append(Why.requirement_text(data, q))
 	if not reqs.is_empty():
 		var rq := UIKit.para("Warunek: " + "; ".join(reqs), "Note")
 		rq.add_theme_font_override("font", UITheme.font("bold"))
@@ -202,10 +188,9 @@ func refresh() -> void:
 		UIKit.set_text(c.state, "✔" if owned else "")
 		var buy: Button = c.buy
 		UIKit.set_visible(buy, not owned)
-		buy.disabled = not can.get("ok", false)
+		UIKit.gate(buy, [] if can.get("ok", false) or owned else [Why.rung_text.bind(data, farm, r.id)])
 		var cost := "Rozwiń: 1 pkt%s" % ((" + " + UITexts.zl(r.cash)) if J.truthy(r.get("cash")) else "")
-		UIKit.set_text(buy, cost if can.get("ok", false) or waiting else "🔒 najpierw poprzedni szczebel")
-		buy.tooltip_text = "" if can.get("ok", false) else UITexts.error_text(can.get("reason"))
+		UIKit.set_text(buy, cost if can.get("ok", false) or waiting else "🔒 zamknięte")
 		buy.theme_type_variation = UIKit.btn_variation("primary small" if can.get("ok", false) else "small")
 		if c.link != null:
 			(c.link as ColorRect).color = UITheme.GREEN if owned_list.has(c.prev) else Color("#d8c39c")

@@ -314,6 +314,17 @@ static func build(opts: Dictionary = {}) -> Theme:
 	t.set_constant("icon_max_width", "WinClose", 0)
 	t.set_meta("close_size", cl_r * 2)
 
+	# „?” z wyjaśnieniem (okrągły znaczek przy nazwach)
+	var hd_r := 15 if touch else 10
+	var hd := box(Color("#fff6dc"), hd_r, 2, GOLD, Vector4(0, 0, 0, 0))
+	var hd_h := hd.duplicate() as StyleBoxFlat
+	hd_h.bg_color = Color.WHITE
+	for sb: StyleBoxFlat in [hd, hd_h]:
+		sb.content_margin_left = hd_r - 5
+		sb.content_margin_right = hd_r - 5
+	t.set_type_variation("HelpDot", "Button")
+	_set_btn(t, "HelpDot", {"normal": hd, "hover": hd_h, "pressed": hd_h, "hover_pressed": hd_h, "disabled": hd, "focus": StyleBoxEmpty.new()}, WOOD_DARK, 17 if touch else 13, "black")
+
 	# ---- panele ----
 	var pc := func(name: String, sb: StyleBox) -> void:
 		t.set_type_variation(name, "PanelContainer")

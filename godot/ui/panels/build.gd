@@ -4,6 +4,7 @@ extends UIPanel
 ## Stawianie budynku = tryb budowy (ui/panels/p2_build_mode.gd): podgląd pod myszą/palcem, R – obrót, Esc – anuluj.
 ## args: {tab?} – "coops" | "farm" | "branches" | "plots" | "edit" | "workshops".
 
+const Why := preload("res://ui/why.gd")
 const C := preload("res://ui/panels/p2_common.gd")
 const ObjectTools := preload("res://ui/object_tools.gd")
 const Processing := preload("res://sim/processing.gd")
@@ -131,12 +132,12 @@ func _render_coops(d: Dictionary, farm: Dictionary) -> void:
 		var price: float = float(Economy.build_price(d, farm, next.cost)) if next != null else 0.0
 		var ok: bool = next != null and Progression.is_unlocked(d, farm, next.get("unlock"))
 		var up := action("Rozbuduj (%s)" % UITexts.zl(price) if next != null else "Maks. poziom", {"type": "upgradeCoop", "coopId": c.id}, "primary small")
-		up.disabled = not ok or cash < price
+		UIKit.gate(up, ["To już największy kurnik."] if next == null else [Why.unlock(d, farm, next.get("unlock")), Why.cash(farm, price)])
 		var cid: String = c.id
 		var show := button("👀 Pokaż", func() -> void: C.focus(ui, cid, 22.0), "small")
 		var extras: Array = []
 		if next != null and not ok:
-			extras.append(UIKit.lock_note(Progression.unlock_hint(d, next.get("unlock"))))
+			extras.append(UIKit.lock_for(d, next.get("unlock")))
 		C.row_card(coop_list, "Kurnik %d: %s" % [i, lvl.name], "%s/%s kur%s" % [J.str(SimState.coop_occupancy(farm, c.id)), J.str(lvl.capacity), " · ocieplony" if J.truthy(c.get("insulated")) else ""],
 			[up, show], extras, "🏚️")
 	var price := float(Economy.build_price(d, farm, d.buildings.coop.buildCost))
@@ -144,8 +145,8 @@ func _render_coops(d: Dictionary, farm: Dictionary) -> void:
 	UIKit.clear(new_info)
 	note(new_info, "Mały kurnik: %s. Wybierasz miejsce na swojej działce – zielony podgląd = można stawiać, R obraca, Esc anuluje." % UITexts.zl(price))
 	if not ok:
-		new_info.add_child(UIKit.lock_note(Progression.unlock_hint(d, d.buildings.coop.get("unlock"))))
-	new_btn.disabled = not ok or float(farm.cash) < price
+		new_info.add_child(UIKit.lock_for(d, d.buildings.coop.get("unlock")))
+	UIKit.gate(new_btn, [Why.unlock(d, farm, d.buildings.coop.get("unlock")), Why.cash(farm, price)])
 
 
 ## Etap 4: obora, chlewik, stodoła, spichlerz, piwniczka – stawiane na siatce jak kurnik.
@@ -160,7 +161,7 @@ func _render_farm(d: Dictionary, farm: Dictionary) -> void:
 		var ok := Progression.is_unlocked(d, farm, lvl.get("unlock"))
 		var own: Array = (farm.buildings as Array).filter(func(x: Dictionary) -> bool: return x.type == kd)
 		var bt := button("📐 Postaw (%s)" % UITexts.zl(price), func() -> void: BuildMode.enter(ui, kd), "primary small")
-		bt.disabled = not ok or float(farm.cash) < price
+		UIKit.gate(bt, [Why.unlock(d, farm, lvl.get("unlock")), Why.cash(farm, price)])
 		var right: Array = [bt]
 		for x in own:
 			var xid: String = x.id
@@ -168,8 +169,8 @@ func _render_farm(d: Dictionary, farm: Dictionary) -> void:
 		var what := ("%s miejsc" % J.str(lvl.capacity)) if kd == "cowshed" or kd == "pigsty" else ("pojemność %s" % J.str(lvl.capacity))
 		var extras: Array = []
 		if not ok:
-			extras.append(UIKit.lock_note(Progression.unlock_hint(d, lvl.get("unlock"))))
-		C.row_card(farm_list, str(def.name), "%s: %s%s" % [lvl.name, what, (" · masz: %d" % own.size()) if own.size() > 0 else ""], right, extras, str(def.get("icon", "🏠")))
+			extras.append(UIKit.lock_for(d, lvl.get("unlock")))
+		C.row_card(farm_list, str(def.name), "%s: %s%s" % [lvl.name, what, (" · masz: %d" % own.size()) if own.size() > 0 else ""], right, extras, str(def.get("icon", "🏠")), "Inset", kd)
 
 
 ## Etap 7.1: kuchnia przetworów, piekarnia, serowarnia – co robią i ile kosztują.
@@ -184,13 +185,13 @@ func _render_workshops(d: Dictionary, farm: Dictionary) -> void:
 		var unlock: Variant = J.nz(lvl.get("unlock"), def.get("unlock"))
 		var ok := Progression.is_unlocked(d, farm, unlock)
 		var bt := button("📐 Postaw (%s)" % UITexts.zl(price), func() -> void: BuildMode.enter(ui, kd), "primary small")
-		bt.disabled = not ok or float(farm.cash) < price
+		UIKit.gate(bt, [Why.unlock(d, farm, unlock), Why.cash(farm, price)])
 		var right: Array = [bt]
 		for x in farm.buildings.filter(func(y: Dictionary) -> bool: return y.type == kd):
 			var xid: String = x.id
 			right.append(button("Otwórz", func() -> void: ui.open_panel("workshop", {"id": xid}), "tiny"))
 		var goods: Array = Processing.recipes_for(d, kd).map(func(r: String) -> String: return str(d.items[Processing.output_of(d, r)].name).to_lower())
-		C.row_card(workshop_list, str(def.name), "%s Przepisy: %s." % [def.desc, ", ".join(goods)], right, [] if ok else [UIKit.lock_note(Progression.unlock_hint(d, unlock))], str(def.icon))
+		C.row_card(workshop_list, str(def.name), "%s Przepisy: %s." % [def.desc, ", ".join(goods)], right, [] if ok else [UIKit.lock_for(d, unlock)], str(def.icon), "Inset", kd)
 
 
 static func _branch_note(kind_id: String, l: Dictionary, def: Dictionary) -> String:
@@ -222,32 +223,32 @@ func _render_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 		var count := float(FarmCommands.garden_bed_count(farm))
 		var limit := float(FarmCommands.garden_bed_limit(d, farm))
 		var bt := button("➕ Wytycz (%s)" % UITexts.zl(G.markCost), _add_bed, "primary small")
-		bt.disabled = count >= limit or cash < float(G.markCost)
+		UIKit.gate(bt, [Why.when(count >= limit, "Masz już tyle grządek, ile się zmieści. Więcej daje szczebel „Szklarnia foliowa” w Rozwoju (🌳)."), Why.cash(farm, G.markCost)])
 		C.row_card(branch_list, "Grządka", "%s×%s m przy domu · masz %s/%s" % [J.str(G.size), J.str(G.size), J.str(count), J.str(limit)],
-			[bt, button("Ogródek", func() -> void: ui.open_panel("garden"), "tiny")], [], "🥕")
+			[bt, button("Ogródek", func() -> void: ui.open_panel("garden"), "tiny")], [], "🥕", "Inset", "gardenBed")
 	else:
-		locked.append("🥕 grządki (%s)" % Progression.unlock_hint(d, "garden"))
+		locked.append(["🥕", "Grządka", "garden", "gardenBed"])
 	# drzewka – sadzi się w oknie sadu (wiosną i jesienią)
 	if Progression.is_unlocked(d, farm, "orchard"):
 		var prices: Array = []
 		for k in J.values(d.orchard.kinds):
 			prices.append(float(k.sapling))
 		C.row_card(branch_list, "Drzewko", "od %s · sadzi się wiosną i jesienią · masz drzew: %d" % [UITexts.zl(J.min_of(prices)), (farm.get("trees", []) as Array).size()],
-			[button("🌱 Wybierz…", func() -> void: ui.open_panel("orchard"), "primary small")], [], "🌳")
+			[button("🌱 Wybierz…", func() -> void: ui.open_panel("orchard"), "primary small")], [], "🌳", "Inset", "tree")
 	else:
-		locked.append("🌳 drzewka (%s)" % Progression.unlock_hint(d, "orchard"))
+		locked.append(["🌳", "Drzewko", "orchard", "tree"])
 	for k in BRANCH_KINDS:
 		var kd: String = k
 		var def: Dictionary = d.buildings[kd]
 		var lvl: Dictionary = def.levels[0]
 		var unlock: Variant = J.nz(lvl.get("unlock"), def.get("unlock"))
 		if not Progression.is_unlocked(d, farm, unlock):
-			locked.append("%s %s (%s)" % [def.icon, str(def.name).to_lower(), Progression.unlock_hint(d, unlock)])
+			locked.append([str(def.icon), str(def.name), unlock, kd])
 			continue
 		var price := float(Economy.build_price(d, farm, lvl.cost))
 		var own: Array = (farm.buildings as Array).filter(func(x: Dictionary) -> bool: return x.type == kd)
 		var bt := button("📐 Postaw (%s)" % UITexts.zl(price), func() -> void: BuildMode.place_building(ui, kd), "primary small")
-		bt.disabled = cash < price
+		UIKit.gate(bt, [Why.cash(farm, price)])
 		var right: Array = [bt]
 		if J.truthy(def.get("colonies")):
 			if own.size() > 0:
@@ -256,10 +257,13 @@ func _render_branches(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 			for x in own.slice(0, 3):
 				var xid: String = x.id
 				right.append(button("Otwórz", func() -> void: ui.open_panel("building", {"id": xid}), "tiny"))
-		C.row_card(branch_list, str(def.name), "%s%s" % [_branch_note(kd, lvl, def), (" · masz: %d" % own.size()) if own.size() > 0 else ""], right, [], str(def.get("icon", "🏠")))
+		C.row_card(branch_list, str(def.name), "%s%s" % [_branch_note(kd, lvl, def), (" · masz: %d" % own.size()) if own.size() > 0 else ""], right, [], str(def.get("icon", "🏠")), "Inset", kd)
 	if not locked.is_empty():
-		var lb := UIKit.boxed(branch_list, "Paper")
-		lb.add_child(UIKit.para("🔒 Jeszcze zamknięte: " + " · ".join(locked), "Note"))
+		note(branch_list, "🔒 Jeszcze zamknięte. Stuknij kłódkę, żeby otworzyć Rozwój na tej gałęzi.")
+		var grid := UIKit.columns(branch_list, 230.0)
+		for x in locked:
+			var lk: PanelContainer = C.row_card(grid, x[1], "", [], [UIKit.lock_for(d, x[2])], x[0], "Inset", x[3])
+			lk.get_child(0).modulate.a = 0.75
 	buttons(branch_list).add_child(button("🌳 Rozwój gospodarstwa", func() -> void: ui.open_panel("development"), "small"))
 
 
@@ -285,7 +289,7 @@ func _render_plots(st: Dictionary, d: Dictionary, farm: Dictionary) -> void:
 			[button("👀", func() -> void: C.focus(ui, "plot:" + pid, 50.0), "small", "Pokaż na mapie")], [], "🏡" if J.truthy(p.get("home")) else "🟩")
 	UIKit.clear(sale_list)
 	if not Progression.is_unlocked(d, farm, "land"):
-		var ln := UIKit.lock_note(Progression.unlock_hint(d, "land"))
+		var ln := UIKit.lock_for(d, "land")
 		sale_list.add_child(ln)
 	var sale: Array = Land.plots_for_sale(st, d)
 	if sale.is_empty():

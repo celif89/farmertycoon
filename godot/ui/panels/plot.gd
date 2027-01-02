@@ -2,6 +2,7 @@ extends UIPanel
 ## Okno działki (src/ui/panels/plot.js): powierzchnia, teren, cena; zakup albo licytacja (oferty sąsiadów widać na bieżąco).
 ## args: {id: id działki z map.json}
 
+const Why := preload("res://ui/why.gd")
 const P3 := preload("res://ui/panels/p3_common.gd")
 
 var info: HFlowContainer
@@ -87,7 +88,7 @@ func refresh() -> void:
 	if changed("lock", unlocked):
 		P3.wipe(lock)
 		if not unlocked:
-			lock.add_child(UIKit.lock_note(Progression.unlock_hint(d, "land")))
+			lock.add_child(UIKit.lock_for(d, "land"))
 	if owner != null:
 		var f: Variant = null
 		for x in st.farms:
@@ -109,7 +110,7 @@ func refresh() -> void:
 		if last_min != mn or bid_spin.value < mn:
 			bid_spin.value = mn
 		last_min = mn
-		bid_btn.disabled = not unlocked or float(farm.cash) < mn
+		UIKit.gate(bid_btn, [Why.unlock(d, farm, "land"), Why.cash(farm, mn)])
 		var sorted: Array = J.entries(a.bids)
 		sorted.sort_custom(func(x: Array, y: Array) -> bool: return float(x[1]) > float(y[1]))
 		if changed("bids", sorted):
@@ -136,7 +137,7 @@ func refresh() -> void:
 		UIKit.set_text(status, "Na sprzedaż za %s." % UITexts.zl(price))
 		UIKit.set_visible(buy_btn, true)
 		UIKit.set_text(buy_btn, "Kup działkę (%s)" % UITexts.zl(price))
-		buy_btn.disabled = not unlocked or float(farm.cash) < price
+		UIKit.gate(buy_btn, [Why.unlock(d, farm, "land"), Why.cash(farm, price)])
 		UIKit.set_visible(bid_row, false)
 		if changed("bids", []):
 			P3.wipe(bids)

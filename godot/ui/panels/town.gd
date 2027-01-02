@@ -2,6 +2,7 @@ extends UIPanel
 ## Miasteczko gminne (src/ui/panels/town.js): skup (kupuje każdy towar i każde zwierzę – zawsze, tabela handlu),
 ## zaopatrzenie (paliwo, nawóz, siano, słoma), sklep z maszynami i mechanik. Sklepy czynne 7–17, w niedzielę zamknięte.
 
+const Why := preload("res://ui/why.gd")
 const Bank := preload("res://sim/bank.gd")
 const C := preload("res://ui/panels/p2_common.gd")
 ## Wspólna tabela handlu (targ i skup) – pisze ją autor okna targu.
@@ -112,10 +113,10 @@ func _render_machines(st: Dictionary, d: Dictionary, farm: Dictionary, open: boo
 		var owned: bool = tr != null and tr.get("model") == model
 		var price := float(def.price) - (J.round(float(M.tractors.old.price) * 0.4) if tr != null and model == "new" else 0.0)
 		var bt := action("Masz" if owned else "Kup (%s)" % UITexts.zl(price), {"type": "buyMachine", "item": item}, "primary small")
-		bt.disabled = owned or not ok or not open or cash < price or (model == "old" and tr != null)
+		UIKit.gate(bt, [Why.when(model == "old" and tr != null, "Masz już lepszy ciągnik."), Why.unlock(d, farm, def.get("unlock")), Why.cash(farm, price), Why.when(not open, UITexts.error_text("townClosed"))] if not owned else ["Już to masz."])
 		var extras: Array = []
 		if not ok:
-			extras.append(UIKit.lock_note(Progression.unlock_hint(d, def.get("unlock"))))
+			extras.append(UIKit.lock_for(d, def.get("unlock")))
 		C.row_card(s1, "🚜 " + str(def.name), "szybkość ×%s, awaryjność %s%%%s" % [J.str(def.speed), J.str(J.round(float(def.breakChance) * 1000.0) / 10.0),
 			" · stary ciągnik w rozliczeniu" if model == "new" and tr != null and tr.get("model") == "old" else ""], [bt], extras)
 	var s2 := section("Narzędzia i urządzenia", mach_box)
@@ -126,10 +127,10 @@ func _render_machines(st: Dictionary, d: Dictionary, farm: Dictionary, open: boo
 		var ok := Progression.is_unlocked(d, farm, def.get("unlock"))
 		var owned := Machines.has_tool(farm, id)
 		var bt := action("Masz" if owned else "Kup (%s)" % UITexts.zl(def.price), {"type": "buyMachine", "item": id}, "small")
-		bt.disabled = owned or not ok or not open or cash < float(def.price)
+		UIKit.gate(bt, ["Już to masz."] if owned else [Why.unlock(d, farm, def.get("unlock")), Why.cash(farm, def.price), Why.when(not open, UITexts.error_text("townClosed"))])
 		var extras: Array = []
 		if not ok:
-			extras.append(UIKit.lock_note(Progression.unlock_hint(d, def.get("unlock"))))
+			extras.append(UIKit.lock_for(d, def.get("unlock")))
 		C.row_card(grid, str(def.name), str(J.nz(def.get("desc"), "")), [bt], extras, "", "ChipGood" if owned else "Inset")
 	var s3 := section("Mechanik", mach_box)
 	if tr == null:
@@ -143,11 +144,11 @@ func _render_machines(st: Dictionary, d: Dictionary, farm: Dictionary, open: boo
 	s3.add_child(C.meter(float(tr.condition), "low" if float(tr.condition) < 0.4 else "clean", 9.0))
 	var row := buttons(s3)
 	var service := action("🔧 Przegląd (%s)" % UITexts.zl(M.service.price), {"type": "repairTractor", "mode": "service"}, "small")
-	service.disabled = broken or float(tr.condition) >= float(M.service.condition) or cash < float(M.service.price)
+	UIKit.gate(service, [Why.when(broken, "Ciągnik jest zepsuty, najpierw go napraw."), Why.when(not broken and float(tr.condition) >= float(M.service.condition), "Ciągnik jest w dobrym stanie, przegląd niepotrzebny."), Why.cash(farm, M.service.price)])
 	var fast := action("⚡ Naprawa ekspresowa (%s, %s h)" % [UITexts.zl(M.repair.fast.price), J.str(M.repair.fast.hours)], {"type": "repairTractor", "mode": "fast"}, "small")
 	var slow := action("🐢 Naprawa tania (%s, %s h)" % [UITexts.zl(M.repair.slow.price), J.str(M.repair.slow.hours)], {"type": "repairTractor", "mode": "slow"}, "small")
-	fast.disabled = not broken or cash < float(M.repair.fast.price)
-	slow.disabled = not broken or cash < float(M.repair.slow.price)
+	UIKit.gate(fast, ["Ciągnik działa, nie ma czego naprawiać."] if not broken else [Why.cash(farm, M.repair.fast.price)])
+	UIKit.gate(slow, ["Ciągnik działa, nie ma czego naprawiać."] if not broken else [Why.cash(farm, M.repair.slow.price)])
 	row.add_child(service)
 	row.add_child(fast)
 	row.add_child(slow)

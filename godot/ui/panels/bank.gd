@@ -2,6 +2,7 @@ extends UIPanel
 ## Okno 🏦 Bank (etap 6.3): konto, zaufanie banku, kredyt w ratach, wcześniejsza spłata i wpłaty na cel z fabuły.
 ## Polecenia: openAccount, takeLoan, repayLoan, payBill (sim/bank.gd).
 
+const Why := preload("res://ui/why.gd")
 const K := preload("res://ui/panels/p1_kit.gd")
 const Bank := preload("res://sim/bank.gd")
 const Card := preload("res://ui/widgets/card.gd")
@@ -151,7 +152,7 @@ func _refresh_bill(bill: Variant) -> void:
 	UIKit.set_text(bill_text, "Wpłacone %s z %s." % [UITexts.zl(bill.paid), UITexts.zl(bill.total)])
 	UIKit.qty_update(bill_pay, minf(ceilf(left), float(player.cash)))
 	UIKit.set_text(bill_all, "Wpłać resztę: %s" % UITexts.zl(left))
-	UIKit.set_enabled(bill_all, float(player.cash) >= left, UITexts.error_text("notEnoughCash"))
+	UIKit.gate(bill_all, [Why.cash(player, left)])
 
 
 # ---------- trwający kredyt ----------
@@ -184,7 +185,7 @@ func _refresh_loan(L: Variant) -> void:
 		else "Rata pobierze się sama o %s:00. Jeśli zabraknie pieniędzy, bank najpierw poczeka %s." % [J.str(data.bank.dueHour), UITexts.n_days(data.bank.graceDays)])
 	UIKit.qty_update(repay, minf(ceilf(L.left), float(player.cash)))
 	UIKit.set_text(repay_all, "Oddaj wszystko: %s" % UITexts.zl(L.left))
-	UIKit.set_enabled(repay_all, float(player.cash) >= float(L.left), UITexts.error_text("notEnoughCash"))
+	UIKit.gate(repay_all, [Why.cash(player, L.left)])
 
 
 # ---------- nowy kredyt ----------

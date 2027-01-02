@@ -17,6 +17,7 @@ var box: PanelContainer
 var header: HBoxContainer
 var title_label: Label
 var close_btn: Button
+var help_btn: Button
 var paper: PanelContainer
 var scroll: ScrollContainer
 var body: VBoxContainer
@@ -62,6 +63,18 @@ func setup(p: UIPanel, is_modal: bool) -> void:
 	title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header.add_child(title_label)
+	help_btn = Button.new() # „?” – wyjaśnienie w 2–3 zdaniach (ui/help_texts.gd)
+	help_btn.text = "?"
+	help_btn.theme_type_variation = "WinClose"
+	help_btn.focus_mode = Control.FOCUS_NONE
+	help_btn.mouse_default_cursor_shape = Control.CURSOR_HELP
+	help_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	help_btn.set_meta("help", true)
+	help_btn.pressed.connect(func() -> void:
+		if p.ui != null and p.ui.has_method("show_tip_of"):
+			p.ui.show_tip_of(help_btn))
+	header.add_child(help_btn)
+	_update_help()
 	close_btn = Button.new()
 	close_btn.text = "×"
 	close_btn.theme_type_variation = "WinClose"
@@ -70,6 +83,7 @@ func setup(p: UIPanel, is_modal: bool) -> void:
 	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	close_btn.pressed.connect(func() -> void: close_requested.emit())
 	close_btn.visible = not modal
+	help_btn.custom_minimum_size = Vector2.ONE * (44.0 if p.ui != null and p.ui.get("touch") else 32.0)
 	close_btn.custom_minimum_size = Vector2.ONE * (44.0 if p.ui != null and p.ui.get("touch") else 32.0) # okrągły, łatwo trafić
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(close_btn)
@@ -108,6 +122,11 @@ func setup(p: UIPanel, is_modal: bool) -> void:
 	resized.connect(_place_handles)
 
 
+func _update_help() -> void:
+	help_btn.tooltip_text = UIKit.HelpTexts.of(panel.help_key())
+	help_btn.visible = help_btn.tooltip_text != ""
+
+
 func _make_body() -> void:
 	body = VBoxContainer.new()
 	body.name = "Body"
@@ -129,6 +148,7 @@ func rebuild() -> void:
 	panel._sigs.clear() # nowe kontenery są puste – wszystko trzeba wypełnić od nowa
 	panel.build(body)
 	title_label.text = panel.title()
+	_update_help()
 	panel.refresh()
 	await get_tree().process_frame
 	if is_instance_valid(scroll):

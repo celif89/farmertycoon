@@ -63,7 +63,7 @@ func refresh() -> void:
 		note(hire_box, "Masz komplet (%d/%s)." % [n_helpers, J.str(slots)])
 		for f in ["helper2", "helper3"]:
 			if not Progression.is_unlocked(data, farm, f):
-				hire_box.add_child(UIKit.lock_note(Progression.unlock_hint(data, f)))
+				hire_box.add_child(UIKit.lock_for(data, f))
 				break
 		return
 	var names := Helpers.helper_candidates(st, data)

@@ -26,6 +26,7 @@ window/handheld/orientation=6
 [gui]
 
 theme/default_font_multichannel_signed_distance_field=true
+timers/tooltip_delay_sec=100000.0
 
 [input_devices]
 

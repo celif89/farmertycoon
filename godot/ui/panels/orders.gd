@@ -2,6 +2,7 @@ extends UIPanel
 ## Zamówienia mieszkańców (src/ui/panels/orders.js): kilka naraz, z terminem i nagrodą. Kto pierwszy przyjmie, ten realizuje.
 ## args: {id?: zamówienie do wyróżnienia (np. z „📌 Na dziś”)}
 
+const Why := preload("res://ui/why.gd")
 const K := preload("res://ui/panels/p1_kit.gd")
 const ITEM_NAMES := {
 	"egg": "jajka", "eggPremium": "jajka rasowe", "eggGolden": "złote jajka", "chick": "pisklęta", "rooster": "kogut", "hen": "kura", "oldHen": "kura na rosół",
@@ -113,11 +114,11 @@ func _card(farm: Dictionary, o: Dictionary, minute: float, mine_count: int, max_
 	var oid: String = str(o.id)
 	if mine:
 		var b := K.act(self, "✅ Oddaj (%s)" % UITexts.zl(o.total), {"type": "fulfillOrder", "orderId": oid}, "primary small")
-		UIKit.set_enabled(b, Orders.can_fulfill(data, farm, o), "Za mało towaru")
+		UIKit.gate(b, [Why.when(not Orders.can_fulfill(data, farm, o), "📦 Masz za mało towaru: %s z %s." % [J.str(h), J.str(o.qty)])])
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(b)
 	elif other == null:
 		var b := K.act(self, "Przyjmuję", {"type": "acceptOrder", "orderId": oid}, "small")
-		UIKit.set_enabled(b, float(mine_count) < max_taken, "Masz już %s przyjęte zamówienia" % J.str(max_taken))
+		UIKit.gate(b, [Why.when(float(mine_count) >= max_taken, "Możesz mieć naraz najwyżej %s przyjęte zamówienia. Najpierw oddaj któreś." % J.str(max_taken))])
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(b)

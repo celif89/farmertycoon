@@ -5,6 +5,8 @@ extends UIPanel
 ## To NIE jest okno – same funkcje statyczne. „extends UIPanel” tylko po to, żeby rejestr okien (test: każdy plik
 ## w ui/panels to UIPanel) go przyjął. Użycie: const P3 := preload("res://ui/panels/p3_common.gd")
 
+const Why := preload("res://ui/why.gd")
+
 const AUTOMATION_SECTION := "res://ui/panels/automation_section.gd"
 const BUILD_MODE := "res://ui/panels/p2_build_mode.gd"
 
@@ -212,11 +214,11 @@ static func building_upgrade(parent: Control, data: Dictionary, farm: Dictionary
 		var species: Variant = def.get("species")
 		text.add_child(UIKit.para("Następny poziom: %s%s." % [J.str(next.capacity), " miejsc" if species != null else " jednostek miejsca"], "Note"))
 		if not ok:
-			text.add_child(UIKit.lock_note(Progression.unlock_hint(data, next.get("unlock"))))
+			text.add_child(UIKit.lock_for(data, next.get("unlock")))
 	var bid: String = b.id
 	var up := UIKit.action("Rozbuduj: %s (%s)" % [next.name, UITexts.zl(price)] if next != null else "Najwyższy poziom",
 		{"type": "upgradeBuilding", "buildingId": bid}, "primary small")
-	up.disabled = not ok or float(farm.cash) < price
+	UIKit.gate(up, ["To już najwyższy poziom."] if next == null else [Why.unlock(data, farm, next.get("unlock")), Why.cash(farm, price)])
 	(parts[1] as Control).add_child(up)
 
 

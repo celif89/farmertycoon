@@ -2,6 +2,7 @@ extends UIPanel
 ## Sklep spożywczy „U Krysi” (src/ui/panels/shop.js): skup jajek (stała cena, dzienny limit), pasza („na zeszyt”),
 ## kury i koguty, narzędzia i ulepszenia (owoskop, wyższy płot, szczepienie, inkubator).
 
+const Why := preload("res://ui/why.gd")
 const K := preload("res://ui/panels/p1_kit.gd")
 const UPGRADES := ["candler", "fenceUpgrade", "vaccination", "incubator"]
 
@@ -123,9 +124,8 @@ func refresh() -> void:
 	UIKit.set_text(limit_info, ("Dziś weźmie od ciebie jeszcze %s (twój limit: %s/dzień, we wsi zostało %s). Kto pierwszy, ten lepszy!" % [UITexts.n_eggs(room), J.str(Market.shop_farm_limit(data, farm)), J.str(global_left)])
 		if room > 0.0 else "Krysia ma już dość jajek na dziś. Wróć jutro rano albo idź na targ.")
 	limit_info.theme_type_variation = "NoteWarn" if room == 0.0 else "Note"
-	UIKit.set_enabled(sell1, eggs >= 1.0 and room >= 1.0)
-	UIKit.set_enabled(sell5, eggs >= 5.0 and room >= 5.0)
-	UIKit.set_enabled(sell_max, eggs >= 1.0 and room >= 1.0)
+	for x in [[sell1, 1.0], [sell5, 5.0], [sell_max, 1.0]]:
+		UIKit.gate(x[0], [Why.item(farm, "egg", x[1]), Why.when(room < x[1], "Krysia weźmie dziś jeszcze tylko %s." % UITexts.n_eggs(room) if room > 0.0 else "Krysia ma już dość jajek na dziś. Wróć jutro albo idź na targ.")])
 	var n := minf(eggs, room)
 	UIKit.set_text(sell_max, ("Sprzedaj %s → %s" % [J.str(n), UITexts.zl(n * egg_price)]) if room > 0.0 and eggs > 0.0 else "Sprzedaj ile weźmie")
 	var prem: float = farm.inventory.get("eggPremium", 0.0)
@@ -138,15 +138,15 @@ func refresh() -> void:
 	UIKit.set_visible(special_info, any_special)
 	UIKit.set_visible(special_row, any_special)
 	UIKit.set_visible(sell_premium, prem > 0.0)
-	UIKit.set_enabled(sell_premium, prem_left > 0.0, "Krysia ma dziś dość rasowych jajek")
+	UIKit.gate(sell_premium, [Why.when(prem_left <= 0.0, "Krysia ma dziś dość rasowych jajek.")])
 	UIKit.set_text(sell_premium, "✨ Sprzedaj rasowe (%s)" % J.str(minf(prem, maxf(0.0, prem_left))))
 	UIKit.set_visible(sell_golden, gold > 0.0)
 	UIKit.set_text(sell_golden, "🌟 Sprzedaj złote (%s)" % UITexts.zl(g_price))
 	var feed_price := Economy.get_price(state, data, "shop", "feed", farm.id, "buy")
 	UIKit.set_text(feed_info, "Worek paszy: %s (%s porcji). Masz: %s." % [UITexts.zl(feed_price), J.str(data.balance.feed.portionsPerBag), UITexts.n_bags(float(farm.inventory.get("feed", 0.0)))])
 	var credit: float = data.balance.shop.creditLimit
-	UIKit.set_enabled(buy1, float(farm.cash) - feed_price >= credit, "Krysia nie da więcej na zeszyt")
-	UIKit.set_enabled(buy5, float(farm.cash) - feed_price * 5.0 >= credit, "Krysia nie da więcej na zeszyt")
+	UIKit.gate(buy1, [Why.when(float(farm.cash) - feed_price < credit, "Krysia nie da więcej na zeszyt. Najpierw sprzedaj coś i oddaj dług.")])
+	UIKit.gate(buy5, [Why.when(float(farm.cash) - feed_price * 5.0 < credit, "Tyle Krysia nie da na zeszyt.")])
 	UIKit.set_text(credit_note, ("📒 Kupujesz „na zeszyt” – jesteś winien Krysi %s. Długo na minusie = ryzyko bankructwa!" % UITexts.zl(-float(farm.cash))) if float(farm.cash) < 0.0
 		else "Paszę można wziąć „na zeszyt” (do %s długu)." % UITexts.zl(-credit))
 	credit_note.theme_type_variation = "NoteWarn" if float(farm.cash) < 0.0 else "Note"
@@ -161,10 +161,10 @@ func refresh() -> void:
 		if SimState.coop_has_room(farm, c, data):
 			full = false
 	UIKit.set_text(hen_info, "Młoda kura nioska: %s. W kurnikach: %d/%s.%s" % [UITexts.zl(hen_price), adults, J.str(cap), " Brak miejsca – rozbuduj kurnik!" if full else ""])
-	UIKit.set_enabled(buy_hen, not full and float(farm.cash) >= hen_price, "Brak miejsca w kurnikach" if full else "Za mało pieniędzy")
+	UIKit.gate(buy_hen, [Why.when(full, "W kurnikach nie ma miejsca. Rozbuduj kurnik albo sprzedaj starą kurę."), Why.cash(farm, hen_price)])
 	var r_price := Economy.get_price(state, data, "shop", "rooster", farm.id, "buy")
 	var r_ok := Progression.is_unlocked(data, farm, "rooster")
-	UIKit.set_enabled(buy_rooster, r_ok and float(farm.cash) >= r_price, "Za mało pieniędzy" if r_ok else "")
+	UIKit.gate(buy_rooster, [Why.unlock(data, farm, "rooster"), Why.cash(farm, r_price)])
 	UIKit.set_text(buy_rooster, ("🐓 Kup koguta (%s)" % UITexts.zl(r_price)) if r_ok else "🔒 Kogut %s" % Progression.unlock_hint(data, "rooster"))
 	for u in upgrade_rows:
 		var def: Dictionary = data.items[u.item]
@@ -175,6 +175,6 @@ func refresh() -> void:
 		var extra := (" Ważne jeszcze %s dni." % J.str(ceilf((float(farm.vaccinatedUntil) - minute) / 1440.0))) if u.item == "vaccination" and owned else ""
 		UIKit.set_text(u.desc, str(def.get("desc", "")) + extra)
 		(u.card as Control).modulate.a = 1.0 if unlocked else 0.6
-		UIKit.set_enabled(u.b, unlocked and not owned and float(farm.cash) >= price)
+		UIKit.gate(u.b, ["Już to masz."] if owned else [Why.unlock(data, farm, def.get("unlock")), Why.cash(farm, price)])
 		UIKit.set_text(u.b, "✔ masz" if owned else (("Kup (%s)" % UITexts.zl(price)) if unlocked else "🔒 %s" % Progression.unlock_hint(data, def.get("unlock"))))
 		(u.b as Button).theme_type_variation = UIKit.btn_variation("primary small" if unlocked and not owned and float(farm.cash) >= price else "small")

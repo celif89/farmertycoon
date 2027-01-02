@@ -33,7 +33,7 @@ func build(b: VBoxContainer) -> void:
 	lr.add_theme_constant_override("h_separation", 6)
 	locked_box.add_child(lr)
 	lr.add_child(UIKit.label("Na targu możesz handlować", "NoteWarn"))
-	lr.add_child(UIKit.lock_note(Progression.unlock_hint(data, "market")))
+	lr.add_child(UIKit.lock_for(data, "market"))
 	lr.add_child(UIKit.label("Na razie możesz tylko popatrzeć.", "NoteWarn"))
 	status_box = UIKit.boxed(b, "Inset")
 	var sr := HBoxContainer.new()

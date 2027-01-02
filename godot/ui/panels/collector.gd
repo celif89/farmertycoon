@@ -2,6 +2,7 @@ extends UIPanel
 ## Kolekcjoner z miasta (src/ui/panels/collector.js): przyjeżdża busem (zapowiada go plotka), kupuje rasowe kury,
 ## koguty i jajka, sprzedaje swoje okazy. Handel: polecenie collectorTrade {eventId, action: buy | sellAnimal | sellEggs}.
 
+const Why := preload("res://ui/why.gd")
 const K := preload("res://ui/panels/p1_kit.gd")
 
 var status: Label
@@ -64,7 +65,7 @@ func refresh() -> void:
 		var r := UITexts.rarity_info(data, o.get("breed"))
 		var sold := J.truthy(o.get("sold"))
 		var bt := K.act(self, "sprzedane" if sold else "Kup (%s)" % UITexts.zl(o.price), {"type": "collectorTrade", "eventId": ev_id, "action": "buy", "offerId": o.id}, "primary small")
-		bt.disabled = sold or float(farm.cash) < float(o.price)
+		UIKit.gate(bt, ["Ten okaz jest już sprzedany."] if sold else [Why.cash(farm, o.price)])
 		var rr := K.card_row(offers, "Inset")
 		rr.add_child(K.big_icon("🐓" if o.get("sex") == "rooster" else "🐔", 22, 30))
 		var mid := HFlowContainer.new()
@@ -89,7 +90,7 @@ func refresh() -> void:
 			continue
 		any = true
 		var bt := K.act(self, "Sprzedaj (%s)" % UITexts.zl(price), {"type": "collectorTrade", "eventId": ev_id, "action": "sellAnimal", "animalId": a.id}, "small")
-		bt.disabled = a.get("brood") != null or a.get("activity") == "roof"
+		UIKit.gate(bt, [Why.when(a.get("brood") != null, "Ta kura wysiaduje jajka. Poczekaj, aż wyklują się pisklęta."), Why.when(a.get("activity") == "roof", "Ta kura siedzi na dachu kościoła. Kliknij ją na mapie.")])
 		var rr := K.card_row(animals, "Inset")
 		rr.add_child(K.Dot.new(UITexts.animal_color(data, a), 14.0))
 		var l := UIKit.para("%s %s – %s" % ["🐓" if a.get("sex") == "rooster" else "🐔", a.name, UITexts.breed_name(data, a.get("breed"))])

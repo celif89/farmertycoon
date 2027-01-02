@@ -49,6 +49,8 @@ Na końcu każdego etapu: podsumowanie po polsku + instrukcja „dla nie-program
 - **Płynność** (opis w `docs/GODOT.md`): przewijanie w oknach tylko `SCROLL_MODE_RESERVE` (AUTO zawieszało grę), nic ciężkiego co klatkę, autozapis po kawałku;
   okna odświeżaj przez `part`/`row_list`/`set_rows(…, sig)` (buduje się tylko to, co zmienione i widoczne, po ~7 ms na klatkę), nie „wyczyść i zbuduj”; pomiar `ui_fuzz.gd -- perf=1`;
   po zmianach okien `tests/tools/ui_fuzz.gd`, po zmianach widoku `tests/tools/perf.gd -- big=1`.
+- **Dymki i „?”** (opis w `docs/GODOT_UI.md`): wyszarzony przycisk zawsze mówi, czego brakuje – `UIKit.gate(przycisk, [Why.cash(…), Why.unlock(…), Why.when(…)])` (`ui/why.gd`), nigdy gołe `disabled = …`;
+  kłódka `UIKit.lock_for`. Każde okno i budynek ma wyjaśnienie w 2–3 zdaniach w `ui/help_texts.gd` (pilnuje `tests/ui/test_help_tips.gd`). Test myszy i dotyku: `tests/tools/tips_e2e.gd`.
 - **Powierzchnie**: rodzaj w alfie koloru – `Pal.tiles/planks/boards/plaster/brick`, wzór w `toy.gdshader`; łąka, drogi, trawa: osobne shadery w `view/world_parts`
   (opis w `docs/GODOT_WIDOK.md`).
 - Testy: `npm run godot:test` (własny framework `godot/tests/test_case.gd`), `npm run parity` (35 przypadków × 80 dni, Godot = JS

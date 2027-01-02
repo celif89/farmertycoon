@@ -2,6 +2,7 @@ extends UIPanel
 ## Rozmowa fabuły (etap 6.1): kwestie po kolei („Dalej”), na końcu wybór, cel albo nagroda. Dane: story.json, logika: sim/story.gd.
 ## Na czas rozmowy gra stoi. Okno można zamknąć (×) – rozmowa czeka w zeszycie (📓).
 
+const Why := preload("res://ui/why.gd")
 const P3 := preload("res://ui/panels/p3_common.gd")
 const GoalLink := preload("res://ui/goal_link.gd")
 const Story := preload("res://sim/story.gd")
@@ -118,7 +119,7 @@ func _show_choice() -> void:
 		v.add_child(UIKit.spacer(0.0, true))
 		var b := button(opt.label, func() -> void: _choose(opt), "primary small")
 		var cost := -float(J.nz(opt.get("cash"), 0.0))
-		UIKit.set_enabled(b, cost <= 0.0 or float(player.cash) >= cost, "Brakuje pieniędzy. Rozmowa poczeka w zeszycie.")
+		UIKit.gate(b, [Why.cash(player, cost), Why.when(float(player.cash) < cost, "Rozmowa poczeka w zeszycie.")] if cost > 0.0 else [])
 		v.add_child(b)
 
 

@@ -15,7 +15,13 @@ const AttentionLayer := preload("res://ui/attention.gd")
 const Tutorial := preload("res://ui/tutorial.gd")
 const GameEvents := preload("res://ui/game_events.gd")
 const WorldTips := preload("res://ui/world_tips.gd")
+const Why := preload("res://ui/why.gd")
 const ErrorLogger := preload("res://ui/error_logger.gd")
+
+## Po ilu ms najechania pokazuje się dymek przycisku (wyszarzony i „?” – szybciej) i jak długo trzymać palec.
+const TIP_MS := 400
+const TIP_FAST_MS := 120
+const HOLD_MS := 500
 
 ## Jedyny interfejs (dla okien i widżetów, które nie mają referencji).
 static var instance: UIRoot = null
@@ -51,6 +57,14 @@ var _logger: RefCounted
 var _theme_dirty := false
 var _hover_info: Dictionary = {}
 var _press_tip_until := 0
+var _tip_raw := 0 # id kontrolki pod kursorem
+var _tip_ctrl := 0 # id kontrolki, do której należy dymek
+var _tip_since := 0
+var _tip_checked := 0
+var _tip_on := false
+var _tip_dismissed := false
+var _hold_at := 0 # palec na interfejsie: od kiedy i gdzie
+var _hold_pos := Vector2.ZERO
 var _last_error_ms := -100000
 var _ui_timer := 0.0
 var _panel_scripts: Array = [] # trzyma wczytane okna w pamięci
@@ -228,8 +242,20 @@ func _input(event: InputEvent) -> void:
 		if (event as InputEventScreenTouch).pressed and _press_tip_until > 0:
 			_press_tip_until = 0
 			tooltip.call("hide_tip", true)
+		_hold_at = 0
+		if event.pressed and event.index == 0:
+			_touch_tip(event.position)
+	elif event is InputEventScreenDrag:
+		if _hold_at > 0 and event.position.distance_to(_hold_pos) > 12.0:
+			_hold_at = 0
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
 		t = false
+		if event.pressed and not touch:
+			var c := instance_from_id(_tip_ctrl) as Control if _tip_ctrl != 0 else null
+			if c is BaseButton and (c as BaseButton).disabled:
+				_tip_since = 0 # klik w wyszarzony przycisk = od razu powiedz, dlaczego nie działa
+			elif c != null and not c.has_meta("help"):
+				_tip_dismissed = true
 	if t != touch:
 		touch = t
 		if not _theme_dirty:
@@ -732,10 +758,122 @@ func show_press_tip(info: Dictionary, pos: Vector2) -> void:
 	Input.vibrate_handheld(12)
 
 
+# ---------- dymki przycisków („czego brakuje”, „?”) ----------
+# Zamiast podpowiedzi Godota (project.godot → gui/timers/tooltip_delay_sec): ta sama ramka co nad światem, tekst się zawija,
+# dymek płynnie jedzie za kursorem, a na tablecie działa po stuknięciu (wyszarzony przycisk, „?”) i przytrzymaniu (reszta).
+
+## Najbliższa kontrolka z dymkiem: ta pod kursorem albo jej rodzic (karta, wiersz). Przycisk bez opisu nie bierze opisu rodzica.
+func _with_tip(c: Control) -> Control:
+	while c != null and c != self:
+		if Why.tip_of(c) != "":
+			return c
+		if c is BaseButton:
+			return null
+		c = c.get_parent() as Control
+	return null
+
+
+## Co jest pod punktem ekranu (dla palca – wtedy nie ma „najechania”). Sprawdza najpierw okna, potem pasek.
+func control_at(pos: Vector2) -> Control:
+	for layer: Node in [windows, hud]:
+		var c := _find_at(layer, pos)
+		if c != null:
+			return c
+	return null
+
+
+func _find_at(node: Node, pos: Vector2) -> Control:
+	var c := node as Control
+	var inside := false
+	if c != null:
+		if not c.visible:
+			return null
+		inside = c.get_global_rect().has_point(pos)
+		if c.clip_contents and not inside:
+			return null
+	for i in range(node.get_child_count() - 1, -1, -1):
+		var found := _find_at(node.get_child(i), pos)
+		if found != null:
+			return found
+	return c if inside and c.mouse_filter != Control.MOUSE_FILTER_IGNORE else null
+
+
+func _touch_tip(pos: Vector2) -> void:
+	var c := control_at(pos)
+	if c is BaseButton and (c as BaseButton).disabled:
+		touch = true
+		show_tip_of(c)
+	elif c != null:
+		_hold_at = Time.get_ticks_msec()
+		_hold_pos = pos
+
+
+## Pokazuje dymek kontrolki od razu (stuknięcie w „?” albo w wyszarzony przycisk). Palcem: znika przy następnym dotknięciu albo po chwili.
+func show_tip_of(c: Control) -> void:
+	c = _with_tip(c)
+	if c == null:
+		return
+	if not touch:
+		_tip_since = 0
+		_tip_dismissed = false
+		return
+	var text := Why.tip_of(c)
+	_press_tip_until = Time.get_ticks_msec() + 2500 + text.length() * 60
+	var r := c.get_global_rect()
+	tooltip.call("show_tip", text, Vector2(r.position.x - 18.0, r.end.y - 14.0), false, 320.0)
+
+
+func _update_control_tip() -> void:
+	var now := Time.get_ticks_msec()
+	if _hold_at > 0 and now - _hold_at >= HOLD_MS:
+		_hold_at = 0
+		var h := _with_tip(control_at(_hold_pos))
+		if h != null:
+			if h is BaseButton and not (h as BaseButton).disabled: # przytrzymanie tylko czyta opis – puszczenie palca nie naciska
+				(h as BaseButton).disabled = true
+				(h as BaseButton).disabled = false
+			show_tip_of(h)
+	if touch:
+		_tip_ctrl = 0
+		_tip_raw = 0
+		_tip_on = false
+		return
+	var raw := get_viewport().gui_get_hovered_control()
+	var raw_id := raw.get_instance_id() if raw != null else 0
+	if raw_id != _tip_raw or now - _tip_checked >= 200:
+		_tip_raw = raw_id
+		_tip_checked = now
+		var c := _with_tip(raw)
+		var id := c.get_instance_id() if c != null else 0
+		if id != _tip_ctrl:
+			_tip_ctrl = id
+			_tip_since = now
+			_tip_dismissed = false
+		if _tip_on and (c == null or _tip_dismissed):
+			_tip_on = false
+			tooltip.call("hide_tip", false)
+		elif _tip_on:
+			tooltip.call("show_tip", Why.tip_of(c), get_viewport().get_mouse_position(), true, 320.0)
+	if _tip_ctrl == 0 or _tip_on or _tip_dismissed:
+		if _tip_dismissed and _tip_on:
+			_tip_on = false
+			tooltip.call("hide_tip", true)
+		return
+	var t := instance_from_id(_tip_ctrl) as Control
+	if t == null:
+		return
+	var fast: bool = t.has_meta("help") or (t is BaseButton and (t as BaseButton).disabled)
+	if now - _tip_since >= (TIP_FAST_MS if fast else TIP_MS):
+		_tip_on = true
+		tooltip.call("show_tip", Why.tip_of(t), get_viewport().get_mouse_position(), true, 320.0)
+
+
 func _update_tooltip() -> void:
 	if _press_tip_until > Time.get_ticks_msec():
 		return
 	_press_tip_until = 0
+	if _tip_on:
+		return # dymek przycisku (_update_control_tip)
 	if not windows.current.is_empty() or _hover_info.is_empty() or Game.sim == null or touch:
 		tooltip.call("hide_tip", not windows.current.is_empty()) # między obiektami chowa się z małym opóźnieniem (bez migania)
 		return
@@ -763,6 +901,7 @@ func _process(dt: float) -> void:
 		return
 	windows.top_inset = hud.call("bottom")
 	windows.tick(dt)
+	_update_control_tip()
 	_ui_timer -= dt
 	if _ui_timer <= 0.0:
 		_ui_timer = 0.2

@@ -218,7 +218,7 @@ func _look(node: Node, out: Array = []) -> Array:
 		if c is Label or c is RichTextLabel:
 			out.append(str(c.text))
 		elif c is BaseButton:
-			out.append("[%s%s]%s" % [str(c.get("text")), " –" if c.disabled else "", " " + c.tooltip_text])
+			out.append("[%s%s]%s" % [str(c.get("text")), " –" if c.disabled else "", " " + load("res://ui/why.gd").tip_of(c)])
 		_look(c, out)
 	return out
 

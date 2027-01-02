@@ -4,6 +4,7 @@ extends UIPanel
 ## Króliki rozmnażają się same, gdy samiec mieszka z samicami – trzeba pilnować liczebności (ścisk = choroby).
 ## args: {id: id klatek (budynku), animalId: królik do pokazania (otwiera zakładkę „Króliki”)}
 
+const Why := preload("res://ui/why.gd")
 const P3 := preload("res://ui/panels/p3_common.gd")
 
 const PLACES := [
@@ -122,7 +123,7 @@ func _build_care(_st: Dictionary, d: Dictionary, farm: Dictionary, b: Dictionary
 	var dirt := float(b.dirt)
 	var manure := float(J.nz(b.get("manure"), 0.0))
 	var wbtn := UIKit.action("💧 Nalej wody", {"type": "waterBuilding", "buildingId": bid}, "small")
-	wbtn.disabled = water >= 0.999
+	UIKit.gate(wbtn, [Why.when(water >= 0.999, "Poidło jest pełne.")])
 	var cbtn := button("🧹 Posprzątaj%s" % ((" (+%d 💩)" % int(floorf(manure))) if manure >= 1.0 else ""), func() -> void:
 		var r := dispatch({"type": "cleanBuilding", "buildingId": bid})
 		if r.get("ok", false) and r.events.size() > 0 and float(J.nz(r.events[0].get("manure"), 0.0)) >= 1.0:
@@ -147,12 +148,12 @@ func _build_care(_st: Dictionary, d: Dictionary, farm: Dictionary, b: Dictionary
 		var qty := maxf(1.0, minf(have, ceilf(minf(room, want) / float(f.value))))
 		var it: String = item
 		var bt := UIKit.action("%s ×%s (masz %s)" % [UITexts.item_label(d, it), J.str(qty), J.str(have)], {"type": "feedTrough", "buildingId": bid, "item": it, "qty": qty}, "small")
-		bt.disabled = have < 1.0 or room < float(f.value) * 0.5
+		UIKit.gate(bt, [Why.when(have < 1.0, "Nie masz tego w magazynie."), Why.when(room < float(f.value) * 0.5, "Żłób jest pełny.")])
 		bt.tooltip_text = "1 szt. = %s porcji, jakość %s%%" % [J.str(f.value), J.str(J.round(float(f.quality) * 100.0))]
 		row.add_child(bt)
 	var hay_price := float(d.balance.shop.sells.hay)
 	var buy_hay := UIKit.action("🛒 Siano ×5 (%s)" % UITexts.zl(hay_price * 5.0), {"type": "buy", "item": "hay", "qty": 5.0}, "small")
-	buy_hay.disabled = float(farm.cash) < hay_price * 5.0
+	UIKit.gate(buy_hay, [Why.cash(farm, hay_price * 5.0)])
 	row.add_child(buy_hay)
 	note(fs, "Króliki najbardziej lubią marchew, sałatę i pietruszkę z ogródka – sprzedać czy nakarmić? Siano i pasza wystarczą na dłużej.")
 
@@ -200,8 +201,7 @@ func _build_list(st: Dictionary, d: Dictionary, farm: Dictionary, b: Dictionary,
 			place = pid
 			_sigs.erase("all")
 			refresh(), "primary small" if place == pid else "small")
-		b2.disabled = not open
-		b2.tooltip_text = "%s%s" % [p.note, "" if open else " – teraz zamknięte"]
+		UIKit.gate(b2, [Why.when(not open, UITexts.error_text("marketClosed") if pid == "market" else UITexts.error_text("townClosed"))], str(p.note))
 		prow.add_child(b2)
 		if pid == place:
 			cur_note = p.note
@@ -223,10 +223,10 @@ func _build_list(st: Dictionary, d: Dictionary, farm: Dictionary, b: Dictionary,
 	var grown_ids: Array = grown.map(func(a: Dictionary) -> String: return a.id)
 	var extra_ids: Array = extra.map(func(a: Dictionary) -> String: return a.id)
 	var sk := button("Sprzedaj podrośnięte młode (%d) – %s" % [grown.size(), UITexts.zl(sum.call(grown))], func() -> void: _sell_many(grown_ids, "młode"), "primary small")
-	sk.disabled = grown.is_empty()
+	UIKit.gate(sk, [Why.when(grown.is_empty(), "Nie ma teraz młodych do sprzedania. Można je sprzedać od %s dnia życia." % J.str(kit_age))])
 	srow.add_child(sk)
 	var sb := button("Zbędne samce (%d) – %s" % [extra.size(), UITexts.zl(sum.call(extra))], func() -> void: _sell_many(extra_ids, "samce"), "small")
-	sb.disabled = extra.is_empty()
+	UIKit.gate(sb, [Why.when(extra.is_empty(), "Nie masz zbędnych samców. Jeden zawsze zostaje, żeby rodziły się młode.")])
 	srow.add_child(sb)
 
 	var others: Array = farm.buildings.filter(func(x: Dictionary) -> bool: return x.type == b.type and x.id != b.id)
@@ -331,13 +331,13 @@ func _build_shop(d: Dictionary, farm: Dictionary, b: Dictionary) -> void:
 			text.add_child(UIKit.para("✨ Nie do kupienia – czasem rodzi się z rzadkich rodziców.", "Note"))
 			continue
 		if not ok:
-			text.add_child(UIKit.lock_note(Progression.unlock_hint(d, "rabbitBreeds")))
+			text.add_child(UIKit.lock_for(d, "rabbitBreeds"))
 		var right: VBoxContainer = parts[1]
 		var bid: String = b.id
 		var bred: String = id
 		for sx in [["f", "♀ Samica"], ["m", "♂ Samiec"]]:
 			var bt := UIKit.action("%s (%s)" % [sx[1], UITexts.zl(price)], {"type": "buyRabbit", "breed": bred, "sex": sx[0], "buildingId": bid}, "primary small")
-			bt.disabled = not ok or full or float(farm.cash) < price
+			UIKit.gate(bt, ["" if ok else Why.unlock(d, farm, "rabbitBreeds"), Why.when(full, "Klatki są pełne. Sprzedaj kilka królików albo rozbuduj."), Why.cash(farm, price)])
 			right.add_child(bt)
 
 

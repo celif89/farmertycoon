@@ -3,6 +3,7 @@ extends RefCounted
 ## wiersz-karta „.upgrade-row”, wiersz opieki „.care-row”, paski z podpisem, lista rozwijana, sekcja automatyki,
 ## rozbudowa budynku (upgradeRow), kafelek zagonu. Bez class_name – wczytuj przez preload.
 
+const Why := preload("res://ui/why.gd")
 const BedTile := preload("res://ui/panels/p2_bed_tile.gd")
 const AUTOMATION := "res://ui/panels/automation_section.gd"
 
@@ -30,7 +31,7 @@ static func meter(value: float, cls: String = "", height: float = 10.0) -> Progr
 
 ## Karta wiersza (.upgrade-row): po lewej pogrubiony tytuł i notatki, po prawej przyciski (kolumna).
 ## extras – dodatkowe węzły pod notatką (np. kłódka, pasek). Zwraca kartę (PanelContainer).
-static func row_card(parent: Control, title_text: String, note_text: String = "", right: Array = [], extras: Array = [], icon: String = "", variant: String = "Inset") -> PanelContainer:
+static func row_card(parent: Control, title_text: String, note_text: String = "", right: Array = [], extras: Array = [], icon: String = "", variant: String = "Inset", help: String = "") -> PanelContainer:
 	var card := UIKit.boxed(parent, variant)
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", 10)
@@ -48,7 +49,7 @@ static func row_card(parent: Control, title_text: String, note_text: String = ""
 	txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.add_child(txt)
 	if title_text != "":
-		txt.add_child(UIKit.para(title_text, "Bold"))
+		txt.add_child(UIKit.titled(title_text, help))
 	if note_text != "":
 		txt.add_child(UIKit.para(note_text, "Note"))
 	for x in extras:
@@ -186,13 +187,13 @@ static func upgrade_row(panel: UIPanel, parent: Control, data: Dictionary, farm:
 	var bid: String = b.id
 	var up := UIKit.button("Rozbuduj: %s (%s)" % [next.name, UITexts.zl(price)] if next != null else "Najwyższy poziom",
 		func() -> void: panel.dispatch({"type": "upgradeBuilding", "buildingId": bid}), "primary small")
-	up.disabled = not ok or float(farm.cash) < price
+	UIKit.gate(up, ["To już najwyższy poziom."] if next == null else [Why.unlock(data, farm, next.get("unlock")), Why.cash(farm, price)])
 	var note_text := ""
 	if next != null:
 		note_text = "Następny poziom: %d %s, do %s porcji naraz, robota idzie %s× szybciej niż na początku.%s" % [int(next.slots), UITexts.plural(next.slots, "stanowisko", "stanowiska", "stanowisk"), J.str(next.size), J.str(next.speed).replace(".", ","), " Dojdą nowe przepisy." if data.processing.recipes.values().any(func(r: Dictionary) -> bool: return r.workshop == b.type and float(r.level) == float(next.level)) else ""] if J.truthy(def.get("workshop")) else "Następny poziom: %s%s." % [J.str(next.capacity), " miejsc" if species_of(data, b.type) != "" else " jednostek miejsca"]
 	var extras: Array = []
 	if next != null and not ok:
-		extras.append(UIKit.lock_note(Progression.unlock_hint(data, next.get("unlock"))))
+		extras.append(UIKit.lock_for(data, next.get("unlock")))
 	return row_card(parent, "%s (poziom %s)" % [cur.name, J.str(b.get("level", 1.0))], note_text, [up], extras, str(def.get("icon", "🏠")))
 
 

@@ -4,6 +4,7 @@ extends UIPanel
 ## Jedno przewijane okno, duże karty pod palec. Grę zaczyna ui.start_new_game(opcje).
 ## args: {first: bool (pierwsze uruchomienie – okno modalne), mode: "free" | "scenario" | "sandbox", scenario: id}
 
+const Why := preload("res://ui/why.gd")
 const Card := preload("res://ui/widgets/card.gd")
 const WorldText := preload("res://ui/world_text.gd")
 const UISettings := preload("res://ui/settings.gd")
@@ -122,7 +123,7 @@ func build(b: VBoxContainer) -> void:
 		var st: Dictionary = d.starts.starts[s.start]
 		var sid: String = id
 		var c := _card(sc, func() -> void: _pick("scenario", sid))
-		c.disabled = not open
+		UIKit.gate(c, [Why.when(not open, "Najpierw wygraj poprzedni scenariusz.")])
 		if not open:
 			c.modulate = Color(1, 1, 1, 0.6)
 		var row := HBoxContainer.new()
@@ -399,7 +400,7 @@ func _sync() -> void:
 	else:
 		summary.text = "%s · %s %s · 🗺️ %s · %s%s" % ["🏖️ Piaskownica" if m == "sandbox" else "🌻 Swobodna gra", st.icon, st.name, opt.code if opt.code != "" else "—", diff_name,
 			(" · %s" % UITexts.zl(opt.sandboxCash)) if m == "sandbox" else ""]
-	start_btn.disabled = (sc == null) if m == "scenario" else str(opt.code).length() != code_len
+	UIKit.gate(start_btn, [Why.when(sc == null, "Wybierz scenariusz.")] if m == "scenario" else [Why.when(str(opt.code).length() != code_len, "Kod wsi musi mieć %d znaków." % code_len)])
 	var slot_now: String = Game.slot
 	if first:
 		warn.text = ""
